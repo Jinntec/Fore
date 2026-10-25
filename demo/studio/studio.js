@@ -486,6 +486,52 @@ const REPEAT_HTML = `<fx-group class="fs-repeat"><fx-repeat><template>
       </template></fx-repeat>
       <fx-trigger><button>Add</button><fx-insert></fx-insert></fx-trigger></fx-group>`;
 
+const casesOf = sw => [...sw.children].filter(c => c.localName === 'fx-case');
+
+/** the buttons that do nothing but switch to a case */
+const togglesOf = sw =>
+  [...sw.children].filter(t => t.localName === 'fx-trigger' && t.querySelector('fx-toggle') && [...t.children].every(k => ['button', 'fx-toggle'].includes(k.localName)));
+
+const buttonOf = (sw, c) => togglesOf(sw).find(t => t.querySelector(`fx-toggle[case="${c.id}"]`));
+
+/** a case is worth keeping when it holds more than its heading and messages */
+const caseHasContent = c =>
+  [...c.childNodes].some(n => (n.nodeType === 1 ? !/^(h[1-6]|fx-message)$/.test(n.localName) : n.nodeType === 3 && !!n.nodeValue.trim()));
+
+/**
+ * Brings a switch to n cases, with a button for each or none. Cases are added and taken off at the end, with the button
+ * of each; what stays is left as it is.
+ */
+function adjustSwitch(sw, n, buttons) {
+  for (const c of casesOf(sw).slice(n)) {
+    buttonOf(sw, c)?.remove();
+    c.remove();
+  }
+  const cases = casesOf(sw);
+  const tag = `sw${++state.counter}`;
+  while (cases.length < n) {
+    const k = cases.length + 1;
+    const c = el(`<fx-case id="${tag}-${k}"${sw.hasAttribute('ref') ? ` name="page${k}"` : ''}><h3>Page ${k}</h3></fx-case>`);
+    if (cases.length) cases.at(-1).after(c);
+    else sw.append(c);
+    cases.push(c);
+  }
+  if (!buttons) {
+    for (const t of togglesOf(sw)) t.remove();
+    return;
+  }
+  cases.forEach((c, i) => {
+    if (!c.id) c.setAttribute('id', `${tag}-c${i + 1}`);
+    if (buttonOf(sw, c)) return;
+    const heading = [...c.children].find(h => /^h[1-6]$/.test(h.localName))?.textContent.trim();
+    const t = el(`<fx-trigger><button></button><fx-toggle case="${c.id}"></fx-toggle></fx-trigger>`);
+    t.querySelector('button').textContent = heading || `Page ${i + 1}`;
+    const last = togglesOf(sw).at(-1);
+    if (last) last.after(t);
+    else sw.prepend(t);
+  });
+}
+
 /** a switch of n cases, with a button for each when wanted. The ids tie the buttons to their cases. */
 function switchHtml(n, buttons) {
   const tag = `sw${++state.counter}`;
@@ -610,6 +656,8 @@ function remove(id) {
   // collect before removing: what the element was bound to, so data and rules can follow it
   const paths = dataPathsOf(node);
   commit(() => {
+    // the button that switched to a case is of no use without it
+    if (node.localName === 'fx-case' && node.parentElement?.localName === 'fx-switch') buttonOf(node.parentElement, node)?.remove();
     node.remove();
     const model = [...rootFore().children].find(c => c.localName === 'fx-model');
     for (const p of paths) {
@@ -697,6 +745,7 @@ body.fs-edit fx-group:not(:has(> :not(h1, h2, h3, h4, h5, h6)))::after { content
 body.fs-edit fx-fore:not(:has(> :not(fx-model)))::before { content: 'This page is empty. Use ＋ to add your first component.'; display: grid; place-items: center; min-height: 8rem; border: 2px dashed #5b4bff55; border-radius: .8rem; color: #5b4bff99; font: .9rem system-ui; }
 body.fs-edit fx-control input, body.fs-edit fx-control textarea, body.fs-edit fx-control select,
 body.fs-edit fx-control .widget, body.fs-edit button, body.fs-edit fx-trigger { pointer-events: none; }
+body.fs-edit fx-switch { display: block; margin: .6rem 0; padding: .5rem; border: 1px solid #5b4bff33; border-radius: .7rem; }
 body.fs-edit fx-switch > fx-case { display: block !important; margin: .5rem 0; padding: .4rem .8rem; border: 1px dashed #5b4bff55; border-radius: .5rem; }
 body.fs-edit fx-switch > fx-trigger { display: inline-block; margin-right: .4rem; }
 body.fs-edit * { cursor: default; }
@@ -930,7 +979,7 @@ function widgetType(ctrl) {
   return w.localName === 'textarea' ? 'textarea' : w.getAttribute('type') || 'text';
 }
 
-const editable = src => ['fx-control', 'fx-output', 'fx-group', 'fx-trigger', 'details', 'section'].includes(src.localName) || TEXTY.test(src.localName);
+const editable = src => ['fx-control', 'fx-output', 'fx-group', 'fx-switch', 'fx-trigger', 'details', 'section'].includes(src.localName) || TEXTY.test(src.localName);
 
 /** a container things are added into, as opposed to one that has its own structure (a repeat and the group around it) */
 const takesNewThings = el => isContainer(el) && !['fx-fore', 'fx-repeat'].includes(el.localName) && !el.classList.contains('fs-repeat');
@@ -1045,10 +1094,18 @@ function propsFields(src, isNew) {
       f.push({ key: 'name', label: 'ref', kind: 'text', value: src.getAttribute('ref'), readonly: true });
     }
   } else if (src.localName === 'fx-switch') {
-    if (isNew) {
-      f.push({ key: 'cases', label: 'fx-case', kind: 'select', value: '2', options: ['2', '3', '4', '5', '6'], hint: 'How many cases the switch has.' });
-      f.push({ key: 'buttons', label: 'fx-trigger', kind: 'check', value: true, hint: 'a button for each case' });
-    }
+    const cases = casesOf(src);
+    const count = isNew ? 2 : cases.length;
+    f.push({
+      key: 'cases', label: 'fx-case', kind: 'select', value: String(count), hint: 'How many cases the switch has.',
+      options: Array.from({ length: Math.max(6, count) - (isNew ? 1 : 0), }, (_, i) => String(i + (isNew ? 2 : 1))),
+      // a case is not taken off while it has content: that would throw it away without being asked
+      validate: v => {
+        const hit = cases.findIndex((c, i) => i >= Number(v) && caseHasContent(c));
+        return hit < 0 ? '' : `Case ${hit + 1} has content: take that off first (select it, then delete it).`;
+      },
+    });
+    f.push({ key: 'buttons', label: 'fx-trigger', kind: 'check', value: isNew || togglesOf(src).length > 0, hint: 'a button for each case' });
   } else if (src.localName === 'details') {
     f.push({ key: 'summary', label: 'summary', kind: 'text', value: childOf(src, 'summary')?.textContent ?? '', required: true });
     f.push({ key: 'open', label: 'open', kind: 'check', value: src.hasAttribute('open'), hint: 'starts unfolded' });
@@ -1534,7 +1591,7 @@ function applyProps(src, v, isNew) {
       else src.setAttribute('ref', addDataNode(up(src), want));
     }
   } else if (src.localName === 'fx-switch') {
-    if (isNew) src.replaceChildren(...el(switchHtml(Number(v.cases), v.buttons)).childNodes);
+    adjustSwitch(src, Number(v.cases), v.buttons);
   } else if (src.localName === 'details') {
     let sum = childOf(src, 'summary');
     if (!sum) src.prepend((sum = el('<summary></summary>')));
