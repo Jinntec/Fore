@@ -1,4 +1,4 @@
-import { apply, fill, open, openContents, ready, source, STUDIO, undo } from '../../support/studio';
+import { afterRender, apply, fill, open, openContents, qa, ready, source, STUDIO, undo } from '../../support/studio';
 
 const FILE = new URL('/demo/studio/samples/contact-data.xml', Cypress.config('baseUrl')!).href;
 const gear = () => cy.get('#gear');
@@ -320,6 +320,125 @@ describe('studio: instances and submissions in the settings of the form', () => 
       apply();
       source().then(doc => expect(doc.querySelector('fx-fore')!.getAttribute('init-on')).to.equal('click'));
       instances().then(list => expect(list.length).to.equal(2));
+    });
+  });
+
+  describe('messages of a submission', () => {
+    const msgs = (sub: Element) =>
+      [...sub.querySelectorAll(':scope > fx-message')].map(m => `${m.getAttribute('event')}: ${m.textContent}`);
+
+    it('are two fields, named after the events', () => {
+      tab('fx-submission');
+      addRow('submission');
+      cy.get('#propsForm [name="s0-done"]').should('have.value', '');
+      cy.get('#propsForm [name="s0-error"]').should('have.value', '');
+      cy.get('#propsForm [data-card="submission:0"]').should('contain.text', 'submit-done').and('contain.text', 'submit-error');
+      cy.get('#cancelProps').click();
+    });
+
+    it('become fx-message elements inside the submission', () => {
+      tab('fx-submission');
+      addRow('submission');
+      fill({ 's0-id': 'save', 's0-url': '/x', 's0-done': 'Saved', 's0-error': 'Could not save' });
+      apply();
+      subs().then(list => expect(msgs(list[0])).to.deep.equal(['submit-done: Saved', 'submit-error: Could not save']));
+    });
+
+    it('are not there when the fields stay empty', () => {
+      tab('fx-submission');
+      addRow('submission');
+      fill({ 's0-id': 'save', 's0-url': '/x' });
+      apply();
+      subs().then(list => expect(list[0].querySelector('fx-message')).to.equal(null));
+    });
+
+    it('can be just one of the two', () => {
+      tab('fx-submission');
+      addRow('submission');
+      fill({ 's0-id': 'save', 's0-url': '/x', 's0-error': 'Oops' });
+      apply();
+      subs().then(list => expect(msgs(list[0])).to.deep.equal(['submit-error: Oops']));
+    });
+
+    it('show up again, and change or go', () => {
+      tab('fx-submission');
+      addRow('submission');
+      fill({ 's0-id': 'save', 's0-url': '/x', 's0-done': 'Saved', 's0-error': 'Oops' });
+      apply();
+      gear().click();
+      tab('fx-submission');
+      cy.get('#propsForm [name="s0-done"]').should('have.value', 'Saved');
+      fill({ 's0-done': 'All good', 's0-error': '' });
+      apply();
+      subs().then(list => expect(msgs(list[0])).to.deep.equal(['submit-done: All good']));
+    });
+
+    it('are shown by the page: one when it worked, the other when it failed', () => {
+      const send = (n: string, id: string, url: string) => {
+        addRow('submission');
+        fill({
+          [`s${n}-id`]: id,
+          [`s${n}-url`]: url,
+          [`s${n}-method`]: 'get',
+          [`s${n}-replace`]: 'none',
+          [`s${n}-done`]: `${id} worked`,
+          [`s${n}-error`]: `${id} failed`,
+        });
+      };
+      tab('fx-submission');
+      send('0', 'good', '/demo/studio/samples/contact-data.xml');
+      send('1', 'bad', '/demo/studio/samples/no-such-file.xml');
+      apply();
+      afterRender(() => cy.get('#edit').uncheck());
+      const toasts = () => qa('.toastify').map(t => t.textContent!.trim());
+      cy.then(() => cy.wrap(qa('fx-trigger button')[0]).click());
+      cy.wrap(null).should(() => expect(toasts()).to.include('good worked'));
+      cy.then(() => cy.wrap(qa('fx-trigger button')[1]).click());
+      cy.wrap(null).should(() => expect(toasts()).to.include('bad failed'));
+    });
+
+    it('are one step in the history with the rest of the submission', () => {
+      tab('fx-submission');
+      addRow('submission');
+      fill({ 's0-id': 'save', 's0-url': '/x', 's0-done': 'Saved' });
+      apply();
+      undo();
+      subs().then(list => expect(list.length).to.equal(0));
+    });
+
+    it('of an existing page are shown, and the actions around them stay', () => {
+      cy.get('#cancelProps').click();
+      cy.visit(`${STUDIO}?open=${encodeURIComponent('/demo/submission1.html')}&snippet=1`);
+      ready();
+      gear().click();
+      tab('fx-submission');
+      cy.get('#propsForm [name="s0-done"]').should('have.value', 'have submitted');
+      cy.get('#propsForm [name="s0-error"]').should('have.value', 'Error occured');
+      fill({ 's0-done': 'Sent' });
+      apply();
+      subs().then(list => {
+        expect(msgs(list[0])).to.deep.equal(['submit-done: Sent', 'submit-error: Error occured']);
+        expect(list[0].querySelector('fx-action[event="submit"] fx-setvalue'), 'the submit action stays').to.not.equal(null);
+      });
+    });
+
+    it('with markup of their own are left alone', () => {
+      cy.get('#cancelProps').click();
+      openContents(
+        '<!doctype html><html><head><meta charset="utf-8"></head><body><fx-fore><fx-model><fx-instance type="html"><data></data></fx-instance>' +
+          '<fx-submission id="s" url="/x"><fx-message event="submit-done">Done <b>now</b></fx-message></fx-submission></fx-model>' +
+          '<fx-group><h3>X</h3></fx-group></fx-fore></body></html>',
+        'markup.html',
+      );
+      gear().click();
+      tab('fx-submission');
+      cy.get('#propsForm [name="s0-done"]').should('have.attr', 'readonly');
+      fill({ 's0-error': 'Oops' });
+      apply();
+      subs().then(list => {
+        expect(list[0].querySelector('fx-message[event="submit-done"] b'), 'its markup stays').to.not.equal(null);
+        expect(msgs(list[0]).some(m => m === 'submit-error: Oops')).to.equal(true);
+      });
     });
   });
 

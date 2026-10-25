@@ -1214,13 +1214,28 @@ function submissionCard(r, n) {
     <label class="f">ref<input type="text" name="s${n}-ref" value="${esc(r.ref)}" placeholder="the data to send (empty: all of it)" autocomplete="off"></label>
     <label class="f">replace<select name="s${n}-replace">${options(REPLACES, r.replace)}</select></label>
     <label class="f">instance<select name="s${n}-instance"><option value="${esc(r.instance)}" selected>${esc(r.instance)}</option></select><small>where the answer goes, with replace="instance"</small><small class="err" data-err="s${n}-instance"></small></label>
+    <label class="f">submit-done<input type="text" name="s${n}-done" value="${esc(r.done)}" ${r.doneLocked ? 'readonly' : ''} placeholder="a message when it worked" autocomplete="off">${r.doneLocked ? '<small>This message has markup of its own: change it in the source.</small>' : ''}</label>
+    <label class="f">submit-error<input type="text" name="s${n}-error" value="${esc(r.error)}" ${r.errorLocked ? 'readonly' : ''} placeholder="a message when it failed" autocomplete="off">${r.errorLocked ? '<small>This message has markup of its own: change it in the source.</small>' : ''}</label>
     ${r.el ? '' : `<label class="sw"><input type="checkbox" name="s${n}-send" checked> fx-send <small>adds a button that sends it</small></label>`}
     <button type="button" class="rm" data-rm="submission:${n}">Remove</button>
   </fieldset>`;
 }
 
 const blankInstance = () => ({ el: null, id: '', type: 'html', src: '' });
-const blankSubmission = () => ({ el: null, id: '', url: '', method: 'post', ref: '', replace: 'all', instance: '' });
+const blankSubmission = () => ({ el: null, id: '', url: '', method: 'post', ref: '', replace: 'all', instance: '', done: '', error: '' });
+
+/** what a submission says when it is done or went wrong: an fx-message for that event */
+const messageOf = (sub, event) => [...sub.children].find(c => c.localName === 'fx-message' && c.getAttribute('event') === event);
+const messageText = m => m?.textContent.trim() ?? '';
+const messageLocked = m => !!m && m.children.length > 0; // it has markup of its own: the dialog only knows text
+
+function setMessage(sub, event, text, locked) {
+  if (locked) return;
+  let m = messageOf(sub, event);
+  if (!text) return void m?.remove();
+  if (!m) sub.append((m = el(`<fx-message event="${event}"></fx-message>`)));
+  if (m.textContent.trim() !== text) m.textContent = text;
+}
 
 function openSettings() {
   const fore = rootFore();
@@ -1237,6 +1252,8 @@ function openSettings() {
       el, id: el.getAttribute('id') ?? '', urlAttr: el.hasAttribute('url') || !el.hasAttribute('resource') ? 'url' : 'resource',
       url: el.getAttribute('url') ?? el.getAttribute('resource') ?? '', method: el.getAttribute('method') || 'get',
       ref: el.getAttribute('ref') ?? '', replace: el.getAttribute('replace') || 'all', instance: el.getAttribute('instance') ?? '',
+      done: messageText(messageOf(el, 'submit-done')), doneLocked: messageLocked(messageOf(el, 'submit-done')),
+      error: messageText(messageOf(el, 'submit-error')), errorLocked: messageLocked(messageOf(el, 'submit-error')),
     })),
   };
   for (const r of rows.instance) r.link = r.id;
@@ -1324,6 +1341,7 @@ function collectSettings(p) {
   const submissions = p.rows.submission.map((r, n) => ({
     ...r, id: val(`s${n}-id`), url: val(`s${n}-url`), method: val(`s${n}-method`), ref: val(`s${n}-ref`),
     replace: val(`s${n}-replace`), instance: val(`s${n}-instance`), send: !!form.elements[`s${n}-send`]?.checked,
+    done: val(`s${n}-done`), error: val(`s${n}-error`),
   }));
   return { instances, submissions };
 }
@@ -1381,6 +1399,8 @@ function applySettings(p, fore, s) {
     if (!r.el || r.el.hasAttribute('replace') || r.replace !== 'all') sub.setAttribute('replace', r.replace);
     setOrDrop(sub, 'ref', r.ref);
     setOrDrop(sub, 'instance', r.instance);
+    setMessage(sub, 'submit-done', r.done, r.doneLocked);
+    setMessage(sub, 'submit-error', r.error, r.errorLocked);
     if (!r.el) {
       mk().append(sub);
       if (r.send) {
