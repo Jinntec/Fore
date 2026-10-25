@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, minimum-scale=1, initial-scale=1" name="viewport"/>
+    <title>Fore Studio</title>
+    <link rel="stylesheet" href="studio.css">
+</head>
+<body>
+<header class="bar">
+    <strong class="brand">Fore Studio</strong>
+    <input id="file" type="file" accept=".html,.htm,text/html" hidden>
+    <span id="name" class="name">untitled.html</span>
+    <span class="spacer"></span>
+    <button id="undo" title="Undo">↶</button>
+    <button id="redo" title="Redo">↷</button>
+    <button id="data" title="Show the data of the page, live" aria-pressed="false">Data</button>
+    <button id="save">Save</button>
+    <label class="mode" title="Soft look for the page"><input id="theme" type="checkbox"> <span>Theme</span></label>
+    <label class="mode"><input id="edit" type="checkbox" checked> <span>Edit</span></label>
+</header>
+
+<main class="work">
+    <section class="stage">
+        <iframe id="frame" title="page"></iframe>
+        <div id="tools" class="tools" hidden>
+            <button id="addbtn" class="add" title="Add something here">＋</button>
+            <span id="grip" class="grip" draggable="true" title="Drag to move">⠿</span>
+            <button id="up" title="Move up">↑</button>
+            <button id="down" title="Move down">↓</button>
+            <button id="editprops" title="Edit properties (double-click)">✎</button>
+            <button id="del" title="Delete">🗑</button>
+            <span id="partTag" class="part-tag" hidden></span>
+        </div>
+        <button id="gear" class="gear" hidden title="Settings of this form">⚙<i></i></button>
+        <div id="pop" class="pop" hidden></div>
+    </section>
+</main>
+
+<dialog id="props"><form id="propsForm" onsubmit="return false"></form></dialog>
+
+<dialog id="extDlg"><form id="extForm" onsubmit="return false"></form></dialog>
+
+<dialog id="pickDlg"><form id="pickForm" onsubmit="return false"></form></dialog>
+
+<script type="module" src="studio.js"></script>
+</body>
+</html>

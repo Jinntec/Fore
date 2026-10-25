@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <title>A page with parts</title>
+    <link href="../../../resources/fore.css" rel="stylesheet">
+    <script type="module" src="../../../index.js"></script>
+</head>
+<body>
+<fx-fore>
+    <fx-model>
+        <fx-instance type="html">
+            <data>
+                <street>Main Street</street>
+                <city>Bonn</city>
+                <note>Hello</note>
+                <boxed>in a box</boxed>
+                <extra>on the page</extra>
+            </data>
+        </fx-instance>
+    </fx-model>
+    <h2>A page with parts</h2>
+    <fx-include immediate src="parts/address.html"></fx-include>
+    <details id="more">
+        <summary>More</summary>
+        <fx-include src="parts/notes.html" event="toggle" target="#more"></fx-include>
+    </details>
+    <fx-include immediate src="parts/box.html" selector="#box"></fx-include>
+    <fx-control ref="extra"><label>Extra</label></fx-control>
+</fx-fore>
+</body>
+</html>

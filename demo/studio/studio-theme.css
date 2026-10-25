@@ -1,0 +1,62 @@
+/* Fore Studio "Soft" theme. Embedded into the page as <style id="fs-theme"> and switched on with class="fs-theme" on fx-fore. */
+fx-fore.fs-theme {
+  --fs-accent: #5b4bff;
+  --fs-accent-soft: #ece9ff;
+  --fs-ink: #1d1b2e;
+  --fs-muted: #6f6d85;
+  --fs-line: #dedbee;
+  --fs-danger: #d6335a;
+  --fs-radius: .6rem;
+  display: block;
+  max-width: 48rem;
+  margin: 0 auto;
+  padding: 2rem 1.25rem;
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color: var(--fs-ink);
+  line-height: 1.45;
+}
+fx-fore.fs-theme h1, fx-fore.fs-theme h2, fx-fore.fs-theme h3 { margin: 1.4rem 0 .6rem; line-height: 1.2; letter-spacing: -.01em; }
+fx-fore.fs-theme h2 { font-size: 1.6rem; }
+fx-fore.fs-theme h3 { font-size: 1.1rem; }
+fx-fore.fs-theme p { color: var(--fs-muted); margin: .5rem 0 1rem; }
+
+fx-fore.fs-theme fx-control, fx-fore.fs-theme fx-output { display: grid; gap: .3rem; margin: 0 0 1rem; align-content: start; }
+fx-fore.fs-theme fx-control > label, fx-fore.fs-theme fx-output > label { font-size: .8rem; font-weight: 600; color: var(--fs-muted); }
+fx-fore.fs-theme fx-control[required] > label::after { content: ' *'; color: var(--fs-danger); }
+fx-fore.fs-theme .widget, fx-fore.fs-theme fx-control input:not([type=checkbox]), fx-fore.fs-theme fx-control textarea, fx-fore.fs-theme fx-control select {
+  font: inherit; color: inherit; width: 100%; box-sizing: border-box; padding: .55rem .7rem; background: #fff;
+  border: 1px solid var(--fs-line); border-radius: var(--fs-radius); transition: border-color .15s, box-shadow .15s;
+}
+fx-fore.fs-theme fx-control textarea { min-height: 6rem; resize: vertical; }
+fx-fore.fs-theme fx-control input:focus, fx-fore.fs-theme fx-control textarea:focus, fx-fore.fs-theme fx-control select:focus {
+  outline: none; border-color: var(--fs-accent); box-shadow: 0 0 0 3px var(--fs-accent-soft);
+}
+fx-fore.fs-theme fx-control input[type=checkbox] { width: 1.1rem; height: 1.1rem; accent-color: var(--fs-accent); justify-self: start; }
+fx-fore.fs-theme fx-control:has(input[type=checkbox]) { grid-template-columns: auto 1fr; align-items: center; column-gap: .6rem; }
+fx-fore.fs-theme fx-control:has(input[type=checkbox]) > label { order: 2; font-size: .95rem; font-weight: 400; color: var(--fs-ink); }
+fx-fore.fs-theme fx-control[invalid] input, fx-fore.fs-theme fx-control[invalid] textarea { border-color: var(--fs-danger); }
+fx-fore.fs-theme fx-alert { color: var(--fs-danger); font-size: .8rem; }
+fx-fore.fs-theme fx-control[readonly] input, fx-fore.fs-theme fx-control[readonly] textarea { background: #f6f5fb; color: var(--fs-muted); }
+
+fx-fore.fs-theme button {
+  font: inherit; font-weight: 600; padding: .5rem 1rem; border-radius: var(--fs-radius); cursor: pointer;
+  border: 1px solid var(--fs-accent); background: var(--fs-accent); color: #fff; transition: transform .1s, box-shadow .15s;
+}
+fx-fore.fs-theme button:hover { box-shadow: 0 4px 12px #5b4bff44; transform: translateY(-1px); }
+fx-fore.fs-theme fx-repeatitem fx-trigger button { background: transparent; color: var(--fs-danger); border-color: var(--fs-line); font-weight: 500; padding: .35rem .7rem; font-size: .85rem; }
+
+fx-fore.fs-theme :where(fx-group) { display: block; }
+fx-fore.fs-theme fx-group { margin-bottom: 1rem; }
+fx-fore.fs-theme fx-group.fs-card { padding: 1.1rem 1.25rem .25rem; background: #fff; border: 1px solid var(--fs-line); border-radius: calc(var(--fs-radius) * 1.5); box-shadow: 0 1px 3px #1d1b2e14; }
+fx-fore.fs-theme fx-group.fs-card > :is(h1, h2, h3, h4) { margin-top: 0; }
+fx-fore.fs-theme fx-repeatitem { display: flex; flex-wrap: wrap; gap: 0 .75rem; align-items: flex-end; padding: .75rem .9rem 0; margin-bottom: .6rem; background: #faf9ff; border: 1px solid var(--fs-line); border-radius: var(--fs-radius); }
+fx-fore.fs-theme fx-repeatitem > fx-control { flex: 1 1 12rem; min-width: 0; }
+fx-fore.fs-theme fx-repeatitem > fx-trigger { flex: none; margin-bottom: 1rem; }
+
+/* layout: fs-cols-N is "at most N columns"; they drop to fewer when the container is narrow, no media query needed.
+   The selectors out-rank the theme's block display for groups. */
+fx-fore :is(fx-group, div, section, fieldset).fs-cols-2, fx-fore :is(fx-group, div, section, fieldset).fs-cols-3, fx-fore :is(fx-group, div, section, fieldset).fs-cols-4 { display: grid; gap: 0 1rem; }
+fx-fore :is(fx-group, div, section, fieldset).fs-cols-2 { grid-template-columns: repeat(auto-fit, minmax(max(16rem, calc((100% - 1rem) / 2)), 1fr)); }
+fx-fore :is(fx-group, div, section, fieldset).fs-cols-3 { grid-template-columns: repeat(auto-fit, minmax(max(14rem, calc((100% - 2rem) / 3)), 1fr)); }
+fx-fore :is(fx-group, div, section, fieldset).fs-cols-4 { grid-template-columns: repeat(auto-fit, minmax(max(12rem, calc((100% - 3rem) / 4)), 1fr)); }
+fx-fore :is(.fs-cols-2, .fs-cols-3, .fs-cols-4) > :is(h1, h2, h3, h4, p) { grid-column: 1 / -1; }

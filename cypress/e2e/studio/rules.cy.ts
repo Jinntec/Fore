@@ -1,0 +1,203 @@
+import {
+  EMPTY_PAGE,
+  add,
+  afterRender,
+  apply,
+  binds,
+  clickAt,
+  data,
+  fill,
+  open,
+  q,
+  qa,
+  refs,
+  select,
+  source,
+  undo,
+} from '../../support/studio';
+
+/** open the dialog of the (only) field */
+function editField() {
+  clickAt('fx-control');
+  cy.get('#tools').should('be.visible');
+  cy.get('#editprops').click();
+}
+
+describe('studio: rules on fields', () => {
+  beforeEach(() => open(EMPTY_PAGE));
+
+  it('writes the rules of a new field into the model, not the page', () => {
+    add('text', {
+      label: 'Email',
+      required: true,
+      constraint: "contains(., '@')",
+      alert: 'Not an address',
+    });
+    binds().should('deep.equal', [
+      '<fx-bind ref="email" required="true()" constraint="contains(., \'@\')"></fx-bind>',
+    ]);
+    source().then(doc => {
+      expect(doc.querySelector('fx-control[ref="email"] fx-alert')!.textContent).to.equal(
+        'Not an address',
+      );
+      // the control itself carries no rule attributes
+      expect(doc.querySelector('fx-control[ref="email"]')!.getAttributeNames()).to.deep.equal([
+        'ref',
+      ]);
+    });
+  });
+
+  it('shows a rule in the live page', () => {
+    add('text', { label: 'Email', required: true });
+    cy.then(() => {
+      expect(q('fx-control[ref="email"]')!.hasAttribute('required')).to.be.true;
+      expect(getComputedStyle(q('fx-control[ref="email"] label')!, '::after').content).to.contain(
+        '*',
+      );
+    });
+  });
+
+  it('makes a field read-only', () => {
+    add('text', { label: 'Id', readonly: true });
+    binds().should('deep.equal', ['<fx-bind ref="id" readonly="true()"></fx-bind>']);
+    cy.then(() => expect(q('fx-control[ref="id"]')!.hasAttribute('readonly')).to.be.true);
+  });
+
+  it('changes and clears rules, and removes the rule element when nothing is left', () => {
+    add('text', { label: 'Email', required: true, constraint: 'string-length(.) > 2' });
+    editField();
+    fill({ constraint: '' });
+    apply();
+    binds().should('deep.equal', ['<fx-bind ref="email" required="true()"></fx-bind>']);
+    editField();
+    fill({ required: false });
+    apply();
+    binds().should('deep.equal', []);
+  });
+
+  it('removes the message together with its text', () => {
+    add('text', { label: 'Email', alert: 'Oops' });
+    editField();
+    fill({ alert: '' });
+    apply();
+    source().then(doc => {
+      expect(doc.querySelector('fx-alert')).to.not.exist;
+    });
+  });
+
+  it('changes the kind of input', () => {
+    add('text', { label: 'Age' });
+    editField();
+    fill({ type: 'number' });
+    apply();
+    cy.then(() => expect(q('fx-control input')!.getAttribute('type')).to.equal('number'));
+    editField();
+    fill({ type: 'textarea' });
+    apply();
+    cy.then(() => expect(q('fx-control textarea')).to.exist);
+  });
+
+  describe('renaming a field', () => {
+    it('shows the name of an existing field and lets it change', () => {
+      add('text', { label: 'Name' });
+      editField();
+      cy.get('#propsForm [name="name"]').should('not.have.attr', 'readonly');
+      cy.get('#propsForm [name="name"]').should('have.value', 'name');
+      cy.get('#cancelProps').click();
+    });
+
+    it('renames the field, its data and its rule', () => {
+      add('text', { label: 'Name', required: true });
+      editField();
+      fill({ name: 'surname' });
+      apply();
+      cy.then(() => expect(refs()).to.deep.equal(['surname']));
+      data().should('equal', '<data> <surname></surname> </data>');
+      binds().should('deep.equal', ['<fx-bind ref="surname" required="true()"></fx-bind>']);
+    });
+
+    it('keeps what was typed into the data', () => {
+      add('text', { label: 'Name' });
+      cy.window().then(win => {
+        const doc = (win as any).__studio;
+        expect(doc.instance()).to.contain('<name></name>');
+      });
+      editField();
+      fill({ name: 'surname' });
+      apply();
+      cy.then(() => expect(q('fx-control')!.getAttribute('ref')).to.equal('surname'));
+    });
+
+    it('turns a typed name into a plain one', () => {
+      add('text', { label: 'Name' });
+      editField();
+      fill({ name: 'Last Name' });
+      apply();
+      cy.then(() => expect(refs()).to.deep.equal(['last-name']));
+    });
+
+    it('does not allow a name that is already used', () => {
+      add('text', { label: 'First' });
+      add('text', { label: 'Second' });
+      clickAt('fx-control[ref="second"]');
+      cy.get('#editprops').click();
+      fill({ name: 'first' });
+      cy.get('#applyProps').should('be.disabled');
+      cy.get('#propsForm [data-err="name"]').should('contain.text', 'already used');
+      fill({ name: 'third' });
+      cy.get('#applyProps').should('be.enabled');
+      cy.get('#propsForm [data-err="name"]').should('have.text', '');
+      cy.get('#cancelProps').click();
+    });
+
+    it('allows keeping the name', () => {
+      add('text', { label: 'First' });
+      editField();
+      cy.get('#applyProps').should('be.enabled');
+      cy.get('#cancelProps').click();
+    });
+
+    it('renames the data in every item of a repeat, and the rule under its full path', () => {
+      add('repeat', { name: 'orders' });
+      clickAt('fx-repeatitem fx-control');
+      cy.get('#editprops').click();
+      fill({ name: 'title', required: true });
+      apply();
+      data().should('equal', '<data> <orders> <item> <title></title> </item> </orders> </data>');
+      binds().should('deep.equal', [
+        '<fx-bind ref="orders/item/title" required="true()"></fx-bind>',
+      ]);
+      // a second row must have the new name too
+      afterRender(() => cy.get('#edit').uncheck());
+      cy.then(() => cy.wrap(q('fx-trigger:has(fx-insert) button')!).click());
+      cy.wrap(null).should(() => expect(qa('fx-repeatitem').length).to.equal(2));
+      cy.then(() =>
+        expect(qa('fx-repeatitem fx-control').map(c => c.getAttribute('ref'))).to.deep.equal([
+          'title',
+          'title',
+        ]),
+      );
+    });
+
+    it('is one step in the history', () => {
+      add('text', { label: 'Name', required: true });
+      editField();
+      fill({ name: 'surname' });
+      apply();
+      undo();
+      cy.then(() => expect(refs()).to.deep.equal(['name']));
+      data().should('equal', '<data> <name></name> </data>');
+      binds().should('deep.equal', ['<fx-bind ref="name" required="true()"></fx-bind>']);
+    });
+  });
+
+  it('deleting the field takes its rule and data along', () => {
+    add('text', { label: 'Email', required: true });
+    select('fx-control');
+    afterRender(() => cy.get('#del').click());
+    binds().should('deep.equal', []);
+    cy.window().then(w => {
+      expect((w as any).__studio.instance().replace(/\s+/g, ' ').trim()).to.equal('<data></data>');
+    });
+  });
+});

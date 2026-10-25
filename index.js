@@ -66,6 +66,7 @@ import './src/ui/fx-control-menu.js';
 import './src/functions/fx-function.js';
 import './src/functions/fx-functionlib.js';
 import './tools/debug/auto-lens.js';
+import './tools/debug/auto-studio.js';
 // import './src/fx-speech.js';
 
 export default {};

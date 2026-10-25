@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <title>Contact</title>
+    <link href="../../../resources/fore.css" rel="stylesheet">
+    <script type="module" src="../../../index.js"></script>
+</head>
+<body>
+<fx-fore>
+    <fx-model>
+        <fx-instance type="html">
+            <data>
+                <name>Ada</name>
+                <email></email>
+            </data>
+        </fx-instance>
+        <fx-bind ref="name" required="true()"></fx-bind>
+        <fx-bind ref="email" constraint="contains(., '@')"></fx-bind>
+    </fx-model>
+    <h2>Contact</h2>
+    <fx-control ref="name"><label>Name</label></fx-control>
+    <fx-control ref="email"><label>E-mail</label><fx-alert>Not an address</fx-alert></fx-control>
+</fx-fore>
+</body>
+</html>

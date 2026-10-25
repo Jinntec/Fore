@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <title>A documentation page</title>
+    <link href="../../../resources/demo.css" rel="stylesheet">
+    <script type="module" src="../../../index.js"></script>
+</head>
+<body>
+<div class="wrapper">
+    <h1>A documentation page</h1>
+    <p>Like the demos, this page explains with examples. Each example is a form of its own.</p>
+
+    <demo-snippet>
+        <template>
+            <fx-fore>
+                <fx-output ref="greeting">Hello Universe</fx-output>
+            </fx-fore>
+        </template>
+    </demo-snippet>
+
+    <p>A second example, with data and a field:</p>
+
+    <demo-snippet>
+        <template>
+            <fx-fore>
+                <fx-model>
+                    <fx-instance type="html">
+                        <data>
+                            <name>Ada</name>
+                        </data>
+                    </fx-instance>
+                </fx-model>
+                <fx-control ref="name"><label>Name</label></fx-control>
+            </fx-fore>
+        </template>
+    </demo-snippet>
+
+    <p>And one that only starts when the page says so:</p>
+
+    <demo-snippet>
+        <template>
+            <fx-fore init-on="click">
+                <button type="button">Click to initialize Fore</button>
+                <fx-model>
+                    <fx-instance type="html"><data><planet>Earth</planet></data></fx-instance>
+                </fx-model>
+                <fx-control ref="planet"><label>Planet</label></fx-control>
+            </fx-fore>
+        </template>
+    </demo-snippet>
+</div>
+</body>
+</html>

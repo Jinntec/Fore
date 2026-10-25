@@ -1,0 +1,1498 @@
+/*
+ * Fore Studio: edit the live page.
+ *
+ * The opened HTML file is parsed into a source document. That document is the only thing the user edits.
+ * Every edit is a small command on it; the page in the iframe is re-materialized from the source after each
+ * command. Every source element carries a data-fs id which the live copy inherits (repeat items are clones of
+ * their template, so they carry it too). That id is how a click on the live page finds its source node.
+ */
+const $ = s => document.querySelector(s);
+const frame = $('#frame');
+const stage = $('.stage');
+const tools = $('#tools');
+const gear = $('#gear');
+const pop = $('#pop');
+const dlg = $('#props');
+const form = $('#propsForm');
+
+const THEME = await fetch(new URL('studio-theme.css?direct', import.meta.url)).then(r => r.text());
+const LAYOUT = THEME.slice(THEME.indexOf('/* layout'));
+
+/**
+ * The text of a page or part. The dev server adds its own client script to every HTML file it serves; it is not part
+ * of the file and must not end up in a saved one.
+ */
+const pageText = text => text.replace(/[ \t]*<script type="module" src="\/@vite\/client"><\/script>\r?\n?/, '');
+const fetchText = async url => {
+  const r = await fetch(url);
+  return r.ok ? pageText(await r.text()) : null;
+};
+
+const FORE_JS = new URL('../../index.js', location.href).href;
+const FORE_CSS = new URL('../../resources/fore.css', location.href).href;
+
+const page = skeleton => `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>New form</title></head>
+<body>
+<fx-fore class="fs-theme">
+    <fx-model>
+        <fx-instance type="html">
+            <data></data>
+        </fx-instance>
+    </fx-model>${skeleton}
+</fx-fore>
+</body></html>`;
+
+/** a new page starts with one section, so there is always something to add into (?new=empty gives a bare page) */
+const BLANK = page('\n    <fx-group class="fs-card"><h3>My form</h3></fx-group>');
+const EMPTY = page('');
+
+const state = {
+  doc: null,
+  name: 'untitled.html',
+  base: null,
+  edit: true,
+  lens: false, // the data of the page is shown next to it (fx-lens)
+  selected: null,
+  cursor: null, // {id, mode}: where the next new thing goes
+  undo: [],
+  redo: [],
+  counter: 0,
+  loading: false, // the parts of a page are being fetched
+  snippets: 0, // examples the opened page offered, when it was a documentation page
+  loads: 0, // how often the page frame finished loading: tests wait on it after each edit
+};
+let dragging = null; // {type:'new', kind} | {type:'move', id}
+let hoverId = null;
+let drop = null; // {id, mode}
+let blobUrl = null;
+
+/* ---------- source document helpers ---------- */
+
+function* elements(root) {
+  for (const el of root.querySelectorAll('*')) {
+    yield el;
+    if (el.localName === 'template') yield* elements(el.content);
+  }
+}
+
+function assignIds() {
+  for (const el of elements(state.doc.documentElement)) {
+    if (!el.hasAttribute('data-fs')) el.setAttribute('data-fs', `n${++state.counter}`);
+    else state.counter = Math.max(state.counter, Number(el.getAttribute('data-fs').slice(1)) || 0);
+  }
+}
+
+function fresh(el) {
+  el.setAttribute('data-fs', `n${++state.counter}`);
+  for (const d of elements(el)) d.setAttribute('data-fs', `n${++state.counter}`);
+  return el;
+}
+
+const findById = id => {
+  for (const el of elements(state.doc.documentElement)) if (el.getAttribute('data-fs') === id) return el;
+  return null;
+};
+const rootFore = () => state.doc.querySelector('fx-fore');
+
+/** parent in the source tree, stepping out of a <template>'s content fragment */
+function up(n) {
+  const p = n.parentNode;
+  if (!p) return null;
+  if (p.nodeType === 11) {
+    for (const t of elements(state.doc.documentElement)) if (t.localName === 'template' && t.content === p) return t;
+    return null;
+  }
+  return p.nodeType === 1 ? p : null;
+}
+
+/** is target the node itself or somewhere below it? (Node.contains() stops at <template> content, which repeats use) */
+function isInside(node, target) {
+  for (let n = target; n; n = up(n)) if (n === node) return true;
+  return false;
+}
+
+const childrenHost = el => {
+  if (el.localName === 'fx-repeat') {
+    const t = [...el.children].find(c => c.localName === 'template');
+    if (t) return t.content;
+  }
+  return el;
+};
+
+const UI = new Set(['fx-control', 'fx-output', 'fx-trigger', 'fx-group', 'fx-repeat', 'fx-switch', 'fx-case', 'fx-upload']);
+const TEXTY = /^(h[1-6]|p)$/;
+const BLOCK = /^(div|section|fieldset|header|footer|main|article|aside|nav)$/;
+const selectable = el => !!el && el.localName !== 'fx-fore' && (UI.has(el.localName) || TEXTY.test(el.localName) || BLOCK.test(el.localName));
+const isContainer = el => ['fx-fore', 'fx-group', 'fx-repeat', 'fx-case'].includes(el.localName) || BLOCK.test(el.localName);
+
+function kindName(el) {
+  if (el.localName === 'fx-fore') return 'Form';
+  if (el.localName === 'fx-control') return 'Field';
+  if (el.localName === 'fx-group') return el.classList.contains('fs-repeat') ? 'Repeat' : 'Section';
+  if (el.localName === 'fx-repeat') return 'Repeat row';
+  if (el.localName === 'fx-trigger') return 'Button';
+  if (el.localName === 'fx-output') return 'Output';
+  if (TEXTY.test(el.localName)) return el.localName === 'p' ? 'Paragraph' : 'Heading';
+  return el.localName;
+}
+
+/* ---------- includes: parts that live in other files ---------- */
+
+/**
+ * An fx-include with a src loads markup from another file when the page runs. To edit it, the studio fetches the same
+ * file when the page is opened and puts the content into the source as the include's <template data-fs-part="src">,
+ * so it is edited like anything else. A saved page has the include as it was; each changed part is written back to its
+ * own file (partFiles).
+ */
+const isPartTemplate = e => e?.localName === 'template' && e.hasAttribute('data-fs-part');
+const partCache = new Map(); // url -> text of the part file as it was when the page was opened
+
+/** the nodes Fore puts into an include (fx-include.js, _loadExternalFragment), and how to put edited ones back */
+function partNodes(partDoc, selector) {
+  if (selector) {
+    const el = partDoc.querySelector(selector);
+    return el ? { nodes: [el], put: n => el.replaceWith(...n) } : null;
+  }
+  const tpl = partDoc.body.querySelector(':scope > template');
+  if (tpl) return { nodes: [...tpl.content.childNodes], put: n => tpl.content.replaceChildren(...n) };
+  const roots = [...partDoc.body.children];
+  if (roots.length === 1) return { nodes: roots, put: n => roots[0].replaceWith(...n) };
+  return { nodes: [...partDoc.body.childNodes], put: n => partDoc.body.replaceChildren(...n) };
+}
+
+async function expandIncludes(root, base, depth = 0, seen = []) {
+  if (depth > 5) return;
+  const list = [...elements(root)].filter(e => e.localName === 'fx-include' && e.hasAttribute('src') && !e.querySelector(':scope > template'));
+  for (const inc of list) {
+    const src = inc.getAttribute('src');
+    let url;
+    try {
+      url = new URL(src, base);
+    } catch (e) {
+      continue;
+    }
+    if (url.origin !== location.origin || seen.includes(url.href)) continue;
+    if (!partCache.has(url.href)) {
+      partCache.set(url.href, await fetchText(url).catch(() => null));
+    }
+    const text = partCache.get(url.href);
+    const found = text == null ? null : partNodes(new DOMParser().parseFromString(text, 'text/html'), inc.getAttribute('selector'));
+    if (!found) continue;
+    const owner = inc.ownerDocument;
+    const t = owner.createElement('template');
+    t.setAttribute('data-fs-part', src);
+    t.content.append(...found.nodes.map(n => owner.importNode(n, true)));
+    inc.append(t);
+    await expandIncludes(t.content, base, depth + 1, [...seen, url.href]);
+  }
+}
+
+/** the part a node is saved in, as the include's src, or null for the page itself */
+function partOf(el) {
+  for (let n = el; n; n = up(n)) if (isPartTemplate(n)) return n.getAttribute('data-fs-part');
+  return null;
+}
+
+/** edited content of a part as clean nodes: no studio ids, nested includes back to plain includes */
+function cleanNodes(fragment, doc) {
+  const holder = doc.createElement('div');
+  holder.append(...[...fragment.childNodes].map(n => doc.importNode(n, true)));
+  for (const t of [...elements(holder)].filter(isPartTemplate)) t.remove();
+  for (const e of elements(holder)) e.removeAttribute('data-fs');
+  return [...holder.childNodes];
+}
+
+function renderPart(text, replacements) {
+  const doc = new DOMParser().parseFromString(text, 'text/html');
+  for (const r of replacements) {
+    const found = partNodes(doc, r.selector);
+    if (found && r.nodes) found.put(r.nodes.map(n => doc.importNode(n, true)));
+  }
+  if (/<(html|head|body)[\s>]/i.test(text)) return `${/^\s*<!doctype/i.test(text) ? '<!DOCTYPE html>\n' : ''}${doc.documentElement.outerHTML}\n`;
+  // a fragment file: only what is in the body, and the comments in front of it
+  const lead = [...doc.childNodes].filter(n => n.nodeType === 8).map(c => `<!--${c.data}-->\n`).join('');
+  return lead + doc.body.innerHTML;
+}
+
+/** every file the page pulls in through includes, with the text it would be saved as and whether that changed */
+function partFiles() {
+  const byUrl = new Map();
+  for (const t of elements(state.doc.documentElement)) {
+    if (!isPartTemplate(t)) continue;
+    const src = t.getAttribute('data-fs-part');
+    const url = new URL(src, state.base).href;
+    if (!byUrl.has(url)) byUrl.set(url, []);
+    byUrl.get(url).push({ src, selector: t.parentElement.getAttribute('selector'), nodes: cleanNodes(t.content, state.doc) });
+  }
+  return [...byUrl].map(([url, list]) => {
+    const original = partCache.get(url);
+    const unchanged = renderPart(original, list.map(x => ({ selector: x.selector, nodes: null })));
+    const text = renderPart(original, list);
+    return { src: list[0].src, url, name: url.split('/').pop(), text, changed: text !== unchanged };
+  });
+}
+
+function serialize(clean) {
+  const c = state.doc.documentElement.cloneNode(true);
+  if (clean) for (const t of [...elements(c)].filter(isPartTemplate)) t.remove(); // the parts are saved in their own files
+  if (clean) for (const el of elements(c)) el.removeAttribute('data-fs');
+  if (clean) c.removeAttribute('data-fs');
+  // only the saved file ends in a newline: in a snapshot it would be parsed back into the body on every undo
+  return `<!DOCTYPE html>\n${c.outerHTML}${clean ? '\n' : ''}`;
+}
+
+/* ---------- instance (the data behind the page) ---------- */
+
+const SIMPLE = /^[A-Za-z_][\w.-]*(\/[A-Za-z_][\w.-]*)*$/;
+const slug = s =>
+  (s || 'field')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .replace(/^(\d)/, 'f$1') || 'field';
+
+function defaultInstance() {
+  const fore = rootFore();
+  let model = [...fore.children].find(c => c.localName === 'fx-model');
+  if (!model) {
+    model = state.doc.createElement('fx-model');
+    fore.prepend(fresh(model));
+  }
+  let inst =
+    model.querySelector(':scope > fx-instance:not([id])') ||
+    model.querySelector(':scope > fx-instance[id="default"]') ||
+    model.querySelector(':scope > fx-instance');
+  if (!inst) {
+    inst = state.doc.createElement('fx-instance');
+    inst.setAttribute('type', 'html');
+    model.prepend(inst);
+    inst.append(state.doc.createElement('data'));
+    fresh(inst);
+  }
+  if (inst.hasAttribute('src') || !['xml', 'html'].includes(inst.getAttribute('type') || 'xml')) return null;
+  if (!inst.firstElementChild) inst.append(fresh(state.doc.createElement('data')));
+  return inst;
+}
+
+/** what to tell about a field or repeat whose data is loaded from a file: the studio creates nothing there */
+function externalDataHint() {
+  return rootFore().hasAttribute('create-nodes')
+    ? 'The data of this page is loaded from a file. The node is created when the form runs.'
+    : 'The data of this page is loaded from a file, so nothing is created here. Use the name of a node it has.';
+}
+
+/** the refs of el and its ancestors, outermost first */
+function refChain(el) {
+  const refs = [];
+  for (let n = el; n && n.localName !== 'fx-fore'; n = up(n)) {
+    if (n.hasAttribute('ref') && ['fx-group', 'fx-repeat', 'fx-control', 'fx-output', 'fx-switch'].includes(n.localName)) {
+      refs.unshift(n.getAttribute('ref'));
+    }
+  }
+  return refs;
+}
+
+/** the instance nodes a control placed in `parent` is evaluated against; created on the way if missing */
+function contextNodes(parent) {
+  const inst = defaultInstance();
+  if (!inst) return null;
+  let nodes = [inst.firstElementChild];
+  for (const ref of refChain(parent)) {
+    if (ref === '.' || ref === '') continue;
+    if (!SIMPLE.test(ref)) return null;
+    for (const seg of ref.split('/')) {
+      nodes = nodes.flatMap(n => {
+        const hit = [...n.children].filter(c => c.localName === seg.toLowerCase());
+        if (hit.length) return hit;
+        const k = state.doc.createElement(seg);
+        n.append(k);
+        return [k];
+      });
+    }
+  }
+  return nodes;
+}
+
+/** adds a uniquely named child to every context node and returns the name, or null if the data can't be edited */
+function addDataNode(parent, wanted, children = []) {
+  const nodes = contextNodes(parent);
+  if (!nodes) return null;
+  let name = slug(wanted);
+  const taken = new Set(nodes[0] ? [...nodes[0].children].map(c => c.localName) : []);
+  for (let i = 2; taken.has(name); i++) name = `${slug(wanted)}${i}`;
+  for (const n of nodes) {
+    const k = state.doc.createElement(name);
+    for (const c of children) k.append(state.doc.createElement(c));
+    n.append(k);
+  }
+  return name;
+}
+
+/** path of a control's data node from the instance root, or null if it isn't a plain path */
+function absRef(el) {
+  const refs = refChain(el);
+  if (!refs.length || refs.some(r => r !== '.' && !SIMPLE.test(r))) return null;
+  return refs.filter(r => r !== '.' && r !== '').join('/');
+}
+
+function bindFor(el, create) {
+  const abs = absRef(el);
+  if (!abs) return null;
+  const model = [...rootFore().children].find(c => c.localName === 'fx-model');
+  let b = [...model.children].find(c => c.localName === 'fx-bind' && c.getAttribute('ref') === abs);
+  if (!b && create) {
+    b = fresh(state.doc.createElement('fx-bind'));
+    b.setAttribute('ref', abs);
+    model.append(b);
+  }
+  return b;
+}
+
+function pretty(el, depth = 0) {
+  const pad = '  '.repeat(depth);
+  const kids = [...el.children];
+  if (!kids.length) return `${pad}<${el.localName}>${el.textContent}</${el.localName}>\n`;
+  return `${pad}<${el.localName}>\n${kids.map(k => pretty(k, depth + 1)).join('')}${pad}</${el.localName}>\n`;
+}
+
+/* ---------- theme ---------- */
+
+/** the page carries its own style: the full theme, or just the layout classes when the theme is off */
+function setTheme(on) {
+  const fore = rootFore();
+  fore.classList.toggle('fs-theme', on);
+  if (!on && !fore.getAttribute('class')) fore.removeAttribute('class');
+  let st = state.doc.getElementById('fs-theme');
+  if (!st) {
+    st = state.doc.createElement('style');
+    st.id = 'fs-theme';
+    state.doc.head.append(st);
+  }
+  st.textContent = `\n${on ? THEME : LAYOUT}`;
+}
+const hasTheme = () => rootFore().classList.contains('fs-theme');
+const ensureLayout = () => state.doc.getElementById('fs-theme') || setTheme(hasTheme());
+
+/* ---------- commands ---------- */
+
+function snapshot() {
+  state.undo.push(serialize(false));
+  if (state.undo.length > 100) state.undo.shift();
+  state.redo = [];
+}
+
+function commit(fn, select) {
+  snapshot();
+  fn();
+  if (select !== undefined) state.selected = select;
+  render();
+}
+
+function restore(html) {
+  state.doc = new DOMParser().parseFromString(html, 'text/html');
+}
+
+function undo() {
+  if (!state.undo.length) return;
+  state.redo.push(serialize(false));
+  restore(state.undo.pop());
+  render();
+}
+function redo() {
+  if (!state.redo.length) return;
+  state.undo.push(serialize(false));
+  restore(state.redo.pop());
+  render();
+}
+
+const WIDGETS = {
+  text: null,
+  number: '<input class="widget" type="number">',
+  date: '<input class="widget" type="date">',
+  checkbox: '<input class="widget" type="checkbox">',
+  textarea: '<textarea class="widget"></textarea>',
+};
+const DEFAULT_LABEL = { text: 'Text', number: 'Number', date: 'Date', textarea: 'Notes', checkbox: 'Option' };
+
+function el(html) {
+  const t = state.doc.createElement('template');
+  t.innerHTML = html.trim();
+  return fresh(t.content.firstElementChild);
+}
+
+/** the Fore elements that may stand directly in a form; everything else is in one of them */
+const OUTERMOST = new Set(['fx-group', 'fx-repeat', 'fx-switch']);
+
+/**
+ * Puts node at target. The outermost user interface elements of a form are an fx-group, fx-repeat or fx-switch: a field,
+ * output or button that would land directly in the form gets an fx-group of its own around it. (Plain HTML such as
+ * headings and paragraphs may stand anywhere.)
+ */
+function place(node, target, mode) {
+  const fore = rootFore();
+  const toForm = mode === 'into' ? target === fore : target.parentNode === fore;
+  if (toForm && UI.has(node.localName) && !OUTERMOST.has(node.localName)) {
+    const group = el('<fx-group></fx-group>');
+    group.append(node);
+    node = group;
+  }
+  if (mode === 'before') target.before(node);
+  else if (mode === 'after') target.after(node);
+  else if (target.localName === 'fx-fore') target.append(node);
+  else childrenHost(target).append(node);
+}
+
+function setWidget(ctrl, type) {
+  for (const w of [...ctrl.children]) if (w.classList.contains('widget')) w.remove();
+  if (WIDGETS[type]) ctrl.append(el(WIDGETS[type]));
+}
+
+const REPEAT_HTML = `<fx-group class="fs-repeat"><fx-repeat><template>
+        <fx-control ref="text"><label>Text</label></fx-control>
+        <fx-trigger><button>Remove</button><fx-delete ref="."></fx-delete></fx-trigger>
+      </template></fx-repeat>
+      <fx-trigger><button>Add</button><fx-insert></fx-insert></fx-trigger></fx-group>`;
+
+/** puts a new element into the source. Its data and refs are only created when the dialog is applied. */
+function insertNew(kind, target, mode) {
+  let node;
+  if (WIDGETS[kind] !== undefined) {
+    node = el(`<fx-control><label>${DEFAULT_LABEL[kind]}</label></fx-control>`);
+    setWidget(node, kind);
+  } else if (kind === 'cols2' || kind === 'cols3') {
+    node = el(`<fx-group class="fs-cols-${kind.slice(4)}"></fx-group>`);
+    ensureLayout();
+  } else if (kind === 'section') node = el('<fx-group class="fs-card"><h3>Section</h3></fx-group>');
+  else if (kind === 'heading') node = el('<h2>Heading</h2>');
+  else if (kind === 'paragraph') node = el('<p>Some text</p>');
+  else if (kind === 'repeat') node = el(REPEAT_HTML);
+  place(node, target, mode);
+  return node;
+}
+
+/** creates the sample data for a repeat: <items><item><text/></item></items> */
+function finishRepeat(node, wanted) {
+  // wanted is the ref of the repeat, collection/item (just a collection name means item rows)
+  const [collWanted, itemWanted = 'item'] = (wanted || 'items/item').trim().split('/');
+  const item = slug(itemWanted);
+  const coll = addDataNode(up(node), collWanted, [item]);
+  if (!coll) {
+    // the data is loaded from a file: the rows are bound to the collection the form is meant to have
+    const ref = `${collWanted}/${itemWanted}`;
+    node.querySelector('fx-repeat').setAttribute('ref', ref);
+    node.querySelector('fx-insert').setAttribute('ref', ref);
+    return;
+  }
+  for (const items of contextNodes(up(node)).flatMap(n => [...n.children]).filter(c => c.localName === coll)) {
+    items.firstElementChild.append(state.doc.createElement('text'));
+  }
+  node.querySelector('fx-repeat').setAttribute('ref', `${coll}/${item}`);
+  node.querySelector('fx-insert').setAttribute('ref', `${coll}/${item}`);
+}
+
+function moveTo(id, target, mode) {
+  const node = findById(id);
+  if (!node || isInside(node, target)) return;
+  // fields keep their data when they change place: remember what they were bound to before the move
+  const ctrls = [node, ...elements(node)].filter(c => c.localName === 'fx-control' && /^[A-Za-z_][\w.-]*$/.test(c.getAttribute('ref') || ''));
+  const before = new Map(ctrls.map(c => [c, { chain: refChain(up(c)).join('/'), bind: bindFor(c, false), abs: absRef(c) }]));
+  place(node, target, mode);
+  for (const c of ctrls) {
+    const old = before.get(c);
+    // a different data context: the field gets its own new node there (never silently shares another field's)
+    if (refChain(up(c)).join('/') !== old.chain) {
+      const name = addDataNode(up(c), c.getAttribute('ref'));
+      if (name) c.setAttribute('ref', name);
+    }
+    if (old.bind) {
+      const abs = absRef(c);
+      if (abs) old.bind.setAttribute('ref', abs);
+    }
+    if (old.abs && absRef(c) !== old.abs) for (const p of dataPathsOfPath(old.abs)) dropUnusedData(p);
+  }
+}
+
+/** the data path a field, output, group or repeat is bound to, from the instance root; null if not a plain path */
+function chainPath(x) {
+  const refs = refChain(x).filter(r => r !== '.' && r !== '');
+  return refs.length && refs.every(r => SIMPLE.test(r)) ? refs.join('/') : null;
+}
+
+/** is anything in the page still bound to this path, or to something below it? */
+function pathUsed(abs) {
+  return [...elements(state.doc.documentElement)].some(x => {
+    if (!['fx-control', 'fx-output', 'fx-group', 'fx-repeat', 'fx-switch'].includes(x.localName) || !x.hasAttribute('ref')) return false;
+    const p = chainPath(x);
+    return p && (p === abs || p.startsWith(`${abs}/`));
+  });
+}
+
+/** removes the data at a path once nothing is bound to it, as long as that doesn't take other data with it */
+function dropUnusedData(abs) {
+  if (pathUsed(abs)) return;
+  const inst = defaultInstance();
+  if (!inst) return;
+  let nodes = [inst.firstElementChild];
+  for (const seg of abs.split('/')) nodes = nodes.flatMap(n => [...n.children].filter(k => k.localName === seg.toLowerCase()));
+  for (const n of nodes) if (!n.children.length) n.remove();
+}
+
+/** a path and the parents above it, deepest first */
+const dataPathsOfPath = abs => abs.split('/').map((_, i, a) => a.slice(0, a.length - i).join('/'));
+
+/** data paths of everything bound inside node, deepest first, with the parents they leave empty */
+function dataPathsOf(node) {
+  const all = new Set();
+  for (const x of [node, ...elements(node)]) {
+    const p = x.hasAttribute?.('ref') && ['fx-control', 'fx-output', 'fx-group', 'fx-repeat'].includes(x.localName) ? chainPath(x) : null;
+    if (!p) continue;
+    const segs = p.split('/');
+    for (let i = segs.length; i > 0; i--) all.add(segs.slice(0, i).join('/'));
+  }
+  return [...all].sort((a, b) => b.split('/').length - a.split('/').length);
+}
+
+function nudge(id, dir) {
+  const node = findById(id);
+  if (!node) return;
+  const sib = dir < 0 ? node.previousElementSibling : node.nextElementSibling;
+  if (!sib || sib.localName === 'fx-model') return;
+  commit(() => (dir < 0 ? sib.before(node) : sib.after(node)));
+}
+
+function remove(id) {
+  const node = findById(id);
+  if (!node) return;
+  // collect before removing: what the element was bound to, so data and rules can follow it
+  const paths = dataPathsOf(node);
+  commit(() => {
+    node.remove();
+    const model = [...rootFore().children].find(c => c.localName === 'fx-model');
+    for (const p of paths) {
+      dropUnusedData(p);
+      if (!pathUsed(p)) for (const b of [...(model?.children ?? [])]) if (b.localName === 'fx-bind' && b.getAttribute('ref') === p) b.remove();
+    }
+  }, null);
+}
+
+/* ---------- rendering ---------- */
+
+function buildHtml() {
+  const c = state.doc.documentElement.cloneNode(true);
+  for (const n of c.querySelectorAll('script[src], link[href]')) {
+    const u = n.getAttribute('src') || n.getAttribute('href');
+    if (/(^|\/)(index|fore|fore-dev)\.js(\?|$)/.test(u) || /(^|\/)fore\.css(\?|$)/.test(u)) n.remove();
+  }
+  // a form that waits for an event (init-on, wait-for) would stay empty while editing: show it right away.
+  // Only in the copy that is shown; the page keeps the attributes, and preview mode behaves like the original.
+  if (state.edit) for (const f of c.querySelectorAll('fx-fore')) for (const a of ['init-on', 'init-on-target', 'wait-for']) f.removeAttribute(a);
+  // an include whose content is in the source shows that content right away, and does not fetch it again
+  for (const inc of [...elements(c)].filter(e => e.localName === 'fx-include' && [...e.children].some(isPartTemplate))) {
+    for (const a of ['src', 'selector', 'event', 'target', 'reload']) inc.removeAttribute(a);
+    inc.setAttribute('immediate', '');
+  }
+  // collapsed sections hide what is to be edited; clicks are blocked in edit mode, so they could not be opened
+  if (state.edit) for (const d of [...elements(c)].filter(e => e.localName === 'details')) d.setAttribute('open', '');
+  if (state.lens) {
+    // the data viewer is part of the shown copy only. The studio's own ids are no business of the data.
+    for (const n of c.querySelectorAll('fx-instance *')) n.removeAttribute('data-fs');
+    c.querySelector('body').append(state.doc.createElement('fx-lens'));
+  }
+  const head = c.querySelector('head');
+  if (state.base) {
+    const b = state.doc.createElement('base');
+    b.setAttribute('href', state.base);
+    head.prepend(b);
+  }
+  const css = state.doc.createElement('link');
+  css.rel = 'stylesheet';
+  css.href = FORE_CSS;
+  const js = state.doc.createElement('script');
+  js.type = 'module';
+  js.src = FORE_JS;
+  head.append(css, js);
+  return `<!DOCTYPE html>\n${c.outerHTML}`;
+}
+
+function render() {
+  let scroll = 0;
+  try {
+    scroll = frame.contentWindow.scrollY || 0;
+  } catch (e) {
+    /* first render */
+  }
+  if (blobUrl) URL.revokeObjectURL(blobUrl);
+  blobUrl = URL.createObjectURL(new Blob([buildHtml()], { type: 'text/html' }));
+  frame.onload = () => {
+    state.loads++;
+    onFrameLoad();
+    for (const ms of [0, 150, 500]) setTimeout(() => frame.contentWindow?.scrollTo(0, scroll), ms);
+  };
+  frame.src = blobUrl;
+  $('#name').textContent = state.name;
+  const changedParts = state.doc && state.base ? partFiles().filter(p => p.changed) : [];
+  $('#save').textContent = changedParts.length ? `Save (+${changedParts.length})` : 'Save';
+  $('#save').title = changedParts.length ? `Also saves: ${changedParts.map(p => p.name).join(', ')}` : '';
+  $('#theme').checked = hasTheme();
+  $('#data').setAttribute('aria-pressed', String(state.lens));
+  $('#undo').disabled = !state.undo.length;
+  $('#redo').disabled = !state.redo.length;
+  syncChrome();
+}
+
+const liveOf = id => frame.contentDocument?.querySelector(`[data-fs="${id}"]`);
+
+const BASE_CSS = `
+body.fs-edit { padding: 1rem; }
+:where(body.fs-edit) :where(fx-fore, fx-group, fx-repeat) { display: block; }
+:where(body.fs-edit) :where(fx-control, fx-output) { display: block; margin: .6rem 0; }
+:where(body.fs-edit) :where(fx-control) > :where(label) { display: block; font-size: .8rem; color: #555; margin-bottom: .15rem; }
+body.fs-edit fx-fore { min-height: 60vh; }
+body.fs-edit fx-group, body.fs-edit fx-repeat { min-height: 1.6rem; }
+body.fs-edit fx-group:not(:has(> :not(h1, h2, h3, h4, h5, h6)))::after { content: 'Drop components here'; display: grid; place-items: center; min-height: 3.5rem; margin-bottom: 1rem; grid-column: 1 / -1; border: 2px dashed #5b4bff55; border-radius: .6rem; color: #5b4bff99; font: .8rem system-ui; }
+body.fs-edit fx-fore:not(:has(> :not(fx-model)))::before { content: 'This page is empty. Use ＋ to add your first component.'; display: grid; place-items: center; min-height: 8rem; border: 2px dashed #5b4bff55; border-radius: .8rem; color: #5b4bff99; font: .9rem system-ui; }
+body.fs-edit fx-control input, body.fs-edit fx-control textarea, body.fs-edit fx-control select,
+body.fs-edit fx-control .widget, body.fs-edit button, body.fs-edit fx-trigger { pointer-events: none; }
+body.fs-edit * { cursor: default; }
+`;
+
+function paintDyn() {
+  const d = frame.contentDocument;
+  const st = d?.getElementById('fs-dyn');
+  if (!st) return;
+  let css = '';
+  if (hoverId && hoverId !== state.selected) css += `[data-fs="${hoverId}"]{outline:2px dashed #5b4bff88;outline-offset:2px}`;
+  if (state.selected) css += `[data-fs="${state.selected}"]{outline:2px solid #5b4bff;outline-offset:2px;background-color:#5b4bff0d}`;
+  const c = cursorTarget();
+  if (state.edit && c && !drop) {
+    const cid = c.target.getAttribute('data-fs');
+    const s = c.mode === 'into' ? 'box-shadow:inset 0 0 0 2px #5b4bff66' : edge(c.mode, sideBySide(liveOf(cid)), '#5b4bff');
+    css += `[data-fs="${c.target.getAttribute('data-fs')}"]{${s}}`;
+  }
+  if (drop) {
+    const s = drop.mode === 'into' ? 'outline:2px dashed #e04bff;outline-offset:-2px;background-color:#e04bff14' : edge(drop.mode, drop.horiz, '#e04bff');
+    css += `[data-fs="${drop.id}"]{${s}}`;
+  }
+  st.textContent = css;
+}
+
+function closestSelectable(node) {
+  let e = node?.nodeType === 1 ? node : node?.parentElement;
+  while (e) {
+    const h = e.closest?.('[data-fs]');
+    if (!h) return null;
+    const src = findById(h.getAttribute('data-fs'));
+    if (selectable(src)) return h;
+    e = h.parentElement;
+  }
+  return null;
+}
+
+/** true when the element has siblings next to it rather than above/below it (columns): then left/right decides */
+function sideBySide(live) {
+  const r = live?.getBoundingClientRect();
+  if (!r) return false;
+  return [...(live.parentElement?.children ?? [])].some(s => {
+    if (s === live || !s.hasAttribute('data-fs')) return false;
+    const b = s.getBoundingClientRect();
+    // shares some height with it and sits entirely to one side (a bottom-aligned neighbour still counts)
+    return b.height && b.top < r.bottom - 2 && b.bottom > r.top + 2 && (b.left >= r.right - 2 || b.right <= r.left + 2);
+  });
+}
+
+/** the line drawn at an element's edge: horizontal above/below it, vertical beside it when in columns */
+const edge = (mode, horiz, color) => (horiz ? { before: `box-shadow:-4px 0 0 0 ${color}`, after: `box-shadow:4px 0 0 0 ${color}` } : { before: `box-shadow:0 -4px 0 0 ${color}`, after: `box-shadow:0 4px 0 0 ${color}` })[mode];
+
+function dropTarget(e) {
+  const live = closestSelectable(e.target);
+  const liveEl = live || frame.contentDocument.querySelector('fx-fore');
+  if (!liveEl) return null;
+  const target = findById(liveEl.getAttribute('data-fs'));
+  if (!target) return null;
+  if (dragging?.type === 'move') {
+    const moving = findById(dragging.id);
+    if (!moving || isInside(moving, target)) return null;
+  }
+  let mode = 'into';
+  let horiz = false;
+  if (target.localName !== 'fx-fore') {
+    const r = liveEl.getBoundingClientRect();
+    horiz = sideBySide(liveEl);
+    const f = horiz ? (e.clientX - r.left) / (r.width || 1) : (e.clientY - r.top) / (r.height || 1);
+    mode = isContainer(target) && f > 0.25 && f < 0.75 ? 'into' : f < 0.5 ? 'before' : 'after';
+  }
+  return { id: target.getAttribute('data-fs'), mode, target, horiz };
+}
+
+/**
+ * The page frame accepts a drag by cancelling dragenter and dragover (some browsers need both) and saying which
+ * effect it has. `at` is where the drag is over: the event itself, or the point of the page below the menu.
+ */
+function dragEnterPage(e) {
+  if (!dragging) return;
+  e.preventDefault();
+  e.stopPropagation();
+}
+
+function dragOverPage(e, at = e) {
+  if (!dragging) return;
+  e.preventDefault();
+  e.stopPropagation();
+  if (e.dataTransfer) e.dataTransfer.dropEffect = dragging.type === 'move' ? 'move' : 'copy';
+  const t = dropTarget(at);
+  drop = t && { id: t.id, mode: t.mode, horiz: t.horiz };
+  paintDyn();
+}
+
+function dropOnPage(e, at = e) {
+  if (!dragging) return;
+  e.preventDefault();
+  e.stopPropagation();
+  const t = dropTarget(at);
+  const job = dragging;
+  dragging = null;
+  drop = null;
+  if (!t) return paintDyn();
+  if (job.type === 'new') startNew(job.kind, t.target, t.mode);
+  else commit(() => moveTo(job.id, t.target, t.mode));
+}
+
+/** the point of the page under a point of the studio (the menu lies over the page while it is dragged from) */
+function pageAt(e) {
+  const fr = frame.getBoundingClientRect();
+  const d = frame.contentDocument;
+  if (!d || e.clientX < fr.left || e.clientX > fr.right || e.clientY < fr.top || e.clientY > fr.bottom) return null;
+  const clientX = e.clientX - fr.left;
+  const clientY = e.clientY - fr.top;
+  return { target: d.elementFromPoint(clientX, clientY), clientX, clientY };
+}
+
+function onFrameLoad() {
+  const d = frame.contentDocument;
+  if (!d || !state.edit) return;
+  const base = d.createElement('style');
+  base.textContent = BASE_CSS;
+  const dyn = d.createElement('style');
+  dyn.id = 'fs-dyn';
+  d.head.append(base, dyn);
+  d.body.classList.add('fs-edit');
+
+  d.addEventListener('click', e => {
+    e.preventDefault();
+    e.stopPropagation();
+    pop.hidden = true;
+    const live = closestSelectable(e.target);
+    const t = dropTarget(e);
+    state.cursor = t && { id: t.id, mode: t.mode };
+    select(live ? live.getAttribute('data-fs') : null);
+  }, true);
+  d.addEventListener('dblclick', e => {
+    e.preventDefault();
+    const src = state.selected && findById(state.selected);
+    if (src && editable(src)) openProps(src, false);
+  }, true);
+  d.addEventListener('mouseover', e => {
+    hoverId = closestSelectable(e.target)?.getAttribute('data-fs') ?? null;
+    paintDyn();
+  });
+  d.addEventListener('mouseleave', () => {
+    hoverId = null;
+    paintDyn();
+  });
+  // capture phase and stopPropagation: Fore's own drag-and-drop handling (for repeats) must not see our drags
+  d.addEventListener('dragenter', e => dragEnterPage(e), true);
+  d.addEventListener('dragover', e => dragOverPage(e), true);
+  d.addEventListener('drop', e => dropOnPage(e), true);
+  window.__studioDndAttach?.(d);
+  d.addEventListener('keydown', onKey);
+  paintDyn();
+  syncChrome();
+}
+
+/* ---------- selection chrome: tools + inspector ---------- */
+
+function select(id) {
+  state.selected = id;
+  paintDyn();
+  syncChrome();
+}
+
+/** the data viewer covers the right part of the page: what hangs off the right edge of a thing stays left of it */
+function visibleRight(right) {
+  const lens = frame.contentDocument?.querySelector('fx-lens');
+  return lens ? Math.min(right, lens.getBoundingClientRect().left - 6) : right;
+}
+
+/** the gear sits in the upper right corner of the form; a dot says it waits for something before it starts */
+function placeGear(fore) {
+  gear.hidden = !state.edit || !fore;
+  if (gear.hidden) return;
+  const fr = frame.getBoundingClientRect();
+  const sr = stage.getBoundingClientRect();
+  const r = fore.getBoundingClientRect();
+  const w = gear.offsetWidth;
+  gear.style.left = `${Math.max(4, Math.min(fr.left - sr.left + visibleRight(r.right) - w - 8, sr.width - w - 4))}px`;
+  gear.style.top = `${Math.max(4, fr.top - sr.top + Math.max(r.top, 0) + 8)}px`;
+  const src = rootFore();
+  const waits = !!src && (src.hasAttribute('init-on') || src.hasAttribute('wait-for'));
+  gear.querySelector('i').hidden = !waits;
+  gear.title = waits ? 'Settings of this form - it waits for an event before it starts' : 'Settings of this form';
+}
+
+/** the toolbar hangs off the bottom-right corner of the selected element */
+function placeTools() {
+  const fore = frame.contentDocument?.querySelector('fx-fore');
+  placeGear(fore);
+  const sel = state.edit && state.selected ? liveOf(state.selected) : null;
+  if (!state.edit || !fore) return void (tools.hidden = true);
+  let r;
+  if (sel) {
+    r = sel.getBoundingClientRect();
+  } else {
+    // nothing selected: the toolbar hangs off the page block itself, below its last content
+    const fr0 = fore.getBoundingClientRect();
+    const last = [...fore.children].filter(k => !['fx-model', 'template'].includes(k.localName) && k.getBoundingClientRect().height).pop();
+    const lr = last?.getBoundingClientRect();
+    r = { right: lr ? lr.right : fr0.right - 20, bottom: lr ? lr.bottom : fr0.top + 48 };
+  }
+  tools.classList.toggle('root', !sel);
+  const fr = frame.getBoundingClientRect();
+  const sr = stage.getBoundingClientRect();
+  tools.hidden = false;
+  const w = tools.offsetWidth;
+  const h = tools.offsetHeight;
+  tools.style.left = `${Math.max(4, Math.min(fr.left - sr.left + visibleRight(r.right) - w, sr.width - w - 4))}px`;
+  tools.style.top = `${Math.max(4, Math.min(fr.top - sr.top + r.bottom + 9, sr.height - h - 4))}px`;
+  // on a short form the toolbar hangs where the gear sits: the gear steps aside, to its left
+  const g = gear.getBoundingClientRect();
+  const t = tools.getBoundingClientRect();
+  if (!gear.hidden && g.right > t.left - 4 && g.left < t.right + 4 && g.bottom > t.top - 4 && g.top < t.bottom + 4) {
+    gear.style.left = `${tools.offsetLeft - gear.offsetWidth - 6}px`;
+  }
+}
+
+/** the palette opens under the toolbar, right-aligned with it; above it if there is no room below */
+function placeAdd() {
+  if (!state.edit || pop.hidden) return;
+  const sr = stage.getBoundingClientRect();
+  const t = tools.getBoundingClientRect();
+  const w = pop.offsetWidth;
+  const h = pop.offsetHeight;
+  const x = t.right - sr.left - w;
+  let y = t.bottom - sr.top + 6;
+  if (y + h > sr.height - 8) y = t.top - sr.top - 6 - h;
+  pop.style.left = `${Math.min(Math.max(8, x), sr.width - w - 8)}px`;
+  pop.style.top = `${Math.min(Math.max(8, y), sr.height - h - 8)}px`;
+}
+setInterval(() => {
+  placeTools();
+  placeAdd();
+}, 100);
+
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+function widgetType(ctrl) {
+  const w = [...ctrl.children].find(c => c.classList.contains('widget'));
+  if (!w) return 'text';
+  return w.localName === 'textarea' ? 'textarea' : w.getAttribute('type') || 'text';
+}
+
+const editable = src => ['fx-control', 'fx-group', 'fx-trigger'].includes(src.localName) || TEXTY.test(src.localName);
+
+/** a container things are added into, as opposed to one that has its own structure (a repeat and the group around it) */
+const takesNewThings = el => isContainer(el) && !['fx-fore', 'fx-repeat'].includes(el.localName) && !el.classList.contains('fs-repeat');
+
+/**
+ * Where the next new thing goes. By default into: into the selected container, and on a page whose only content is a
+ * single container (a new page starts with one) into that, not beside it. Before and after are for the insertion
+ * point of a click on something that cannot take things itself, like a field.
+ */
+function cursorTarget() {
+  const fore = rootFore();
+  const c = state.cursor;
+  const target = c && findById(c.id);
+  if (target && target.localName !== 'fx-fore') {
+    return { target, mode: state.selected === c.id && takesNewThings(target) ? 'into' : c.mode };
+  }
+  const content = [...fore.children].filter(k => !['fx-model', 'script', 'style', 'template'].includes(k.localName));
+  return { target: content.length === 1 && takesNewThings(content[0]) ? content[0] : fore, mode: 'into' };
+}
+
+function syncChrome() {
+  $('.work').classList.toggle('preview', !state.edit);
+  if (!state.edit) pop.hidden = true;
+  placeTools();
+  placeAdd();
+  // which file the selected thing is saved in, when it is not the page itself
+  const sel = state.edit && state.selected ? findById(state.selected) : null;
+  const file = sel ? partOf(sel) : null;
+  const tag = $('#partTag');
+  tag.hidden = !file;
+  tag.textContent = file ? file.split('/').pop() : '';
+  tag.title = file ? `Part of ${file}: it is saved in that file` : '';
+}
+
+/* ---------- properties dialog ---------- */
+
+let pending = null; // {src, isNew, kind, done}
+
+/** the form for an element: [{key, label, kind: text|select|check, value, required, options, hint}] */
+/** what a form can be told on its own tag: attribute name and what it does (true: a plain on/off switch) */
+const FORE_ATTRS = [
+  ['id', 'Names the form, for example to refer to it from elsewhere.'],
+  ['init-on', 'The form only starts when this event happens, like click. Empty: it starts right away.'],
+  ['init-on-target', 'Where to listen for init-on, like document. Empty: the form itself.'],
+  ['wait-for', 'Deprecated: use init-on="ready" and init-on-target instead.'],
+  ['ignore-expressions', 'Elements whose {…} text is not to be evaluated.'],
+  ['create-nodes', true],
+  ['show-confirmation', true],
+  ['strict', true],
+  ['refresh-on-view', true],
+];
+
+function propsFields(src, isNew) {
+  const f = [];
+  const label = [...src.children].find(c => c.localName === 'label') || (src.localName === 'fx-trigger' && [...src.children].find(c => c.localName === 'button'));
+  if (src.localName === 'fx-control') {
+    f.push({ key: 'label', label: 'label', kind: 'text', value: label?.textContent, required: true });
+    const ownData = !isNew || !!contextNodes(up(src)); // false when the data is loaded from a file, which is not edited here
+    if (isNew && ownData) {
+      f.push({ key: 'name', label: 'ref', kind: 'text', value: slug(label?.textContent), required: true, hint: 'The data node this field is bound to. It is created when you apply.', follows: 'label' });
+    } else if (isNew) {
+      f.push({
+        key: 'name', label: 'ref', kind: 'text', value: slug(label?.textContent), required: true, follows: 'label',
+        hint: externalDataHint(),
+        validate: v => (SIMPLE.test(v.trim()) ? '' : 'Use a plain name or path, like name or customer/city.'),
+      });
+    } else if (src.getAttribute('ref')) {
+      const old = src.getAttribute('ref');
+      if (renamable(src)) {
+        f.push({
+          key: 'name', label: 'ref', kind: 'text', value: old, required: true,
+          hint: 'Renames the data node as well. Expressions that mention the old name have to be updated by hand.',
+          validate: v => (slug(v) !== old && siblingNames(src).has(slug(v)) ? 'This name is already used here.' : ''),
+        });
+      } else {
+        f.push({ key: 'name', label: 'ref', kind: 'text', value: old, readonly: true });
+      }
+    }
+    f.push({ key: 'type', label: 'type', kind: 'select', value: widgetType(src), options: Object.keys(WIDGETS) });
+    const probe = isNew ? true : absRef(src); // a new field always gets a name to attach rules to
+    if (probe) {
+      const bind = isNew ? null : bindFor(src, false);
+      const alertEl = [...src.children].find(c => c.localName === 'fx-alert');
+      f.push({ key: 'required', label: 'required', kind: 'check', value: bind?.hasAttribute('required'), group: 'fx-bind' });
+      f.push({ key: 'readonly', label: 'readonly', kind: 'check', value: bind?.hasAttribute('readonly') });
+      f.push({ key: 'constraint', label: 'constraint', kind: 'text', value: bind?.getAttribute('constraint'), placeholder: 'e.g. string-length(.) > 2' });
+      f.push({ key: 'alert', label: 'fx-alert', kind: 'text', value: alertEl?.textContent });
+    }
+  } else if (src.localName === 'fx-fore') {
+    for (const [attr, hint] of FORE_ATTRS) {
+      if (attr === 'wait-for' && !src.hasAttribute(attr)) continue; // deprecated: only shown where it is already used
+      if (typeof hint === 'boolean') f.push({ key: attr, attr, label: attr, kind: 'check', value: src.hasAttribute(attr) });
+      else f.push({ key: attr, attr, label: attr, kind: 'text', value: src.getAttribute(attr) ?? '', hint });
+    }
+  } else if (src.localName === 'fx-trigger') {
+    f.push({ key: 'label', label: 'button', kind: 'text', value: label?.textContent, required: true });
+  } else if (TEXTY.test(src.localName)) {
+    f.push({ key: 'text', label: src.localName, kind: 'text', value: src.textContent, required: true });
+  } else if (src.classList.contains('fs-repeat')) {
+    if (isNew) {
+      const ownData = !!contextNodes(up(src));
+      f.push({
+        key: 'name', label: 'ref', kind: 'text', value: 'items/item', required: true,
+        hint: ownData ? 'The nodes the rows are made of, as collection/item. They are created when you apply.' : externalDataHint(),
+        validate: v => (/^[A-Za-z_][\w.-]*(\/[A-Za-z_][\w.-]*)?$/.test(v.trim()) ? '' : 'Use collection/item, like items/item.'),
+      });
+    } else {
+      // an existing repeat has nothing to change here, but ✎ should say what it is
+      const rows = src.querySelector('fx-repeat');
+      f.push({ key: 'name', label: 'ref', kind: 'text', value: rows?.getAttribute('ref') ?? '', readonly: true, hint: 'The rows are the nodes this selects.' });
+    }
+  } else if (src.localName === 'fx-group') {
+    const h = [...src.children].find(c => /^h[1-6]$/.test(c.localName));
+    const cols = Number(/fs-cols-(\d)/.exec(src.className)?.[1] || 1);
+    f.push({ key: 'title', label: h?.localName ?? 'h3', kind: 'text', value: h?.textContent });
+    f.push({ key: 'cols', label: 'class', kind: 'select', value: String(cols), options: [['1', '(no columns)'], ['2', 'fs-cols-2'], ['3', 'fs-cols-3'], ['4', 'fs-cols-4']] });
+    f.push({ key: 'card', label: 'fs-card', kind: 'check', value: src.classList.contains('fs-card') });
+  }
+  return f;
+}
+
+
+/** the element as it is written in the page: its opening tag, with the attributes that tell it apart */
+function tagLabel(el) {
+  const attrs = (el.localName === 'fx-fore' ? ['id', 'init-on', 'init-on-target'] : ['ref', 'id', 'class'])
+    .filter(a => el.getAttribute(a))
+    .map(a => `${a}="${el.getAttribute(a)}"`)
+    .join(' ');
+  const tag = `<${el.localName}${attrs ? ` ${attrs}` : ''}>`;
+  return tag.length > 64 ? `${tag.slice(0, 61)}…>` : tag;
+}
+
+gear.onclick = () => {
+  if (rootFore()) openProps(rootFore(), false);
+};
+
+function openProps(src, isNew, kind) {
+  const fields = propsFields(src, isNew);
+  if (!fields.length) return false;
+  pending = { src, isNew, kind, done: false, fields };
+  let rules = false;
+  form.innerHTML = `<h3>${isNew ? 'New' : 'Edit'} ${esc(kindName(src).toLowerCase())}</h3><code class="tagline" title="The element this is about">${esc(tagLabel(src))}</code>` + fields.map(x => {
+    const head = x.group && !rules ? ((rules = true), `<div class="grp">${x.group}</div>`) : '';
+    if (x.kind === 'check') return `${head}<label class="sw"><input type="checkbox" name="${x.key}" ${x.value ? 'checked' : ''}> ${x.label}</label>`;
+    const input = x.kind === 'select'
+      ? `<select name="${x.key}">${x.options.map(o => [].concat(o)).map(([v, t]) => `<option value="${v}" ${String(x.value) === v ? 'selected' : ''}>${t ?? v}</option>`).join('')}</select>`
+      : `<input type="text" name="${x.key}" value="${esc(x.value)}" ${x.readonly ? 'readonly' : ''} ${x.placeholder ? `placeholder="${esc(x.placeholder)}"` : ''} autocomplete="off">`;
+    return `${head}<label class="f">${x.label}${x.required ? ' <b>*</b>' : ''}${input}${x.hint ? `<small>${x.hint}</small>` : ''}${x.validate ? `<small class="err" data-err="${x.key}"></small>` : ''}</label>`;
+  }).join('') + '<div class="actions"><button type="button" id="cancelProps">Cancel</button><button type="button" id="applyProps" class="primary">Apply</button></div>';
+  dlg.showModal();
+  checkProps();
+  form.querySelector('input:not([readonly]), select')?.focus();
+  form.querySelector('input[type=text]:not([readonly])')?.select();
+  return true;
+}
+
+const formValues = () => Object.fromEntries(pending.fields.map(x => {
+  const i = form.elements[x.key];
+  return [x.key, x.kind === 'check' ? i.checked : i.value];
+}));
+
+function checkProps() {
+  if (!pending) return;
+  let ok = pending.fields.every(x => !x.required || form.elements[x.key].value.trim());
+  for (const x of pending.fields.filter(x => x.validate)) {
+    const msg = x.validate(form.elements[x.key].value);
+    form.querySelector(`[data-err="${x.key}"]`).textContent = msg;
+    if (msg) ok = false;
+  }
+  $('#applyProps').disabled = !ok;
+}
+
+form.addEventListener('input', e => {
+  if (!pending) return;
+  const f = pending.fields.find(x => x.key === e.target.name);
+  if (f?.key === 'name') f.touched = true;
+  // the name follows the label until the user edits it
+  const follower = pending.fields.find(x => x.follows === f?.key);
+  if (follower && !follower.touched) form.elements[follower.key].value = slug(e.target.value);
+  checkProps();
+});
+form.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.tagName === 'INPUT' && !$('#applyProps').disabled) {
+    e.preventDefault();
+    $('#applyProps').click();
+  }
+});
+form.addEventListener('click', e => {
+  if (e.target.id === 'cancelProps') dlg.close('cancel');
+  if (e.target.id === 'applyProps' && pending) {
+    const p = pending;
+    const v = formValues();
+    p.done = true;
+    dlg.close('apply');
+    if (p.isNew) {
+      applyProps(p.src, v, true);
+      render();
+    } else {
+      commit(() => applyProps(p.src, v, false));
+    }
+  }
+});
+dlg.addEventListener('close', () => {
+  const p = pending;
+  pending = null;
+  if (p && !p.done && p.isNew) {
+    // cancelled: take the half-made element back out
+    restore(state.undo.pop());
+    render();
+  }
+});
+
+function childOf(src, name) {
+  return [...src.children].find(c => c.localName === name);
+}
+
+/** a field can be renamed when it is bound to one plain name that nothing else depends on in a way we cannot follow */
+function renamable(ctrl) {
+  const ref = ctrl.getAttribute('ref') || '';
+  return /^[A-Za-z_][\w.-]*$/.test(ref) && !!chainPath(ctrl);
+}
+
+/** names already taken next to a field's data node */
+function siblingNames(ctrl) {
+  const nodes = contextNodes(up(ctrl)) ?? [];
+  return new Set(nodes.flatMap(n => [...n.children].map(k => k.localName)));
+}
+
+/** renames the data of a field everywhere: the node in every item, the fields bound to it, and its rules */
+function renameField(ctrl, name) {
+  const old = ctrl.getAttribute('ref');
+  const oldPath = chainPath(ctrl);
+  const sameData = [...elements(state.doc.documentElement)].filter(
+    x => ['fx-control', 'fx-output'].includes(x.localName) && x.getAttribute('ref') === old && chainPath(x) === oldPath,
+  );
+  for (const n of contextNodes(up(ctrl)) ?? []) {
+    const k = [...n.children].find(c => c.localName === old);
+    if (!k) continue;
+    const renamed = state.doc.createElement(name);
+    while (k.firstChild) renamed.append(k.firstChild);
+    k.replaceWith(renamed);
+  }
+  for (const x of sameData) x.setAttribute('ref', name);
+  const newPath = chainPath(ctrl);
+  const model = [...rootFore().children].find(c => c.localName === 'fx-model');
+  for (const b of model?.children ?? []) if (b.localName === 'fx-bind' && b.getAttribute('ref') === oldPath) b.setAttribute('ref', newPath);
+}
+
+function applyProps(src, v, isNew) {
+  if (src.localName === 'fx-control') {
+    if (!isNew && 'name' in v && renamable(src) && slug(v.name) !== src.getAttribute('ref')) renameField(src, slug(v.name));
+    if (isNew && 'name' in v) {
+      const name = addDataNode(up(src), v.name);
+      const external = v.name.trim();
+      // no data of its own to add to (it comes from a file): bind to the node the form is meant to have
+      if (name) src.setAttribute('ref', name);
+      else if (SIMPLE.test(external)) src.setAttribute('ref', external);
+      else src.removeAttribute('ref');
+    }
+    if (!childOf(src, 'label')) src.prepend(el('<label></label>'));
+    childOf(src, 'label').textContent = v.label;
+    if (v.type !== widgetType(src)) setWidget(src, v.type);
+    if ('required' in v) {
+      const had = bindFor(src, false);
+      const any = v.required || v.readonly || v.constraint;
+      const b = any || had ? bindFor(src, true) : null; // null when the field has no plain data path to attach rules to
+      if (b) {
+        v.required ? b.setAttribute('required', 'true()') : b.removeAttribute('required');
+        v.readonly ? b.setAttribute('readonly', 'true()') : b.removeAttribute('readonly');
+        v.constraint ? b.setAttribute('constraint', v.constraint) : b.removeAttribute('constraint');
+        if (!b.hasAttribute('required') && !b.hasAttribute('readonly') && !b.hasAttribute('constraint')) b.remove();
+      }
+      let a = childOf(src, 'fx-alert');
+      if (v.alert && !a) src.append((a = el('<fx-alert></fx-alert>')));
+      if (a) v.alert ? (a.textContent = v.alert) : a.remove();
+    }
+  } else if (src.localName === 'fx-fore') {
+    for (const [attr, hint] of FORE_ATTRS) {
+      if (!(attr in v)) continue;
+      if (typeof hint === 'boolean') v[attr] ? src.setAttribute(attr, '') : src.removeAttribute(attr);
+      else v[attr].trim() ? src.setAttribute(attr, v[attr].trim()) : src.removeAttribute(attr);
+    }
+  } else if (src.localName === 'fx-trigger') {
+    childOf(src, 'button').textContent = v.label;
+  } else if (TEXTY.test(src.localName)) {
+    src.textContent = v.text;
+  } else if (src.classList.contains('fs-repeat')) {
+    if (isNew) finishRepeat(src, v.name);
+  } else if (src.localName === 'fx-group') {
+    let h = [...src.children].find(c => /^h[1-6]$/.test(c.localName));
+    if (v.title && !h) src.prepend((h = el('<h3></h3>')));
+    if (h) v.title ? (h.textContent = v.title) : h.remove();
+    src.className = src.className.replace(/\bfs-cols-\d\b/g, '').replace(/\bfs-card\b/g, '').trim();
+    if (Number(v.cols) > 1) src.classList.add(`fs-cols-${v.cols}`);
+    if (v.card) src.classList.add('fs-card');
+    if (!src.className) src.removeAttribute('class');
+    ensureLayout();
+  }
+}
+
+/* ---------- adding things ---------- */
+
+/** inserts a new element and, if it has anything to fill in, asks for it; cancelling undoes the insert */
+function startNew(kind, target, mode) {
+  snapshot();
+  const node = insertNew(kind, target, mode);
+  state.selected = node.getAttribute('data-fs');
+  // after a layout container the next thing most likely goes into it
+  state.cursor = { id: state.selected, mode: ['cols2', 'cols3', 'section'].includes(kind) ? 'into' : 'after' };
+  if (!openProps(node, true, kind)) render();
+}
+
+function addAtCursor(kind) {
+  const c = cursorTarget();
+  pop.hidden = true;
+  startNew(kind, c.target, c.mode);
+}
+
+const PALETTE = [
+  ['Fields', [['text', 'Aa', 'Text'], ['number', '12', 'Number'], ['date', '📅', 'Date'], ['textarea', '¶', 'Long text'], ['checkbox', '☑', 'Checkbox']]],
+  ['Container', [['section', '▭', 'Section'], ['cols2', '▥', '2 columns'], ['cols3', '▦', '3 columns'], ['repeat', '☰', 'Repeat']]],
+  ['Content', [['heading', 'H', 'Heading'], ['paragraph', 'P', 'Paragraph']]],
+];
+pop.innerHTML = PALETTE.map(([g, items]) => `<div class="grp">${g}</div><div class="tiles">${items.map(([k, i, t]) => `<div class="tile" draggable="true" data-kind="${k}"><i>${i}</i>${t}</div>`).join('')}</div>`).join('');
+$('#addbtn').onclick = () => {
+  pop.hidden = !pop.hidden;
+  placeAdd();
+};
+pop.addEventListener('click', e => {
+  const t = e.target.closest('.tile');
+  if (t) addAtCursor(t.dataset.kind);
+});
+pop.addEventListener('dragstart', e => {
+  const t = e.target.closest('.tile');
+  dragging = { type: 'new', kind: t.dataset.kind };
+  e.dataTransfer.setData('text/plain', t.dataset.kind);
+  e.dataTransfer.effectAllowed = 'copy';
+  // Fade the menu so the page underneath is visible. Only opacity, and not at once: changing the drag source in the
+  // first moments can make a browser drop the drag. Whatever is dropped on the faded menu goes to the page below it.
+  setTimeout(() => dragging && pop.classList.add('dragging'), 250); // not when the drag is already over
+});
+pop.addEventListener('dragenter', e => dragging && pageAt(e) && dragEnterPage(e), true);
+pop.addEventListener('dragover', e => {
+  const at = dragging && pageAt(e);
+  if (at) dragOverPage(e, at);
+}, true);
+pop.addEventListener('drop', e => {
+  const at = dragging && pageAt(e);
+  if (at) dropOnPage(e, at);
+}, true);
+pop.addEventListener('dragend', () => {
+  dragging = null;
+  drop = null;
+  pop.classList.remove('dragging');
+  pop.hidden = true;
+  paintDyn();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') pop.hidden = true;
+});
+
+/* ---------- toolbar, palette, files ---------- */
+
+tools.querySelector('#up').onclick = () => nudge(state.selected, -1);
+tools.querySelector('#down').onclick = () => nudge(state.selected, 1);
+tools.querySelector('#editprops').onclick = () => {
+  const src = findById(state.selected);
+  if (src && editable(src)) openProps(src, false);
+};
+tools.querySelector('#del').onclick = () => remove(state.selected);
+$('#grip').addEventListener('dragstart', e => {
+  dragging = { type: 'move', id: state.selected };
+  e.dataTransfer.setData('text/plain', 'move');
+  e.dataTransfer.effectAllowed = 'move';
+});
+$('#grip').addEventListener('dragend', () => {
+  dragging = null;
+  drop = null;
+  paintDyn();
+});
+
+function onKey(e) {
+  const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
+  if ((e.metaKey || e.ctrlKey) && e.key === 'z') {
+    e.preventDefault();
+    e.shiftKey ? redo() : undo();
+  } else if (!typing && state.selected && (e.key === 'Delete' || e.key === 'Backspace')) {
+    e.preventDefault();
+    remove(state.selected);
+  }
+}
+document.addEventListener('keydown', onKey);
+
+/**
+ * Documentation pages (the demos) show their forms as <demo-snippet><template><fx-fore>… examples. Such a page
+ * has no form of its own: each example is one, and is opened as a page of its own.
+ */
+const snippetsOf = doc => [...doc.querySelectorAll('template')].filter(t => t.content.querySelector('fx-fore'));
+
+function snippetLabel(t) {
+  const text = t.content.textContent.replace(/\s+/g, ' ').trim();
+  return text ? text.slice(0, 70) : [...new Set([...t.content.querySelectorAll('*')].map(e => e.localName))].slice(0, 5).join(' ');
+}
+
+function pickSnippet(list, html, name, base) {
+  $('#pickForm').innerHTML =
+    `<h3>This page shows ${list.length} examples</h3><p class="note">Pick the one to edit. It opens as a page of its own.</p>` +
+    list.map((t, i) => `<button type="button" class="pick" data-n="${i + 1}"><b>Example ${i + 1}</b><span>${esc(snippetLabel(t))}</span></button>`).join('') +
+    '<div class="actions"><button type="button" id="pickCancel">Cancel</button></div>';
+  $('#pickDlg').showModal();
+  $('#pickForm').onclick = e => {
+    const b = e.target.closest('.pick');
+    if (b) {
+      $('#pickDlg').close();
+      load(html, name, base, Number(b.dataset.n));
+    } else if (e.target.id === 'pickCancel') $('#pickDlg').close();
+  };
+}
+
+/** a form with a src is fetched from that file when the page runs: there is nothing in this page to edit */
+function askExternalForm(src, base) {
+  const url = base ? new URL(src, base) : null;
+  const file = (url ?? new URL(src, 'http://x/')).pathname.split('/').pop();
+  $('#extForm').innerHTML = `<h3>This form lives in another file</h3>
+    <p class="note">The page only points to <code>${esc(src)}</code>, which is loaded when the page runs. ${url ? 'Edit that file instead?' : 'This page was loaded without an address, so that file cannot be found from here.'}</p>
+    <div class="actions"><button type="button" id="extCancel">${url ? 'Cancel' : 'Close'}</button>${url ? `<button type="button" id="extOpen" class="primary">Open ${esc(file)}</button>` : ''}</div>`;
+  $('#extDlg').showModal();
+  $('#extForm').onclick = async e => {
+    if (e.target.id === 'extCancel') $('#extDlg').close();
+    else if (e.target.id === 'extOpen') {
+      $('#extDlg').close();
+      try {
+        load(await fetchText(url), file, url.href);
+      } catch (err) {
+        alert(`Could not load ${file}.`);
+      }
+    }
+  };
+}
+
+function load(html, name, base = null, snippet = null) {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  state.snippets = 0;
+  if (!doc.querySelector('fx-fore')) {
+    const list = snippetsOf(doc);
+    if (!list.length) return alert('This file has no <fx-fore> element.');
+    if (list.length > 1 && snippet == null) return pickSnippet(list, html, name, base);
+    const n = Math.min(Math.max(snippet ?? 1, 1), list.length);
+    doc.body.replaceChildren(...[...list[n - 1].content.childNodes].map(c => doc.importNode(c, true)));
+    name = `${name.replace(/\.html?$/, '')}-example-${n}.html`;
+    state.snippets = list.length;
+  }
+  // checked after the examples are unwrapped: an example can be a form that only points to another file
+  const outer = doc.querySelector('fx-fore');
+  if (outer?.hasAttribute('src')) return askExternalForm(outer.getAttribute('src'), base);
+  const show = () => {
+    state.doc = doc;
+    state.name = name;
+    state.base = base;
+    state.undo = [];
+    state.redo = [];
+    state.selected = null;
+    state.cursor = null;
+    state.counter = 0;
+    // inline instances are parsed by the browser as HTML; Fore reports an error unless they say so
+    for (const i of doc.querySelectorAll('fx-instance:not([src]):not([type])')) {
+      if (i.firstElementChild) i.setAttribute('type', 'html');
+    }
+    assignIds();
+    if (html === BLANK || html === EMPTY) setTheme(true);
+    if (html === BLANK) {
+      // start inside the section: the first things added go into it
+      state.selected = rootFore().querySelector('fx-group').getAttribute('data-fs');
+      state.cursor = { id: state.selected, mode: 'into' };
+    }
+    render();
+  };
+  partCache.clear();
+  // the parts of a page are fetched first; a page picked from disk has no location to find them from
+  if (base && [...elements(doc)].some(e => e.localName === 'fx-include' && e.hasAttribute('src'))) {
+    state.loading = true; // the page is on its way: nothing else is to be shown meanwhile
+    expandIncludes(doc, base).then(() => {
+      state.loading = false;
+      show();
+    });
+  } else show();
+}
+
+// no button for this: pages are opened with ?open= (or the Edit button of a page); the automated tests choose files here
+$('#file').onchange = async e => {
+  const f = e.target.files[0];
+  if (f) load(await f.text(), f.name);
+  e.target.value = '';
+};
+function download(name, text) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type: 'text/html' }));
+  a.download = name;
+  a.click();
+}
+$('#save').onclick = () => {
+  download(state.name, serialize(true));
+  // the parts pulled in through includes go to their own files, but only the ones that were changed
+  partFiles()
+    .filter(p => p.changed)
+    .forEach((p, i) => setTimeout(() => download(p.name, p.text), 250 * (i + 1)));
+};
+$('#undo').onclick = undo;
+$('#redo').onclick = redo;
+$('#theme').onchange = e => commit(() => setTheme(e.target.checked));
+$('#edit').onchange = e => {
+  state.edit = e.target.checked;
+  render();
+};
+/**
+ * The viewer keeps instance panels closed until someone opens them, and remembers which ones are open (by a key per
+ * instance). Showing the data is the point of pressing Data, so the studio opens the panels of this page's instances.
+ */
+function openLens() {
+  const keys = [];
+  [...state.doc.querySelectorAll('fx-fore')].forEach((fore, n) => {
+    const foreId = fore.id || `fx-fore-${n}`;
+    for (const inst of fore.querySelectorAll('fx-instance')) {
+      if (inst.closest('fx-fore') !== fore) continue;
+      keys.push(`${foreId}#${inst.id ? inst.id : inst.hasAttribute('data-src') ? `lookup:${inst.getAttribute('data-src')}` : 'default'}`);
+    }
+  });
+  try {
+    localStorage.setItem('lens-open', 'true');
+    const known = JSON.parse(localStorage.getItem('lens-panels-keys') || '[]');
+    localStorage.setItem('lens-panels-keys', JSON.stringify([...new Set([...known, ...keys])]));
+  } catch (e) {
+    /* no storage: the viewer starts as it likes */
+  }
+}
+
+$('#data').onclick = () => {
+  state.lens = !state.lens;
+  if (state.lens) openLens();
+  render();
+};
+
+// ?open=<url> loads a page from a URL (relative resources resolve against it)
+const q = new URLSearchParams(location.search).get('open');
+if (q) {
+  const url = new URL(q, location.href);
+  const snippet = Number(new URLSearchParams(location.search).get('snippet')) || null;
+  fetchText(url)
+    .then(t => {
+      if (t == null) throw new Error('not found');
+      load(t, url.pathname.split('/').pop(), url.href, snippet);
+    })
+    .catch(() => alert(`Could not load ${url.pathname.split('/').pop()}.`))
+    .finally(() => {
+      if (!state.doc && !state.loading) load(BLANK, 'untitled.html'); // refused or still being asked: start from a new page meanwhile
+    });
+} else {
+  load(new URLSearchParams(location.search).get('new') === 'empty' ? EMPTY : BLANK, 'untitled.html');
+}
+
+/** read-only hooks for the automated tests (cypress/e2e/studio): they observe, they never change anything */
+window.__studio = {
+  loads: () => state.loads,
+  snippets: () => state.snippets,
+  parts: () => partFiles().map(({ src, name, text, changed }) => ({ src, name, text, changed })),
+  source: () => serialize(true),
+  instance: () => {
+    const inst = state.doc && defaultInstance();
+    return inst ? pretty(inst.firstElementChild) : null;
+  },
+  binds: () => [...state.doc.querySelectorAll('fx-model > fx-bind')].map(b => b.outerHTML.replace(/ data-fs="n\d+"/g, '')),
+};
+
+/** ?debug=dnd: shows the last drag events on screen, in the studio and in the page, to see where a drag stops */
+if (new URLSearchParams(location.search).get('debug') === 'dnd') {
+  const hud = document.createElement('pre');
+  hud.id = 'dndHud';
+  hud.style.cssText = 'position:fixed;left:.5rem;bottom:.5rem;z-index:99;margin:0;padding:.4rem .6rem;background:#000d;color:#9f9;font:11px/1.35 monospace;max-width:46vw;pointer-events:none;white-space:pre-wrap';
+  document.body.append(hud);
+  const lines = [];
+  let last = '';
+  const show = (where, e) => {
+    const target = e.target?.nodeType === 1 ? e.target.localName + (e.target.id ? `#${e.target.id}` : '') : String(e.target?.nodeName);
+    const line = `${where} ${e.type} ${target} dragging=${dragging ? dragging.type : '-'}${e.defaultPrevented ? ' prevented' : ''}${e.dataTransfer ? ` effect=${e.dataTransfer.dropEffect}` : ''}`;
+    if (e.type === 'dragover' && line === last) return;
+    last = line;
+    lines.push(line);
+    hud.textContent = lines.slice(-9).join('\n');
+  };
+  const types = ['dragstart', 'dragenter', 'dragover', 'drop', 'dragend'];
+  // after the handlers of the studio ran (bubbling), so "prevented" tells whether the drag was accepted
+  for (const t of types) document.addEventListener(t, e => setTimeout(() => show('studio', e)), true);
+  window.__studioDndAttach = d => {
+    for (const t of types) d.addEventListener(t, e => setTimeout(() => show('page  ', e)), true);
+  };
+  window.__studioDndAttach(frame.contentDocument);
+}
