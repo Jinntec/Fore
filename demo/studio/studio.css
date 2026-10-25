@@ -53,20 +53,32 @@ dialog button { font: inherit; padding: .35rem .9rem; border-radius: .5rem; bord
 .tile { display: flex; align-items: center; gap: .45rem; padding: .25rem .4rem; border: 1px solid transparent; border-radius: .5rem; cursor: grab; font-size: .82rem; user-select: none; }
 .tile:hover { border-color: var(--accent); background: var(--accent-soft); }
 .tile i { font-style: normal; flex: none; width: 1.5rem; height: 1.5rem; display: grid; place-items: center; border-radius: .4rem; background: #faf9ff; color: var(--accent); font-size: .72rem; font-weight: 600; box-shadow: 0 0 0 1px var(--line); }
-.gear { all: unset; box-sizing: border-box; position: absolute; z-index: 5; width: 1.9rem; height: 1.9rem; display: grid; place-items: center; background: #fff; color: var(--accent); border-radius: 50%; box-shadow: 0 3px 8px #1d1b2e44; cursor: pointer; font-size: 1rem; }
-.gear[hidden] { display: none; }
-.gear:hover { background: var(--accent-soft); }
-.gear i { position: absolute; top: 1px; right: 1px; width: .5rem; height: .5rem; border-radius: 50%; background: #d6335a; border: 1.5px solid #fff; }
-.gear i[hidden] { display: none; }
+.bar .gear i { display: inline-block; width: .45rem; height: .45rem; margin-left: .4rem; border-radius: 50%; background: #d6335a; }
+.bar .gear i[hidden] { display: none; }
 .tools .add { background: #fff; color: var(--accent); font-weight: 700; font-size: 1rem; }
 .tools .add:hover { background: var(--accent-soft); }
 
 #props { border: 0; border-radius: 1rem; padding: 0; width: min(24rem, 92vw); box-shadow: 0 16px 50px #1d1b2e55; }
 #props::backdrop { background: #1d1b2e55; backdrop-filter: blur(2px); }
-#propsForm { display: grid; gap: .8rem; padding: 1.2rem; }
+#props:has(.tabs) { width: min(30rem, 94vw); }
+#propsForm { display: grid; gap: .8rem; padding: 1.2rem; max-height: 86vh; overflow: auto; }
+#propsForm .tabs { display: flex; gap: .25rem; border-bottom: 1px solid var(--line); }
+#propsForm .tabs button { font: inherit; font-size: .8rem; padding: .35rem .7rem; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted); cursor: pointer; font-family: ui-monospace, Menlo, monospace; }
+#propsForm .tabs button.on { color: var(--accent); border-bottom-color: var(--accent); }
+#propsForm .tabs b { font-weight: 600; background: var(--accent-soft); color: var(--accent); border-radius: 1rem; padding: 0 .4rem; font-size: .7rem; }
+#propsForm .tabs b:empty { display: none; }
+#propsForm section { display: grid; gap: .8rem; align-content: start; min-height: 28rem; } /* the same height on every tab: the dialog does not jump when the tab changes */
+#propsForm section[hidden] { display: none; }
+#propsForm .card { display: grid; gap: .55rem; margin: 0; padding: .8rem; border: 1px solid var(--line); border-radius: .7rem; }
+#propsForm .card[hidden] { display: none; }
+#propsForm [data-list] { display: grid; gap: .7rem; }
+#propsForm .card .rm, #propsForm .addrow { font: inherit; font-size: .8rem; padding: .3rem .8rem; border-radius: .5rem; border: 1px solid var(--line); background: #fff; cursor: pointer; justify-self: start; }
+#propsForm .card .rm:disabled { opacity: .45; cursor: not-allowed; }
+#propsForm .addrow { color: var(--accent); border-color: var(--accent); font-family: ui-monospace, Menlo, monospace; }
 #propsForm h3 { margin: 0; font-size: 1.05rem; }
 #propsForm label.f { display: grid; gap: .25rem; font-size: .78rem; color: var(--muted); }
 #propsForm label.f b { color: #d6335a; }
+#propsForm label.f[hidden] { display: none; }
 #propsForm small { color: var(--muted); font-size: .72rem; }
 #propsForm input[type=text], #propsForm select { font: inherit; font-size: .9rem; padding: .45rem .6rem; border: 1px solid var(--line); border-radius: .5rem; color: var(--ink); width: 100%; background: #fff; }
 #propsForm input[readonly] { background: #f6f5fb; color: var(--muted); }

@@ -19,10 +19,13 @@ const THEME = await fetch(new URL('studio-theme.css?direct', import.meta.url)).t
 const LAYOUT = THEME.slice(THEME.indexOf('/* layout'));
 
 /**
- * The text of a page or part. The dev server adds its own client script to every HTML file it serves; it is not part
- * of the file and must not end up in a saved one.
+ * The text of a page or part. The dev server adds its own client script to every HTML file it serves, and a ?t=<time>
+ * to the address of each module script; neither is part of the file and must not end up in a saved one.
  */
-const pageText = text => text.replace(/[ \t]*<script type="module" src="\/@vite\/client"><\/script>\r?\n?/, '');
+const pageText = text =>
+  text
+    .replace(/[ \t]*<script type="module" src="\/@vite\/client"><\/script>\r?\n?/, '')
+    .replace(/(<script[^>]*\bsrc="[^"]*?)\?t=\d+(")/g, '$1$2');
 const fetchText = async url => {
   const r = await fetch(url);
   return r.ok ? pageText(await r.text()) : null;
@@ -31,21 +34,23 @@ const fetchText = async url => {
 const FORE_JS = new URL('../../index.js', location.href).href;
 const FORE_CSS = new URL('../../resources/fore.css', location.href).href;
 
-const page = skeleton => `<!doctype html>
+/**
+ * A new page starts from a template page: a file of its own (template/page.html, or template/empty.html with
+ * ?new=empty, or any page with ?template=<url>), so the new page has an address and relative files resolve. This
+ * bare page is only for when that file cannot be fetched.
+ */
+const FALLBACK = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>New form</title></head>
 <body>
-<fx-fore class="fs-theme">
+<fx-fore>
     <fx-model>
         <fx-instance type="html">
             <data></data>
         </fx-instance>
-    </fx-model>${skeleton}
+    </fx-model>
+    <fx-group class="fs-card"><h3>My form</h3></fx-group>
 </fx-fore>
 </body></html>`;
-
-/** a new page starts with one section, so there is always something to add into (?new=empty gives a bare page) */
-const BLANK = page('\n    <fx-group class="fs-card"><h3>My form</h3></fx-group>');
-const EMPTY = page('');
 
 const state = {
   doc: null,
@@ -122,15 +127,19 @@ const childrenHost = el => {
 
 const UI = new Set(['fx-control', 'fx-output', 'fx-trigger', 'fx-group', 'fx-repeat', 'fx-switch', 'fx-case', 'fx-upload']);
 const TEXTY = /^(h[1-6]|p)$/;
-const BLOCK = /^(div|section|fieldset|header|footer|main|article|aside|nav)$/;
+const BLOCK = /^(div|section|details|fieldset|header|footer|main|article|aside|nav)$/;
 const selectable = el => !!el && el.localName !== 'fx-fore' && (UI.has(el.localName) || TEXTY.test(el.localName) || BLOCK.test(el.localName));
 const isContainer = el => ['fx-fore', 'fx-group', 'fx-repeat', 'fx-case'].includes(el.localName) || BLOCK.test(el.localName);
 
 function kindName(el) {
   if (el.localName === 'fx-fore') return 'Form';
   if (el.localName === 'fx-control') return 'Field';
-  if (el.localName === 'fx-group') return el.classList.contains('fs-repeat') ? 'Repeat' : 'Section';
+  if (el.localName === 'fx-group') return el.classList.contains('fs-repeat') ? 'Repeat' : 'Group';
   if (el.localName === 'fx-repeat') return 'Repeat row';
+  if (el.localName === 'fx-switch') return 'Switch';
+  if (el.localName === 'fx-case') return 'Case';
+  if (el.localName === 'details') return 'Details';
+  if (el.localName === 'section') return 'Section';
   if (el.localName === 'fx-trigger') return 'Button';
   if (el.localName === 'fx-output') return 'Output';
   if (TEXTY.test(el.localName)) return el.localName === 'p' ? 'Paragraph' : 'Heading';
@@ -412,8 +421,9 @@ const WIDGETS = {
   date: '<input class="widget" type="date">',
   checkbox: '<input class="widget" type="checkbox">',
   textarea: '<textarea class="widget"></textarea>',
+  select: '<select class="widget"><option></option><option>Option 1</option><option>Option 2</option></select>',
 };
-const DEFAULT_LABEL = { text: 'Text', number: 'Number', date: 'Date', textarea: 'Notes', checkbox: 'Option' };
+const DEFAULT_LABEL = { text: 'Text', number: 'Number', date: 'Date', textarea: 'Notes', checkbox: 'Option', select: 'Choice' };
 
 function el(html) {
   const t = state.doc.createElement('template');
@@ -443,6 +453,28 @@ function place(node, target, mode) {
   else childrenHost(target).append(node);
 }
 
+/** the choices of a select, as the dialog shows them; simple: only plain options, no values of their own or from data */
+function choicesOf(ctrl) {
+  const sel = [...ctrl.children].find(c => c.classList.contains('widget') && c.localName === 'select');
+  if (!sel) return null;
+  const opts = [...sel.children].filter(c => c.localName === 'option');
+  return {
+    simple: sel.children.length === opts.length && opts.every(o => !o.hasAttribute('value') || o.getAttribute('value') === o.textContent.trim() || o.getAttribute('value') === ''),
+    items: opts.map(o => o.textContent.trim()).filter(Boolean),
+  };
+}
+
+function setChoices(ctrl, text) {
+  const sel = [...ctrl.children].find(c => c.classList.contains('widget') && c.localName === 'select');
+  if (!sel) return;
+  const options = text.split(',').map(t => t.trim()).filter(Boolean).map(t => {
+    const o = el('<option></option>');
+    o.textContent = t;
+    return o;
+  });
+  sel.replaceChildren(el('<option></option>'), ...options);
+}
+
 function setWidget(ctrl, type) {
   for (const w of [...ctrl.children]) if (w.classList.contains('widget')) w.remove();
   if (WIDGETS[type]) ctrl.append(el(WIDGETS[type]));
@@ -454,6 +486,13 @@ const REPEAT_HTML = `<fx-group class="fs-repeat"><fx-repeat><template>
       </template></fx-repeat>
       <fx-trigger><button>Add</button><fx-insert></fx-insert></fx-trigger></fx-group>`;
 
+/** a switch of n cases, with a button for each when wanted. The ids tie the buttons to their cases. */
+function switchHtml(n, buttons) {
+  const tag = `sw${++state.counter}`;
+  const ids = Array.from({ length: n }, (_, i) => `${tag}-${i + 1}`);
+  return `<fx-switch>${buttons ? ids.map((id, i) => `<fx-trigger><button>Page ${i + 1}</button><fx-toggle case="${id}"></fx-toggle></fx-trigger>`).join('') : ''}${ids.map((id, i) => `<fx-case id="${id}"${i ? '' : ' selected="true"'}><h3>Page ${i + 1}</h3></fx-case>`).join('')}</fx-switch>`;
+}
+
 /** puts a new element into the source. Its data and refs are only created when the dialog is applied. */
 function insertNew(kind, target, mode) {
   let node;
@@ -463,7 +502,11 @@ function insertNew(kind, target, mode) {
   } else if (kind === 'cols2' || kind === 'cols3') {
     node = el(`<fx-group class="fs-cols-${kind.slice(4)}"></fx-group>`);
     ensureLayout();
-  } else if (kind === 'section') node = el('<fx-group class="fs-card"><h3>Section</h3></fx-group>');
+  } else if (kind === 'group') node = el('<fx-group class="fs-card"><h3>Group</h3></fx-group>');
+  else if (kind === 'section') node = el('<section><h3>Section</h3></section>');
+  else if (kind === 'details') node = el('<details><summary>Details</summary></details>');
+  else if (kind === 'switch') node = el(switchHtml(2, true));
+  else if (kind === 'output') node = el('<fx-output><label slot="label">Output</label></fx-output>');
   else if (kind === 'heading') node = el('<h2>Heading</h2>');
   else if (kind === 'paragraph') node = el('<p>Some text</p>');
   else if (kind === 'repeat') node = el(REPEAT_HTML);
@@ -654,6 +697,8 @@ body.fs-edit fx-group:not(:has(> :not(h1, h2, h3, h4, h5, h6)))::after { content
 body.fs-edit fx-fore:not(:has(> :not(fx-model)))::before { content: 'This page is empty. Use ＋ to add your first component.'; display: grid; place-items: center; min-height: 8rem; border: 2px dashed #5b4bff55; border-radius: .8rem; color: #5b4bff99; font: .9rem system-ui; }
 body.fs-edit fx-control input, body.fs-edit fx-control textarea, body.fs-edit fx-control select,
 body.fs-edit fx-control .widget, body.fs-edit button, body.fs-edit fx-trigger { pointer-events: none; }
+body.fs-edit fx-switch > fx-case { display: block !important; margin: .5rem 0; padding: .4rem .8rem; border: 1px dashed #5b4bff55; border-radius: .5rem; }
+body.fs-edit fx-switch > fx-trigger { display: inline-block; margin-right: .4rem; }
 body.fs-edit * { cursor: default; }
 `;
 
@@ -824,16 +869,9 @@ function visibleRight(right) {
   return lens ? Math.min(right, lens.getBoundingClientRect().left - 6) : right;
 }
 
-/** the gear sits in the upper right corner of the form; a dot says it waits for something before it starts */
-function placeGear(fore) {
-  gear.hidden = !state.edit || !fore;
-  if (gear.hidden) return;
-  const fr = frame.getBoundingClientRect();
-  const sr = stage.getBoundingClientRect();
-  const r = fore.getBoundingClientRect();
-  const w = gear.offsetWidth;
-  gear.style.left = `${Math.max(4, Math.min(fr.left - sr.left + visibleRight(r.right) - w - 8, sr.width - w - 4))}px`;
-  gear.style.top = `${Math.max(4, fr.top - sr.top + Math.max(r.top, 0) + 8)}px`;
+/** a dot on Settings says the form waits for an event before it starts; there is nothing to set in preview */
+function syncGear() {
+  gear.hidden = !state.edit;
   const src = rootFore();
   const waits = !!src && (src.hasAttribute('init-on') || src.hasAttribute('wait-for'));
   gear.querySelector('i').hidden = !waits;
@@ -843,7 +881,6 @@ function placeGear(fore) {
 /** the toolbar hangs off the bottom-right corner of the selected element */
 function placeTools() {
   const fore = frame.contentDocument?.querySelector('fx-fore');
-  placeGear(fore);
   const sel = state.edit && state.selected ? liveOf(state.selected) : null;
   if (!state.edit || !fore) return void (tools.hidden = true);
   let r;
@@ -864,12 +901,6 @@ function placeTools() {
   const h = tools.offsetHeight;
   tools.style.left = `${Math.max(4, Math.min(fr.left - sr.left + visibleRight(r.right) - w, sr.width - w - 4))}px`;
   tools.style.top = `${Math.max(4, Math.min(fr.top - sr.top + r.bottom + 9, sr.height - h - 4))}px`;
-  // on a short form the toolbar hangs where the gear sits: the gear steps aside, to its left
-  const g = gear.getBoundingClientRect();
-  const t = tools.getBoundingClientRect();
-  if (!gear.hidden && g.right > t.left - 4 && g.left < t.right + 4 && g.bottom > t.top - 4 && g.top < t.bottom + 4) {
-    gear.style.left = `${tools.offsetLeft - gear.offsetWidth - 6}px`;
-  }
 }
 
 /** the palette opens under the toolbar, right-aligned with it; above it if there is no room below */
@@ -895,10 +926,11 @@ const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '
 function widgetType(ctrl) {
   const w = [...ctrl.children].find(c => c.classList.contains('widget'));
   if (!w) return 'text';
+  if (w.localName === 'select') return 'select';
   return w.localName === 'textarea' ? 'textarea' : w.getAttribute('type') || 'text';
 }
 
-const editable = src => ['fx-control', 'fx-group', 'fx-trigger'].includes(src.localName) || TEXTY.test(src.localName);
+const editable = src => ['fx-control', 'fx-output', 'fx-group', 'fx-trigger', 'details', 'section'].includes(src.localName) || TEXTY.test(src.localName);
 
 /** a container things are added into, as opposed to one that has its own structure (a repeat and the group around it) */
 const takesNewThings = el => isContainer(el) && !['fx-fore', 'fx-repeat'].includes(el.localName) && !el.classList.contains('fs-repeat');
@@ -922,6 +954,7 @@ function cursorTarget() {
 function syncChrome() {
   $('.work').classList.toggle('preview', !state.edit);
   if (!state.edit) pop.hidden = true;
+  syncGear();
   placeTools();
   placeAdd();
   // which file the selected thing is saved in, when it is not the page itself
@@ -978,6 +1011,12 @@ function propsFields(src, isNew) {
       }
     }
     f.push({ key: 'type', label: 'type', kind: 'select', value: widgetType(src), options: Object.keys(WIDGETS) });
+    const choices = choicesOf(src);
+    f.push({
+      key: 'option', label: 'option', kind: 'text', value: choices ? choices.items.join(', ') : 'Option 1, Option 2', showWhen: ['type', 'select'],
+      placeholder: 'Red, Green, Blue', readonly: !!choices && !choices.simple,
+      hint: choices && !choices.simple ? 'These choices have values of their own or come from data: change them in the source.' : 'The choices, separated by commas.',
+    });
     const probe = isNew ? true : absRef(src); // a new field always gets a name to attach rules to
     if (probe) {
       const bind = isNew ? null : bindFor(src, false);
@@ -985,6 +1024,7 @@ function propsFields(src, isNew) {
       f.push({ key: 'required', label: 'required', kind: 'check', value: bind?.hasAttribute('required'), group: 'fx-bind' });
       f.push({ key: 'readonly', label: 'readonly', kind: 'check', value: bind?.hasAttribute('readonly') });
       f.push({ key: 'constraint', label: 'constraint', kind: 'text', value: bind?.getAttribute('constraint'), placeholder: 'e.g. string-length(.) > 2' });
+      f.push({ key: 'relevant', label: 'relevant', kind: 'text', value: bind?.getAttribute('relevant'), placeholder: "e.g. ../country = 'DE'", hint: 'Shown only while this is true. Empty: always.' });
       f.push({ key: 'alert', label: 'fx-alert', kind: 'text', value: alertEl?.textContent });
     }
   } else if (src.localName === 'fx-fore') {
@@ -993,6 +1033,28 @@ function propsFields(src, isNew) {
       if (typeof hint === 'boolean') f.push({ key: attr, attr, label: attr, kind: 'check', value: src.hasAttribute(attr) });
       else f.push({ key: attr, attr, label: attr, kind: 'text', value: src.getAttribute(attr) ?? '', hint });
     }
+  } else if (src.localName === 'fx-output') {
+    f.push({ key: 'label', label: 'label', kind: 'text', value: label?.textContent ?? '', required: isNew });
+    if (isNew) {
+      f.push({
+        key: 'name', label: 'ref', kind: 'text', value: slug(label?.textContent), required: true, follows: 'label',
+        hint: contextNodes(up(src)) ? 'The data node it shows. It is created if the page does not have it yet.' : externalDataHint(),
+        validate: v => (SIMPLE.test(v.trim()) ? '' : 'Use a plain name or path, like name or customer/city.'),
+      });
+    } else if (src.getAttribute('ref')) {
+      f.push({ key: 'name', label: 'ref', kind: 'text', value: src.getAttribute('ref'), readonly: true });
+    }
+  } else if (src.localName === 'fx-switch') {
+    if (isNew) {
+      f.push({ key: 'cases', label: 'fx-case', kind: 'select', value: '2', options: ['2', '3', '4', '5', '6'], hint: 'How many cases the switch has.' });
+      f.push({ key: 'buttons', label: 'fx-trigger', kind: 'check', value: true, hint: 'a button for each case' });
+    }
+  } else if (src.localName === 'details') {
+    f.push({ key: 'summary', label: 'summary', kind: 'text', value: childOf(src, 'summary')?.textContent ?? '', required: true });
+    f.push({ key: 'open', label: 'open', kind: 'check', value: src.hasAttribute('open'), hint: 'starts unfolded' });
+  } else if (src.localName === 'section') {
+    const h = [...src.children].find(c => /^h[1-6]$/.test(c.localName));
+    f.push({ key: 'title', label: h?.localName ?? 'h3', kind: 'text', value: h?.textContent });
   } else if (src.localName === 'fx-trigger') {
     f.push({ key: 'label', label: 'button', kind: 'text', value: label?.textContent, required: true });
   } else if (TEXTY.test(src.localName)) {
@@ -1031,23 +1093,269 @@ function tagLabel(el) {
   return tag.length > 64 ? `${tag.slice(0, 61)}…>` : tag;
 }
 
-gear.onclick = () => {
-  if (rootFore()) openProps(rootFore(), false);
-};
+/* ---------- settings of the form: its own tag, its instances, its submissions ---------- */
+
+const INSTANCE_TYPES = ['html', 'json', 'text', 'xml'];
+const METHODS = ['get', 'post', 'put', 'delete', 'urlencoded-post'];
+const REPLACES = ['all', 'instance', 'none', 'target', 'redirect', 'download'];
+const NAME = /^[A-Za-z_][\w.-]*$/;
+const rx = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const modelOf = () => [...rootFore().children].find(c => c.localName === 'fx-model');
+const kidsOf = name => (modelOf() ? [...modelOf().children].filter(c => c.localName === name) : []);
+
+/** the instance the fields of the page are bound to: the one without an id, else "default", else the first */
+const defaultOf = list => list.find(i => !i.hasAttribute('id')) || list.find(i => i.getAttribute('id') === 'default') || list[0];
+
+/** where an instance is mentioned: instance('id') in an expression, or the instance of a submission */
+function instanceMentions(id, except) {
+  const call = new RegExp(`instance\\((['"])${rx(id)}\\1\\)`);
+  let n = 0;
+  for (const e of elements(state.doc.documentElement)) {
+    if (e === except || except?.contains?.(e)) continue;
+    for (const a of e.attributes) if (call.test(a.value) || (e.localName === 'fx-submission' && a.name === 'instance' && a.value === id)) n++;
+    for (const t of e.childNodes) if (t.nodeType === 3 && call.test(t.nodeValue)) n++;
+  }
+  return n;
+}
+
+function renameInstanceRefs(from, to) {
+  const call = new RegExp(`instance\\((['"])${rx(from)}\\1\\)`, 'g');
+  for (const e of elements(state.doc.documentElement)) {
+    for (const a of [...e.attributes]) {
+      if (e.localName === 'fx-submission' && a.name === 'instance' && a.value === from) a.value = to;
+      else if (call.test(a.value)) a.value = a.value.replace(call, (m, q) => `instance(${q}${to}${q})`);
+      call.lastIndex = 0;
+    }
+    for (const t of e.childNodes) if (t.nodeType === 3 && call.test(t.nodeValue)) t.nodeValue = t.nodeValue.replace(call, (m, q) => `instance(${q}${to}${q})`);
+    call.lastIndex = 0;
+  }
+}
+
+const sendsOf = id => [...elements(state.doc.documentElement)].filter(e => e.localName === 'fx-send' && e.getAttribute('submission') === id);
+
+/** the choices; a value the page already has stays, even when it is not one of ours (method="POST") */
+const options = (list, value) => (value && !list.includes(value) ? [...list, value] : list).map(v => `<option value="${esc(v)}" ${v === value ? 'selected' : ''}>${esc(v)}</option>`).join('');
+
+function instanceCard(r, n) {
+  const mentions = r.el && r.id ? instanceMentions(r.id, r.el) : 0;
+  const why = r.isDefault ? 'The fields of the page are bound to this one.' : mentions ? `Used in ${mentions} place${mentions > 1 ? 's' : ''}.` : '';
+  const locked = r.el && r.inline; // the content is written in one format: changing the type would break it
+  return `<fieldset class="card" data-card="instance:${n}">
+    <label class="f">id<input type="text" name="i${n}-id" value="${esc(r.id)}" placeholder="${r.isDefault ? 'default' : ''}" autocomplete="off"><small class="err" data-err="i${n}-id"></small></label>
+    <label class="f">type<select name="i${n}-type" ${locked ? 'disabled' : ''}>${options(INSTANCE_TYPES, r.type)}</select></label>
+    <label class="f">src<input type="text" name="i${n}-src" value="${esc(r.src)}" placeholder="a file to load the data from" autocomplete="off">${state.base ? '' : '<small>This page has no address yet: to see the data here, give the full address (https://…).</small>'}<small class="err" data-err="i${n}-src"></small></label>
+    <button type="button" class="rm" data-rm="instance:${n}" ${why ? 'disabled' : ''} title="${esc(why)}">Remove</button>
+  </fieldset>`;
+}
+
+function submissionCard(r, n) {
+  return `<fieldset class="card" data-card="submission:${n}">
+    <label class="f">id <b>*</b><input type="text" name="s${n}-id" value="${esc(r.id)}" autocomplete="off"><small class="err" data-err="s${n}-id"></small></label>
+    <label class="f">url <b>*</b><input type="text" name="s${n}-url" value="${esc(r.url)}" placeholder="where to send the data" autocomplete="off"><small class="err" data-err="s${n}-url"></small></label>
+    <label class="f">method<select name="s${n}-method">${options(METHODS, r.method)}</select></label>
+    <label class="f">ref<input type="text" name="s${n}-ref" value="${esc(r.ref)}" placeholder="the data to send (empty: all of it)" autocomplete="off"></label>
+    <label class="f">replace<select name="s${n}-replace">${options(REPLACES, r.replace)}</select></label>
+    <label class="f">instance<select name="s${n}-instance"><option value="${esc(r.instance)}" selected>${esc(r.instance)}</option></select><small>where the answer goes, with replace="instance"</small><small class="err" data-err="s${n}-instance"></small></label>
+    ${r.el ? '' : `<label class="sw"><input type="checkbox" name="s${n}-send" checked> fx-send <small>adds a button that sends it</small></label>`}
+    <button type="button" class="rm" data-rm="submission:${n}">Remove</button>
+  </fieldset>`;
+}
+
+const blankInstance = () => ({ el: null, id: '', type: 'html', src: '' });
+const blankSubmission = () => ({ el: null, id: '', url: '', method: 'post', ref: '', replace: 'all', instance: '' });
+
+function openSettings() {
+  const fore = rootFore();
+  if (!fore) return;
+  const fields = propsFields(fore, false);
+  const insts = kidsOf('fx-instance');
+  const main = defaultOf(insts);
+  const rows = {
+    instance: insts.map(el => ({
+      el, id: el.getAttribute('id') ?? '', type: el.getAttribute('type') || 'xml', src: el.getAttribute('src') ?? '',
+      inline: el.children.length > 0 || !!el.textContent.trim(), isDefault: el === main,
+    })),
+    submission: kidsOf('fx-submission').map(el => ({
+      el, id: el.getAttribute('id') ?? '', urlAttr: el.hasAttribute('url') || !el.hasAttribute('resource') ? 'url' : 'resource',
+      url: el.getAttribute('url') ?? el.getAttribute('resource') ?? '', method: el.getAttribute('method') || 'get',
+      ref: el.getAttribute('ref') ?? '', replace: el.getAttribute('replace') || 'all', instance: el.getAttribute('instance') ?? '',
+    })),
+  };
+  for (const r of rows.instance) r.link = r.id;
+  pending = { src: fore, isNew: false, kind: 'form', done: false, fields, settings: true, rows };
+  form.innerHTML = `<h3>Edit form</h3><code class="tagline" title="The element this is about">${esc(tagLabel(fore))}</code>
+    <nav class="tabs"><button type="button" data-tab="fx-fore" class="on">fx-fore</button><button type="button" data-tab="fx-instance">fx-instance <b data-count="instance"></b></button><button type="button" data-tab="fx-submission">fx-submission <b data-count="submission"></b></button></nav>
+    <section data-panel="fx-fore">${fieldsHtml(fields)}</section>
+    <section data-panel="fx-instance" hidden><div data-list="instance">${rows.instance.map(instanceCard).join('')}</div><button type="button" class="addrow" data-add="instance">＋ fx-instance</button></section>
+    <section data-panel="fx-submission" hidden><div data-list="submission">${rows.submission.map(submissionCard).join('')}</div><button type="button" class="addrow" data-add="submission">＋ fx-submission</button></section>
+` + ACTIONS;
+  dlg.showModal();
+  syncSettings();
+  checkProps();
+  form.querySelector('section:not([hidden]) input:not([readonly]), section:not([hidden]) select')?.focus();
+}
+
+const live = kind => pending.rows[kind].map((r, n) => ({ r, n })).filter(({ r }) => !r.removed);
+const val = name => form.elements[name]?.value.trim() ?? '';
+
+/**
+ * counts on the tabs, and the instances a submission can answer into. A submission that pointed at an instance
+ * follows it when its id is changed here.
+ */
+function syncSettings() {
+  for (const kind of ['instance', 'submission']) form.querySelector(`[data-count="${kind}"]`).textContent = live(kind).length || '';
+  const renamed = new Map();
+  for (const { r, n } of live('instance')) {
+    const now = val(`i${n}-id`);
+    if (now && r.link && now !== r.link) renamed.set(r.link, now); // while it is being retyped there is no id for a moment
+    if (now) r.link = now;
+  }
+  const ids = live('instance').map(({ n }) => val(`i${n}-id`)).filter(Boolean);
+  for (const { n } of live('submission')) {
+    const sel = form.elements[`s${n}-instance`];
+    let cur = sel.value;
+    if (renamed.has(cur)) cur = renamed.get(cur);
+    sel.innerHTML = `<option value=""></option>${ids.map(id => `<option value="${esc(id)}">${esc(id)}</option>`).join('')}${cur && !ids.includes(cur) ? `<option value="${esc(cur)}">${esc(cur)}</option>` : ''}`;
+    sel.value = cur;
+  }
+}
+
+function showTab(name) {
+  for (const b of form.querySelectorAll('.tabs button')) b.classList.toggle('on', b.dataset.tab === name);
+  for (const sec of form.querySelectorAll('[data-panel]')) sec.hidden = sec.dataset.panel !== name;
+}
+
+/** every rule of the cards at once: the messages go under the field, Apply waits until there are none */
+function settingsOk() {
+  const say = (name, msg) => {
+    const out = form.querySelector(`[data-err="${name}"]`);
+    if (out) out.textContent = msg;
+    return !msg;
+  };
+  let ok = true;
+  const ids = new Map();
+  for (const { r, n } of live('instance')) {
+    const id = val(`i${n}-id`);
+    const key = id || 'default';
+    let msg = '';
+    if (!id && !(r.el && r.isDefault)) msg = 'An instance needs an id.';
+    else if (id && !NAME.test(id)) msg = 'Use a plain name, like countries.';
+    else if (ids.has(key)) msg = 'This id is already used.';
+    ids.set(key, true);
+    ok = say(`i${n}-id`, msg) && ok;
+    ok = say(`i${n}-src`, !r.el && val(`i${n}-type`) === 'xml' && !val(`i${n}-src`) ? 'xml has to be loaded from a file: inline xml does not work.' : '') && ok;
+  }
+  const subs = new Set();
+  for (const { n } of live('submission')) {
+    const id = val(`s${n}-id`);
+    let msg = !id ? 'A submission needs an id.' : !NAME.test(id) ? 'Use a plain name, like save.' : subs.has(id) ? 'This id is already used.' : '';
+    subs.add(id);
+    ok = say(`s${n}-id`, msg) && ok;
+    ok = say(`s${n}-url`, val(`s${n}-url`) ? '' : 'Where should it go?') && ok;
+    const inst = val(`s${n}-instance`);
+    ok = say(`s${n}-instance`, inst && !ids.has(inst) ? 'There is no instance with this id.' : '') && ok;
+  }
+  return ok;
+}
+
+/** the cards, as they stand in the dialog */
+function collectSettings(p) {
+  const instances = p.rows.instance.map((r, n) => ({
+    ...r, id: val(`i${n}-id`), type: r.el && r.inline ? r.type : val(`i${n}-type`), src: val(`i${n}-src`),
+  }));
+  const submissions = p.rows.submission.map((r, n) => ({
+    ...r, id: val(`s${n}-id`), url: val(`s${n}-url`), method: val(`s${n}-method`), ref: val(`s${n}-ref`),
+    replace: val(`s${n}-replace`), instance: val(`s${n}-instance`), send: !!form.elements[`s${n}-send`]?.checked,
+  }));
+  return { instances, submissions };
+}
+
+const setOrDrop = (e, name, v) => (v ? e.setAttribute(name, v) : e.removeAttribute(name));
+
+function applySettings(p, fore, s) {
+  applyProps(p.src, fore, false);
+  const mk = () => {
+    let model = modelOf();
+    if (!model) rootFore().prepend((model = el('<fx-model></fx-model>')));
+    return model;
+  };
+  for (const r of s.instances) {
+    if (r.removed) {
+      r.el?.remove();
+    } else if (!r.el) {
+      const inst = el(`<fx-instance type="${r.type}"></fx-instance>`);
+      if (r.id) inst.setAttribute('id', r.id);
+      if (r.src) inst.setAttribute('src', r.src);
+      else if (r.type === 'html') inst.append(el('<data></data>'));
+      else if (r.type === 'json') inst.textContent = '{}';
+      const last = kidsOf('fx-instance').pop();
+      if (last) last.after(inst);
+      else mk().prepend(inst);
+    } else {
+      const was = r.el.getAttribute('id') ?? '';
+      if (r.id !== was) {
+        if (was) renameInstanceRefs(was, r.id || 'default');
+        setOrDrop(r.el, 'id', r.id);
+      }
+      setOrDrop(r.el, 'src', r.src);
+    }
+  }
+  for (const r of s.submissions) {
+    if (r.removed) {
+      if (!r.el) continue;
+      const id = r.el.getAttribute('id');
+      for (const send of sendsOf(id)) {
+        const t = send.parentElement;
+        // a button that only sends this submission goes with it
+        if (t?.localName === 'fx-trigger' && [...t.children].every(k => ['button', 'fx-send'].includes(k.localName))) t.remove();
+        else send.remove();
+      }
+      r.el.remove();
+      continue;
+    }
+    const sub = r.el || el('<fx-submission></fx-submission>');
+    const was = r.el?.getAttribute('id');
+    if (was && was !== r.id) for (const send of sendsOf(was)) send.setAttribute('submission', r.id);
+    sub.setAttribute('id', r.id);
+    sub.setAttribute(r.urlAttr || 'url', r.url);
+    // what the page did not say stays unsaid (the defaults are get and all)
+    if (!r.el || r.el.hasAttribute('method') || r.method !== 'get') sub.setAttribute('method', r.method);
+    if (!r.el || r.el.hasAttribute('replace') || r.replace !== 'all') sub.setAttribute('replace', r.replace);
+    setOrDrop(sub, 'ref', r.ref);
+    setOrDrop(sub, 'instance', r.instance);
+    if (!r.el) {
+      mk().append(sub);
+      if (r.send) {
+        const c = cursorTarget();
+        place(el(`<fx-trigger><button>Send</button><fx-send submission="${r.id}"></fx-send></fx-trigger>`), c.target, c.mode);
+      }
+    }
+  }
+}
+
+gear.onclick = openSettings;
+
+const ACTIONS = '<div class="actions"><button type="button" id="cancelProps">Cancel</button><button type="button" id="applyProps" class="primary">Apply</button></div>';
+
+function fieldsHtml(fields) {
+  let rules = false;
+  return fields.map(x => {
+    const head = x.group && !rules ? ((rules = true), `<div class="grp">${x.group}</div>`) : '';
+    if (x.kind === 'check') return `${head}<label class="sw"><input type="checkbox" name="${x.key}" ${x.value ? 'checked' : ''}> ${x.label}${x.hint ? ` <small>${x.hint}</small>` : ''}</label>`;
+    const input = x.kind === 'select'
+      ? `<select name="${x.key}">${x.options.map(o => [].concat(o)).map(([v, t]) => `<option value="${v}" ${String(x.value) === v ? 'selected' : ''}>${t ?? v}</option>`).join('')}</select>`
+      : `<input type="text" name="${x.key}" value="${esc(x.value)}" ${x.readonly ? 'readonly' : ''} ${x.placeholder ? `placeholder="${esc(x.placeholder)}"` : ''} autocomplete="off">`;
+    const when = x.showWhen ? ` data-show="${x.showWhen.join('=')}" ${String(fields.find(y => y.key === x.showWhen[0])?.value) === x.showWhen[1] ? '' : 'hidden'}` : '';
+    return `${head}<label class="f"${when}>${x.label}${x.required ? ' <b>*</b>' : ''}${input}${x.hint ? `<small>${x.hint}</small>` : ''}${x.validate ? `<small class="err" data-err="${x.key}"></small>` : ''}</label>`;
+  }).join('');
+}
 
 function openProps(src, isNew, kind) {
   const fields = propsFields(src, isNew);
   if (!fields.length) return false;
   pending = { src, isNew, kind, done: false, fields };
-  let rules = false;
-  form.innerHTML = `<h3>${isNew ? 'New' : 'Edit'} ${esc(kindName(src).toLowerCase())}</h3><code class="tagline" title="The element this is about">${esc(tagLabel(src))}</code>` + fields.map(x => {
-    const head = x.group && !rules ? ((rules = true), `<div class="grp">${x.group}</div>`) : '';
-    if (x.kind === 'check') return `${head}<label class="sw"><input type="checkbox" name="${x.key}" ${x.value ? 'checked' : ''}> ${x.label}</label>`;
-    const input = x.kind === 'select'
-      ? `<select name="${x.key}">${x.options.map(o => [].concat(o)).map(([v, t]) => `<option value="${v}" ${String(x.value) === v ? 'selected' : ''}>${t ?? v}</option>`).join('')}</select>`
-      : `<input type="text" name="${x.key}" value="${esc(x.value)}" ${x.readonly ? 'readonly' : ''} ${x.placeholder ? `placeholder="${esc(x.placeholder)}"` : ''} autocomplete="off">`;
-    return `${head}<label class="f">${x.label}${x.required ? ' <b>*</b>' : ''}${input}${x.hint ? `<small>${x.hint}</small>` : ''}${x.validate ? `<small class="err" data-err="${x.key}"></small>` : ''}</label>`;
-  }).join('') + '<div class="actions"><button type="button" id="cancelProps">Cancel</button><button type="button" id="applyProps" class="primary">Apply</button></div>';
+  form.innerHTML = `<h3>${isNew ? 'New' : 'Edit'} ${esc(kindName(src).toLowerCase())}</h3><code class="tagline" title="The element this is about">${esc(tagLabel(src))}</code>` + fieldsHtml(fields) + ACTIONS;
   dlg.showModal();
   checkProps();
   form.querySelector('input:not([readonly]), select')?.focus();
@@ -1063,6 +1371,7 @@ const formValues = () => Object.fromEntries(pending.fields.map(x => {
 function checkProps() {
   if (!pending) return;
   let ok = pending.fields.every(x => !x.required || form.elements[x.key].value.trim());
+  if (pending.settings) ok = settingsOk() && ok;
   for (const x of pending.fields.filter(x => x.validate)) {
     const msg = x.validate(form.elements[x.key].value);
     form.querySelector(`[data-err="${x.key}"]`).textContent = msg;
@@ -1073,6 +1382,11 @@ function checkProps() {
 
 form.addEventListener('input', e => {
   if (!pending) return;
+  for (const lab of form.querySelectorAll('[data-show]')) {
+    const [key, value] = lab.dataset.show.split('=');
+    lab.hidden = form.elements[key]?.value !== value;
+  }
+  if (pending.settings) syncSettings();
   const f = pending.fields.find(x => x.key === e.target.name);
   if (f?.key === 'name') f.touched = true;
   // the name follows the label until the user edits it
@@ -1088,12 +1402,36 @@ form.addEventListener('keydown', e => {
 });
 form.addEventListener('click', e => {
   if (e.target.id === 'cancelProps') dlg.close('cancel');
+  const tab = e.target.closest?.('[data-tab]');
+  if (tab && pending?.settings) showTab(tab.dataset.tab);
+  const add = e.target.closest?.('[data-add]');
+  if (add && pending?.settings) {
+    const kind = add.dataset.add;
+    const row = kind === 'instance' ? blankInstance() : blankSubmission();
+    pending.rows[kind].push(row);
+    const n = pending.rows[kind].length - 1;
+    form.querySelector(`[data-list="${kind}"]`).insertAdjacentHTML('beforeend', (kind === 'instance' ? instanceCard : submissionCard)(row, n));
+    form.querySelector(`[name="${kind === 'instance' ? 'i' : 's'}${n}-id"]`).focus();
+    syncSettings();
+    checkProps();
+  }
+  const rm = e.target.closest?.('[data-rm]');
+  if (rm && pending?.settings && !rm.disabled) {
+    const [kind, n] = rm.dataset.rm.split(':');
+    pending.rows[kind][Number(n)].removed = true;
+    rm.closest('.card').hidden = true;
+    syncSettings();
+    checkProps();
+  }
   if (e.target.id === 'applyProps' && pending) {
     const p = pending;
     const v = formValues();
+    const s = p.settings ? collectSettings(p) : null;
     p.done = true;
     dlg.close('apply');
-    if (p.isNew) {
+    if (p.settings) {
+      commit(() => applySettings(p, v, s));
+    } else if (p.isNew) {
       applyProps(p.src, v, true);
       render();
     } else {
@@ -1161,15 +1499,17 @@ function applyProps(src, v, isNew) {
     if (!childOf(src, 'label')) src.prepend(el('<label></label>'));
     childOf(src, 'label').textContent = v.label;
     if (v.type !== widgetType(src)) setWidget(src, v.type);
+    if (v.type === 'select' && 'option' in v && (choicesOf(src)?.simple ?? true)) setChoices(src, v.option);
     if ('required' in v) {
       const had = bindFor(src, false);
-      const any = v.required || v.readonly || v.constraint;
+      const any = v.required || v.readonly || v.constraint || v.relevant;
       const b = any || had ? bindFor(src, true) : null; // null when the field has no plain data path to attach rules to
       if (b) {
         v.required ? b.setAttribute('required', 'true()') : b.removeAttribute('required');
         v.readonly ? b.setAttribute('readonly', 'true()') : b.removeAttribute('readonly');
         v.constraint ? b.setAttribute('constraint', v.constraint) : b.removeAttribute('constraint');
-        if (!b.hasAttribute('required') && !b.hasAttribute('readonly') && !b.hasAttribute('constraint')) b.remove();
+        v.relevant?.trim() ? b.setAttribute('relevant', v.relevant.trim()) : b.removeAttribute('relevant');
+        if (!['required', 'readonly', 'constraint', 'relevant'].some(a => b.hasAttribute(a))) b.remove();
       }
       let a = childOf(src, 'fx-alert');
       if (v.alert && !a) src.append((a = el('<fx-alert></fx-alert>')));
@@ -1181,6 +1521,29 @@ function applyProps(src, v, isNew) {
       if (typeof hint === 'boolean') v[attr] ? src.setAttribute(attr, '') : src.removeAttribute(attr);
       else v[attr].trim() ? src.setAttribute(attr, v[attr].trim()) : src.removeAttribute(attr);
     }
+  } else if (src.localName === 'fx-output') {
+    const text = v.label.trim();
+    let l = childOf(src, 'label');
+    if (text && !l) src.prepend((l = el('<label slot="label"></label>'))); // the output shows its label through that slot
+    if (l) text ? (l.textContent = text) : l.remove();
+    if (isNew && 'name' in v) {
+      const want = v.name.trim();
+      const nodes = contextNodes(up(src));
+      if (!nodes) SIMPLE.test(want) ? src.setAttribute('ref', want) : src.removeAttribute('ref');
+      else if (nodes[0] && [...nodes[0].children].some(c => c.localName === slug(want))) src.setAttribute('ref', slug(want)); // it shows what is already there
+      else src.setAttribute('ref', addDataNode(up(src), want));
+    }
+  } else if (src.localName === 'fx-switch') {
+    if (isNew) src.replaceChildren(...el(switchHtml(Number(v.cases), v.buttons)).childNodes);
+  } else if (src.localName === 'details') {
+    let sum = childOf(src, 'summary');
+    if (!sum) src.prepend((sum = el('<summary></summary>')));
+    sum.textContent = v.summary;
+    v.open ? src.setAttribute('open', '') : src.removeAttribute('open');
+  } else if (src.localName === 'section') {
+    let h = [...src.children].find(c => /^h[1-6]$/.test(c.localName));
+    if (v.title && !h) src.prepend((h = el('<h3></h3>')));
+    if (h) v.title ? (h.textContent = v.title) : h.remove();
   } else if (src.localName === 'fx-trigger') {
     childOf(src, 'button').textContent = v.label;
   } else if (TEXTY.test(src.localName)) {
@@ -1207,7 +1570,7 @@ function startNew(kind, target, mode) {
   const node = insertNew(kind, target, mode);
   state.selected = node.getAttribute('data-fs');
   // after a layout container the next thing most likely goes into it
-  state.cursor = { id: state.selected, mode: ['cols2', 'cols3', 'section'].includes(kind) ? 'into' : 'after' };
+  state.cursor = { id: state.selected, mode: ['cols2', 'cols3', 'group', 'section', 'details'].includes(kind) ? 'into' : 'after' };
   if (!openProps(node, true, kind)) render();
 }
 
@@ -1218,9 +1581,9 @@ function addAtCursor(kind) {
 }
 
 const PALETTE = [
-  ['Fields', [['text', 'Aa', 'Text'], ['number', '12', 'Number'], ['date', '📅', 'Date'], ['textarea', '¶', 'Long text'], ['checkbox', '☑', 'Checkbox']]],
-  ['Container', [['section', '▭', 'Section'], ['cols2', '▥', '2 columns'], ['cols3', '▦', '3 columns'], ['repeat', '☰', 'Repeat']]],
-  ['Content', [['heading', 'H', 'Heading'], ['paragraph', 'P', 'Paragraph']]],
+  ['Fields', [['text', 'Aa', 'Text'], ['number', '12', 'Number'], ['date', '📅', 'Date'], ['textarea', '¶', 'Long text'], ['checkbox', '☑', 'Checkbox'], ['select', '▾', 'Choice'], ['output', '＝', 'Output']]],
+  ['Container', [['group', '▭', 'Group'], ['cols2', '▥', '2 columns'], ['cols3', '▦', '3 columns'], ['repeat', '☰', 'Repeat'], ['switch', '⇄', 'Switch']]],
+  ['Content', [['heading', 'H', 'Heading'], ['paragraph', 'P', 'Paragraph'], ['section', '§', 'Section'], ['details', '▸', 'Details']]],
 ];
 pop.innerHTML = PALETTE.map(([g, items]) => `<div class="grp">${g}</div><div class="tiles">${items.map(([k, i, t]) => `<div class="tile" draggable="true" data-kind="${k}"><i>${i}</i>${t}</div>`).join('')}</div>`).join('');
 $('#addbtn').onclick = () => {
@@ -1339,7 +1702,7 @@ function askExternalForm(src, base) {
   };
 }
 
-function load(html, name, base = null, snippet = null) {
+function load(html, name, base = null, snippet = null, fresh = false) {
   const doc = new DOMParser().parseFromString(html, 'text/html');
   state.snippets = 0;
   if (!doc.querySelector('fx-fore')) {
@@ -1368,10 +1731,11 @@ function load(html, name, base = null, snippet = null) {
       if (i.firstElementChild) i.setAttribute('type', 'html');
     }
     assignIds();
-    if (html === BLANK || html === EMPTY) setTheme(true);
-    if (html === BLANK) {
+    if (fresh) setTheme(true);
+    const section = fresh && rootFore().querySelector(':scope > fx-group');
+    if (section) {
       // start inside the section: the first things added go into it
-      state.selected = rootFore().querySelector('fx-group').getAttribute('data-fs');
+      state.selected = section.getAttribute('data-fs');
       state.cursor = { id: state.selected, mode: 'into' };
     }
     render();
@@ -1453,10 +1817,26 @@ if (q) {
     })
     .catch(() => alert(`Could not load ${url.pathname.split('/').pop()}.`))
     .finally(() => {
-      if (!state.doc && !state.loading) load(BLANK, 'untitled.html'); // refused or still being asked: start from a new page meanwhile
+      if (!state.doc && !state.loading) openTemplate(); // refused or still being asked: start from a new page meanwhile
     });
 } else {
-  load(new URLSearchParams(location.search).get('new') === 'empty' ? EMPTY : BLANK, 'untitled.html');
+  openTemplate();
+}
+
+/** a new page: the template page, opened with its address as the base of the new page */
+function openTemplate() {
+  const params = new URLSearchParams(location.search);
+  const file = params.get('template') || (params.get('new') === 'empty' ? 'template/empty.html' : 'template/page.html');
+  const url = new URL(file, location.href);
+  fetchText(url)
+    .then(t => {
+      if (t == null) throw new Error('not found');
+      load(t, 'untitled.html', url.href, null, true);
+    })
+    .catch(() => {
+      alert(`The template page ${url.pathname.split('/').pop()} was not found: starting with a bare page.`);
+      load(FALLBACK, 'untitled.html', null, null, true);
+    });
 }
 
 /** read-only hooks for the automated tests (cypress/e2e/studio): they observe, they never change anything */

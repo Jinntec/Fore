@@ -63,12 +63,17 @@ describe('studio: basics', () => {
         'date',
         'textarea',
         'checkbox',
-        'section',
+        'select',
+        'output',
+        'group',
         'cols2',
         'cols3',
         'repeat',
+        'switch',
         'heading',
         'paragraph',
+        'section',
+        'details',
       ]);
     });
   });
@@ -348,7 +353,7 @@ describe('studio: a new page', () => {
     it('beside things only where there is no single section to go into', () => {
       open(EMPTY_PAGE);
       add('heading', { text: 'A' });
-      add('section', { title: 'S' });
+      add('group', { title: 'S' });
       clickAt('fx-fore', 0.5, 0.97);
       add('text', { label: 'Name' });
       cy.then(() => expect(outline()).to.equal('h:A | fs-card[h:S] | group[name]'));
@@ -395,7 +400,7 @@ describe('studio: the dialog says which element it is about', () => {
     chooseTile('text');
     tagline().should('have.text', '<fx-control>');
     cancel();
-    chooseTile('section');
+    chooseTile('group');
     tagline().should('have.text', '<fx-group class="fs-card">');
     cancel();
     chooseTile('heading');
@@ -452,9 +457,11 @@ describe('studio: the dialog calls things what the markup calls them', () => {
       'label',
       'ref',
       'type',
+      'option',
       'required',
       'readonly',
       'constraint',
+      'relevant',
       'fx-alert',
     ]);
     cy.get('#propsForm .grp').should('have.text', 'fx-bind');
@@ -469,16 +476,18 @@ describe('studio: the dialog calls things what the markup calls them', () => {
       'label',
       'ref',
       'type',
+      'option',
       'required',
       'readonly',
       'constraint',
+      'relevant',
       'fx-alert',
     ]);
     cy.get('#cancelProps').click();
   });
 
   it('uses the class names for the look of a group', () => {
-    chooseTile('section');
+    chooseTile('group');
     labels().should('deep.equal', ['h3', 'class', 'fs-card']);
     cy.get('#propsForm [name="cols"] option').then($o =>
       expect([...$o].map(o => o.textContent)).to.deep.equal([
@@ -567,7 +576,7 @@ describe('studio: what may stand directly in a form', () => {
   it('leaves what may stand there as it is: groups, columns, repeats and plain HTML', () => {
     add('heading', { text: 'Title' });
     add('paragraph', { text: 'Intro' });
-    add('section', { title: 'S' });
+    add('group', { title: 'S' });
     clickAt('fx-fore', 0.5, 0.97);
     add('cols2');
     clickAt('fx-fore', 0.5, 0.97);
@@ -588,7 +597,7 @@ describe('studio: what may stand directly in a form', () => {
   });
 
   it('wraps a field that is dropped before or after a group in the form', () => {
-    add('section', { title: 'S' });
+    add('group', { title: 'S' });
     dragTile('text', 'fx-group.fs-card', 0.5, 0.02);
     fill({ label: 'Before' });
     apply();
@@ -596,7 +605,7 @@ describe('studio: what may stand directly in a form', () => {
   });
 
   it('wraps a field that is moved out of its group into the form', () => {
-    add('section', { title: 'S' });
+    add('group', { title: 'S' });
     add('text', { label: 'A' });
     select('fx-control[ref="a"]');
     dragSelected('fx-fore', 0.5, 0.99);
@@ -604,7 +613,7 @@ describe('studio: what may stand directly in a form', () => {
   });
 
   it('does not wrap what is already in a group, and a field moved within the form stays in its group', () => {
-    add('section', { title: 'S' });
+    add('group', { title: 'S' });
     add('text', { label: 'A' });
     add('text', { label: 'B' });
     select('fx-control[ref="b"]');

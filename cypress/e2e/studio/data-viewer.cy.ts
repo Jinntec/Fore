@@ -52,13 +52,12 @@ describe('studio: the data of the page (fx-lens)', () => {
     });
   });
 
-  it('keeps the gear and the toolbar clear of the viewer', () => {
+  it('keeps the toolbar clear of the viewer', () => {
     afterRender(() => cy.get('#data').click());
     cy.wrap(null, { timeout: 10000 }).should(() => expect(lensText()).to.contain('name'));
     cy.get('#frame').then($f => {
       const lens = ($f[0] as HTMLIFrameElement).contentDocument!.querySelector('fx-lens')!.getBoundingClientRect();
       const left = $f[0].getBoundingClientRect().left + lens.left;
-      cy.get('#gear').then($g => expect($g[0].getBoundingClientRect().right, 'gear').to.be.at.most(left));
       cy.get('#tools').then($t => expect($t[0].getBoundingClientRect().right, 'toolbar').to.be.at.most(left));
     });
   });

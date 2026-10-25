@@ -59,11 +59,10 @@ describe('studio: the EDEp editor (demo/edep/edit.html)', () => {
 
   it('keeps everything of the page when it is saved: elements, functions, instances, scripts and comments', () => {
     cy.request('edep/edit.html').then(response => {
-      // what the dev server sends has its own script added: not part of the file
-      const text = (response.body as string).replace(
-        /[ \t]*<script type="module" src="\/@vite\/client"><\/script>\r?\n?/,
-        '',
-      );
+      // what the dev server sends has its own script added, and a ?t=<time> on module scripts: not part of the file
+      const text = (response.body as string)
+        .replace(/[ \t]*<script type="module" src="\/@vite\/client"><\/script>\r?\n?/, '')
+        .replace(/(<script[^>]*\bsrc="[^"]*?)\?t=\d+(")/g, '$1$2');
       const original = new DOMParser().parseFromString(text, 'text/html');
       source().then(saved => {
         const tags = (d: Document) => {

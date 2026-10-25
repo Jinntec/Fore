@@ -47,6 +47,59 @@ describe('studio: rules on fields', () => {
     });
   });
 
+  describe('relevant', () => {
+    it('is a field of the dialog, next to the other rules', () => {
+      add('text', { label: 'Email' });
+      editField();
+      cy.get('#propsForm [name="relevant"]').should('exist').and('have.value', '');
+      cy.get('#cancelProps').click();
+    });
+
+    it('is written into the model with the other rules', () => {
+      add('text', { label: 'Email', required: true, relevant: "../country = 'DE'" });
+      binds().should('deep.equal', [
+        '<fx-bind ref="email" required="true()" relevant="../country = \'DE\'"></fx-bind>',
+      ]);
+      source().then(doc => {
+        expect(doc.querySelector('fx-control[ref="email"]')!.getAttributeNames()).to.deep.equal(['ref']);
+      });
+    });
+
+    it('is the only rule: the bind exists for it alone', () => {
+      add('text', { label: 'Email', relevant: 'false()' });
+      binds().should('deep.equal', ['<fx-bind ref="email" relevant="false()"></fx-bind>']);
+    });
+
+    it('hides the field in the live page while it is not relevant', () => {
+      add('text', { label: 'Email', relevant: 'false()' });
+      cy.then(() => {
+        const c = q('fx-control[ref="email"]')!;
+        expect(c.hasAttribute('nonrelevant') || getComputedStyle(c).display === 'none', 'hidden').to.be.true;
+      });
+    });
+
+    it('is shown again in the dialog, changed and cleared', () => {
+      add('text', { label: 'Email', relevant: 'true()', required: true });
+      editField();
+      cy.get('#propsForm [name="relevant"]').should('have.value', 'true()');
+      fill({ relevant: '1 = 1' });
+      apply();
+      binds().should('deep.equal', ['<fx-bind ref="email" required="true()" relevant="1 = 1"></fx-bind>']);
+      editField();
+      fill({ relevant: '' });
+      apply();
+      binds().should('deep.equal', ['<fx-bind ref="email" required="true()"></fx-bind>']);
+    });
+
+    it('removes the bind when nothing is left of it', () => {
+      add('text', { label: 'Email', relevant: 'false()' });
+      editField();
+      fill({ relevant: '' });
+      apply();
+      binds().should('deep.equal', []);
+    });
+  });
+
   it('shows a rule in the live page', () => {
     add('text', { label: 'Email', required: true });
     cy.then(() => {

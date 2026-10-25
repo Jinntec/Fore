@@ -75,7 +75,7 @@ describe('studio: containers', () => {
           'Drop components here',
         ),
       );
-      add('section', { title: 'Details' });
+      add('group', { title: 'Details' });
       cy.then(() => {
         const section = q('fx-group.fs-card')!;
         expect(getComputedStyle(section, '::after').content, 'title only').to.contain(
@@ -85,7 +85,7 @@ describe('studio: containers', () => {
     });
 
     it('drops the hint once the group has a field', () => {
-      add('section', { title: 'Details' });
+      add('group', { title: 'Details' });
       add('text', { label: 'Name' }); // the insertion point is inside the new section
       cy.then(() =>
         expect(getComputedStyle(q('fx-group.fs-card')!, '::after').content).to.equal('none'),
@@ -198,7 +198,7 @@ describe('studio: containers', () => {
       add('cols2');
       dropField('text', 'A', 'fx-group');
       add('text', { label: 'B' });
-      add('section', { title: 'Details' });
+      add('group', { title: 'Details' });
       cy.then(() => expect(outline()).to.equal('fs-cols-2[a,b,fs-card[h:Details]]'));
       select('fx-group.fs-card', 0.02, 0.9);
       dragSelected('fx-control[ref="b"]', 0.1, 0.5);
@@ -206,9 +206,9 @@ describe('studio: containers', () => {
     });
 
     it('keeps adding inside the section it just filled', () => {
-      add('section', { title: 'Details' });
+      add('group', { title: 'Details' });
       add('text', { label: 'Name' });
-      add('section', { title: 'More' });
+      add('group', { title: 'More' });
       cy.then(() => expect(outline()).to.equal('fs-card[h:Details,name,fs-card[h:More]]'));
       data().should('equal', '<data> <name></name> </data>');
     });

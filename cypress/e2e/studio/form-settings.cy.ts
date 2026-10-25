@@ -1,4 +1,4 @@
-import { apply, fill, open, ready, source, STUDIO, undo } from '../../support/studio';
+import { apply, clickAt, fill, open, ready, source, STUDIO, undo } from '../../support/studio';
 
 const gear = () => cy.get('#gear');
 const foreAttr = (name: string) => source().then(doc => doc.querySelector('fx-fore')!.getAttribute(name));
@@ -7,18 +7,16 @@ describe('studio: settings of the form (the gear)', () => {
   describe('on a new page', () => {
     beforeEach(() => open());
 
-    it('shows a gear at the upper right of the form, without a dot', () => {
-      gear().should('be.visible');
+    it('has a plain Settings button in the top bar, next to Data, without a dot', () => {
+      cy.get('.bar #data + #gear').should('be.visible').and('contain.text', 'Settings');
       gear().find('i').should('not.be.visible');
-      cy.get('#frame').then($f => {
-        const fore = ($f[0] as HTMLIFrameElement).contentDocument!.querySelector('fx-fore')!.getBoundingClientRect();
-        const fr = $f[0].getBoundingClientRect();
-        cy.get('#gear').then($g => {
-          const g = $g[0].getBoundingClientRect();
-          expect(Math.abs(g.right - (fr.left + fore.right)), 'at the right edge of the form').to.be.lessThan(20);
-          expect(Math.abs(g.top - (fr.top + fore.top)), 'at the top of the form').to.be.lessThan(20);
-        });
-      });
+    });
+
+    it('keeps the Settings button whatever is selected', () => {
+      cy.get('.bar #gear').should('be.visible');
+      clickAt('fx-group h3');
+      cy.get('.bar #gear').should('be.visible');
+      cy.get('#tools #gear').should('not.exist');
     });
 
     it('opens the form dialog with the attribute names as labels', () => {
@@ -70,19 +68,6 @@ describe('studio: settings of the form (the gear)', () => {
       fill({ id: 'main' });
       apply();
       source().then(doc => expect(doc.querySelectorAll('fx-fore > fx-group').length).to.equal(1));
-    });
-  });
-
-  it('never covers the toolbar, even on a short form', () => {
-    open();
-    cy.get('#tools').should('be.visible');
-    cy.get('#gear').then($g => {
-      const g = $g[0].getBoundingClientRect();
-      cy.get('#tools').then($t => {
-        const t = $t[0].getBoundingClientRect();
-        const overlap = g.right > t.left && g.left < t.right && g.bottom > t.top && g.top < t.bottom;
-        expect(overlap, 'gear and toolbar overlap').to.be.false;
-      });
     });
   });
 
