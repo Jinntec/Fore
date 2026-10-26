@@ -29990,6 +29990,11 @@ var ForeCodemirror = class extends HTMLElement {
           foreHtml(),
           EditorView.updateListener.of((update) => {
             if (update.docChanged) this.#emitUpdate();
+            if (update.selectionSet || update.docChanged) {
+              const { from, to } = update.state.selection.main;
+              const user = update.transactions.some((tr) => tr.isUserEvent("select") || tr.isUserEvent("input") || tr.isUserEvent("delete"));
+              this.dispatchEvent(new CustomEvent("cursor", { detail: { from, to, user }, bubbles: true, composed: true }));
+            }
           })
         ]
       }),
@@ -30015,8 +30020,33 @@ var ForeCodemirror = class extends HTMLElement {
   }
   set content(text) {
     if (!this.#view) return;
+    const next = text || "";
+    const prev = this.#view.state.doc.toString();
+    if (next === prev) return;
+    let start = 0;
+    const max = Math.min(prev.length, next.length);
+    while (start < max && prev.charCodeAt(start) === next.charCodeAt(start)) start += 1;
+    let endPrev = prev.length;
+    let endNext = next.length;
+    while (endPrev > start && endNext > start && prev.charCodeAt(endPrev - 1) === next.charCodeAt(endNext - 1)) {
+      endPrev -= 1;
+      endNext -= 1;
+    }
+    this.#view.dispatch({ changes: { from: start, to: endPrev, insert: next.slice(start, endNext) } });
+  }
+  /**
+   * Select a range and scroll it into view, without taking focus.
+   * @param {number} from
+   * @param {number} to
+   */
+  selectRange(from, to) {
+    if (!this.#view) return;
+    const len = this.#view.state.doc.length;
+    const anchor = Math.max(0, Math.min(from, len));
+    const head = Math.max(0, Math.min(to, len));
     this.#view.dispatch({
-      changes: { from: 0, to: this.#view.state.doc.length, insert: text || "" }
+      selection: { anchor, head },
+      effects: EditorView.scrollIntoView(anchor, { y: "nearest", yMargin: 40 })
     });
   }
   focus() {
