@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>Book an expert</title>
+
+    <script type="module" src="../demo.js"></script>
+    <script type="module" src="./booking.js"></script>
+    <link rel="stylesheet" href="../../resources/fore.css"/>
+    <link rel="stylesheet" href="./booking.css"/>
+</head>
+
+<body>
+<!--
+  Booking wizard: interests -> date & time -> details -> checkout -> confirmation.
+
+  Data lives in data/: experts.xml (expert cards), calendar.xml (slot configuration),
+  i18n.xml (UI strings). Slot generation and Intl formatting are in booking.js.
+
+  Checkout: state/checkout-url is the endpoint that creates the Stripe Checkout Session.
+  It receives the <order> (expert, slot UTC, name, email, notes, attachments, payment, billing, terms,
+  lang, tz) as XML. order/payment is 'stripe' or 'invoice'; <billing> is only sent for an invoice.
+  - stripe: answer with <checkout><url>https://checkout.stripe.com/...</url></checkout>, with success_url
+    pointing to this page + '#success' and cancel_url to this page. The browser is sent to that url.
+  - invoice: create and email the invoice (payable before the booked date) and answer with an empty
+    <checkout><url/></checkout>; the page then shows the confirmation.
+  With the default 'mock' no request is made and the confirmation is shown directly.
+  Use ?now=2026-11-03T08:00:00Z to pin the clock (e.g. for tests).
+-->
+<fx-fore id="booking">
+    <fx-model>
+        <fx-instance id="state" src="data/state.xml"></fx-instance>
+        <fx-instance id="checkout" src="data/checkout.xml"></fx-instance>
+        <fx-instance id="prefs" src="data/prefs.xml"></fx-instance>
+        <fx-instance id="experts" src="data/experts.xml"></fx-instance>
+        <fx-instance id="calendar" src="data/calendar.xml"></fx-instance>
+        <fx-instance id="i18n" src="data/i18n.xml"></fx-instance>
+
+        <!-- ids of the experts matching the selected interests (all, if none selected) -->
+        <fx-bind ref="ids"
+                 calculate="let $i := tokenize(../interests) return string-join(instance('experts')/expert[empty($i) or expertise/@ref = $i]/@id, ' ')"></fx-bind>
+        <fx-bind ref="order/lang" calculate="../../lang"></fx-bind>
+        <fx-bind ref="order/tz" calculate="../../tz"></fx-bind>
+        <fx-bind ref="order/name" required="true()"></fx-bind>
+        <!-- payment is only possible after the terms have been accepted -->
+        <fx-bind ref="paygate"
+                 readonly="../order/terms != 'true' or (../order/payment = 'invoice' and normalize-space(../order/billing/address) = '')"></fx-bind>
+        <!-- billing details are only needed (and only sent) for an invoice -->
+        <fx-bind ref="order/billing" relevant="../payment = 'invoice'">
+            <fx-bind ref="address" required="true()"></fx-bind>
+        </fx-bind>
+        <fx-bind ref="order/email" required="true()"
+                 constraint="matches(., '^[^@\s]+@[^@\s]+\.[^@\s]+$')"></fx-bind>
+        <fx-bind ref="tz" constraint="local:valid-tz(.)"></fx-bind>
+        <!-- the Next button is disabled until the current step is complete -->
+        <fx-bind ref="nextgate"
+                 readonly="(../step = 1 and normalize-space(../interests) = '')
+                        or (../step = 2 and ../order/slot = '')
+                        or (../step = 3 and (normalize-space(../order/name) = '' or not(matches(../order/email, '^[^@\s]+@[^@\s]+\.[^@\s]+$'))))"></fx-bind>
+
+        <!-- localised child: entry for the language, else the 'en' entry, else the only (or the unmarked) entry -->
+        <fx-function signature="local:loc($nodes as node()*, $lang as xs:string) as xs:string" type="text/xpath">
+            string(($nodes[@xml:lang = $lang], $nodes[@xml:lang = 'en'], $nodes[count($nodes) = 1], $nodes[not(@xml:lang)])[1])
+        </fx-function>
+        <fx-function signature="local:t($key as xs:string, $lang as xs:string) as xs:string" type="text/javascript">
+            return window.booking.t(form, $key, $lang);
+        </fx-function>
+        <fx-function signature="local:initial-lang() as xs:string" type="text/javascript">
+            return window.booking.initialLang();
+        </fx-function>
+        <fx-function signature="local:sync-lang-param($lang as xs:string) as xs:string" type="text/javascript">
+            return window.booking.syncLangParam($lang);
+        </fx-function>
+        <fx-function signature="local:browser-tz() as xs:string" type="text/javascript">
+            return window.booking.browserTz();
+        </fx-function>
+        <fx-function signature="local:valid-tz($tz as xs:string) as xs:boolean" type="text/javascript">
+            return window.booking.validTz($tz);
+        </fx-function>
+        <fx-function signature="local:today($tz as xs:string) as xs:string" type="text/javascript">
+            return window.booking.today($tz);
+        </fx-function>
+        <fx-function signature="local:hash() as xs:string" type="text/javascript">
+            return window.booking.hash();
+        </fx-function>
+        <fx-function signature="local:month-grid($year as xs:integer, $month as xs:integer, $lang as xs:string, $tz as xs:string, $ids as xs:string) as xs:string*" type="text/javascript">
+            return window.booking.monthGrid(form, $year, $month, $lang, $tz, $ids);
+        </fx-function>
+        <fx-function signature="local:weekdays($lang as xs:string) as xs:string*" type="text/javascript">
+            return window.booking.weekdayNames($lang);
+        </fx-function>
+        <fx-function signature="local:month-label($year as xs:integer, $month as xs:integer, $lang as xs:string) as xs:string" type="text/javascript">
+            return window.booking.monthLabel($year, $month, $lang);
+        </fx-function>
+        <fx-function signature="local:day-experts($ids as xs:string, $day as xs:string, $tz as xs:string) as xs:string*" type="text/javascript">
+            return window.booking.dayExperts(form, $ids, $day, $tz);
+        </fx-function>
+        <fx-function signature="local:day-slots($expert as xs:string, $day as xs:string, $tz as xs:string, $lang as xs:string) as xs:string*" type="text/javascript">
+            return window.booking.daySlots(form, $expert, $day, $tz, $lang);
+        </fx-function>
+        <fx-function signature="local:format-date($iso as xs:string, $lang as xs:string, $tz as xs:string, $style as xs:string) as xs:string" type="text/javascript">
+            return window.booking.formatDate($iso, $lang, $tz, $style);
+        </fx-function>
+        <fx-function signature="local:format-day($day as xs:string, $lang as xs:string) as xs:string" type="text/javascript">
+            return window.booking.formatDay($day, $lang);
+        </fx-function>
+        <fx-function signature="local:format-price($amount as xs:string, $currency as xs:string, $lang as xs:string) as xs:string" type="text/javascript">
+            return window.booking.formatPrice($amount, $currency, $lang);
+        </fx-function>
+
+        <fx-submission id="checkout"
+                       url="{instance('state')/checkout-url}"
+                       method="post"
+                       ref="order"
+                       replace="instance"
+                       instance="checkout">
+            <!-- card: the backend answers with the Stripe Checkout url; invoice: no url, we are done -->
+            <fx-load event="submit-done" url="{instance('checkout')/url}" if="instance('checkout')/url != ''"></fx-load>
+            <fx-setvalue event="submit-done" ref="instance('state')/step" value="5" if="instance('checkout')/url = ''"></fx-setvalue>
+        </fx-submission>
+
+        <fx-submission id="save-prefs" url="localStore:booking-prefs" method="post" ref="instance('prefs')" replace="none"></fx-submission>
+        <fx-submission id="load-prefs" url="localStore:booking-prefs" method="get" ref="instance('prefs')" replace="instance" instance="prefs">
+            <fx-action event="submit-error"></fx-action><!-- nothing stored yet -->
+        </fx-submission>
+
+        <fx-construct-done event="model-construct-done">
+            <fx-send submission="load-prefs"></fx-send>
+            <fx-setvalue ref="interests" value="string(instance('prefs')/interests)"></fx-setvalue>
+            <fx-setvalue ref="lang" value="local:initial-lang()"></fx-setvalue>
+            <fx-setvalue ref="tz" value="local:browser-tz()"></fx-setvalue>
+            <fx-setvalue ref="year" value="substring-before(local:today(instance('state')/tz), '-')"></fx-setvalue>
+            <fx-setvalue ref="month" value="number(substring-before(substring-after(local:today(instance('state')/tz), '-'), '-'))"></fx-setvalue>
+            <fx-setvalue ref="step" value="5" if="local:hash() = '#success'"></fx-setvalue>
+        </fx-construct-done>
+    </fx-model>
+
+    <div class="booking" data-step="{step}">
+        <header class="head">
+            <div class="brand">
+                <img class="logo" src="./jinntec-logo-color.svg" alt="Jinntec" width="76" height="33"/>
+                <h1>{local:t('title', lang)}</h1>
+            </div>
+            <nav class="langs" aria-label="{local:t('language', lang)}">
+                <fx-repeat ref="instance('i18n')/lang">
+                    <template>
+                        <fx-trigger>
+                            <button class="{if (@code = instance('state')/lang) then 'on' else ''}" lang="{@code}">{upper-case(@code)}</button>
+                            <fx-setvalue ref="instance('state')/lang" value="string(@code)"></fx-setvalue>
+                            <!-- keep ?lang= in the url so the choice survives a reload -->
+                            <fx-setvalue ref="instance('state')/langsync" value="local:sync-lang-param(string(@code))"></fx-setvalue>
+                        </fx-trigger>
+                    </template>
+                </fx-repeat>
+            </nav>
+        </header>
+
+        <ol class="progress">
+            <li class="{if (step = 1) then 'active' else if (step gt 1) then 'done' else ''} {if (number(maxstep) ge 1 and step != 5) then 'visited' else 'locked'}">
+                <fx-trigger>
+                    <button title="{local:t('goto-step', lang)} 1"><span class="num">1</span> {local:t('step1', lang)}</button>
+                    <fx-setvalue ref="step" value="1" if="number(instance('state')/maxstep) ge 1 and instance('state')/step != 5"></fx-setvalue>
+                </fx-trigger>
+            </li>
+            <li class="{if (step = 2) then 'active' else if (step gt 2) then 'done' else ''} {if (number(maxstep) ge 2 and step != 5) then 'visited' else 'locked'}">
+                <fx-trigger>
+                    <button title="{local:t('goto-step', lang)} 2"><span class="num">2</span> {local:t('step2', lang)}</button>
+                    <fx-setvalue ref="step" value="2" if="number(instance('state')/maxstep) ge 2 and instance('state')/step != 5"></fx-setvalue>
+                </fx-trigger>
+            </li>
+            <li class="{if (step = 3) then 'active' else if (step gt 3) then 'done' else ''} {if (number(maxstep) ge 3 and step != 5) then 'visited' else 'locked'}">
+                <fx-trigger>
+                    <button title="{local:t('goto-step', lang)} 3"><span class="num">3</span> {local:t('step3', lang)}</button>
+                    <fx-setvalue ref="step" value="3" if="number(instance('state')/maxstep) ge 3 and instance('state')/step != 5"></fx-setvalue>
+                </fx-trigger>
+            </li>
+            <li class="{if (step = 4) then 'active' else if (step gt 4) then 'done' else ''} {if (number(maxstep) ge 4 and step != 5) then 'visited' else 'locked'}">
+                <fx-trigger>
+                    <button title="{local:t('goto-step', lang)} 4"><span class="num">4</span> {local:t('step4', lang)}</button>
+                    <fx-setvalue ref="step" value="4" if="number(instance('state')/maxstep) ge 4 and instance('state')/step != 5"></fx-setvalue>
+                </fx-trigger>
+            </li>
+        </ol>
+
+        <fx-switch ref="step">
+            <!-- 1: interests -->
+            <fx-case name="1">
+            <fx-refresh event="select" force="true" delay="1"></fx-refresh>
+                <fx-group ref="..">
+                <section class="page">
+                    <h2>{local:t('interests-h', lang)}</h2>
+                    <p>{local:t('interests-p', lang)}</p>
+                    <h3 class="group technology">{local:t('group-technology', lang)}</h3>
+                    <div class="chips technology">
+                        <fx-repeat ref="instance('experts')/tags/tag[@group = 'technology']">
+                            <template>
+                                <fx-trigger>
+                                    <button class="chip {if (tokenize(instance('state')/interests) = @id) then 'on' else ''}">
+                                        {local:loc(label, instance('state')/lang)}
+                                    </button>
+                                    <fx-setvalue ref="instance('state')/interests"
+                                                 value="let $t := string(@id), $i := tokenize(instance('state')/interests) return string-join(if ($i = $t) then $i[. ne $t] else ($i, $t), ' ')"></fx-setvalue>
+                                    <fx-setvalue ref="instance('prefs')/interests" value="string(instance('state')/interests)"></fx-setvalue>
+                                    <fx-send submission="save-prefs"></fx-send>
+                                    <!-- later steps depend on the interests: start them afresh -->
+                                    <fx-setvalue ref="instance('state')/day" value="''"></fx-setvalue>
+                                    <fx-setvalue ref="instance('state')/order/slot" value="''"></fx-setvalue>
+                                    <fx-setvalue ref="instance('state')/order/expert" value="''"></fx-setvalue>
+                                    <fx-setvalue ref="instance('state')/maxstep" value="1"></fx-setvalue>
+                                </fx-trigger>
+                            </template>
+                        </fx-repeat>
+                    </div>
+                    <h3 class="group product">{local:t('group-product', lang)}</h3>
+                    <div class="chips product">
+                        <fx-repeat ref="instance('experts')/tags/tag[@group = 'product']">
+                            <template>
+                                <fx-trigger>
+                                    <button class="chip {if (tokenize(instance('state')/interests) = @id) then 'on' else ''}">
+                                        {local:loc(label, instance('state')/lang)}
+                                    </button>
+                                    <fx-setvalue ref="instance('state')/interests"
+                                                 value="let $t := string(@id), $i := tokenize(instance('state')/interests) return string-join(if ($i = $t) then $i[. ne $t] else ($i, $t), ' ')"></fx-setvalue>
+                                    <fx-setvalue ref="instance('prefs')/interests" value="string(instance('state')/interests)"></fx-setvalue>
+                                    <fx-send submission="save-prefs"></fx-send>
+                                    <!-- later steps depend on the interests: start them afresh -->
+                                    <fx-setvalue ref="instance('state')/day" value="''"></fx-setvalue>
+                                    <fx-setvalue ref="instance('state')/order/slot" value="''"></fx-setvalue>
+                                    <fx-setvalue ref="instance('state')/order/expert" value="''"></fx-setvalue>
+                                    <fx-setvalue ref="instance('state')/maxstep" value="1"></fx-setvalue>
+                                </fx-trigger>
+                            </template>
+                        </fx-repeat>
+                    </div>
+                    <h3 class="group interest">{local:t('group-interest', lang)}</h3>
+                    <div class="chips interest">
+                        <fx-repeat ref="instance('experts')/tags/tag[@group = 'interest']">
+                            <template>
+                                <fx-trigger>
+                                    <button class="chip {if (tokenize(instance('state')/interests) = @id) then 'on' else ''}">
+                                        {local:loc(label, instance('state')/lang)}
+                                    </button>
+                                    <fx-setvalue ref="instance('state')/interests"
+                                                 value="let $t := string(@id), $i := tokenize(instance('state')/interests) return string-join(if ($i = $t) then $i[. ne $t] else ($i, $t), ' ')"></fx-setvalue>
+                                    <fx-setvalue ref="instance('prefs')/interests" value="string(instance('state')/interests)"></fx-setvalue>
+                                    <fx-send submission="save-prefs"></fx-send>
+                                    <!-- later steps depend on the interests: start them afresh -->
+                                    <fx-setvalue ref="instance('state')/day" value="''"></fx-setvalue>
+                                    <fx-setvalue ref="instance('state')/order/slot" value="''"></fx-setvalue>
+                                    <fx-setvalue ref="instance('state')/order/expert" value="''"></fx-setvalue>
+                                    <fx-setvalue ref="instance('state')/maxstep" value="1"></fx-setvalue>
+                                </fx-trigger>
+                            </template>
+                        </fx-repeat>
+                    </div>
+                </section>
+            </fx-group>
+            </fx-case>
+
+            <!-- 2: date & time -->
+            <fx-case name="2">
+            <fx-refresh event="select" force="true" delay="1"></fx-refresh>
+                <fx-group ref="..">
+                <section class="page">
+                    <h2>{local:t('date-h', lang)}</h2>
+                    <div class="tzrow">
+                        <fx-control ref="tz" update-event="input" class="tz">
+                            <label>{local:t('timezone', instance('state')/lang)}</label>
+                            <input list="timezones"/>
+                        </fx-control>
+                        <datalist id="timezones">
+                            <option value="Europe/Stockholm"></option>
+                            <option value="Europe/Berlin"></option>
+                            <option value="Europe/London"></option>
+                            <option value="America/New_York"></option>
+                            <option value="America/Los_Angeles"></option>
+                            <option value="Asia/Dubai"></option>
+                            <option value="Asia/Kolkata"></option>
+                            <option value="Asia/Tokyo"></option>
+                            <option value="Australia/Sydney"></option>
+                            <option value="UTC"></option>
+                        </datalist>
+                    </div>
+
+                    <div class="schedule">
+                        <div class="calendar">
+                            <div class="month">
+                                <fx-trigger>
+                                    <button aria-label="previous month">‹</button>
+                                    <fx-setvalue ref="year" value="if (number(month) = 1) then number(year) - 1 else number(year)"></fx-setvalue>
+                                    <fx-setvalue ref="month" value="if (number(month) = 1) then 12 else number(month) - 1"></fx-setvalue>
+                                </fx-trigger>
+                                <strong>{local:month-label(xs:integer(year), xs:integer(month), lang)}</strong>
+                                <fx-trigger>
+                                    <button aria-label="next month">›</button>
+                                    <fx-setvalue ref="year" value="if (number(month) = 12) then number(year) + 1 else number(year)"></fx-setvalue>
+                                    <fx-setvalue ref="month" value="if (number(month) = 12) then 1 else number(month) + 1"></fx-setvalue>
+                                </fx-trigger>
+                            </div>
+                            <div class="grid weekdays">
+                                <fx-repeat ref="local:weekdays(lang)">
+                                    <template><span>{.}</span></template>
+                                </fx-repeat>
+                            </div>
+                            <div class="grid days">
+                                <fx-repeat ref="local:month-grid(xs:integer(year), xs:integer(month), lang, tz, ids)">
+                                    <template>
+                                        <fx-trigger>
+                                            <button class="day {if (tokenize(., '\|')[3] = '0') then 'outside' else ''} {if (number(tokenize(., '\|')[4]) gt 0) then 'free' else 'none'} {if (tokenize(., '\|')[1] = instance('state')/day) then 'sel' else ''}"
+                                                    data-day="{tokenize(., '\|')[1]}"
+                                                    title="{tokenize(., '\|')[4]} {local:t('available', instance('state')/lang)}">
+                                                {tokenize(., '\|')[2]}
+                                            </button>
+                                            <fx-setvalue ref="instance('state')/day"
+                                                         value="tokenize(., '\|')[1]"
+                                                         if="number(tokenize(., '\|')[4]) gt 0"></fx-setvalue>
+                                        </fx-trigger>
+                                    </template>
+                                </fx-repeat>
+                            </div>
+                        </div>
+
+                        <div class="experts">
+                            <fx-group ref="day[normalize-space(.) = '']">
+                                <p class="hint">{local:t('pick-day', ../lang)}</p>
+                            </fx-group>
+                            <fx-group ref="day[normalize-space(.) != '']">
+                                <h3>{local:format-day(., ../lang)}</h3>
+                            </fx-group>
+                            <fx-group ref="day[normalize-space(.) != ''][empty(local:day-experts(../ids, ., ../tz))]">
+                                <p class="hint">{local:t('no-slots', ../lang)}</p>
+                            </fx-group>
+
+                            <fx-repeat ref="instance('experts')/expert[@id = local:day-experts(instance('state')/ids, instance('state')/day, instance('state')/tz)]">
+                                <template>
+                                    <article class="expert" style="--accent: {@color}">
+                                        <div class="avatar">{string-join(for $w in tokenize(name, '\s+') return substring($w, 1, 1), '')}</div>
+                                        <div class="info">
+                                            <h4>{name}</h4>
+                                            <p class="role">{local:loc(title, instance('state')/lang)}
+                                                · {local:format-price(price, string(price/@currency), instance('state')/lang)} {local:t('per-hour', instance('state')/lang)}</p>
+                                            <p class="bio">{local:loc(bio, instance('state')/lang)}</p>
+                                            <fx-repeat ref="expertise">
+                                                <template>
+                                                    <span class="tag">{let $r := string(@ref) return local:loc(instance('experts')/tags/tag[@id = $r]/label, instance('state')/lang)}</span>
+                                                </template>
+                                            </fx-repeat>
+                                            <div class="times">
+                                                <fx-repeat ref="local:day-slots(@id, instance('state')/day, instance('state')/tz, instance('state')/lang)">
+                                                    <template>
+                                                        <fx-trigger>
+                                                            <button class="time {if (tokenize(., '\|')[2] = instance('state')/order/slot and tokenize(., '\|')[1] = instance('state')/order/expert) then 'sel' else ''}"
+                                                                    data-slot="{tokenize(., '\|')[2]}">
+                                                                {tokenize(., '\|')[3]}
+                                                            </button>
+                                                            <fx-setvalue ref="instance('state')/order/expert" value="tokenize(., '\|')[1]"></fx-setvalue>
+                                                            <fx-setvalue ref="instance('state')/order/slot" value="tokenize(., '\|')[2]"></fx-setvalue>
+                                                        </fx-trigger>
+                                                    </template>
+                                                </fx-repeat>
+                                            </div>
+                                        </div>
+                                    </article>
+                                </template>
+                            </fx-repeat>
+                        </div>
+                    </div>
+                </section>
+            </fx-group>
+            </fx-case>
+
+            <!-- 3: details -->
+            <fx-case name="3">
+            <fx-refresh event="select" force="true" delay="1"></fx-refresh>
+                <fx-group ref="..">
+                <section class="page">
+                    <h2>{local:t('details-h', lang)}</h2>
+                    <fx-control ref="order/name" update-event="input">
+                        <label>{local:t('name', instance('state')/lang)}</label>
+                        <input autocomplete="name"/>
+                    </fx-control>
+                    <fx-control ref="order/email" update-event="input">
+                        <label>{local:t('email', instance('state')/lang)}</label>
+                        <input type="email" autocomplete="email"/>
+                        <fx-alert>{local:t('invalid-email', instance('state')/lang)}</fx-alert>
+                    </fx-control>
+                    <fx-control ref="order/notes" update-event="input">
+                        <label>{local:t('notes', instance('state')/lang)}</label>
+                        <textarea class="widget" rows="4" placeholder="{local:t('discuss-hint', instance('state')/lang)}"></textarea>
+                    </fx-control>
+                    <div class="attachments">
+                        <h3>{local:t('attachments', instance('state')/lang)}</h3>
+                        <p class="hint">{local:t('attachments-hint', instance('state')/lang)}</p>
+                        <fx-repeat ref="order/attachments/attachment">
+                            <template>
+                                <div class="attachment">
+                                    <fx-upload ref="." filename="@name" mimetype="@type">
+                                        <label>{local:t('file', instance('state')/lang)}</label>
+                                    </fx-upload>
+                                    <fx-trigger class="secondary">
+                                        <button aria-label="{local:t('remove', instance('state')/lang)}">×</button>
+                                        <fx-delete ref="."></fx-delete>
+                                    </fx-trigger>
+                                </div>
+                            </template>
+                        </fx-repeat>
+                        <fx-trigger class="secondary add">
+                            <button>+ {local:t('add-file', instance('state')/lang)}</button>
+                            <fx-insert context="order/attachments"
+                                       ref="attachment"
+                                       origin="instance('state')/templates/attachment"></fx-insert>
+                        </fx-trigger>
+                    </div>
+                </section>
+            </fx-group>
+            </fx-case>
+
+            <!-- 4: checkout -->
+            <fx-case name="4">
+            <fx-refresh event="select" force="true" delay="1"></fx-refresh>
+                <fx-group ref="..">
+                <section class="page">
+                    <h2>{local:t('checkout-h', lang)}</h2>
+                    <fx-group ref="instance('experts')/expert[@id = instance('state')/order/expert]">
+                        <dl class="summary">
+                            <dt>{local:t('expert', instance('state')/lang)}</dt>
+                            <dd>{name}, {local:loc(title, instance('state')/lang)}</dd>
+                            <dt>{local:t('when', instance('state')/lang)}</dt>
+                            <dd>
+                                <span class="when">{local:format-date(instance('state')/order/slot, instance('state')/lang, instance('state')/tz, 'full')}</span>
+                                <small>{local:format-date(instance('state')/order/slot, instance('state')/lang, string(timezone), 'time')}
+                                    ({local:t('local-time', instance('state')/lang)})</small>
+                            </dd>
+                            <dt>{local:t('price', instance('state')/lang)}</dt>
+                            <dd class="total">{local:format-price(price, string(price/@currency), instance('state')/lang)}</dd>
+                        </dl>
+                    </fx-group>
+                    <h3 class="paymethod-h">{local:t('payment-h', instance('state')/lang)}</h3>
+                    <div class="paymethods">
+                        <fx-trigger>
+                            <button class="paymethod {if (instance('state')/order/payment = 'stripe') then 'on' else ''}" data-method="stripe">
+                                <strong>{local:t('pay-card', instance('state')/lang)}</strong>
+                                <small>{local:t('pay-card-hint', instance('state')/lang)}</small>
+                            </button>
+                            <fx-setvalue ref="instance('state')/order/payment" value="'stripe'"></fx-setvalue>
+                        </fx-trigger>
+                        <fx-trigger>
+                            <button class="paymethod {if (instance('state')/order/payment = 'invoice') then 'on' else ''}" data-method="invoice">
+                                <strong>{local:t('pay-invoice', instance('state')/lang)}</strong>
+                                <small>{local:t('pay-invoice-hint', instance('state')/lang)}</small>
+                            </button>
+                            <fx-setvalue ref="instance('state')/order/payment" value="'invoice'"></fx-setvalue>
+                        </fx-trigger>
+                    </div>
+                    <fx-group ref="order/billing" class="invoice-details">
+                        <p class="invoice-terms">
+                            {local:t('invoice-terms', instance('state')/lang) || ' '}<strong>{local:format-date(instance('state')/order/slot, instance('state')/lang, instance('state')/tz, 'date')}</strong>.
+                        </p>
+                        <fx-control ref="company" update-event="input">
+                            <label>{local:t('billing-company', instance('state')/lang)}</label>
+                            <input autocomplete="organization"/>
+                        </fx-control>
+                        <fx-control ref="address" update-event="input">
+                            <label>{local:t('billing-address', instance('state')/lang)}</label>
+                            <textarea class="widget" rows="3" autocomplete="street-address"></textarea>
+                            <fx-update event="value-changed"></fx-update>
+                        </fx-control>
+                        <fx-control ref="vat" update-event="input">
+                            <label>{local:t('billing-vat', instance('state')/lang)}</label>
+                            <input/>
+                        </fx-control>
+                    </fx-group>
+                    <div class="terms">
+                        <fx-control ref="order/terms" value-prop="checked" update-event="input" class="terms-check">
+                            <label>{local:t('terms-accept', instance('state')/lang)}</label>
+                            <input type="checkbox" class="widget"/>
+                            <fx-update event="value-changed"></fx-update>
+                        </fx-control>
+                        <details>
+                            <summary>{local:t('terms-read', instance('state')/lang)}</summary>
+                            <p>{local:t('terms-text', instance('state')/lang)}</p>
+                        </details>
+                    </div>
+                    <fx-trigger class="pay" ref="paygate">
+                        <button>{if (../order/payment = 'invoice') then local:t('book-invoice', ../lang) else local:t('pay', ../lang)}</button>
+                        <fx-send submission="checkout" if="instance('state')/checkout-url != 'mock'"></fx-send>
+                        <fx-setvalue ref="instance('state')/step" value="5" if="instance('state')/checkout-url = 'mock'"></fx-setvalue>
+                    </fx-trigger>
+                </section>
+            </fx-group>
+            </fx-case>
+
+            <!-- 5: confirmation -->
+            <fx-case name="5">
+            <fx-refresh event="select" force="true" delay="1"></fx-refresh>
+                <fx-group ref="..">
+                <section class="page done">
+                    <h2>{local:t('done-h', lang)}</h2>
+                    <p>{if (order/payment = 'invoice') then local:t('done-invoice-p', lang) else local:t('done-p', lang)}</p>
+                    <p class="invoice-due" data-payment="{order/payment}">{if (order/payment = 'invoice') then local:t('invoice-terms', lang) || ' ' || local:format-date(order/slot, lang, tz, 'date') || '.' else ''}</p>
+                    <a class="button" href="./index.html">{local:t('new-booking', lang)}</a>
+                </section>
+            </fx-group>
+            </fx-case>
+        </fx-switch>
+
+        <div class="actions">
+            <fx-trigger class="secondary back">
+                <button>{local:t('back', lang)}</button>
+                <fx-setvalue ref="step" value="max((1, number(.) - 1))"></fx-setvalue>
+            </fx-trigger>
+            <fx-trigger class="next" ref="nextgate">
+                <button>{local:t('next', ../lang)}</button>
+                <fx-setvalue ref="../step" value="min((4, number(../step) + 1))"></fx-setvalue>
+                <fx-setvalue ref="../maxstep" value="max((number(../maxstep), number(../step)))"></fx-setvalue>
+            </fx-trigger>
+        </div>
+    </div>
+</fx-fore>
+</body>
+</html>

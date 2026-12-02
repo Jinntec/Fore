@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Slot configuration: edit this file to change what the calendar offers.
+
+  settings
+    duration   length of one session in minutes
+    step       distance between possible start times in minutes
+    buffer     minimum gap after a booked session in minutes
+    lead-time  how far ahead a slot must be (ISO 8601: PT12H, P1D)
+    horizon    how far into the future slots are offered (ISO 8601: P8W)
+
+  default-availability / availability[@expert]
+    weekly hours in the EXPERT's timezone (see experts.xml). An <availability>
+    for an expert replaces the default. day/@name takes one or more of
+    mon tue wed thu fri sat sun, separated by blanks.
+
+  exceptions
+    closed   closes the whole day(s): @date [@to] [@expert]  (no @expert = everybody)
+    open     adds hours on a date:    @date @from @to [@expert]
+
+  booked
+    slots that are taken, @expert @start (UTC). Will come from the backend later.
+-->
+<calendar>
+    <settings duration="60" step="30" buffer="15" lead-time="PT12H" horizon="P8W"/>
+
+    <default-availability>
+        <day name="mon tue wed thu fri" from="09:00" to="17:00"/>
+    </default-availability>
+
+    <availability expert="e1">
+        <day name="tue wed thu" from="10:00" to="15:00"/>
+    </availability>
+
+    <availability expert="e3">
+        <day name="mon wed" from="09:00" to="12:00"/>
+        <day name="thu" from="13:00" to="17:00"/>
+    </availability>
+
+    <availability expert="e4">
+        <day name="mon tue wed thu fri" from="09:00" to="12:00"/>
+    </availability>
+
+    <exceptions>
+        <closed date="2026-12-24" to="2026-12-26"/>
+        <closed date="2026-12-31" to="2027-01-01"/>
+        <closed expert="e2" date="2026-11-16" to="2026-11-20"/>
+        <open expert="e1" date="2026-11-14" from="10:00" to="12:00"/>
+    </exceptions>
+
+    <booked expert="e1" start="2026-11-10T09:00:00Z"/>
+    <booked expert="e2" start="2026-11-05T10:00:00Z"/>
+</calendar>

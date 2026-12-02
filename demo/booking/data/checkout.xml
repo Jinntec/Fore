@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Response of the checkout endpoint: the Stripe Checkout Session url. -->
+<checkout>
+    <url/>
+</checkout>
