@@ -1010,6 +1010,15 @@ export function createNamespaceResolver(xpathQuery, formElement) {
 }
 
 function createNamespaceResolverForNode(query, contextNode, formElement) {
+  // An explicit instance('x') reference decides by the type of that instance, not by the
+  // context node (which may be an HTML instance node while the query targets an XML instance).
+  const [firstRef] = findInstanceReferences(query);
+  if (firstRef && firstRef !== 'default') {
+    const instance = resolveId(firstRef, formElement, 'fx-instance');
+    if (instance && instance.type && instance.type !== 'html') {
+      return createNamespaceResolver(query, formElement);
+    }
+  }
   if (
     ((contextNode && contextNode.ownerDocument) || contextNode) === window.document ||
     contextNode instanceof HTMLElement
