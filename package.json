@@ -105,7 +105,7 @@
     "verify:package": "bash scripts/verify-package.sh",
     "start": "vite --open --port 8090 --host",
     "preversion": "npm run test",
-    "prepare": "npm run build",
+    "prepare": "husky install && npm run build",
     "install-demos": "npm i && cd demo && npm i",
     "start-cypress": "npm run start",
     "websocket-server": "node websocket-server.js",
