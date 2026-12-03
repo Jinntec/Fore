@@ -1122,7 +1122,16 @@ function _jsonAtomicFromResolved(resolved) {
     return String(resolved);
   }
 }
-// Paste this over the existing function in src/xpath-evaluation.js
+/**
+ * Like `_jsonAtomicFromResolved`, but numbers and booleans keep their type: as strings, comparing them
+ * with a number would be a type error and comparing two of them would be lexicographic.
+ */
+function _jsonTypedFromResolved(resolved) {
+  const value = _isJsonNode(resolved) ? resolved.value : resolved;
+  if (typeof value === 'number' || typeof value === 'boolean') return value;
+  return _jsonAtomicFromResolved(resolved);
+}
+
 function _materializeInstanceLookupsInPredicate(predicateExpr, currentJsonNode, formElement) {
   const src = String(predicateExpr ?? '');
   let out = '';
@@ -1275,18 +1284,18 @@ function _materializeInstanceLookupsInPredicate(predicateExpr, currentJsonNode, 
     if (rest && (rest.startsWith('?') || rest.startsWith('.?'))) {
       if (base && _isJsonNode(base)) {
         const resolved = _resolveSimpleLookupToJsonNode(rest, base, formElement);
-        return _jsonAtomicFromResolved(resolved);
+        return _jsonTypedFromResolved(resolved);
       }
       const resolved = _resolveLookupOnMapItem(base, rest);
-      return _jsonAtomicFromResolved(resolved);
+      return _jsonTypedFromResolved(resolved);
     }
 
-    return _jsonAtomicFromResolved(base);
+    return _jsonTypedFromResolved(base);
   }
 
   function resolveRelativeLookup(rawLookupExpr) {
     const resolved = _resolveSimpleLookupToJsonNode(rawLookupExpr, currentJsonNode, formElement);
-    return _jsonAtomicFromResolved(resolved);
+    return _jsonTypedFromResolved(resolved);
   }
 
   for (let i = 0; i < src.length; i += 1) {
@@ -1309,7 +1318,7 @@ function _materializeInstanceLookupsInPredicate(predicateExpr, currentJsonNode, 
       if (instLens && _looksLikeLookupExpr(instLens.raw) && _isSimpleLookupExpr(instLens.raw)) {
         const vname = `__fxp${varCount++}`;
         const resolved = _resolveSimpleLookupToJsonNode(instLens.raw, currentJsonNode, formElement);
-        extraVars[vname] = _jsonAtomicFromResolved(resolved);
+        extraVars[vname] = _jsonTypedFromResolved(resolved);
         out += `$${vname}`;
         i = instLens.end - 1;
         continue;
