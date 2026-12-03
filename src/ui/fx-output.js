@@ -111,6 +111,7 @@ export class FxOutput extends XfAbstractControl {
     if (this.ref) {
       await super.refresh();
     }
+    if (!this.isConnected) return; // nothing to render into: removed, or never inserted
 
     // ### 2. Eval the value
     if (this.valueAttr) {

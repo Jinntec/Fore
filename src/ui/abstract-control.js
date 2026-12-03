@@ -199,6 +199,7 @@ export default class AbstractControl extends UIElement {
         // console.log('>>>>>>>> abstract refresh ', this.control);
         // this.control[this.valueProp] = this.value;
         await this.updateWidgetValue();
+        if (!this.isConnected) return; // removed in the meantime
         this.handleModelItemProperties();
 
         // if(!this.closest('fx-fore').ready) return; // state change event do not fire during init phase (initial refresh)

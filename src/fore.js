@@ -400,6 +400,9 @@ export class Fore {
       if (element.nodeName.toUpperCase() === 'FX-FORE') {
         break;
       }
+      // the form, or this part of it, may have been removed while an earlier element was refreshing
+      // eslint-disable-next-line no-continue
+      if (!element.isConnected) continue;
 
       if (Fore.isUiElement(element.nodeName) && typeof element.refresh === 'function') {
         /** @type {import('./ui/UIElement.js').UIElement} */

@@ -2007,6 +2007,7 @@ export class FxRepeat extends withDraggability(UIElement, false) {
     if (!fore.lazyRefresh || force) {
       await Fore.refreshChildren(this, force);
     }
+    if (!this.isConnected) return; // removed in the meantime
 
     // Notify index() dependents only when THIS refresh changed the current item,
     // i.e. re-evaluating the nodeset put a different node at the current index.

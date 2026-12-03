@@ -15,17 +15,6 @@ const withoutWebDevServer = {
       : null,
 };
 
-// Errors thrown by work that is still running when its test is over. Karma never reported them; they
-// are listed one by one so that any other unhandled error still fails the run. Remove an entry once
-// its cause is fixed.
-const KNOWN_UNHANDLED_ERRORS = [
-  // fx-output refreshed by a repeat before it has rendered its shadow DOM
-  ['repeat.test.js', "Cannot set properties of null (setting 'innerHTML')"],
-  ['instance-vars.test.js', "Cannot read properties of null (reading 'getDefaultContext')"],
-  ['undo-redo.test.js', "Instance with id 'todos' not found."],
-  ['repeat-attributes.test.js', "Cannot read properties of null (reading 'ready')"],
-];
-
 export default defineConfig({
   plugins: [withoutWebDevServer],
   // a request for something that does not exist has to fail, not get an index page
@@ -41,13 +30,6 @@ export default defineConfig({
     // tests that fetch external instances need more than the default on a loaded machine
     testTimeout: 10000,
     hookTimeout: 10000,
-    onUnhandledError(error) {
-      const known = KNOWN_UNHANDLED_ERRORS.some(
-        ([file, message]) =>
-          String(error.VITEST_TEST_PATH).endsWith(file) && error.message === message,
-      );
-      return !known;
-    },
     browser: {
       enabled: true,
       headless: true,
