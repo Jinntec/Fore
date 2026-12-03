@@ -60,6 +60,7 @@
     "@webcomponents/webcomponentsjs": "^2.6.0",
     "axe-core": "^4.12.1",
     "chai": "^5.2.1",
+    "chrome-remote-interface": "^0.33.3",
     "cypress": "^15.18.0",
     "cypress-axe": "^1.7.0",
     "deepmerge": "^4.2.2",
