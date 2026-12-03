@@ -16,7 +16,7 @@
  *
  * A unit run that stalls (`karma run` never finishing, typically after the browser disconnected, or
  * Chrome no longer answering over DevTools) is killed and repeated, up to three attempts. Failing
- * tests are not retried.
+ * tests are not retried. A run in which no test executes at all fails.
  *
  * Usage:
  *   npm run coverage                      unit tests
@@ -357,7 +357,8 @@ module.exports = config => {
     );
     await sleep(3000); // let Karma capture the browser
 
-    run = start('npx', ['karma', 'run', '--', ...(grep ? ['--grep', grep] : [])]);
+    // no --grep here: after `karma run --` it would reach Mocha and filter by test title
+    run = start('npx', ['karma', 'run']);
     const code = await exited(run.proc, KARMA_TIMEOUT_MS);
     if (code === 'timeout') {
       throw new Stalled(`karma run did not finish within ${KARMA_TIMEOUT_MS / 1000}s`);
@@ -373,6 +374,11 @@ module.exports = config => {
       .split('\n')
       .filter(l => /Executed \d+ of/.test(l))
       .pop();
+    const executed = [...run.log.text.matchAll(/Executed (\d+) of/g)].pop()?.[1];
+    // Karma succeeds with nothing to execute, eg. if the test files could not be found
+    if (!Number(executed)) {
+      throw new Error(`No unit tests ran.\n${run.log.text.slice(-4000)}`);
+    }
     return {
       label: 'unit',
       lines: await finalize(acc, false),
@@ -444,8 +450,9 @@ async function runSpec(specFile, acc) {
   }
   const text = cypress.log.text.replace(/\x1b\[[0-9;]*m/g, '');
   const tests = Number((text.match(/Tests:\s+(\d+)/) || [])[1] || 0);
+  const passing = Number((text.match(/Passing:\s+(\d+)/) || [])[1] || 0);
   const failing = Number((text.match(/Failing:\s+(\d+)/) || [])[1] || 0);
-  return { ok: exitCode === 0, tests, failing, polls, log: text };
+  return { ok: exitCode === 0, tests, ran: passing + failing, failing, polls, log: text };
 }
 
 async function runE2e() {
@@ -469,10 +476,14 @@ async function runE2e() {
     const acc = new Map();
     const failed = [];
     let tests = 0;
+    let ranTests = 0;
     let failingTests = 0;
+    let lastLog = '';
     for (const [i, specFile] of specs.entries()) {
       const r = await runSpec(specFile, acc);
       tests += r.tests;
+      ranTests += r.ran;
+      lastLog = r.log;
       failingTests += r.failing;
       if (!r.ok) failed.push(specFile);
       console.log(
@@ -480,6 +491,7 @@ async function runE2e() {
           `(${r.tests} tests, ${r.failing} failing)`,
       );
     }
+    if (!ranTests) throw new Error(`No Cypress tests ran.\n${lastLog.slice(-4000)}`);
     if (!acc.size) throw new Error('No coverage collected.');
     return {
       label: 'e2e',
