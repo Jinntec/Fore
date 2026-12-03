@@ -25,6 +25,8 @@ npm start                    # Dev server on port 8090 (Vite)
 npm run build                # Production bundles → dist/fore.js and dist/fore-dev.js
 npm test                     # Run unit tests once (headless Karma/Mocha)
 npm run test:watch           # Watch mode
+npm run coverage             # Unit test line coverage (CI: -- --check against coverage-baseline.json)
+npm run coverage:all         # Unit + Cypress coverage; -- --update-baseline records the numbers
 npm run lint                 # ESLint + Prettier check
 npm run format               # Auto-fix ESLint + Prettier
 npm run lint:types           # TypeScript type checking via JSDoc

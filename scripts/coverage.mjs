@@ -18,15 +18,25 @@
  * Chrome no longer answering over DevTools) is killed and repeated, up to three attempts. Failing
  * tests are not retried. A run in which no test executes at all fails.
  *
+ * Every .js file in `src/` counts, one that no test loads with 0% (see EXCLUDE for the
+ * exceptions). Only lines holding code count, not blank lines and comments.
+ *
+ * coverage-baseline.json (committed) records the goal and the numbers of the last accepted run.
+ * `--check` fails if a total drops more than TOLERANCE points below it, as CI does for the unit
+ * tests. `--update-baseline` records the current numbers for the modes that ran.
+ *
  * Usage:
  *   npm run coverage                      unit tests
  *   npm run coverage:e2e                  Cypress specs (slow)
  *   npm run coverage:all                  both, merged
  *   ... -- --grep test/foo.test.js        limit unit tests
  *   ... -- --spec cypress/e2e/foo.cy.ts   limit Cypress specs
+ *   ... -- --check                        compare with the baseline
+ *   ... -- --update-baseline              record this run in the baseline
  * Env:    CHROME_BIN               path to a Chrome/Chromium binary (unit mode)
  *         COVERAGE_KARMA_TIMEOUT   seconds before a unit run counts as stalled (default 180)
- * Output: table on stdout, coverage/summary.json (coverage/ is git-ignored)
+ * Output: table on stdout, coverage/summary.json with per-file counts and uncovered line ranges
+ *         (coverage/ is git-ignored, every run overwrites the file)
  */
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -38,6 +48,7 @@ import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const CDP = require('chrome-remote-interface');
+const acorn = require('acorn');
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const KARMA_PORT = 9876;
@@ -50,6 +61,11 @@ const KARMA_TIMEOUT_MS = (Number(process.env.COVERAGE_KARMA_TIMEOUT) || 180) * 1
 const SPEC_TIMEOUT_MS = 10 * 60 * 1000;
 const CDP_TIMEOUT_MS = 30 * 1000;
 const UNIT_ATTEMPTS = 3;
+const EXCLUDE = new Set([
+  'src/drawdown.js', // third-party Markdown converter, only loaded by demo pages
+]);
+const BASELINE = path.join(ROOT, 'coverage-baseline.json');
+const TOLERANCE = 0.5; // percentage points; Cypress runs vary by a few tenths
 
 /** A run that stopped making progress, as opposed to one that failed. */
 class Stalled extends Error {}
@@ -85,6 +101,12 @@ const opt = name => {
 const mode = args.includes('--all') ? 'all' : args.includes('--e2e') ? 'e2e' : 'unit';
 const grep = opt('--grep');
 const spec = opt('--spec');
+const check = args.includes('--check');
+const updateBaseline = args.includes('--update-baseline');
+if ((check || updateBaseline) && (grep || spec)) {
+  console.error('--check and --update-baseline need a full run, without --grep or --spec.');
+  process.exit(1);
+}
 
 const children = new Set();
 
@@ -226,17 +248,27 @@ function accumulate(acc, scripts) {
   }
 }
 
-/** Per line: true (executed), false (not executed), null (blank/comment). */
+/** Per line: true (executed), false (not executed), null (no code: blank or comment). */
 function toLineCoverage(src, executed) {
+  const code = new Uint8Array(src.length);
+  acorn.parse(src, {
+    ecmaVersion: 'latest',
+    sourceType: 'module',
+    allowHashBang: true,
+    onToken: t => code.fill(1, t.start, t.end),
+  });
+
   let off = 0;
   return src.split('\n').map(l => {
     const start = off;
     off += l.length + 1;
-    if (!l.trim() || /^\s*(\/\/|\*|\/\*)/.test(l)) return null;
-    for (let i = 0; i < l.length; i++) {
-      if (!/\s/.test(l[i]) && executed[start + i]) return true;
+    let result = null;
+    for (let i = start; i < start + l.length; i++) {
+      if (!code[i] || /\s/.test(src[i])) continue;
+      if (executed[i]) return true;
+      result = false;
     }
-    return false;
+    return result;
   });
 }
 
@@ -523,22 +555,52 @@ function walk(dir, match = /\.js$/) {
     );
 }
 
-function report(title, lines) {
+/** Uncovered line ranges, e.g. "12-18,40". Blank and comment lines do not interrupt a range. */
+function uncoveredRanges(lc) {
+  const ranges = [];
+  let from;
+  let to;
+  const flush = () => {
+    if (from) ranges.push(from === to ? `${from}` : `${from}-${to}`);
+    from = undefined;
+  };
+  lc.forEach((c, i) => {
+    if (c === true) flush();
+    else if (c === false) {
+      if (!from) from = i + 1;
+      to = i + 1;
+    }
+  });
+  flush();
+  return ranges.join(',');
+}
+
+const percent = (covered, total) => (total ? Math.round((1000 * covered) / total) / 10 : 100);
+
+function report(title, loadedLines) {
+  const sources = walk(path.join(ROOT, 'src'))
+    .map(f => path.relative(ROOT, f))
+    .sort();
+  const unloaded = sources.filter(f => !loadedLines.has(f) && !EXCLUDE.has(f));
+  const lines = new Map([...loadedLines].filter(([file]) => !EXCLUDE.has(file)));
+  for (const file of unloaded) {
+    const src = fs.readFileSync(path.join(ROOT, file), 'utf8');
+    lines.set(file, toLineCoverage(src, new Uint8Array(src.length)));
+  }
+
   const rows = [...lines].map(([file, lc]) => ({
     file,
     covered: lc.filter(c => c === true).length,
     total: lc.filter(c => c !== null).length,
+    uncovered: uncoveredRanges(lc),
   }));
   const total = rows.reduce((a, r) => a + r.total, 0);
   const covered = rows.reduce((a, r) => a + r.covered, 0);
-  const unloaded = walk(path.join(ROOT, 'src'))
-    .map(f => path.relative(ROOT, f))
-    .filter(f => !lines.has(f));
 
   rows.sort((a, b) => a.covered / a.total - b.covered / b.total);
   console.log(
-    `\n${title}: ${((100 * covered) / total).toFixed(1)}% line coverage ` +
-      `(${covered}/${total}) in ${rows.length} src files; ${unloaded.length} src files never loaded\n`,
+    `\n${title}: ${percent(covered, total).toFixed(1)}% line coverage ` +
+      `(${covered}/${total}) in ${rows.length} src files, ${unloaded.length} of them never loaded\n`,
   );
   console.log('Lowest coverage (files with >= 20 lines):');
   rows
@@ -552,6 +614,72 @@ function report(title, lines) {
     );
   if (unloaded.length) console.log(`\nNever loaded:\n${unloaded.map(f => `  ${f}`).join('\n')}`);
   return { covered, total, files: rows, unloaded };
+}
+
+// ---------------------------------------------------------------------------
+// Baseline
+// ---------------------------------------------------------------------------
+
+const readBaseline = () =>
+  fs.existsSync(BASELINE) ? JSON.parse(fs.readFileSync(BASELINE, 'utf8')) : {};
+
+const filePercents = result =>
+  Object.fromEntries(
+    result.files
+      .map(f => [f.file, percent(f.covered, f.total)])
+      .sort(([a], [b]) => a.localeCompare(b)),
+  );
+
+/** Returns false if a total dropped by more than TOLERANCE. */
+function checkBaseline(results) {
+  const baseline = readBaseline();
+  let passed = true;
+  for (const [label, result] of Object.entries(results)) {
+    const base = baseline[label];
+    if (!base) {
+      console.log(`\nNo ${label} baseline to compare with.`);
+      continue;
+    }
+    const now = percent(result.covered, result.total);
+    const ok = now >= base.percent - TOLERANCE;
+    console.log(`\n${label}: ${now}%, baseline ${base.percent}%: ${ok ? 'ok' : 'DROPPED'}`);
+    if (ok) continue;
+    passed = false;
+    Object.entries(filePercents(result))
+      .map(([file, p]) => ({ file, p, was: base.files[file] }))
+      .filter(f => f.was === undefined || f.p < f.was)
+      .sort((a, b) => a.p - (a.was ?? 100) - (b.p - (b.was ?? 100)))
+      .slice(0, 10)
+      .forEach(f => console.log(`  ${f.file}: ${f.p}% (${f.was ?? 'new file'})`));
+  }
+  return passed;
+}
+
+function writeBaseline(results) {
+  const baseline = readBaseline();
+  for (const [label, result] of Object.entries(results)) {
+    const { covered, total } = result;
+    baseline[label] = {
+      percent: percent(covered, total),
+      covered,
+      total,
+      files: filePercents(result),
+    };
+  }
+  fs.writeFileSync(BASELINE, `${JSON.stringify(baseline, null, 2)}\n`);
+  console.log(`\nWrote ${path.basename(BASELINE)}`);
+}
+
+function reportGoal(combined) {
+  const { goal } = readBaseline();
+  if (!goal || !combined) return;
+  const below = combined.files.filter(
+    f => f.total >= goal.minFileLines && percent(f.covered, f.total) < goal.minFile,
+  );
+  console.log(
+    `\nGoal: ${goal.combined}% combined (now ${percent(combined.covered, combined.total)}%), ` +
+      `no file of ${goal.minFileLines}+ lines below ${goal.minFile}% (now ${below.length})`,
+  );
 }
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'fore-coverage-'));
@@ -578,6 +706,12 @@ try {
   fs.mkdirSync(path.join(ROOT, 'coverage'), { recursive: true });
   fs.writeFileSync(path.join(ROOT, 'coverage', 'summary.json'), JSON.stringify(out, null, 2));
   console.log('\nWrote coverage/summary.json');
+  reportGoal(out.combined);
+  if (check && !checkBaseline(out)) ok = false;
+  if (updateBaseline) {
+    if (ok) writeBaseline(out);
+    else console.error('Baseline not updated: this run failed.');
+  }
 } finally {
   killAll();
   fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 5 });
