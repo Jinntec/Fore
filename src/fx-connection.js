@@ -11,7 +11,12 @@ class FxConnection extends ForeElementMixin {
     this._heartbeatInterval = FxConnection._defaultHeartbeatInterval;
     this._heartbeatTimer = null;
     this._messageFormat = FxConnection._defaultMessageFormat;
+    this._form = null;
+    this._modelReady = false;
+    this._onModelReady = this._onModelReady.bind(this);
+    this._onOpen = this._onOpen.bind(this);
     this._onMessage = this._onMessage.bind(this);
+    this._onClose = this._onClose.bind(this);
   }
 
   _render() {
@@ -47,7 +52,6 @@ ${
     }
     if (this.hasAttribute('heartbeat')) {
       this._heartbeatInterval = parseInt(this.getAttribute('heartbeat'));
-      this._setupHeartbeat();
     }
     if (this.hasAttribute('message-format')) {
       this._messageFormat = this.getAttribute('message-format');
@@ -55,23 +59,39 @@ ${
 
     this._render();
 
-    this.getOwnerForm().addEventListener('model-construct-done', e => {
-      console.log('Fore model ready');
-      this._connect();
-
-      this.evalInContext();
-    });
+    this._form = this.getOwnerForm();
+    this._form.addEventListener('model-construct-done', this._onModelReady);
+    // the event won't come again if this element is added to (or moved within) a running form
+    if (this._form.querySelector('fx-model')?.modelConstructed) {
+      this._start();
+    }
   }
 
   disconnectedCallback() {
+    this._form?.removeEventListener('model-construct-done', this._onModelReady);
+    this._form = null;
+    this._modelReady = false;
     this._disconnect();
+  }
+
+  _onModelReady(event) {
+    // the event of a nested fx-fore bubbles up to here as well
+    if (event.detail.model !== this._form.querySelector('fx-model')) return;
+    this._start();
+  }
+
+  _start() {
+    this._modelReady = true;
+    this._connect();
+    this.evalInContext();
   }
 
   attributeChangedCallback(name, oldValue, newValue) {
     switch (name) {
       case 'url':
         this._url = newValue;
-        this._connect();
+        // before the model is ready, or while detached, _start() will connect later
+        if (this._modelReady) this._connect();
         break;
       case 'heartbeat':
         this._heartbeatInterval = parseInt(newValue);
@@ -131,17 +151,18 @@ ${
     this._disconnect();
     if (this._url) {
       this._socket = new WebSocket(this._url);
-      this._socket.addEventListener('open', this._onOpen.bind(this));
+      this._socket.addEventListener('open', this._onOpen);
       this._socket.addEventListener('message', this._onMessage);
-      this._socket.addEventListener('close', this._onClose.bind(this));
+      this._socket.addEventListener('close', this._onClose);
+      this._setupHeartbeat();
     }
   }
 
   _disconnect() {
     if (this._socket) {
-      this._socket.removeEventListener('open', this._onOpen.bind(this));
+      // the 'close' listener stays, so that closing this socket is still announced
+      this._socket.removeEventListener('open', this._onOpen);
       this._socket.removeEventListener('message', this._onMessage);
-      this._socket.removeEventListener('close', this._onClose.bind(this));
       this._socket.close();
       this._socket = null;
     }
@@ -186,16 +207,15 @@ ${
   }
 
   _setupHeartbeat() {
-    if (this._heartbeatInterval > 0) {
-      if (this._heartbeatTimer) {
-        clearInterval(this._heartbeatTimer);
-      }
+    if (this._heartbeatTimer) {
+      clearInterval(this._heartbeatTimer);
+      this._heartbeatTimer = null;
+    }
+    // without a socket there is nothing to keep alive; _connect() starts the timer
+    if (this._socket && this._heartbeatInterval > 0) {
       this._heartbeatTimer = setInterval(() => {
         this._sendMessage('');
       }, this._heartbeatInterval);
-    } else if (this._heartbeatTimer) {
-      clearInterval(this._heartbeatTimer);
-      this._heartbeatTimer = null;
     }
   }
 
