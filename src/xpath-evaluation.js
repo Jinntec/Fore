@@ -662,9 +662,10 @@ function getVariablesInScope(formElement) {
   }
 
   // 2) Explicit in-scope variables (fx-var or other injectors) override implicit ones
-  if (closestActualFormElement && closestActualFormElement.inScopeVariables) {
-    for (const key of closestActualFormElement.inScopeVariables.keys()) {
-      const varElementOrValue = closestActualFormElement.inScopeVariables.get(key);
+  const scope = XPathUtil.getVariableScope(formElement);
+  if (scope) {
+    for (const key of scope.keys()) {
+      const varElementOrValue = scope.get(key);
       if (!varElementOrValue) continue;
 
       if (varElementOrValue.nodeType) {
@@ -1356,23 +1357,12 @@ function _filterJsonNodesByPredicate(nodes, predicateExpr, formElement, variable
 // ------------------------------------------------------------
 
 /**
- * The entry for `$name` in the scope of `formElement`: an `fx-var` element or an injected value.
- */
-function _getScopedVariable(name, formElement) {
-  let element = formElement;
-  while (element && !('inScopeVariables' in element)) {
-    element = element.nodeType === Node.ATTRIBUTE_NODE ? element.ownerElement : element.parentNode;
-  }
-  return element?.inScopeVariables?.get(name);
-}
-
-/**
  * The JSON lens nodes `$name` stands for, so that a lookup on it stays bound to the instance data.
  *
  * @returns {Array|null} null if the variable does not (only) hold lens nodes
  */
 function _getVariableLensNodes(name, formElement, variables) {
-  const scoped = _getScopedVariable(name, formElement);
+  const scoped = XPathUtil.getVariableScope(formElement)?.get(name);
   const variable = scoped?.nodeName === 'FX-VAR' ? scoped : null;
   const explicit = Object.prototype.hasOwnProperty.call(variables, name);
 
