@@ -1,7 +1,5 @@
 import { AbstractAction } from './abstract-action.js';
 import { evaluateXPathToString, resolveId } from '../xpath-evaluation.js';
-import getInScopeContext from '../getInScopeContext.js';
-import { XPathUtil } from '../xpath-util.js';
 import { Fore } from '../fore.js';
 import {
   isSafeNavigationUrl,
@@ -85,17 +83,19 @@ class FxLoad extends AbstractAction {
           const waitForEvent = new Promise(resolve => {
             resolveEvent = resolve;
           });
+          // with `replace` the target itself goes away, so its parent receives the event
+          const listenOn = this.replace ? resolved.parentNode : resolved;
           const eventListener = () => {
             resolveEvent();
-            resolved.removeEventListener(this.awaitEvent, eventListener);
+            listenOn.removeEventListener(this.awaitEvent, eventListener);
           };
+          listenOn.addEventListener(this.awaitEvent, eventListener);
 
           if (this.replace) {
-            this.parentNode.replaceChild(content, resolved);
+            resolved.replaceWith(content);
           } else {
             resolved.appendChild(content);
           }
-          resolved.addEventListener(this.awaitEvent, eventListener);
 
           await waitForEvent;
 
@@ -150,12 +150,15 @@ class FxLoad extends AbstractAction {
       });
       return;
     }
-    if (this.attachTo === '_blank') {
-      window.open(resolvedUrl);
-    }
-
-    if (this.attachTo === '_self') {
-      window.location.href = resolvedUrl;
+    if (this.attachTo === '_blank' || this.attachTo === '_self') {
+      // the browser loads the page, there is nothing left to fetch
+      if (this.attachTo === '_blank') {
+        window.open(resolvedUrl);
+      } else {
+        window.location.href = resolvedUrl;
+      }
+      Fore.dispatch(this, 'loaded', { url: this.url });
+      return;
     }
 
     try {
@@ -172,6 +175,12 @@ class FxLoad extends AbstractAction {
         warnCrossOriginBlocked(this, response.url);
         Fore.dispatch(this, 'error', {
           message: `fx-load: refusing to attach content redirected to cross-origin url '${response.url}'. Please file an issue at https://github.com/Jinntec/Fore with your usecase.`,
+        });
+        return;
+      }
+      if (!response.ok) {
+        Fore.dispatch(this, 'error', {
+          message: `fx-load: loading '${resolvedUrl}' failed with status ${response.status}`,
         });
         return;
       }
@@ -220,38 +229,6 @@ class FxLoad extends AbstractAction {
       const body = effectiveContent.querySelector('body').cloneNode(true);
       resolved.appendChild(body.firstElementChild);
     }
-  }
-
-  _evaluateUrlExpression() {
-    const url = this.getAttribute('url');
-    if (!url) {
-      throw new Error('url not specified');
-    }
-
-    const replaced = url.replace(/{[^}]*}/g, match => {
-      if (match === '{}') return match;
-      const naked = match.substring(1, match.length - 1);
-      const inscope = getInScopeContext(this, naked);
-      if (!inscope) {
-        console.warn('no inscope context for ', this);
-        return match;
-      }
-      // Templates are special: they use the namespace configuration from the place where they are
-      // being defined
-      const instanceId = XPathUtil.getInstanceId(naked);
-
-      // If there is an instance referred
-      const inst = instanceId
-        ? this.getModel().getInstance(instanceId)
-        : this.getModel().getDefaultInstance();
-      try {
-        return evaluateXPathToString(naked, inscope, this, null, inst);
-      } catch (error) {
-        console.warn('ignoring unparseable url', error);
-        return match;
-      }
-    });
-    return replaced;
   }
 }
 

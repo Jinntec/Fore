@@ -410,6 +410,7 @@ export class FxInstance extends HTMLElement {
     }
 
     // text (or unknown)
+    this.originalInstance = this._instanceData;
     this.nodeset = null;
   }
 
@@ -453,6 +454,10 @@ representation, or use the "src" attribute to define an external location for th
         break;
       }
       case 'html': {
+        if (!this.firstElementChild) {
+          this.createInstanceData();
+          break;
+        }
         const newDocumentFragment = new Document();
         newDocumentFragment.appendChild(this.firstElementChild.cloneNode(true));
         FxInstance._inlineTemplateContent(newDocumentFragment.documentElement);

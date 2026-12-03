@@ -45,7 +45,10 @@ export class FxVariable extends ForeElementMixin {
 
       // Cache typed value for other computations to consume without triggering evaluation
       this._rawValues = values;
-      this._value = typedValueFactory(values, domFacade);
+      // FontoXPath turns JS objects into maps. A JSON lens node links back to its parent, so
+      // converting the node itself would recurse forever: hand over the data it wraps.
+      const items = values.map(item => (item?.__jsonlens__ ? item.value : item));
+      this._value = typedValueFactory(items, domFacade);
       this.value = this._value;
     } finally {
       this._isRefreshing = false;
