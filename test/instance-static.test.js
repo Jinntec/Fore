@@ -7,12 +7,12 @@ const fore = staticAttr => html`
   <fx-fore>
     <fx-model>
       <fx-instance type="html"><data><x>1</x></data></fx-instance>
-      <fx-instance id="lang" type="json" ?static=${staticAttr} src="/base/test/data-src-lang-de.json"></fx-instance>
+      <fx-instance id="lang" type="json" ?static=${staticAttr} src="/test/data-src-lang-de.json"></fx-instance>
       <fx-bind ref="x" calculate="1 + 1"></fx-bind>
       <fx-submission
         id="s-lang"
         method="get"
-        url="/base/test/data-src-lang-en.json"
+        url="/test/data-src-lang-en.json"
         serialization="none"
         validate="false"
         replace="instance"

@@ -12,7 +12,7 @@ import {
 describe('Fore XPath functions', () => {
   let el;
 
-  before(async () => {
+  beforeAll(async () => {
     el = fixtureSync(html`
       <fx-fore data-flavour="plain">
         <fx-model>
@@ -48,12 +48,12 @@ describe('Fore XPath functions', () => {
   describe('uri functions', () => {
     let original;
 
-    before(() => {
+    beforeAll(() => {
       original = window.location.href;
       window.history.replaceState(null, '', '/some/path/page.html?q=1&empty=#frag');
     });
 
-    after(() => window.history.replaceState(null, '', original));
+    afterAll(() => window.history.replaceState(null, '', original));
 
     [
       ['uri()', () => window.location.href],
@@ -114,7 +114,7 @@ describe('Fore XPath functions', () => {
 describe('predicates on JSON instances', () => {
   let el;
 
-  before(async () => {
+  beforeAll(async () => {
     el = fixtureSync(html`
       <fx-fore>
         <fx-model>

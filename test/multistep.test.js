@@ -13,8 +13,8 @@ describe('multi-step refs', () => {
         xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2"
       >
         <fx-model>
-          <fx-instance src="/base/test/data/ubl-empty.xml"></fx-instance>
-          <fx-instance id="untdid-5305" src="/base/test/data/UNTDID-5305-3.xml"></fx-instance>
+          <fx-instance src="/test/data/ubl-empty.xml"></fx-instance>
+          <fx-instance id="untdid-5305" src="/test/data/UNTDID-5305-3.xml"></fx-instance>
         </fx-model>
 
         <fx-group id="outer" ref=".">
@@ -77,8 +77,8 @@ describe('multi-step refs', () => {
         xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2"
       >
         <fx-model>
-          <fx-instance src="/base/test/data/ubl-empty.xml"></fx-instance>
-          <fx-instance id="untdid-5305" src="/base/test/data/UNTDID-5305-3.xml"></fx-instance>
+          <fx-instance src="/test/data/ubl-empty.xml"></fx-instance>
+          <fx-instance id="untdid-5305" src="/test/data/UNTDID-5305-3.xml"></fx-instance>
         </fx-model>
 
         <fx-group id="outer" ref=".">
@@ -143,8 +143,8 @@ describe('multi-step refs', () => {
         xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2"
       >
         <fx-model>
-          <fx-instance src="/base/test/data/ubl-empty.xml"></fx-instance>
-          <fx-instance id="untdid-5305" src="/base/test/data/UNTDID-5305-3.xml"></fx-instance>
+          <fx-instance src="/test/data/ubl-empty.xml"></fx-instance>
+          <fx-instance id="untdid-5305" src="/test/data/UNTDID-5305-3.xml"></fx-instance>
         </fx-model>
 
         <fx-group id="outer" ref=".">
@@ -206,8 +206,8 @@ describe('multi-step refs', () => {
         xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2"
       >
         <fx-model>
-          <fx-instance src="/base/test/data/ubl-empty.xml"></fx-instance>
-          <fx-instance id="untdid-5305" src="/base/test/data/UNTDID-5305-3.xml"></fx-instance>
+          <fx-instance src="/test/data/ubl-empty.xml"></fx-instance>
+          <fx-instance id="untdid-5305" src="/test/data/UNTDID-5305-3.xml"></fx-instance>
         </fx-model>
 
         <fx-group id="outer" ref=".">

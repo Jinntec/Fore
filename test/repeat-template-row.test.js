@@ -45,7 +45,7 @@ const shape = line =>
 
 describe('fx-repeat row template (create-nodes, origin="#repeat")', () => {
   it('add works for a repeat that has no rows at all', async () => {
-    const el = fixtureFor('/base/test/data/repeat-template-row-empty.xml');
+    const el = fixtureFor('/test/data/repeat-template-row-empty.xml');
     await oneEvent(el, 'ready');
     await emptyRepeat(el);
     const repeat = el.querySelector('#r');
@@ -60,11 +60,11 @@ describe('fx-repeat row template (create-nodes, origin="#repeat")', () => {
 
   it('a new row has all nodes of the template and empty values', async () => {
     const loadedFirstRow = async () => {
-      const other = fixtureFor('/base/test/data/repeat-template-row.xml');
+      const other = fixtureFor('/test/data/repeat-template-row.xml');
       await oneEvent(other, 'ready');
       return lines(other)[0];
     };
-    const el = fixtureFor('/base/test/data/repeat-template-row-empty.xml');
+    const el = fixtureFor('/test/data/repeat-template-row-empty.xml');
     await oneEvent(el, 'ready');
     await emptyRepeat(el);
     el.querySelector('#add button').click();
@@ -81,7 +81,7 @@ describe('fx-repeat row template (create-nodes, origin="#repeat")', () => {
   });
 
   it('the shape of a new row does not depend on how complete the loaded rows are', async () => {
-    const el = fixtureFor('/base/test/data/repeat-template-row.xml');
+    const el = fixtureFor('/test/data/repeat-template-row.xml');
     await oneEvent(el, 'ready');
     // loaded rows are incomplete (row 1 has no note) - initData completes them, a new row must be complete too
     el.querySelector('#add button').click();
@@ -94,7 +94,7 @@ describe('fx-repeat row template (create-nodes, origin="#repeat")', () => {
   });
 
   it('creating the template does not leave a temporary row or touch the data', async () => {
-    const el = fixtureFor('/base/test/data/repeat-template-row-empty.xml');
+    const el = fixtureFor('/test/data/repeat-template-row-empty.xml');
     await oneEvent(el, 'ready');
     await emptyRepeat(el);
     const repeat = el.querySelector('#r');
@@ -109,7 +109,7 @@ describe('fx-repeat row template (create-nodes, origin="#repeat")', () => {
   });
 
   it('building the template leaves no ModelItems behind', async () => {
-    const el = fixtureFor('/base/test/data/repeat-template-row.xml');
+    const el = fixtureFor('/test/data/repeat-template-row.xml');
     await oneEvent(el, 'ready');
     const model = el.getModel();
     const count = model.modelItems.length;
@@ -125,7 +125,7 @@ describe('fx-repeat row template (create-nodes, origin="#repeat")', () => {
     const el = fixtureSync(html`
       <fx-fore xmlns:c="urn:test:c" create-nodes="create-nodes">
         <fx-model>
-          <fx-instance src="/base/test/data/repeat-template-row-empty.xml"></fx-instance>
+          <fx-instance src="/test/data/repeat-template-row-empty.xml"></fx-instance>
         </fx-model>
         <fx-repeat id="r" ref="c:total/c:sub">
           <template>
@@ -155,7 +155,7 @@ describe('fx-repeat row template (create-nodes, origin="#repeat")', () => {
     const el = fixtureSync(html`
       <fx-fore xmlns:c="urn:test:c" create-nodes="create-nodes">
         <fx-model>
-          <fx-instance src="/base/test/data/repeat-template-row-empty.xml"></fx-instance>
+          <fx-instance src="/test/data/repeat-template-row-empty.xml"></fx-instance>
         </fx-model>
         <fx-repeat id="r" ref="c:total/c:sub">
           <template>

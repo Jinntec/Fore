@@ -1,22 +1,15 @@
 #!/usr/bin/env node
 /**
- * Line coverage for `src/` using Chrome's built-in V8 coverage (no instrumentation).
+ * Line coverage for `src/`.
  *
- * Why not `karma --coverage`? The Istanbul path hangs after the run finishes and reports 0/0.
- *
- * Unit: starts a Karma server without a browser, launches headless Chrome ourselves, attaches
- * over the DevTools protocol, starts precise coverage, lets `karma run` execute the tests, then
- * maps V8 block ranges of `src/` files to line coverage.
+ * Unit: runs Vitest (browser mode) with its V8 coverage and turns the report into the line map used
+ * here. A run that does not finish in time is killed.
  *
  * E2E: starts the Vite dev server (unless one already listens on :8090), runs `cypress run` in
  * Chrome with a remote debugging port and attaches to it. V8 resets its counters on every
  * `takePreciseCoverage`, so coverage is polled while Cypress runs and OR-merged. Because Cypress
  * reloads the page between tests, anything executed in the last poll interval before a
  * navigation can be missed: treat e2e numbers as a slight underestimate.
- *
- * A unit run that stalls (`karma run` never finishing, typically after the browser disconnected, or
- * Chrome no longer answering over DevTools) is killed and repeated, up to three attempts. Failing
- * tests are not retried. A run in which no test executes at all fails.
  *
  * Every .js file in `src/` counts, one that no test loads with 0% (see EXCLUDE for the
  * exceptions). Only lines holding code count, not blank lines and comments.
@@ -29,12 +22,10 @@
  *   npm run coverage                      unit tests
  *   npm run coverage:e2e                  Cypress specs (slow)
  *   npm run coverage:all                  both, merged
- *   ... -- --grep test/foo.test.js        limit unit tests
+ *   ... -- --grep test/foo.test.js        limit unit tests to matching files
  *   ... -- --spec cypress/e2e/foo.cy.ts   limit Cypress specs
  *   ... -- --check                        compare with the baseline
  *   ... -- --update-baseline              record this run in the baseline
- * Env:    CHROME_BIN               path to a Chrome/Chromium binary (unit mode)
- *         COVERAGE_KARMA_TIMEOUT   seconds before a unit run counts as stalled (default 180)
  * Output: table on stdout, coverage/summary.json with per-file counts and uncovered line ranges
  *         (coverage/ is git-ignored, every run overwrites the file)
  */
@@ -51,30 +42,24 @@ const CDP = require('chrome-remote-interface');
 const acorn = require('acorn');
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const KARMA_PORT = 9876;
 const VITE_PORT = 8090;
-const UNIT_DEBUG_PORT = 9333;
 const E2E_DEBUG_PORT = 9334;
 const POLL_MS = 200;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const KARMA_TIMEOUT_MS = (Number(process.env.COVERAGE_KARMA_TIMEOUT) || 180) * 1000;
+const UNIT_TIMEOUT_MS = 10 * 60 * 1000;
 const SPEC_TIMEOUT_MS = 10 * 60 * 1000;
 const CDP_TIMEOUT_MS = 30 * 1000;
-const UNIT_ATTEMPTS = 3;
 const EXCLUDE = new Set([
   'src/drawdown.js', // third-party Markdown converter, only loaded by demo pages
 ]);
 const BASELINE = path.join(ROOT, 'coverage-baseline.json');
 const TOLERANCE = 0.5; // percentage points; Cypress runs vary by a few tenths
 
-/** A run that stopped making progress, as opposed to one that failed. */
-class Stalled extends Error {}
-
 /** A DevTools call on a hung page never settles, so every one of them gets a deadline. */
 function withTimeout(promise, what, ms = CDP_TIMEOUT_MS) {
   let t;
   const deadline = new Promise((_, reject) => {
-    t = setTimeout(() => reject(new Stalled(`${what} did not answer within ${ms / 1000}s`)), ms);
+    t = setTimeout(() => reject(new Error(`${what} did not answer within ${ms / 1000}s`)), ms);
   });
   return Promise.race([promise, deadline]).finally(() => clearTimeout(t));
 }
@@ -111,7 +96,7 @@ if ((check || updateBaseline) && (grep || spec)) {
 const children = new Set();
 
 /**
- * Kills a child together with everything it spawned. Killing just the `npx` process leaves karma,
+ * Kills a child together with everything it spawned. Killing just the `npx` process leaves Vitest,
  * Cypress or Chrome helpers behind, which keep their ports and make the next run hang.
  */
 function killTree(proc) {
@@ -145,21 +130,6 @@ for (const [signal, code] of [
     killAll();
     process.exit(code);
   });
-}
-
-function findChrome() {
-  const candidates = [
-    process.env.CHROME_BIN,
-    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-    '/Applications/Chromium.app/Contents/MacOS/Chromium',
-    '/usr/bin/google-chrome',
-    '/usr/bin/google-chrome-stable',
-    '/usr/bin/chromium',
-    '/usr/bin/chromium-browser',
-  ].filter(Boolean);
-  const found = candidates.find(c => fs.existsSync(c));
-  if (!found) throw new Error('Chrome not found. Set CHROME_BIN to a Chrome/Chromium binary.');
-  return found;
 }
 
 function start(cmd, cmdArgs, options = {}) {
@@ -197,22 +167,6 @@ async function waitForPort(port, what, tries = 120) {
     }
   }
   throw new Error(`${what} did not start on port ${port}`);
-}
-
-async function connectCDP(port, matchUrl) {
-  for (let i = 0; i < 120; i++) {
-    try {
-      const targets = await withTimeout(CDP.List({ port }), 'Chrome target list');
-      const target = targets.find(
-        t => t.type === 'page' && (!matchUrl || t.url.includes(matchUrl)),
-      );
-      if (target) return await withTimeout(CDP({ port, target }), 'Chrome DevTools');
-    } catch {
-      /* not up yet */
-    }
-    await sleep(500);
-  }
-  throw new Error(`Could not connect to Chrome DevTools on port ${port}`);
 }
 
 // ---------------------------------------------------------------------------
@@ -312,117 +266,67 @@ function mergeLines(a, b) {
 // Runners
 // ---------------------------------------------------------------------------
 
-/** runUnitOnce, repeated if it stalls. */
+/**
+ * Turns the Istanbul style entry Vitest reports for a file into the per line result used here. Like
+ * V8, everything in a loaded module counts as executed except for the functions and statements that
+ * never ran; inner ranges override outer ones.
+ */
+function istanbulLines(src, data) {
+  const starts = [0];
+  for (let i = 0; i < src.length; i++) if (src[i] === '\n') starts.push(i + 1);
+  const offset = ({ line, column }) =>
+    column === null || column === undefined || column === Infinity
+      ? (starts[line] ?? src.length)
+      : starts[line - 1] + column;
+
+  const ranges = [
+    ...Object.entries(data.fnMap).map(([id, fn]) => ({
+      from: offset((fn.decl ?? fn.loc).start),
+      to: offset(fn.loc.end),
+      hit: data.f[id] > 0,
+    })),
+    ...Object.entries(data.statementMap).map(([id, loc]) => ({
+      from: offset(loc.start),
+      to: offset(loc.end),
+      hit: data.s[id] > 0,
+    })),
+  ];
+  const executed = new Uint8Array(src.length).fill(1);
+  ranges
+    .sort((a, b) => b.to - b.from - (a.to - a.from))
+    .forEach(r => executed.fill(r.hit ? 1 : 0, r.from, r.to));
+  return toLineCoverage(src, executed);
+}
+
 async function runUnit(tmp) {
-  for (let attempt = 1; ; attempt++) {
-    try {
-      return await runUnitOnce(fs.mkdtempSync(path.join(tmp, 'unit-')));
-    } catch (e) {
-      if (!(e instanceof Stalled) || attempt === UNIT_ATTEMPTS) throw e;
-      console.warn(`Unit run stalled (${e.message}); retrying ${attempt + 1}/${UNIT_ATTEMPTS}`);
-    }
-  }
-}
-
-/** Fails if something listens on `port`: we would silently talk to it instead of our own process. */
-async function assertPortFree(port) {
-  try {
-    await withTimeout(httpGet(port), `port ${port}`, 5000);
-  } catch (e) {
-    if (e.code === 'ECONNREFUSED') return;
-  }
-  throw new Error(
-    `Port ${port} is in use (a leftover or watching Karma?). Stop that process first.`,
-  );
-}
-
-async function runUnitOnce(tmp) {
-  await assertPortFree(KARMA_PORT);
-  await assertPortFree(UNIT_DEBUG_PORT);
-  const karmaConf = path.join(tmp, 'karma.v8.conf.js');
-  fs.writeFileSync(
-    karmaConf,
-    `const base = require(${JSON.stringify(path.join(ROOT, 'karma.conf.js'))});
-module.exports = config => {
-  base(config);
-  config.set({
-    basePath: ${JSON.stringify(ROOT)},
-    browsers: [],
-    singleRun: false,
-    autoWatch: false,
-    reporters: ['dots'],
-  });
-};
-`,
-  );
-
-  const server = start('npx', ['karma', 'start', karmaConf, ...(grep ? ['--grep', grep] : [])]);
-  const chrome = start(
-    findChrome(),
-    [
-      '--headless=new',
-      `--remote-debugging-port=${UNIT_DEBUG_PORT}`,
-      `--user-data-dir=${path.join(tmp, 'chrome-profile')}`,
-      '--disable-web-security',
-      '--disable-gpu',
-      '--no-sandbox',
-      'about:blank',
-    ],
-    { stdio: 'ignore' },
-  );
-
-  let client;
-  let run;
-  try {
-    // Karma's config silences INFO logs, so wait for the port rather than a log line.
-    await waitForPort(KARMA_PORT, `Karma (${server.log.text})`);
-    client = await connectCDP(UNIT_DEBUG_PORT);
-    await withTimeout(client.Profiler.enable(), 'Profiler.enable');
-    await withTimeout(client.Page.enable(), 'Page.enable');
-    await withTimeout(
-      client.Profiler.startPreciseCoverage({ callCount: false, detailed: true }),
-      'Profiler.startPreciseCoverage',
+  const run = start('npx', [
+    'vitest',
+    'run',
+    '--coverage.enabled',
+    `--coverage.reportsDirectory=${tmp}`,
+    ...(grep ? [grep] : []),
+  ]);
+  const code = await exited(run.proc, UNIT_TIMEOUT_MS);
+  children.delete(run.proc);
+  const log = run.log.text.replace(/\x1b\[[0-9;]*m/g, '');
+  if (code === 'timeout') {
+    throw new Error(
+      `Unit tests did not finish within ${UNIT_TIMEOUT_MS / 1000}s.\n${log.slice(-4000)}`,
     );
-    await withTimeout(
-      client.Page.navigate({ url: `http://localhost:${KARMA_PORT}/?id=coverage` }),
-      'Page.navigate',
-    );
-    await sleep(3000); // let Karma capture the browser
-
-    // no --grep here: after `karma run --` it would reach Mocha and filter by test title
-    run = start('npx', ['karma', 'run']);
-    const code = await exited(run.proc, KARMA_TIMEOUT_MS);
-    if (code === 'timeout') {
-      throw new Stalled(`karma run did not finish within ${KARMA_TIMEOUT_MS / 1000}s`);
-    }
-    const { result } = await withTimeout(
-      client.Profiler.takePreciseCoverage(),
-      'Profiler.takePreciseCoverage',
-    );
-
-    const acc = new Map();
-    accumulate(acc, result);
-    const summary = run.log.text
-      .split('\n')
-      .filter(l => /Executed \d+ of/.test(l))
-      .pop();
-    const executed = [...run.log.text.matchAll(/Executed (\d+) of/g)].pop()?.[1];
-    // Karma succeeds with nothing to execute, eg. if the test files could not be found
-    if (!Number(executed)) {
-      throw new Error(`No unit tests ran.\n${run.log.text.slice(-4000)}`);
-    }
-    return {
-      label: 'unit',
-      lines: await finalize(acc, false),
-      summary: summary && summary.replace(/\x1b\[[0-9;]*m/g, '').trim(),
-      ok: code === 0,
-      log: run.log.text,
-    };
-  } finally {
-    // a hung page must not keep us from cleaning up
-    if (client) await withTimeout(client.close(), 'closing DevTools', 5000).catch(() => {});
-    await Promise.all([stop(run?.proc), stop(chrome.proc), stop(server.proc)]);
   }
+  const report = path.join(tmp, 'coverage-final.json');
+  const summary = log.match(/^\s*Tests\s+.*$/m)?.[0].trim();
+  if (!summary?.includes('passed') || !fs.existsSync(report)) {
+    throw new Error(`No unit tests passed or no coverage was written.\n${log.slice(-4000)}`);
+  }
+
+  const lines = new Map();
+  for (const [file, data] of Object.entries(JSON.parse(fs.readFileSync(report, 'utf8')))) {
+    // a file nothing ran in was not loaded; report() lists those
+    if (![...Object.values(data.s), ...Object.values(data.f)].some(count => count > 0)) continue;
+    lines.set(path.relative(ROOT, file), istanbulLines(fs.readFileSync(file, 'utf8'), data));
+  }
+  return { label: 'unit', lines, summary, ok: code === 0, log };
 }
 
 /**

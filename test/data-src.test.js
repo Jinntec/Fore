@@ -22,12 +22,12 @@ describe('fx-control data-src lookup variable', () => {
         <fx-model>
           <fx-instance
             xpath-default-namespace="http://www.tei-c.org/ns/1.0"
-            src="/base/test/empty-document.xml"
+            src="/test/empty-document.xml"
           >
           </fx-instance>
         </fx-model>
         <fx-control ref=".">
-          <select class="widget" ref="$src//category" data-src="/base/test/data-src-categories.xml">
+          <select class="widget" ref="$src//category" data-src="/test/data-src-categories.xml">
             <template>
               <option value="{@corresp}">{.}</option>
             </template>
@@ -56,7 +56,7 @@ describe('fx-control data-src lookup variable', () => {
         <fx-model>
           <fx-instance
             xpath-default-namespace="http://www.tei-c.org/ns/1.0"
-            src="/base/test/empty-document.xml"
+            src="/test/empty-document.xml"
           >
           </fx-instance>
         </fx-model>
@@ -64,7 +64,7 @@ describe('fx-control data-src lookup variable', () => {
           <select
             class="widget"
             ref="$material//category"
-            data-src="/base/test/data-src-categories.xml"
+            data-src="/test/data-src-categories.xml"
             data-id="material"
           >
             <template>
@@ -89,12 +89,12 @@ describe('fx-control data-src lookup variable', () => {
         <fx-model>
           <fx-instance
             xpath-default-namespace="http://www.tei-c.org/ns/1.0"
-            src="/base/test/empty-document.xml"
+            src="/test/empty-document.xml"
           >
           </fx-instance>
         </fx-model>
         <fx-control ref=".">
-          <select class="widget" ref="$src//category" data-src="/base/test/data-src-mixed-ns.xml">
+          <select class="widget" ref="$src//category" data-src="/test/data-src-mixed-ns.xml">
             <template>
               <option value="{@corresp}">{.}</option>
             </template>
@@ -117,7 +117,7 @@ describe('fx-control data-src lookup variable', () => {
         <fx-model>
           <fx-instance
             xpath-default-namespace="http://www.tei-c.org/ns/1.0"
-            src="/base/test/empty-document.xml"
+            src="/test/empty-document.xml"
           >
           </fx-instance>
         </fx-model>
@@ -125,7 +125,7 @@ describe('fx-control data-src lookup variable', () => {
           <select
             class="widget"
             ref="$src//category"
-            data-src="/base/test/data-src-mixed-ns.xml"
+            data-src="/test/data-src-mixed-ns.xml"
             data-xpath-ns="http://example.org/categories"
           >
             <template>
@@ -167,13 +167,13 @@ describe('fx-control data-src with JSON and {...} templates', () => {
     const el = await fixture(html`
       <fx-fore>
         <fx-model>
-          <fx-instance src="/base/test/empty-document.xml"></fx-instance>
+          <fx-instance src="/test/empty-document.xml"></fx-instance>
         </fx-model>
         <fx-control ref=".">
           <select
             class="widget"
             ref="$src?*"
-            data-src="/base/test/data-src-lang-de.json"
+            data-src="/test/data-src-lang-de.json"
             data-type="json"
           >
             <template>
@@ -193,14 +193,14 @@ describe('fx-control data-src with JSON and {...} templates', () => {
     const el = await fixture(html`
       <fx-fore>
         <fx-model>
-          <fx-instance src="/base/test/empty-document.xml"></fx-instance>
+          <fx-instance src="/test/empty-document.xml"></fx-instance>
           <fx-instance id="i18n" type="json">{"lang": "en"}</fx-instance>
         </fx-model>
         <fx-control ref=".">
           <select
             class="widget"
             ref="$src?*"
-            data-src="/base/test/data-src-lang-{instance('i18n')?lang}.json"
+            data-src="/test/data-src-lang-{instance('i18n')?lang}.json"
             data-type="json"
           >
             <template>
@@ -216,14 +216,14 @@ describe('fx-control data-src with JSON and {...} templates', () => {
     // only the resolved URL was requested: no instance for the raw template
     const instances = getDataSrcInstances(el);
     expect(instances.length).to.equal(1);
-    expect(instances[0].getAttribute('src')).to.equal('/base/test/data-src-lang-en.json');
+    expect(instances[0].getAttribute('src')).to.equal('/test/data-src-lang-en.json');
   });
 
   it('loads the new URL when the template result changes (instance replaced by a submission), and reuses the instance when it changes back', async () => {
     const el = await fixture(html`
       <fx-fore>
         <fx-model>
-          <fx-instance src="/base/test/empty-document.xml"></fx-instance>
+          <fx-instance src="/test/empty-document.xml"></fx-instance>
           <fx-instance id="i18n" type="json">{"lang": "de"}</fx-instance>
           <fx-submission
             id="s-en"
@@ -231,7 +231,7 @@ describe('fx-control data-src with JSON and {...} templates', () => {
             serialization="none"
             replace="instance"
             instance="i18n"
-            url="/base/test/data-src-ctl-en.json"
+            url="/test/data-src-ctl-en.json"
           ></fx-submission>
           <fx-submission
             id="s-de"
@@ -239,7 +239,7 @@ describe('fx-control data-src with JSON and {...} templates', () => {
             serialization="none"
             replace="instance"
             instance="i18n"
-            url="/base/test/data-src-ctl-de.json"
+            url="/test/data-src-ctl-de.json"
           ></fx-submission>
         </fx-model>
         <fx-trigger id="to-en"><button>en</button><fx-send submission="s-en"></fx-send></fx-trigger>
@@ -248,7 +248,7 @@ describe('fx-control data-src with JSON and {...} templates', () => {
           <select
             class="widget"
             ref="$src?*"
-            data-src="/base/test/data-src-lang-{instance('i18n')?lang}.json"
+            data-src="/test/data-src-lang-{instance('i18n')?lang}.json"
             data-type="json"
           >
             <template>
@@ -275,13 +275,13 @@ describe('fx-control data-src with JSON and {...} templates', () => {
     const el = await fixture(html`
       <fx-fore>
         <fx-model>
-          <fx-instance src="/base/test/empty-document.xml"></fx-instance>
+          <fx-instance src="/test/empty-document.xml"></fx-instance>
         </fx-model>
         <fx-control ref=".">
           <select
             class="widget"
             ref="$src?*"
-            data-src="/base/test/data-src-lang-{instance('missing')?lang}.json"
+            data-src="/test/data-src-lang-{instance('missing')?lang}.json"
             data-type="json"
           >
             <template>
@@ -301,7 +301,7 @@ describe('fx-control data-src with JSON and {...} templates', () => {
     const el = await fixture(html`
       <fx-fore>
         <fx-model>
-          <fx-instance src="/base/test/empty-document.xml"></fx-instance>
+          <fx-instance src="/test/empty-document.xml"></fx-instance>
           <fx-instance id="i18n" type="json">{"lang": "de"}</fx-instance>
           <fx-submission
             id="s-en"
@@ -309,7 +309,7 @@ describe('fx-control data-src with JSON and {...} templates', () => {
             serialization="none"
             replace="instance"
             instance="i18n"
-            url="/base/test/data-src-ctl-en.json"
+            url="/test/data-src-ctl-en.json"
           ></fx-submission>
         </fx-model>
         <fx-trigger id="to-en"><button>en</button><fx-send submission="s-en"></fx-send></fx-trigger>
@@ -318,7 +318,7 @@ describe('fx-control data-src with JSON and {...} templates', () => {
             class="widget"
             static
             ref="$src?*"
-            data-src="/base/test/data-src-lang-{instance('i18n')?lang}.json"
+            data-src="/test/data-src-lang-{instance('i18n')?lang}.json"
             data-type="json"
           >
             <template>

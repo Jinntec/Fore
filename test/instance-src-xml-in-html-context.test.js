@@ -15,7 +15,7 @@ describe('XML src instance queried from an HTML instance context', () => {
               <selected></selected>
             </data>
           </fx-instance>
-          <fx-instance id="xml" src="base/test/foobar.xml"></fx-instance>
+          <fx-instance id="xml" src="/test/foobar.xml"></fx-instance>
         </fx-model>
         <fx-control ref="selected">
           <select class="widget" ref="instance('xml')/*[self::foo or self::baz]">

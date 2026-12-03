@@ -21,7 +21,7 @@ describe('submission tests', () => {
           </fx-instance>
           <fx-submission
             id="submission"
-            url="/base/test/answer.xml"
+            url="/test/answer.xml"
             method="get"
             replace="instance"
             instance="default"
@@ -357,7 +357,7 @@ describe('submission tests', () => {
     const el = await fixtureSync(html`
       <fx-fore>
         <fx-model>
-          <fx-instance src="base/test/submission-root-data.xml">
+          <fx-instance src="/test/submission-root-data.xml">
             <data></data>
           </fx-instance>
 

@@ -19,7 +19,7 @@ describe('XPath expressions with a JSON lens as context item', () => {
   let count;
   let obj;
 
-  before(async () => {
+  beforeAll(async () => {
     const el = fixtureSync(html`
       <fx-fore>
         <fx-model>

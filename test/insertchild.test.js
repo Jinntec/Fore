@@ -86,7 +86,7 @@ describe('fx-insertchild creating an element by name', () => {
     const el = await fixtureSync(html`
       <fx-fore>
         <fx-model>
-          <fx-instance type="xml" src="/base/test/ns-page.xml"></fx-instance>
+          <fx-instance type="xml" src="/test/ns-page.xml"></fx-instance>
         </fx-model>
         <fx-trigger>
           <button id="go">go</button>
@@ -129,7 +129,7 @@ describe('fx-insertchild creating an element by name', () => {
     const el = await fixtureSync(html`
       <fx-fore>
         <fx-model>
-          <fx-instance type="xml" src="/base/test/ns-page.xml"></fx-instance>
+          <fx-instance type="xml" src="/test/ns-page.xml"></fx-instance>
         </fx-model>
         <fx-trigger>
           <button id="go">go</button>

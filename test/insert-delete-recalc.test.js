@@ -10,7 +10,7 @@ const fixture = () =>
   fixtureSync(html`
     <fx-fore xmlns:c="urn:test:c" create-nodes="create-nodes">
       <fx-model>
-        <fx-instance src="/base/test/data/insert-delete-recalc.xml"></fx-instance>
+        <fx-instance src="/test/data/insert-delete-recalc.xml"></fx-instance>
         <fx-bind ref="c:line/c:doubled" calculate="42"></fx-bind>
         <fx-bind ref="c:sum" calculate="sum(../c:line/c:amount)"></fx-bind>
       </fx-model>

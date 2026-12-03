@@ -6,6 +6,7 @@ jobs:
     test:
         name: Tests on node.js ${{ matrix.node-version }}
         runs-on: ubuntu-latest
+        timeout-minutes: 15
         strategy:
             matrix:
                 node-version:
@@ -22,10 +23,11 @@ jobs:
             - name: Build Fore
               run: npm run build
             - name: Run tests
-              run: npm test --headless
+              run: npm test
     coverage:
         name: Unit coverage does not drop
         runs-on: ubuntu-latest
+        timeout-minutes: 15
         steps:
             - uses: actions/checkout@v4
             - name: Use Node.js 22

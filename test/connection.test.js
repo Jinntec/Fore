@@ -35,12 +35,12 @@ class FakeSocket extends EventTarget {
 describe('fx-connection', () => {
   let RealSocket;
 
-  before(() => {
+  beforeAll(() => {
     RealSocket = window.WebSocket;
     window.WebSocket = FakeSocket;
   });
 
-  after(() => {
+  afterAll(() => {
     window.WebSocket = RealSocket;
   });
 

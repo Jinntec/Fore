@@ -1,3 +1,4 @@
+import '../index.js';
 /* eslint-disable no-unused-expressions */
 import {html, oneEvent, fixtureSync, expect} from '@open-wc/testing';
 
@@ -209,8 +210,7 @@ describe('instance vars (JSON) Tests', () => {
         expect(el.querySelector('#inner-q').value).to.equal('inner');
     });
 
-    it('mixed XML + JSON: $default JSON works and filtering works; shared XML instance works in outer', async function () {
-        this.timeout(5000);
+    it('mixed XML + JSON: $default JSON works and filtering works; shared XML instance works in outer', async () => {
 
         const el = await fixtureSync(html`
             <fx-fore id="outer">

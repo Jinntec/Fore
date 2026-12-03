@@ -186,14 +186,13 @@ entry point. This lists out running examples to learn and copy from.
 
 ## Running test suite
 
-`npm run test:watch`
+The unit tests run with [Vitest](https://vitest.dev) in a headless Chrome, which has to be installed.
 
-Open your browser and goto to the URL mentioned in console output to start Karma and hit the button in the upper right to run the full test-suite. Will
-continously rerun the test suite while you're changing code.
-
-Alternatively you can run the test suite from the commandline once:
-```
-npm run test
+```bash
+npm test                              # run the whole suite once
+npm test -- test/trigger.test.js      # run one file
+npm run test:watch                    # rerun on changes
+npm test -- --browser.headless=false  # watch it happen in a browser window
 ```
 
 ## Linting, formatting and type checking

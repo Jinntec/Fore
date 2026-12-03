@@ -209,7 +209,7 @@ describe('create-nodes', () => {
     const el = fixtureSync(html`
       <fx-fore create-nodes>
         <fx-model>
-          <fx-instance src="/base/test/foobar.xml"></fx-instance>
+          <fx-instance src="/test/foobar.xml"></fx-instance>
 
           <fx-bind ref="root"></fx-bind>
           <fx-bind ref="foo"></fx-bind>
@@ -243,7 +243,7 @@ describe('create-nodes', () => {
         <fx-model>
           <fx-instance
             xpath-default-namespace="http://example.org/categories"
-            src="/base/test/data-src-categories.xml"
+            src="/test/data-src-categories.xml"
           ></fx-instance>
         </fx-model>
 
@@ -276,7 +276,7 @@ describe('create-nodes', () => {
     const el = fixtureSync(html`
       <fx-fore create-nodes>
         <fx-model>
-          <fx-instance src="/base/test/foobar.xml"></fx-instance>
+          <fx-instance src="/test/foobar.xml"></fx-instance>
 
           <fx-bind ref="root"></fx-bind>
           <fx-bind ref="foo"></fx-bind>
@@ -314,7 +314,7 @@ describe('create-nodes', () => {
     const el = fixtureSync(html`
       <fx-fore create-nodes xmlns:fhir="http://hl7.org/fhir" id="fx-practitioner-edit" role="form">
         <fx-model>
-          <fx-instance src="/base/test/data/practitioner.xml"></fx-instance>
+          <fx-instance src="/test/data/practitioner.xml"></fx-instance>
 
           <fx-instance id="i-datatypes" type="html">
             <data>

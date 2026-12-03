@@ -100,11 +100,11 @@ describe('fx-items tests', () => {
         <fx-model id="model-1">
           <fx-instance
             id="default"
-            src="/base/test/ling-checkboxes.xml"
+            src="/test/ling-checkboxes.xml"
             xpath-default-namespace="http://www.tei-c.org/ns/1.0"
           ></fx-instance>
 
-          <fx-instance id="i-functions" src="/base/test/functions.xml"></fx-instance>
+          <fx-instance id="i-functions" src="/test/functions.xml"></fx-instance>
         </fx-model>
         <fx-control ref="//m/@function" update-event="input">
           <fx-items ref="instance('i-functions')//option" class="widget">
@@ -147,11 +147,11 @@ describe('fx-items tests', () => {
         <fx-model id="model-1">
           <fx-instance
             id="default"
-            src="/base/test/ling-checkboxes.xml"
+            src="/test/ling-checkboxes.xml"
             xpath-default-namespace="http://www.tei-c.org/ns/1.0"
           ></fx-instance>
 
-          <fx-instance id="i-functions" src="/base/test/functions.xml"></fx-instance>
+          <fx-instance id="i-functions" src="/test/functions.xml"></fx-instance>
         </fx-model>
         <fx-control ref="//m/@function" update-event="input">
           <fx-items ref="instance('i-functions')//option" class="widget">
@@ -196,11 +196,11 @@ describe('fx-items tests', () => {
         <fx-model id="model-1">
           <fx-instance
             id="default"
-            src="/base/test/ling-checkboxes.xml"
+            src="/test/ling-checkboxes.xml"
             xpath-default-namespace="http://www.tei-c.org/ns/1.0"
           ></fx-instance>
 
-          <fx-instance id="i-functions" src="/base/test/functions.xml"></fx-instance>
+          <fx-instance id="i-functions" src="/test/functions.xml"></fx-instance>
         </fx-model>
         <fx-control ref="//m/@function" update-event="input">
           <fx-items ref="instance('i-functions')//option" class="widget">
@@ -414,7 +414,7 @@ describe('fx-items tests', () => {
     const el = await fixtureSync(html`
       <fx-fore>
         <fx-model>
-          <fx-instance id="default" src="/base/test/data/typeins-de.json" type="json">
+          <fx-instance id="default" src="/test/data/typeins-de.json" type="json">
             <div>Hello</div>
           </fx-instance>
           <fx-instance id="vars" type="html">
@@ -449,11 +449,11 @@ describe('fx-items tests', () => {
 
         <fx-trigger id="de">
           <button>DE</button>
-          <fx-send submission="switch-lang" url="/base/test/data/typeins-de.json">de</fx-send>
+          <fx-send submission="switch-lang" url="/test/data/typeins-de.json">de</fx-send>
         </fx-trigger>
         <fx-trigger id="en">
           <button>EN</button>
-          <fx-send submission="switch-lang" url="/base/test/data/typeins-en.json">en</fx-send>
+          <fx-send submission="switch-lang" url="/test/data/typeins-en.json">en</fx-send>
         </fx-trigger>
       </fx-fore>
     `);
