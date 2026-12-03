@@ -1916,7 +1916,24 @@ export function evaluateXPathToBoolean(xpath, contextNode, formElement) {
     return false;
   }
 }
-export function evaluateXPathToString(xpath, contextNode, formElement, domFacade = null) {
+/**
+ * Evaluates an XPath expression to a string. Failures are reported by an 'error' event on the form
+ * element.
+ *
+ * @param {string} xpath
+ * @param {Node} contextNode
+ * @param {HTMLElement} formElement
+ * @param {object} [domFacade]
+ * @param {string} [fallback] returned if the expression cannot be evaluated
+ * @returns {string}
+ */
+export function evaluateXPathToString(
+  xpath,
+  contextNode,
+  formElement,
+  domFacade = null,
+  fallback = '',
+) {
   const expr0 = String(xpath ?? '').trim();
 
   const stringify = v => {
@@ -2066,7 +2083,7 @@ export function evaluateXPathToString(xpath, contextNode, formElement, domFacade
         },
       }),
     );
-    return '';
+    return fallback;
   }
 }
 export function evaluateXPathToStrings(xpath, contextNode, formElement, domFacade = null) {
