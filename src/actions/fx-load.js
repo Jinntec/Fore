@@ -56,11 +56,6 @@ class FxLoad extends AbstractAction {
             ${this.renderHTML()}`;
   }
 
-  disconnectedCallback() {
-    // super.disconnectedCallback();
-    this.targetElement.removeEventListener(this.event, e => this.execute(e));
-  }
-
   // eslint-disable-next-line class-methods-use-this
   renderHTML() {
     return `
