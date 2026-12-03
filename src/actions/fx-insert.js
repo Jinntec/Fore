@@ -443,7 +443,9 @@ export class FxInsert extends AbstractAction {
       try {
         if (this.origin.startsWith('#') && this.getOwnerForm().createNodes) {
           const repeat = this.getOwnerForm().querySelector(this.origin);
-          originSequenceClone = (repeat.getCreatedNodeset?.() ?? repeat.createdNodeset).cloneNode(true);
+          originSequenceClone = (repeat.getCreatedNodeset?.() ?? repeat.createdNodeset).cloneNode(
+            true,
+          );
           if (!originSequenceClone) {
             console.error(`createdNodeset for repeat ${this.origin} does not exist`);
           }
@@ -749,30 +751,26 @@ export class FxInsert extends AbstractAction {
   }
 
   /**
-   * clear all text nodes and attribute values to get a 'clean' template.
+   * clear all text nodes and attribute values to get a 'clean' template. Elements are kept, so the
+   * inserted node has the same structure as the one it was cloned from.
    * @param n
    * @private
    */
   _clear(n) {
-    const attrs = n.attributes;
+    // clear attrs, but leave namespace declarations alone
+    Array.from(n.attributes)
+      .filter(attr => attr.namespaceURI !== 'http://www.w3.org/2000/xmlns/')
+      .forEach(attr => {
+        attr.value = '';
+      });
 
-    // clear attrs
-    for (let i = 0; i < attrs.length; i += 1) {
-      attrs[i].value = '';
-    }
-    // clear text content
-    if (n.textContent) {
-      n.textContent = '';
-    }
-
-    let node = n.firstChild;
-    while (node) {
-      if (node.nodeType === 1 && node.hasAttributes()) {
-        node.textContent = '';
+    Array.from(n.childNodes).forEach(child => {
+      if (child.nodeType === Node.ELEMENT_NODE) {
+        this._clear(child);
+      } else if (child.nodeType === Node.TEXT_NODE || child.nodeType === Node.CDATA_SECTION_NODE) {
+        child.remove();
       }
-      this._clear(node);
-      node = node.nextSibling;
-    }
+    });
   }
 }
 
