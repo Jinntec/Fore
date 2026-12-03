@@ -1831,7 +1831,11 @@ export class FxRepeat extends withDraggability(UIElement, false) {
 
   _evalNodeset() {
     const inscope = getInScopeContext(this.getAttributeNode('ref') || this, this.ref);
-    if (!inscope) return;
+    if (!inscope) {
+      // nothing to repeat over
+      if (!this.nodeset) this.nodeset = [];
+      return;
+    }
 
     if (this.mutationObserver && inscope.nodeName) {
       this.mutationObserver.observe(inscope, {
