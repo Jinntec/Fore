@@ -8551,9 +8551,6 @@
           "name": "nodeset"
         },
         {
-          "name": "domFacade"
-        },
-        {
           "name": "debugInfo",
           "type": "object",
           "default": "{\"initializedAt\":null,\"loadCount\":0}"
@@ -8639,49 +8636,6 @@
       "events": [
         {
           "name": "model-construct-done"
-        }
-      ]
-    },
-    {
-      "name": "fx-speech",
-      "path": "./src/fx-speech.js",
-      "properties": [
-        {
-          "name": "mode",
-          "type": "string"
-        },
-        {
-          "name": "currentIndex",
-          "type": "number",
-          "default": "0"
-        },
-        {
-          "name": "controls",
-          "type": "never[]",
-          "default": "[]"
-        },
-        {
-          "name": "recognition"
-        },
-        {
-          "name": "lastInputCaptured",
-          "type": "boolean",
-          "default": "false"
-        },
-        {
-          "name": "awaitingInput",
-          "type": "boolean",
-          "default": "false"
-        },
-        {
-          "name": "waitingToAdvance",
-          "type": "boolean",
-          "default": "false"
-        }
-      ],
-      "events": [
-        {
-          "name": "input"
         }
       ]
     },
@@ -8875,11 +8829,6 @@
           "default": "\"\""
         }
       ]
-    },
-    {
-      "name": "instance-inspector",
-      "path": "./src/lab/instance-inspector.js",
-      "description": "a simple component that wraps a Fore page and puts it into shadowDom.\n\nHTML link elements passed as children will be used to construct a CSSStyleSheet that is passed\nto the shadowDOM."
     },
     {
       "name": "ui-element",

@@ -1,7 +1,6 @@
 import { Fore } from './fore.js';
 import { evaluateXPathToFirstNode } from './xpath-evaluation.js';
 import { wrapJson } from './json/JSONNode.js';
-import { JSONDomFacade } from './json/JSONDomFacade.js';
 
 async function handleResponse(fxInstance, response) {
   const { status } = response;
@@ -69,9 +68,6 @@ export class FxInstance extends HTMLElement {
 
     // Lens nodeset for JSON, DOM Document for XML
     this.nodeset = null;
-
-    // JSON facade (only relevant for JSON instances)
-    this.domFacade = null;
 
     this.debugInfo = {
       debugId: `instance-${Math.random().toString(36).slice(2, 9)}`,
@@ -327,7 +323,6 @@ export class FxInstance extends HTMLElement {
         this._instanceData = {};
         this.originalInstance = { ...this._instanceData };
         this.nodeset = wrapJson(this._instanceData, null, null, this.foreId);
-        this.domFacade = new JSONDomFacade();
         break;
 
       case 'text':
@@ -404,7 +399,6 @@ export class FxInstance extends HTMLElement {
       // XML/HTML instance
       this.originalInstance = this._instanceData.cloneNode(true);
       this.nodeset = this._instanceData;
-      // domFacade irrelevant
       return;
     }
 
@@ -412,7 +406,6 @@ export class FxInstance extends HTMLElement {
       // JSON instance
       this.originalInstance = structuredClone(this._instanceData);
       this.nodeset = wrapJson(this._instanceData, null, null, this.foreId);
-      if (!this.domFacade) this.domFacade = new JSONDomFacade();
       return;
     }
 

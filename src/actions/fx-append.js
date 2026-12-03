@@ -155,29 +155,6 @@ class FxAppend extends AbstractAction {
   }
 
   /**
-   * clear all text nodes and attribute values to get a 'clean' template.
-   * @param n
-   * @private
-   *
-   *
-   */
-  _clear(n) {
-    let node = n.firstChild;
-    const attrs = n.attributes;
-    for (let i = 0; i < attrs.length; i += 1) {
-      // n.setAttribute(attrs[i].name,'');
-      attrs[i].value = '';
-    }
-    while (node) {
-      if (node.nodeType === 1 && node.hasAttributes()) {
-        node.textContent = '';
-      }
-      this._clear(node);
-      node = node.nextSibling;
-    }
-  }
-
-  /**
    * @todo: consider reusing the create-nodes algorithm here!
    *
    * @param {ParentNode} start - The form node where this element will be created from
@@ -209,33 +186,6 @@ class FxAppend extends AbstractAction {
     }
     return parent;
   }
-
-  getInstanceId() {
-    if (this.ref.startsWith('instance(')) {
-      return 'not implemented';
-    }
-    return 'default';
-  }
-
-  /*
-    _fadeIn (el, display) {
-      // eslint-disable-next-line no-param-reassign
-      el.style.opacity = 0;
-      // eslint-disable-next-line no-param-reassign
-      el.style.display = display || 'block';
-
-      (function fade() {
-        // let val = parseFloat(el.style.opacity);
-        let val = parseFloat(el.style.opacity);
-        val += 0.1;
-        if (!(val > 1)) {
-          // eslint-disable-next-line no-param-reassign
-          el.style.opacity = val;
-          requestAnimationFrame(fade);
-        }
-      })();
-    }
-  */
 }
 
 if (!customElements.get('fx-append')) {

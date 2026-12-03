@@ -79,37 +79,6 @@ export class FxRepeatAttributes extends withDraggability(RepeatBase, false) {
     return this._contextItemByRepeatItem.get(repeatItem);
   }
 
-  /*
-  get repeatSize() {
-    return this.querySelectorAll(':scope > .fx-repeatitem').length;
-  }
-
-  set repeatSize(size) {
-    super.repeatSize = size;
-  }
-*/
-
-  async init() {
-    // ### there must be a single 'template' child
-
-    const inited = new Promise(resolve => {
-      // console.log('##### repeat-attributes init ', this.id);
-      // if(!this.inited) this.init();
-      // does not use this.evalInContext as it is expecting a nodeset instead of single node
-      this._evalNodeset();
-      // console.log('##### ',this.id, this.nodeset);
-
-      this._initTemplate();
-      // this._initRepeatItems();
-
-      this.setAttribute('index', this.index);
-      this.inited = true;
-      resolve('done');
-    });
-
-    return inited;
-  }
-
   _deleteHandler(deleted) {
     super._deleteHandler(deleted);
     const refd = this.querySelector('[data-ref]');

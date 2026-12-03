@@ -1,5 +1,5 @@
 import { expect } from '@open-wc/testing';
-import { wrapJson } from '../src/json/JSONLens.js';
+import { wrapJson } from '../src/json/JSONNode.js';
 
 describe('JSONNode#getPath() for JSON Lenses', () => {
   it('returns path to simple key', () => {

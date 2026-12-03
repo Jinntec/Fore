@@ -19,7 +19,7 @@ export class JSONNode {
     }
   }
 
-  // Methods for JSONDomFacade compatibility
+  // Tree accessors
   getParent() {
     return this.parent;
   }
@@ -169,80 +169,19 @@ export class JSONNode {
  * @returns {JSONNode}
  */
 export function wrapJson(value, parent = null, keyOrIndex = null, instanceId = 'default') {
-  const jsonNode = new JSONNode(value, parent, keyOrIndex, instanceId);
-  console.log('wrapJson', jsonNode);
-  return jsonNode;
-  // return new JSONNode(value, parent, keyOrIndex, instanceId);
+  return new JSONNode(value, parent, keyOrIndex, instanceId);
 }
 
 /**
- * Returns the correct lens for a JSON node based on its parent and key/index.
- * Assumes the node is already in a wrapped structure, or retrievable via parent.
+ * Returns `value` if it already is a lens node, otherwise wraps it as a child of `parent`.
  *
- * @param {any} node - The JSON node (primitive value or structure)
- * @param {JSONNode} parent - The parent JSONNode
- * @param {string|number} keyOrIndex - The key (for objects) or index (for arrays)
- * @returns {JSONNode} A JSONNode wrapping the value with lens and context
- */
-
-/**
- * Returns the correct lens for a JSON node based on its parent and key/index.
- * Assumes the node is already in a wrapped structure, or retrievable via parent.
- *
- * @param {any} node - The JSON node (primitive value or structure)
- * @param {JSONNode} parent - The parent JSONNode
- * @param {string|number} keyOrIndex - The key (for objects) or index (for arrays)
- * @returns {JSONNode} A JSONNode wrapping the value with lens and context
- */
-/*
-export function getLensForNode(node, parent, keyOrIndex) {
-  if (!parent || !parent.__jsonlens__) {
-    console.warn('getLensForNode called without proper parent lens');
-    return node;
-  }
-
-  const lens = parent.__jsonlens__.lens;
-  const wrapped = lens.get(parent.value, keyOrIndex);
-  return wrapped;
-}
-*/
-
-/**
- * Attempts to wrap a raw value into a JSONNode, using fallback logic if needed.
  * @param {any} value - The raw value to wrap.
  * @param {JSONNode|null} parent - The parent JSONNode (if known).
  * @param {string|number|null} key - The key/index in the parent (if known).
  * @param {string} instanceId - The ID of the instance.
- * @param {Object} instanceRoot - The full wrapped instance root, to help recover parent/key.
- * @returns {JSONNode|any}
+ * @returns {JSONNode}
  */
-export function getLensForNode(value, parent = null, key = null, instanceId, instanceRoot = null) {
+export function getLensForNode(value, parent = null, key = null, instanceId = 'default') {
   if (value?.__jsonlens__) return value;
-
-  // Attempt fallback recovery if key or parent missing
-  if ((!parent || typeof key === 'undefined') && instanceRoot) {
-    const queue = [instanceRoot];
-    while (queue.length) {
-      const current = queue.shift();
-      if (!current?.children) continue;
-
-      for (const child of current.children) {
-        if (child.value === value) {
-          parent = current;
-          key = child.keyOrIndex;
-          break;
-        } else {
-          queue.push(child);
-        }
-      }
-      if (parent) break;
-    }
-
-    if (!parent || typeof key === 'undefined') {
-      console.warn('[getLensForNode] Unable to determine parent/key for value:', value);
-      return value; // Bail out, return raw value
-    }
-  }
-
   return new JSONNode(value, parent, key, instanceId);
 }

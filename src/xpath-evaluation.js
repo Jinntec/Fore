@@ -1465,8 +1465,7 @@ function _filterJsonNodesByPredicate(nodes, predicateExpr, formElement, variable
       );
       const mergedVars = { ...inScope, ...variables, ...extraVars };
 
-      // Evaluate predicate in RAW context (no JSONDomFacade).
-      // This avoids JSONDomFacade quirks and matches the behavior of the working instance() variant.
+      // Evaluate the predicate in the RAW context, like the instance() variant.
       const rawContext = typeof n.getValue === 'function' ? n.getValue() : n.value;
 
       const ok = fxEvaluateXPathToBoolean(predExpr, rawContext, null, mergedVars, {

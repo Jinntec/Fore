@@ -10,7 +10,6 @@ import { Fore } from '../fore.js';
 import { getPath } from '../xpath-path.js';
 
 // JSON support
-import { JSONLens } from '../json/JSONLens.js';
 
 /**
  * `fx-insert`
@@ -182,17 +181,6 @@ export class FxInsert extends AbstractAction {
     return '';
   }
 
-  _jsonNodeToLensSteps(node) {
-    // Build JSONLens path array from a JSONNode by walking parents.
-    const steps = [];
-    let cur = node;
-    while (cur && cur.parent !== null && cur.keyOrIndex !== null && cur.keyOrIndex !== undefined) {
-      steps.unshift(cur.keyOrIndex);
-      cur = cur.parent;
-    }
-    return steps;
-  }
-
   _resolveRepeatElement() {
     // Don’t use XPathUtil.getClosest here: it can receive non-Elements and then `.matches()` explodes.
     return this && this.nodeType === Node.ELEMENT_NODE && typeof this.closest === 'function'
@@ -362,42 +350,11 @@ export class FxInsert extends AbstractAction {
         ? this._deepClone(templateValue)
         : this._clearJsonValues(templateValue);
 
-    // Mutate raw JSON via JSONLens
-    // Mutate JSON in a way that keeps JSONNode.children in sync
     const instanceId = XPathUtil.resolveInstance(this, this.ref);
-    const model = this.getModel();
-    const instance = model.getInstance(instanceId);
+    const instance = this.getModel().getInstance(instanceId);
 
-    // 1) BEST: use the JSONNode API if available (it should update children)
-    if (arrayNode && typeof arrayNode.insert === 'function') {
-      arrayNode.insert(newValue, insertIndex);
-    } else {
-      // 2) Fallback: mutate raw data via JSONLens
-      const steps = this._jsonNodeToLensSteps(arrayNode);
-      const lens = new JSONLens(instance.instanceData, steps);
-      lens.insert(newValue, insertIndex);
-
-      // Force the array node to notice the change and rebuild children:
-      // IMPORTANT: change reference so set() can't short-circuit on sameRef=true
-      const nextArr = Array.isArray(arrayNode.value) ? arrayNode.value.slice() : [];
-      if (typeof arrayNode.set === 'function') {
-        arrayNode.set(nextArr);
-      } else {
-        // last resort
-        arrayNode.value = nextArr;
-        if (typeof arrayNode._buildChildren === 'function') arrayNode._buildChildren();
-      }
-    }
-
-    // At this point, children MUST match value length
-    if (Array.isArray(arrayNode.value) && Array.isArray(arrayNode.children)) {
-      if (arrayNode.children.length !== arrayNode.value.length) {
-        // One more forced rebuild to be safe
-        const nextArr = arrayNode.value.slice();
-        if (typeof arrayNode.set === 'function') arrayNode.set(nextArr);
-        else if (typeof arrayNode._buildChildren === 'function') arrayNode._buildChildren();
-      }
-    }
+    // JSONNode keeps its children in sync with the raw data
+    arrayNode.insert(newValue, insertIndex);
 
     const insertedNode = arrayNode.children?.[insertIndex] || null;
 
