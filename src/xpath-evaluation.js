@@ -347,100 +347,6 @@ function tryResolveIndexExpr(expr, formElementOrNode) {
 // JSON lookup handling
 // ------------------------------------------------------------
 
-function _toXQueryMapItem(value) {
-  if (value == null) return value;
-
-  if (Array.isArray(value)) {
-    return value.map(v => _toXQueryMapItem(v));
-  }
-
-  if (value instanceof Map) {
-    const m = new Map();
-    for (const [k, v] of value.entries()) m.set(k, _toXQueryMapItem(v));
-    return m;
-  }
-
-  // plain object -> Map
-  if (typeof value === 'object' && !value.nodeType && value.__jsonlens__ !== true) {
-    const m = new Map();
-    for (const [k, v] of Object.entries(value)) m.set(k, _toXQueryMapItem(v));
-    return m;
-  }
-
-  return value;
-}
-
-function _resolveLookupOnMapItem(base, rest) {
-  // Resolve XQuery 3.1 lookup steps like "?ui?query" against Map/Array/plain objects.
-  // Returns the resolved JS value (primitive/Map/Array/object) or null.
-  if (base == null) return null;
-
-  let s = String(rest ?? '').trim();
-  if (!s) return base;
-
-  // Allow prefixes like '.?ui?query'
-  if (s.startsWith('.')) s = s.slice(1);
-  if (!s.startsWith('?')) return base;
-
-  const steps = s
-    .split('?')
-    .filter(Boolean)
-    .map(p => String(p).trim())
-    .filter(Boolean);
-
-  let cur = base;
-
-  const getProp = (obj, key) => {
-    if (obj == null) return null;
-    if (obj instanceof Map) return obj.get(key);
-    if (Array.isArray(obj)) {
-      // numeric key for arrays
-      const n = Number(key);
-      if (Number.isFinite(n)) return obj[n - 1];
-      return null;
-    }
-    if (typeof obj === 'object') return obj[key];
-    return null;
-  };
-
-  for (const raw of steps) {
-    if (cur == null) return null;
-
-    if (raw === '*') {
-      // Star lookup returns the current collection as-is
-      continue;
-    }
-
-    // Support bracket index: prop[3]
-    const bm = raw.match(/^(.*?)\[(.+)\]$/);
-    if (bm) {
-      const prop = bm[1].trim();
-      const idxExpr = bm[2].trim();
-      const container = prop ? getProp(cur, prop) : cur;
-      if (container == null) return null;
-
-      const idx1 = _resolveBracketIndex1(idxExpr, null) ?? Number(idxExpr);
-      if (!Number.isFinite(idx1) || idx1 < 1) return null;
-
-      if (Array.isArray(container)) {
-        cur = container[idx1 - 1];
-        continue;
-      }
-      if (container instanceof Map) {
-        // Map with numeric keys is rare; treat as array-like if values are array
-        const v = container.get(idx1);
-        cur = v !== undefined ? v : null;
-        continue;
-      }
-      return null;
-    }
-
-    cur = getProp(cur, raw);
-  }
-
-  return cur;
-}
-
 function _looksLikeLookupExpr(expr) {
   // a `?` inside a string literal (eg. 'really?') is no lookup operator
   const s = String(expr ?? '')
@@ -750,7 +656,8 @@ function getVariablesInScope(formElement) {
 
   if (instanceBindings) {
     for (const [k, v] of Object.entries(instanceBindings)) {
-      variables[k] = _toXQueryMapItem(v);
+      // FontoXPath turns plain JS objects into maps by itself (a JS `Map` would arrive empty)
+      variables[k] = v;
     }
   }
 
@@ -1138,8 +1045,6 @@ function _materializeInstanceLookupsInPredicate(predicateExpr, currentJsonNode, 
   const extraVars = {};
   let varCount = 0;
 
-  const inScope = getVariablesInScope(formElement);
-
   let inSingle = false;
   let inDouble = false;
 
@@ -1273,24 +1178,8 @@ function _materializeInstanceLookupsInPredicate(predicateExpr, currentJsonNode, 
   }
 
   function resolveVariableLens(rawVarExpr) {
-    const m = String(rawVarExpr).match(/^\$([A-Za-z_][\w.-]*)([\s\S]*)$/);
-    if (!m) return null;
-
-    const varName = m[1];
-    const rest = (m[2] || '').trim();
-
-    const base = Object.prototype.hasOwnProperty.call(inScope, varName) ? inScope[varName] : null;
-
-    if (rest && (rest.startsWith('?') || rest.startsWith('.?'))) {
-      if (base && _isJsonNode(base)) {
-        const resolved = _resolveSimpleLookupToJsonNode(rest, base, formElement);
-        return _jsonTypedFromResolved(resolved);
-      }
-      const resolved = _resolveLookupOnMapItem(base, rest);
-      return _jsonTypedFromResolved(resolved);
-    }
-
-    return _jsonTypedFromResolved(base);
+    const items = _evaluateVariableExpr(rawVarExpr, formElement);
+    return _jsonTypedFromResolved(items.length === 1 ? items[0] : items);
   }
 
   function resolveRelativeLookup(rawLookupExpr) {
@@ -1360,8 +1249,6 @@ function _filterJsonNodesByPredicate(nodes, predicateExpr, formElement, variable
   const containsDot = pred.match(/^contains\s*\(\s*\.\s*,\s*([\s\S]+)\s*\)\s*$/);
   if (containsDot) {
     const rhs = containsDot[1].trim();
-    const inScope = getVariablesInScope(formElement);
-
     const toPlain = v => {
       if (v == null) return v;
       if (_isJsonNode(v)) return toPlain(v.value);
@@ -1397,25 +1284,9 @@ function _filterJsonNodesByPredicate(nodes, predicateExpr, formElement, variable
       const quoted = expr.match(/^(['"])([\s\S]*)\1$/);
       if (quoted) return String(quoted[2] ?? '');
 
-      const varLens = expr.match(/^\$([A-Za-z_][\w.-]*)([\s\S]*)$/);
-      if (varLens) {
-        const varName = varLens[1];
-        const rest = (varLens[2] || '').trim();
-
-        const base =
-          (variables && varName in variables ? variables[varName] : null) ??
-          (inScope && varName in inScope ? inScope[varName] : null);
-
-        if (rest && (rest.startsWith('?') || rest.startsWith('.?'))) {
-          if (base && _isJsonNode(base)) {
-            const resolved = _resolveSimpleLookupToJsonNode(rest, base, formElement);
-            return toStringSafe(_jsonAtomicFromResolved(resolved));
-          }
-          const resolved = _resolveLookupOnMapItem(base, rest);
-          return toStringSafe(_jsonAtomicFromResolved(resolved));
-        }
-
-        return toStringSafe(_jsonAtomicFromResolved(base));
+      if (expr.startsWith('$')) {
+        const items = _evaluateVariableExpr(expr, formElement, variables);
+        return toStringSafe(_jsonAtomicFromResolved(items));
       }
 
       if (expr === '.') {
@@ -1426,14 +1297,6 @@ function _filterJsonNodesByPredicate(nodes, predicateExpr, formElement, variable
       if (_looksLikeLookupExpr(expr)) {
         const resolved = _resolveSimpleLookupToJsonNode(expr, itemNode, formElement);
         return toStringSafe(_jsonAtomicFromResolved(resolved));
-      }
-
-      if (expr.startsWith('$')) {
-        const key = expr.slice(1);
-        const v =
-          (variables && key in variables ? variables[key] : null) ??
-          (inScope && key in inScope ? inScope[key] : null);
-        return toStringSafe(_jsonAtomicFromResolved(v));
       }
 
       return expr;
@@ -1492,6 +1355,113 @@ function _filterJsonNodesByPredicate(nodes, predicateExpr, formElement, variable
 // Exported evaluation helpers
 // ------------------------------------------------------------
 
+/**
+ * The entry for `$name` in the scope of `formElement`: an `fx-var` element or an injected value.
+ */
+function _getScopedVariable(name, formElement) {
+  let element = formElement;
+  while (element && !('inScopeVariables' in element)) {
+    element = element.nodeType === Node.ATTRIBUTE_NODE ? element.ownerElement : element.parentNode;
+  }
+  return element?.inScopeVariables?.get(name);
+}
+
+/**
+ * The JSON lens nodes `$name` stands for, so that a lookup on it stays bound to the instance data.
+ *
+ * @returns {Array|null} null if the variable does not (only) hold lens nodes
+ */
+function _getVariableLensNodes(name, formElement, variables) {
+  const scoped = _getScopedVariable(name, formElement);
+  const variable = scoped?.nodeName === 'FX-VAR' ? scoped : null;
+  const explicit = Object.prototype.hasOwnProperty.call(variables, name);
+
+  // $default and $<instance-id>: implicit, or the fx-var Fore generates for them
+  const isInstanceVariable =
+    !explicit &&
+    (!scoped ||
+      variable?.getAttribute('data-generated') === 'instance-var' ||
+      (name === 'default' &&
+        /^instance\s*\(\s*(?:(['"])default\1)?\s*\)$/.test(variable?.getAttribute('value') ?? '')));
+  if (isInstanceVariable) {
+    const instance = _getInstanceFromFormElement(formElement, name);
+    const root = _isJsonInstance(instance) ? _getJsonRootNode(instance) : null;
+    return root ? [root] : null;
+  }
+
+  let value = explicit ? variables[name] : scoped;
+  // an fx-var passes its converted value around, the lens nodes are in the raw result
+  if (variable && (!explicit || value === variable._value)) value = variable._rawValues;
+  const items = Array.isArray(value) ? value : [value];
+  return items.length && items.every(_isJsonNode) ? items : null;
+}
+
+/**
+ * Lookups that start at a variable, eg. `$default?ui?query` or `$person?name`.
+ *
+ * If the variable stands for JSON instance data, plain navigation is resolved on the lens nodes.
+ * Everything else - XPath maps and arrays, computed values, operators and functions - is left to
+ * FontoXPath.
+ *
+ * @returns {null|{nodes: Array}|{native: true}} null if `expr` is neither a variable holding lens
+ * nodes nor a lookup on a variable
+ */
+function _resolveVariableLookup(expr, formElement, variables = {}) {
+  const match = expr.match(/^\$([A-Za-z_][\w.-]*)([\s\S]*)$/);
+  if (!match) return null;
+
+  const [, name, rest] = match;
+  const lookup = rest.trim();
+  if (!lookup) {
+    // the variable itself, eg. to repeat over it
+    const nodes = _getVariableLensNodes(name, formElement, variables);
+    return nodes ? { nodes } : null;
+  }
+  if (!_looksLikeLookupExpr(expr)) return null;
+  if (!/^\.?\?/.test(lookup)) return { native: true };
+
+  const predicate = _splitStarPredicate(lookup);
+  const path = predicate ? predicate.base : lookup;
+  if (!_isSimpleLookupExpr(path)) return { native: true };
+
+  const bases = _getVariableLensNodes(name, formElement, variables);
+  if (!bases) return { native: true };
+
+  const resolved = bases.flatMap(
+    base => _resolveSimpleLookupToJsonNode(path, base, formElement) ?? [],
+  );
+  return {
+    nodes: predicate
+      ? _filterJsonNodesByPredicate(resolved, predicate.predicate, formElement, variables)
+      : resolved,
+  };
+}
+
+/**
+ * Evaluates an expression starting with a variable, eg. `$person?name`.
+ *
+ * @returns {Array} JSON lens nodes or the items FontoXPath returns
+ */
+function _evaluateVariableExpr(expr, formElement, variables = {}) {
+  const lookup = _resolveVariableLookup(expr, formElement, variables);
+  if (lookup?.nodes) return lookup.nodes;
+  return fxEvaluateXPath(
+    expr,
+    null,
+    null,
+    { ...getVariablesInScope(formElement), ...variables },
+    fxEvaluateXPath.ALL_RESULTS_TYPE,
+    {
+      currentContext: { formElement, jsonMode: 'raw' },
+      moduleImports: { xf: XFORMS_NAMESPACE_URI },
+      functionNameResolver,
+      namespaceResolver: null,
+      language: Language.XPATH_3_1_LANGUAGE,
+      xmlSerializer: new XMLSerializer(),
+    },
+  );
+}
+
 export function evaluateXPath(
   xpath,
   contextNode,
@@ -1510,7 +1480,10 @@ export function evaluateXPath(
       return [contextNode];
     }
 
-    if (_isJsonNode(contextNode) && !_looksLikeLookupExpr(expr0)) {
+    const variableLookup = _resolveVariableLookup(expr0, formElement, variables);
+    if (variableLookup?.nodes) return variableLookup.nodes;
+
+    if (!variableLookup && _isJsonNode(contextNode) && !_looksLikeLookupExpr(expr0)) {
       const axisNodes = _resolveJsonAxisPath(expr0, contextNode);
       if (axisNodes !== null) return axisNodes;
       const variablesInScope = getVariablesInScope(formElement);
@@ -1533,42 +1506,7 @@ export function evaluateXPath(
       );
     }
 
-    if (_looksLikeLookupExpr(expr0)) {
-      // --- NEW: support variable lookups like $default?ui?query ---
-      const varLens = expr0.match(/^\$([A-Za-z_][\w.-]*)(.*)$/);
-      if (varLens) {
-        const varName = varLens[1];
-        const rest = varLens[2] || '';
-
-        const inScope = getVariablesInScope(formElement);
-        const base =
-          (variables && Object.prototype.hasOwnProperty.call(variables, varName)
-            ? variables[varName]
-            : null) ??
-          (inScope && Object.prototype.hasOwnProperty.call(inScope, varName)
-            ? inScope[varName]
-            : null);
-
-        if (!rest) return base == null ? [] : [base];
-
-        if (rest.startsWith('?') || rest.startsWith('.?')) {
-          if (base && _isJsonNode(base)) {
-            const resolved = _resolveSimpleLookupToJsonNode(rest, base, formElement);
-            if (resolved === null) return [];
-            if (Array.isArray(resolved)) return resolved;
-            return [resolved];
-          }
-          if (typeof _resolveLookupOnMapItem === 'function') {
-            const resolved = _resolveLookupOnMapItem(base, rest);
-            if (resolved == null) return [];
-            return Array.isArray(resolved) ? resolved : [resolved];
-          }
-        }
-
-        return base == null ? [] : [base];
-      }
-      // --- END NEW ---
-
+    if (!variableLookup && _looksLikeLookupExpr(expr0)) {
       const relativeJson = _isRelativeJsonLookup(expr0, contextNode);
 
       const instanceId = relativeJson ? null : _getInstanceIdForLookupExpr(expr0, formElement);
@@ -1675,7 +1613,10 @@ export function evaluateXPathToFirstNode(xpath, contextNode, formElement) {
     if (_isJsonNode(contextNode) && expr0 === '.') {
       return contextNode;
     }
-    if (_isJsonNode(contextNode) && !_looksLikeLookupExpr(expr0)) {
+    const variableLookup = _resolveVariableLookup(expr0, formElement);
+    if (variableLookup?.nodes) return variableLookup.nodes[0] ?? null;
+
+    if (!variableLookup && _isJsonNode(contextNode) && !_looksLikeLookupExpr(expr0)) {
       const resolved = _resolveJsonAxisPath(expr0, contextNode);
       if (resolved === null) {
         _unsupportedJsonExpression(expr0, formElement);
@@ -1684,7 +1625,7 @@ export function evaluateXPathToFirstNode(xpath, contextNode, formElement) {
       return resolved[0] || null;
     }
 
-    if (_looksLikeLookupExpr(expr0)) {
+    if (!variableLookup && _looksLikeLookupExpr(expr0)) {
       const relativeJson = _isRelativeJsonLookup(expr0, contextNode);
       const instanceId = relativeJson ? null : _getInstanceIdForLookupExpr(expr0, formElement);
       const instance = relativeJson ? null : _getInstanceFromFormElement(formElement, instanceId);
@@ -1716,7 +1657,9 @@ export function evaluateXPathToFirstNode(xpath, contextNode, formElement) {
     const namespaceResolver = createNamespaceResolverForNode(expr0, contextNode, formElement);
     const variablesInScope = getVariablesInScope(formElement);
 
-    return fxEvaluateXPathToFirstNode(expr0, contextNode, null, variablesInScope, {
+    const evalContext = _isJsonNode(contextNode) ? _rawJsonContext(contextNode) : contextNode;
+
+    return fxEvaluateXPathToFirstNode(expr0, evalContext, null, variablesInScope, {
       currentContext: { formElement },
       functionNameResolver,
       moduleImports: { xf: XFORMS_NAMESPACE_URI },
@@ -1748,7 +1691,10 @@ export function evaluateXPathToNodes(xpath, contextNode, formElement) {
     if (_isJsonNode(contextNode) && expr0 === '.') {
       return [contextNode];
     }
-    if (_isJsonNode(contextNode) && !_looksLikeLookupExpr(expr0)) {
+    const variableLookup = _resolveVariableLookup(expr0, formElement);
+    if (variableLookup?.nodes) return variableLookup.nodes;
+
+    if (!variableLookup && _isJsonNode(contextNode) && !_looksLikeLookupExpr(expr0)) {
       const resolved = _resolveJsonAxisPath(expr0, contextNode);
       if (resolved === null) {
         _unsupportedJsonExpression(expr0, formElement);
@@ -1757,7 +1703,7 @@ export function evaluateXPathToNodes(xpath, contextNode, formElement) {
       return resolved;
     }
 
-    if (_looksLikeLookupExpr(expr0)) {
+    if (!variableLookup && _looksLikeLookupExpr(expr0)) {
       const relativeJson = _isRelativeJsonLookup(expr0, contextNode);
       const instanceId = relativeJson ? null : _getInstanceIdForLookupExpr(expr0, formElement);
       const instance = relativeJson ? null : _getInstanceFromFormElement(formElement, instanceId);
@@ -1788,7 +1734,9 @@ export function evaluateXPathToNodes(xpath, contextNode, formElement) {
     const namespaceResolver = createNamespaceResolverForNode(expr0, contextNode, formElement);
     const variablesInScope = getVariablesInScope(formElement);
 
-    return fxEvaluateXPathToNodes(expr0, contextNode, null, variablesInScope, {
+    const evalContext = _isJsonNode(contextNode) ? _rawJsonContext(contextNode) : contextNode;
+
+    return fxEvaluateXPathToNodes(expr0, evalContext, null, variablesInScope, {
       currentContext: { formElement },
       functionNameResolver,
       moduleImports: { xf: XFORMS_NAMESPACE_URI },
@@ -1824,10 +1772,16 @@ export function evaluateXPathToBoolean(xpath, contextNode, formElement) {
       return true;
     }
 
+    const variableLookup = _resolveVariableLookup(expr0, formElement);
+    if (variableLookup?.nodes) {
+      const [node] = variableLookup.nodes;
+      return Boolean(node?.value);
+    }
+
     // ------------------------------------------------------------
     // JSON CONTEXT
     // ------------------------------------------------------------
-    if (_isJsonNode(contextNode)) {
+    if (!variableLookup && _isJsonNode(contextNode)) {
       // 1) Star predicate (repeat filtering style): ?movies?*[ ... ]
       if (_looksLikeLookupExpr(expr0)) {
         const sp = _splitStarPredicate(expr0);
@@ -1891,7 +1845,9 @@ export function evaluateXPathToBoolean(xpath, contextNode, formElement) {
     const namespaceResolver = createNamespaceResolverForNode(expr0, contextNode, formElement);
     const variablesInScope = getVariablesInScope(formElement);
 
-    return fxEvaluateXPathToBoolean(expr0, contextNode, null, variablesInScope, {
+    const evalContext = _isJsonNode(contextNode) ? _rawJsonContext(contextNode) : contextNode;
+
+    return fxEvaluateXPathToBoolean(expr0, evalContext, null, variablesInScope, {
       currentContext: { formElement },
       functionNameResolver,
       moduleImports: { xf: XFORMS_NAMESPACE_URI },
@@ -1968,8 +1924,11 @@ export function evaluateXPathToString(
       return stringify(contextNode);
     }
 
+    const variableLookup = _resolveVariableLookup(expr0, formElement);
+    if (variableLookup?.nodes) return stringify(variableLookup.nodes[0]);
+
     // JSON context, non-lookup => evaluate via JSON facade
-    if (_isJsonNode(contextNode) && !_looksLikeLookupExpr(expr0)) {
+    if (!variableLookup && _isJsonNode(contextNode) && !_looksLikeLookupExpr(expr0)) {
       const axisNodes = _resolveJsonAxisPath(expr0, contextNode);
       if (axisNodes !== null) return axisNodes.length ? stringify(axisNodes[0]) : '';
       const variablesInScope = getVariablesInScope(formElement);
@@ -1991,37 +1950,7 @@ export function evaluateXPathToString(
     }
 
     // ✅ Lookup expressions (JSON lens / XQuery map lookups)
-    if (_looksLikeLookupExpr(expr0)) {
-      // --- NEW: support variable lookups like $default?ui?query ---
-      const varLens = expr0.match(/^\$([A-Za-z_][\w.-]*)(.*)$/);
-      if (varLens) {
-        const varName = varLens[1];
-        const rest = varLens[2] || '';
-
-        const inScope = getVariablesInScope(formElement);
-        const base =
-          inScope && Object.prototype.hasOwnProperty.call(inScope, varName)
-            ? inScope[varName]
-            : null;
-
-        if (!rest) return stringify(base);
-
-        if (rest.startsWith('?') || rest.startsWith('.?')) {
-          if (base && _isJsonNode(base)) {
-            const resolved = _resolveSimpleLookupToJsonNode(rest, base, formElement);
-            return stringify(resolved);
-          }
-          // Map/array/plain object lookup
-          if (typeof _resolveLookupOnMapItem === 'function') {
-            const resolved = _resolveLookupOnMapItem(base, rest);
-            return stringify(resolved);
-          }
-        }
-
-        return stringify(base);
-      }
-      // --- END NEW ---
-
+    if (!variableLookup && _looksLikeLookupExpr(expr0)) {
       const relativeJson = _isRelativeJsonLookup(expr0, contextNode);
       const instanceId = relativeJson ? null : _getInstanceIdForLookupExpr(expr0, formElement);
       const instance = relativeJson ? null : _getInstanceFromFormElement(formElement, instanceId);
@@ -2117,7 +2046,10 @@ export function evaluateXPathToStrings(xpath, contextNode, formElement, domFacad
       return [stringify(contextNode)];
     }
 
-    if (_isJsonNode(contextNode) && !_looksLikeLookupExpr(expr0)) {
+    const variableLookup = _resolveVariableLookup(expr0, formElement);
+    if (variableLookup?.nodes) return variableLookup.nodes.map(stringify);
+
+    if (!variableLookup && _isJsonNode(contextNode) && !_looksLikeLookupExpr(expr0)) {
       const axisNodes = _resolveJsonAxisPath(expr0, contextNode);
       if (axisNodes !== null) return axisNodes.map(stringify);
       const res = fxEvaluateXPathToStrings(
@@ -2137,7 +2069,7 @@ export function evaluateXPathToStrings(xpath, contextNode, formElement, domFacad
       return Array.isArray(res) ? res.map(stringify) : [stringify(res)];
     }
 
-    if (_looksLikeLookupExpr(expr0)) {
+    if (!variableLookup && _looksLikeLookupExpr(expr0)) {
       const relativeJson = _isRelativeJsonLookup(expr0, contextNode);
       const instanceId = relativeJson ? null : _getInstanceIdForLookupExpr(expr0, formElement);
       const instance = relativeJson ? null : _getInstanceFromFormElement(formElement, instanceId);
@@ -2218,7 +2150,13 @@ export function evaluateXPathToNumber(xpath, contextNode, formElement, domFacade
       return Number.isFinite(n) ? n : NaN;
     }
 
-    if (_isJsonNode(contextNode) && !_looksLikeLookupExpr(expr0)) {
+    const variableLookup = _resolveVariableLookup(expr0, formElement);
+    if (variableLookup?.nodes) {
+      const [node] = variableLookup.nodes;
+      return node ? Number(node.value) : NaN;
+    }
+
+    if (!variableLookup && _isJsonNode(contextNode) && !_looksLikeLookupExpr(expr0)) {
       const axisNodes = _resolveJsonAxisPath(expr0, contextNode);
       if (axisNodes !== null) return axisNodes.length ? Number(axisNodes[0].value) : NaN;
       const variablesInScope = getVariablesInScope(formElement);
@@ -2238,7 +2176,7 @@ export function evaluateXPathToNumber(xpath, contextNode, formElement, domFacade
       );
     }
 
-    if (_looksLikeLookupExpr(expr0)) {
+    if (!variableLookup && _looksLikeLookupExpr(expr0)) {
       const relativeJson = _isRelativeJsonLookup(expr0, contextNode);
       const instanceId = relativeJson ? null : _getInstanceIdForLookupExpr(expr0, formElement);
       const instance = relativeJson ? null : _getInstanceFromFormElement(formElement, instanceId);
