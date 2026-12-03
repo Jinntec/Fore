@@ -28829,7 +28829,6 @@ var fore_tree_default = {
         ],
         severity: "error"
       },
-      note: '_evaluateUrlExpression() throws "url not specified" if absent - src/actions/fx-load.js:200.',
       inherits: [
         "foreElement",
         "action"
@@ -29162,12 +29161,6 @@ var fore_tree_default = {
         "fx-log-item",
         "fx-log-settings"
       ]
-    },
-    "fx-speech": {
-      attrs: {
-        mode: null
-      },
-      children: []
     },
     "fx-minimap": {
       attrs: {
@@ -29504,12 +29497,6 @@ var fore_tree_default = {
         description: "Debugging panel that lists all live fx-instance elements within the closest fx-fore as expandable sections showing serialized instance data, updated on every refresh-done. A developer tool, not a form-authoring element.",
         attrs: {
           open: "Reflected \u2014 toggled by clicking the drag handle; expands the panel"
-        }
-      },
-      "fx-speech": {
-        description: "Voice input component using the Web Speech API. Guides the user field-by-field through bound fx-control elements.",
-        attrs: {
-          mode: "Input mode (default 'guided')"
         }
       },
       "fx-setvalue": {
