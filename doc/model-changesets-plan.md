@@ -94,7 +94,7 @@ The spike's changeset matches what the browser computes for the same form. Later
 | Branch and plan | done |
 | Spike | done, approach holds |
 | Stage 1.1 baseline | done (`test/model-baseline.test.js`, forms inline in the test; demos not covered) |
-| Stage 1.2 changesets in today's code | next |
+| Stage 1.2 changesets in today's code | done (`src/model/changeset.js`); `npm test` 1144 passed |
 
 Baseline of `dev` (2026-12-04): `npm test` 122 files passed, 1 skipped; 1135 tests passed, 26 skipped.
 
@@ -126,3 +126,11 @@ initialization (`spike/model/errors.browser.js`). To fix when graph construction
 ### Seen in the baseline (current behaviour, pinned, to be examined)
 - A row added by `fx-insert` has no `required` state from its bind until a rebuild.
 - After insert and delete, model item paths are not renumbered (`item[3]_1`).
+
+## Decisions
+- Changes of model items are recorded by `ChangeRecorder`. The page subscribes, so notification
+  timing is unchanged; `refresh()` takes the collected changeset and passes it in `refresh-done`.
+- `values` lists values written through `ModelItem.value`. Structural changes by actions (insert,
+  replace) are not in the changeset yet; only removals are. That comes with the single model API.
+- `states` is relative to what was last reported. Inherited `relevant` and `readonly` are not
+  expanded to descendants.

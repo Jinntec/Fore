@@ -203,7 +203,7 @@ export class ModelItem {
     if (this.lens) {
       const oldVal = this.lens.get();
       this.lens.set(newVal);
-      if (oldVal !== newVal) this.notify();
+      if (oldVal !== newVal) this.notify({ oldValue: oldVal });
       return;
     }
 
@@ -223,7 +223,7 @@ export class ModelItem {
     }
 
     if (this.value !== oldVal) {
-      this.notify();
+      this.notify({ oldValue: oldVal });
     }
   }
 
@@ -260,14 +260,15 @@ export class ModelItem {
   }
 
   /**
-   * Notify all observers that this ModelItem has changed
+   * Records that this ModelItem has changed
+   *
+   * @param {{oldValue: *}} [change] given if the value was written
    */
-  notify() {
-    // Only log in debug mode or reduce verbosity to prevent console flooding
-    // console.log('[ModelItem] notifying observers for path:', this);
-
-    // Add to batched notifications. TODO: is the else needed?
-    if (this.fore) {
+  notify(change) {
+    // a registered item reports to the changes of its model; who listens to those is not its business
+    if (this.changes) {
+      this.changes.touch(this, change);
+    } else if (this.fore) {
       this.fore.addToBatchedNotifications(this);
     } else {
       // Otherwise, notify observers immediately

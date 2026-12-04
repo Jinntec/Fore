@@ -1111,6 +1111,8 @@ export class FxFore extends HTMLElement {
     this.isRefreshPhase = true;
 
     const refreshStart = performance.now();
+    // what happened in the model up to here is what this refresh shows
+    const changes = this.getModel()?.takeChanges?.();
     const isFullRefresh = force === true || this.initialRun;
     const batchedCount = this.batchedNotifications.size;
 
@@ -1164,7 +1166,7 @@ export class FxFore extends HTMLElement {
         batchedCount,
       };
 
-      Fore.dispatch(this, 'refresh-done', {});
+      Fore.dispatch(this, 'refresh-done', { changes });
 
       const subFores = Array.from(this.querySelectorAll('fx-fore'));
       for (const subFore of subFores) {

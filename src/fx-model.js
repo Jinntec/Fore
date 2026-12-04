@@ -1,3 +1,4 @@
+import { ChangeRecorder } from './model/changeset.js';
 import { DepGraph } from './dep_graph.js';
 import { Fore } from './fore.js';
 import './fx-instance.js';
@@ -92,6 +93,10 @@ export class FxModel extends HTMLElement {
     this._modelItemsByKey = new Map();
     this.defaultContext = {};
     this.changed = [];
+    /** everything that happened to model items since the last `takeChanges()` */
+    this.changes = new ChangeRecorder();
+    // the page's side of it, see _queueForRefresh()
+    this.changes.subscribe((item, change) => this._queueForRefresh(item, change));
     /** true if any fx-bind of the current rebuild has an `initial` expression */
     this._hasInitial = false;
     this._hasWhitespace = false;
@@ -488,6 +493,7 @@ export class FxModel extends HTMLElement {
    * Safe to call repeatedly for the same item (idempotent).
    */
   _indexModelItem(mi) {
+    mi.changes = this.changes;
     if (!this.modelItems.includes(mi)) {
       this.modelItems.push(mi);
     }
@@ -745,23 +751,8 @@ export class FxModel extends HTMLElement {
     // The model item is not always there. Might be the case if a node is 'skipped' during rendering.
     // It may still have descendants that can have model items.
     if (mi) {
-      // IMPORTANT:
-      // Before removing the ModelItem, enqueue all observers (bound UI controls) for refresh.
-      // Otherwise, deleting a bound node can orphan controls (eg. fx-group) because their ModelItem
-      // disappears before the refresh scheduler can reach them.
-      try {
-        const fore = this.formElement || this.parentNode || mi.fore;
-        if (fore && typeof fore.addToBatchedNotifications === 'function' && mi && mi.observers) {
-          mi.observers.forEach(observer => {
-            if (observer && typeof observer.refresh === 'function') {
-              fore.addToBatchedNotifications(observer);
-            }
-          });
-        }
-      } catch (_e) {
-        // ignore
-      }
-
+      // before it is gone: whoever shows this item has to hear about it
+      this.changes.remove(mi);
       this._deindexModelItem(mi);
       // a node later (re-)created at this path must get its `initial` again
       if (mi.path) this._initialDone.delete(mi.path);
@@ -1166,7 +1157,7 @@ export class FxModel extends HTMLElement {
           }
           modelItem[property] = compute;
           // modelItem.notify(); // Notify observers directly
-          this.fore.addToBatchedNotifications(modelItem);
+          this.changes.touch(modelItem, { recomputed: true });
         }
       }
       this.computes += 1;
@@ -1301,6 +1292,36 @@ export class FxModel extends HTMLElement {
     });
 
     return valid;
+  }
+
+  /**
+   * Hands a change on to the page: the form collects what it has to refresh.
+   *
+   * @param {import('./modelitem.js').ModelItem} item
+   * @param {{oldValue?: *, recomputed?: boolean, removed?: boolean}} [change]
+   */
+  _queueForRefresh(item, change) {
+    if (change?.removed) {
+      // the controls bound to a removed item, or they would be orphaned: the refresh would not
+      // reach them without their model item
+      const fore = this.formElement || this.parentNode || item.fore;
+      item.observers?.forEach(observer => {
+        if (typeof observer?.refresh === 'function') fore?.addToBatchedNotifications?.(observer);
+      });
+      return;
+    }
+    // a recomputed facet is refreshed by the form of this model, a written item by its own
+    const fore = change?.recomputed ? this.fore : item.fore;
+    fore?.addToBatchedNotifications?.(item);
+  }
+
+  /**
+   * What happened to the model items since the last call.
+   *
+   * @returns {import('./model/changeset.js').Changeset}
+   */
+  takeChanges() {
+    return this.changes.take();
   }
 
   addChanged(modelItem) {
