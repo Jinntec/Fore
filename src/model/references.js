@@ -2,7 +2,7 @@
  * Finding out which nodes an expression reads.
  */
 import { DependencyNotifyingDomFacade } from '../DependencyNotifyingDomFacade.js';
-import { evaluateXPathToNodes, evaluateXPathToString } from './xpath.js';
+import { evaluateXPathToNodes, evaluateXPathToString, jsonAxisNodes } from './xpath.js';
 
 /**
  * XML: the expression is evaluated with a DOM facade that notes every node read.
@@ -13,30 +13,53 @@ import { evaluateXPathToNodes, evaluateXPathToString } from './xpath.js';
 export function xmlReferences(evaluate) {
   const touched = new Set();
   try {
-    evaluate(new DependencyNotifyingDomFacade(node => touched.add(node)));
+    evaluate(new DependencyNotifyingDomFacade(node => touched.add(node), { touchEmpty: true }));
   } catch (_e) {
     // what was read until the expression failed still counts; the failure is reported when computed
   }
   return Array.from(touched);
 }
 
+const STEP = String.raw`\?\s*(?:\*|\d+|[a-zA-Z_][\w-]*)`;
+const PREDICATE = String.raw`\[[^\[\]]*\]`;
+/** a chain of lookups, possibly after `instance()`, with predicates between its steps */
+const CHAIN = new RegExp(
+  String.raw`(?:instance\s*\([^)]*\)\s*)?${STEP}(?:\s*(?:${STEP}|${PREDICATE}))*`,
+  'g',
+);
+
+const withoutPredicates = chain =>
+  chain.replace(new RegExp(PREDICATE, 'g'), '').replace(/\s+/g, '');
+
 /**
- * The lookups (`instance('data')?a?b`, `?title`) written in an expression.
+ * The lookups (`instance('data')?a?b`, `?title`) written in an expression. A relative lookup in a
+ * predicate is returned as applying to what is filtered: `?items?*[?done]` reads `?items?*?done`.
  *
  * @param {string} expr
  * @returns {string[]}
  */
 export function jsonLookups(expr) {
-  const source = String(expr ?? '');
   const tokens = new Set();
-
-  const absolute = source.match(/instance\s*\([^)]*\)\s*(?:\?\s*\*|\?\s*[a-zA-Z_][\w-]*)+/g) ?? [];
-  absolute.forEach(token => tokens.add(token.replace(/\s+/g, '')));
-
-  // relative lookups like ?title or ?query (not ?*)
-  (source.match(/\?[a-zA-Z_][\w-]*/g) ?? []).forEach(token => tokens.add(token));
-
+  (String(expr ?? '').match(CHAIN) ?? []).forEach(chain => {
+    tokens.add(withoutPredicates(chain));
+    Array.from(chain.matchAll(new RegExp(PREDICATE, 'g'))).forEach(predicate => {
+      const filtered = withoutPredicates(chain.slice(0, predicate.index));
+      jsonLookups(predicate[0].slice(1, -1)).forEach(inner => {
+        tokens.add(inner.startsWith('?') ? `${filtered}${inner}` : inner);
+      });
+    });
+  });
   return Array.from(tokens);
+}
+
+/** whether an expression reads its context item, as `.` or implicitly */
+function readsContextItem(expr) {
+  const source = String(expr)
+    .replace(/'[^']*'|"[^"]*"/g, '""')
+    .replace(/\d*\.\d+|\d+\./g, '0');
+  return /(?:^|[^\w.])\.(?![\w.])|\b(?:string|number|string-length|normalize-space)\(\s*\)/.test(
+    source,
+  );
 }
 
 /**
@@ -58,6 +81,9 @@ export function jsonReferences(expr, resolve) {
   return Array.from(touched);
 }
 
+/** stands for the result of an expression which cannot be evaluated */
+const FAILED = '\u0000failed';
+
 /**
  * The nodes an expression of a bind reads, evaluated against a single context node.
  *
@@ -65,16 +91,24 @@ export function jsonReferences(expr, resolve) {
  * @param {string} expr
  * @param {*} node the context node
  * @param {*} scope what the expression is evaluated against, see ./evaluation-context.js
- * @returns {*[]}
+ * @returns {*[] & {incomplete?: boolean}} `incomplete` if the expression failed
  */
 export function expressionReferences(bindType, expr, node, scope) {
   if (!expr) return [];
   if (bindType === 'json') {
-    return jsonReferences(expr, lookup => evaluateXPathToNodes(lookup, node, scope));
+    const read = new Set(jsonReferences(expr, lookup => evaluateXPathToNodes(lookup, node, scope)));
+    // plain paths like `../name` are resolved on the lenses as well
+    (jsonAxisNodes(expr, node) ?? []).forEach(lens => read.add(lens));
+    if (readsContextItem(expr)) read.add(node);
+    return Array.from(read);
   }
   // Only the nodes read are of interest. A failing expression is reported when it is computed:
   // here the values it needs may not have been calculated yet.
-  return xmlReferences(facade =>
-    evaluateXPathToString(expr, node, scope, facade, '', { silent: true }),
-  );
+  let failed = false;
+  const references = xmlReferences(facade => {
+    failed = evaluateXPathToString(expr, node, scope, facade, FAILED, { silent: true }) === FAILED;
+  });
+  // what a failing expression reads after the point of failure is not known yet
+  if (failed) references.incomplete = true;
+  return references;
 }

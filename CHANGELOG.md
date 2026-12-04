@@ -11,6 +11,9 @@ Entries are sourced from the project's GitHub release notes. For full commit-lev
 * an inner `fx-bind` without `ref` no longer overwrites `required` of the outer one. If either declares it, the value is required
 * expressions on JSON values `0`, `""` and `false` no longer fail with `context is absent`
 * `required` on a JSON instance no longer ends in a `TypeError` that kept the form from becoming ready
+* facets no longer keep stale states after a change if their expression reads its own empty node, failed when first evaluated, or on JSON instances reads `.`, a plain path like `../name` or a position like `?items?1?name`
+* several constraints on one node no longer end in a `Cyclic` error
+* a node with several binds shows the alerts of all of them again after its constraints held
 * `fx-submission` with `validate="true"` now validates only the submitted data (the `ref` subtree, or the default instance root without a `ref`) instead of the whole model. Invalid nodes elsewhere no longer block the submission. JSON instances still validate the whole model. `authoring-check` flags an empty `ref=""` on `fx-submission`
 
 ## [5.2.0] - 2026-10-21

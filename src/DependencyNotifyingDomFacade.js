@@ -22,10 +22,17 @@ export class DependencyNotifyingDomFacade {
    * they are read from; without it, adding one is not noticed by a read that returned something else (or nothing).
    * Off by default: ref bindings resolve a ModelItem for every touched node, so this creates ModelItems for the
    * parents of everything they read. Meant for consumers that only compare nodes (template expressions).
+   * `touchEmpty`: report a node without children whose children are asked for. Its value is empty, and nothing else
+   * says that this was read from it - eg. if it is the context node of the expression.
    */
   constructor(onNodeTouched, options = {}) {
     this._onNodeTouched = onNodeTouched;
     this._touchOrigin = !!options.touchOrigin;
+    this._touchEmpty = !!options.touchEmpty;
+  }
+
+  _readsChildrenOf(node) {
+    if (this._touchOrigin || (this._touchEmpty && !node.firstChild)) this._onNodeTouched(node);
   }
 
   /**
@@ -85,7 +92,7 @@ export class DependencyNotifyingDomFacade {
    */
   getChildNodes(node, bucket) {
     // the list of children changes when one is added, moved or removed
-    if (this._touchOrigin) this._onNodeTouched(node);
+    this._readsChildrenOf(node);
     const matchingNodes = Array.from(node.childNodes).filter(
       childNode => !bucket || getBucketsForNode(childNode).includes(bucket),
     );
@@ -116,7 +123,7 @@ export class DependencyNotifyingDomFacade {
    * @param  bucket - The bucket that matches the attribute that will be used.
    */
   getFirstChild(node, bucket) {
-    if (this._touchOrigin) this._onNodeTouched(node);
+    this._readsChildrenOf(node);
     for (const child of node.childNodes) {
       if (!bucket || getBucketsForNode(child).includes(bucket)) {
         this._onNodeTouched(child);

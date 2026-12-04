@@ -146,6 +146,14 @@ function _resolveJsonAxisPath(expr, lens) {
   return nodes;
 }
 
+/**
+ * @returns {object[]|null} the lenses a plain path like `../name` selects, null if the expression is
+ *   something else
+ */
+export function jsonAxisNodes(expr, lens) {
+  return _resolveJsonAxisPath(expr, lens);
+}
+
 function _unsupportedJsonExpression(expr, context) {
   context.reportError(
     expr,

@@ -35,6 +35,7 @@ const FACETS = ['calculate', 'readonly', 'required', 'relevant', 'constraint'];
 export function addFacetDependencies(graph, { node, path, facet, refs }, context) {
   const facetPath = `${path}:${facet}`;
   graph.addNode(facetPath, node);
+  if (refs.incomplete) incompleteFacets(graph).add(facetPath);
 
   refs.forEach(ref => {
     // The XPath engine touches all siblings when it has to sort several matches in document order
@@ -90,7 +91,7 @@ export function addBindToGraph(graph, definition, nodes, context) {
       }
 
       graph.addNode(facetPath, node);
-      if (facet === 'constraint') graph.addDependency(path, facetPath);
+      if (refs.incomplete) incompleteFacets(graph).add(facetPath);
     });
   });
 }
@@ -105,6 +106,18 @@ export function addBindToGraph(graph, definition, nodes, context) {
  */
 export function readsDependOnValues(expr) {
   return /\b(if|and|or|some|every|switch|typeswitch|otherwise)\b|\[|\?|\|\||!/.test(expr);
+}
+
+/**
+ * The facets whose expression failed when their dependencies were collected: there may be more of
+ * those once it succeeds.
+ *
+ * @param {import('../dep_graph.js').DepGraph & {incomplete?: Set<string>}} graph
+ * @returns {Set<string>}
+ */
+export function incompleteFacets(graph) {
+  graph.incomplete ??= new Set();
+  return graph.incomplete;
 }
 
 /**
@@ -123,6 +136,7 @@ export function rewireFacet(graph, { node, facetPath }, declarations) {
 
   const before = [...graph.directDependenciesOf(facetPath)];
   before.forEach(dependency => graph.removeDependency(facetPath, dependency));
+  incompleteFacets(graph).delete(facetPath);
   declarations.forEach(({ definition, context }) => {
     const refs = context.references(definition[facet], node);
     addFacetDependencies(graph, { node, path, facet, refs }, context);

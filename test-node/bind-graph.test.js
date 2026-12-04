@@ -52,7 +52,8 @@ describe('dependency graph of a model', () => {
     const { graph, bind } = setup('<d><a/></d>');
     bind('a', { required: 'true()', constraint: 'true()' });
     expect(graph.directDependenciesOf('a:required')).toEqual([]);
-    expect(graph.directDependenciesOf('a')).toEqual(['a:constraint']);
+    // nothing about the node depends on its constraint: such an edge could close a cycle
+    expect(graph.directDependenciesOf('a')).toEqual([]);
   });
 
   it('reports a cycle without a page', () => {
@@ -84,10 +85,13 @@ describe('dependency graph of a model', () => {
 
   it('finds the lookups of JSON expressions', () => {
     expect(jsonLookups("contains(?title, instance('data')?ui?query)")).toEqual([
-      "instance('data')?ui?query",
       '?title',
-      '?ui',
-      '?query',
+      "instance('data')?ui?query",
+    ]);
+    expect(jsonLookups("?items?*[?n > instance('d')?min]?name")).toEqual([
+      '?items?*?name',
+      '?items?*?n',
+      "instance('d')?min",
     ]);
   });
 });

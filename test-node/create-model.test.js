@@ -84,7 +84,11 @@ describe('createModel', () => {
     );
     expect(model.item('a').required).toBe(true);
     const changes = model.setValue('on', 'no');
-    expect(changes.structure).toEqual([{ type: 'remove', path: '$default/a[1]' }]);
+    // the node is still there, only its facets are gone
+    expect(changes.structure).toEqual([]);
+    expect(changes.states).toEqual([
+      expect.objectContaining({ path: '$default/a[1]', required: false }),
+    ]);
     expect(model.item('a').required).toBe(false);
   });
 
@@ -203,5 +207,21 @@ describe('declared constraints', () => {
     model.setValue('a', '');
     expect(model.validate().valid).toBe(false);
     expect(model.item('a').alerts).toEqual(['empty']);
+  });
+});
+
+describe('what changes by selecting anew', () => {
+  it('includes values normalized by binds which only now select a node', () => {
+    const model = createModel(
+      {
+        instances: { default: { xml: xml('<d><on/><a> x </a></d>') } },
+        binds: [{ ref: "a[../on = 'yes']", whitespace: 'trim' }],
+      },
+      { xmlDom },
+    );
+    const a = model.item('a');
+    expect(a.value).toBe(' x ');
+    const changes = model.setValue('on', 'yes');
+    expect(changes.values).toContainEqual({ path: '$default/a[1]', old: ' x ', new: 'x' });
   });
 });

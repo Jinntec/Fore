@@ -9,14 +9,22 @@
  */
 import { DepGraph } from '../dep_graph.js';
 import { getPath } from '../xpath-path.js';
-import { readsDependOnValues, rewireFacet } from './bind-graph.js';
+import { incompleteFacets, readsDependOnValues, rewireFacet } from './bind-graph.js';
 import { ChangeRecorder } from './changeset.js';
 import { ModelItem } from './model-item.js';
 import { ATTRIBUTE_NODE, DOCUMENT_NODE, ELEMENT_NODE } from './node-types.js';
 import { evaluateXPath, evaluateXPathToBoolean, evaluateXPathToString } from './xpath.js';
 
-/** `node.isConnected`, which not every XML DOM has */
-function isAttached(node) {
+/** whether a node or JSON lens still is part of its instance */
+export function isAttached(node) {
+  if (node.__jsonlens__) {
+    let lens = node;
+    while (lens.parent) {
+      if (!lens.parent.children.includes(lens)) return false;
+      lens = lens.parent;
+    }
+    return true;
+  }
   if (typeof node.isConnected === 'boolean') return node.isConnected;
   let current = node.nodeType === ATTRIBUTE_NODE ? node.ownerElement : node;
   while (current && current.nodeType !== DOCUMENT_NODE) current = current.parentNode;
@@ -102,11 +110,30 @@ export const withModelState = Base =>
         // by a lens (no node): without this they were dropped on every rebuild, leaving controls on
         // a JSON instance (eg. the language switch) with a model item that is no longer registered.
         if (mi.node ? !isAttached(mi.node) : !mi.lens) return;
+        // its parent may be another item now
+        mi._parentModelItem = undefined;
+        // a bind of an earlier rebuild selected it, none does now: its facets are gone
+        if (mi._boundByRebuild) this._unbind(mi);
         this._indexModelItem(mi);
       });
 
       // Drop remaining unused previous ModelItems (not re-registered this rebuild)
       this._prevModelItemsByPath = null;
+    }
+
+    /** takes all facets from a model item no bind selects (any more) */
+    _unbind(mi) {
+      mi.bind = null;
+      mi.binds = [];
+      mi.isSynthetic = true;
+      mi._boundByRebuild = false;
+      mi._parentModelItem = undefined;
+      mi.readonly = ModelItem.READONLY_DEFAULT;
+      mi.relevant = ModelItem.RELEVANT_DEFAULT;
+      mi.required = ModelItem.REQUIRED_DEFAULT;
+      mi.constraint = ModelItem.CONSTRAINT_DEFAULT;
+      mi.type = ModelItem.TYPE_DEFAULT;
+      mi.cleanAlerts();
     }
 
     /**
@@ -246,11 +273,13 @@ export const withModelState = Base =>
             return c && !evaluateXPathToBoolean(c, context, evaluationScope);
           });
           const compute = failing.length === 0;
-          if (binds.length > 1 && !compute) {
-            // several binds: alert only for the ones that fail (plus binds without constraint)
+          // several binds: alert only for the ones that fail (plus binds without constraint), and
+          // for all of them again once none fails
+          if (binds.length > 1 && (!compute || modelItem._alertsNarrowed)) {
+            modelItem._alertsNarrowed = !compute;
             modelItem.cleanAlerts();
             binds
-              .filter(b => failing.includes(b) || !declared(b, 'constraint'))
+              .filter(b => compute || failing.includes(b) || !declared(b, 'constraint'))
               .forEach(b => {
                 const alert = b.getAlert?.();
                 if (alert) modelItem.addAlert(alert);
@@ -293,6 +322,8 @@ export const withModelState = Base =>
       mi.registry = this;
       if (!this.modelItems.includes(mi)) {
         this.modelItems.push(mi);
+        // it may inherit states of an ancestor
+        this.changes.requestSweep();
       }
       if (mi.path) this._modelItemsByPath.set(mi.path, mi);
       const key = mi.node ?? mi.lens;
@@ -401,6 +432,7 @@ export const withModelState = Base =>
       if (path && this._prevModelItemsByPath) {
         const prev = this._prevModelItemsByPath.get(path);
         if (prev) {
+          if (prev.isSynthetic && modelItem.bind) prev._boundByRebuild = true;
           retarget(prev, modelItem);
           this._indexModelItem(prev);
 
@@ -488,11 +520,14 @@ export const withModelState = Base =>
           if (value === old) return;
           if (node.nodeType === ATTRIBUTE_NODE) node.nodeValue = value;
           else node.textContent = value;
+          this.changes.record(mi, { oldValue: old });
         } else if (mi.lens) {
           const old = mi.lens.get();
           if (typeof old !== 'string') return;
           const value = op(old);
-          if (value !== old) mi.lens.set(value);
+          if (value === old) return;
+          mi.lens.set(value);
+          this.changes.record(mi, { oldValue: old });
         }
       });
     }
@@ -695,7 +730,8 @@ export const withModelState = Base =>
     }
 
     /**
-     * Keeps the dependencies of a computed facet up to date, see readsDependOnValues().
+     * Keeps the dependencies of a computed facet up to date, see readsDependOnValues() and
+     * incompleteFacets().
      * A facet that gained a dependency is noted: it may have been computed too early.
      */
     _rewire(modelItem, property, facetPath) {
@@ -704,7 +740,8 @@ export const withModelState = Base =>
       if (property === 'constraint' || property === 'type') return;
       if (property === 'readonly' && modelItem.binds.some(b => b.calculate)) return;
       const binds = modelItem.binds.filter(b => b[property] && b.bindType === 'xml');
-      if (!binds.some(b => readsDependOnValues(b[property]))) return;
+      const complete = !incompleteFacets(this.mainGraph).has(facetPath);
+      if (complete && !binds.some(b => readsDependOnValues(b[property]))) return;
       const declarations = binds.map(bind => ({ definition: bind, context: bind.graphContext() }));
       if (rewireFacet(this.mainGraph, { node: modelItem.node, facetPath }, declarations)) {
         this._rewired.add(facetPath);
@@ -739,7 +776,7 @@ export const withModelState = Base =>
      * @returns {import('../model/changeset.js').Changeset}
      */
     takeChanges() {
-      return this.changes.take();
+      return this.changes.take(() => this.modelItems);
     }
 
     addChanged(modelItem) {
