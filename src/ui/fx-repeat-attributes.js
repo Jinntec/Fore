@@ -1,4 +1,5 @@
 import { Fore } from '../fore.js';
+import { registerVariables } from '../variable-scope.js';
 import { evaluateXPath } from '../xpath-evaluation.js';
 import getInScopeContext from '../getInScopeContext.js';
 import { XPathUtil } from '../xpath-util.js';
@@ -392,14 +393,7 @@ export class FxRepeatAttributes extends withDraggability(RepeatBase, false) {
   _initVariables(newRepeatItem) {
     const inScopeVariables = new Map(this.inScopeVariables);
     newRepeatItem.setInScopeVariables(inScopeVariables);
-    (function registerVariables(node) {
-      for (const child of node.children) {
-        if ('setInScopeVariables' in child) {
-          child.setInScopeVariables(inScopeVariables);
-        }
-        registerVariables(child);
-      }
-    })(newRepeatItem);
+    registerVariables(newRepeatItem, inScopeVariables);
   }
 
   /**

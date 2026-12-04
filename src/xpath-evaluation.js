@@ -511,48 +511,39 @@ function _resolveSimpleLookupToJsonNode(expr, contextNode, formElement) {
     if (!node) return null;
   }
 
-  for (const rawStep of parsed.steps) {
-    if (!node) return null;
-
-    const step = String(rawStep);
-
-    if (step === '*') {
-      return getChildren(node);
-    }
-
-    if (/^\d+$/.test(step)) {
-      const idx0 = Number(step) - 1;
-      node = node.get?.(idx0) || null;
-      continue;
-    }
+  // one step from one node, null if there is nothing there
+  const applyStep = (from, step) => {
+    if (/^\d+$/.test(step)) return from.get?.(Number(step) - 1) || null;
 
     const bm = step.match(/^(.*?)\[(.+)\]$/);
-    if (bm) {
-      const prop = bm[1].trim();
-      const idxExpr = bm[2].trim();
+    if (!bm) return from.get?.(step) || null;
 
-      const container = prop ? (typeof node.get === 'function' ? node.get(prop) : null) : node;
-      if (!container) return null;
+    const prop = bm[1].trim();
+    const container = prop ? from.get?.(prop) : from;
+    if (!container || !Array.isArray(container.value)) return null;
+    const idx1 = _resolveBracketIndex1(bm[2].trim(), formElement);
+    if (!Number.isFinite(idx1) || idx1 < 1) return null;
+    return container.get?.(idx1 - 1) || null;
+  };
 
-      const arrVal = container.value;
-      if (!Array.isArray(arrVal)) return null;
-
-      const idx1 = _resolveBracketIndex1(idxExpr, formElement);
-      if (!Number.isFinite(idx1) || idx1 < 1) return null;
-
-      const idx0 = idx1 - 1;
-      node = container.get?.(idx0) || null;
-      continue;
+  let nodes = [node];
+  // after a `*` the following steps apply to each of the members it selected
+  let isList = false;
+  for (const step of parsed.steps.map(String)) {
+    if (step === '*') {
+      nodes = nodes.flatMap(getChildren);
+      isList = true;
+    } else {
+      nodes = nodes.map(from => applyStep(from, step)).filter(Boolean);
     }
-
-    node = node.get?.(step) || null;
   }
 
-  if (!node) return null;
+  // an array stands for its members
+  const expand = n => (Array.isArray(n.value) ? getChildren(n) : [n]);
+  if (isList) return parsed.steps.at(-1) === '*' ? nodes : nodes.flatMap(expand);
 
-  if (Array.isArray(node.value)) return getChildren(node);
-
-  return node;
+  if (!nodes.length) return null;
+  return Array.isArray(nodes[0].value) ? getChildren(nodes[0]) : nodes[0];
 }
 // ------------------------------------------------------------
 // RAW JSON evaluation helpers (FontoXPath over JS values)

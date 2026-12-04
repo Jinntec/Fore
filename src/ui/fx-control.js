@@ -728,6 +728,15 @@ export default class FxControl extends XfAbstractControl {
    * @returns {import('../fx-instance.js').FxInstance}
    * @private
    */
+  /**
+   * Binds a variable for the control and everything in it (the `data-src` of its widget).
+   */
+  _setWidgetVariable(name, value) {
+    [this, ...this.querySelectorAll('*')].forEach(element => {
+      element.inScopeVariables?.set(name, value);
+    });
+  }
+
   _ensureDataSrcInstance(url, type) {
     const model = this.getModel();
     let instEl = Array.from(model.children).find(
@@ -816,7 +825,7 @@ export default class FxControl extends XfAbstractControl {
     // gracefully on an empty nodeset. If the URL changes later the previous binding stays until the
     // new document is there, so the widget keeps its entries meanwhile.
     if (!this.inScopeVariables.has(varName)) {
-      this.inScopeVariables.set(
+      this._setWidgetVariable(
         varName,
         widget.getAttribute('data-type') === 'json' ? [] : typedValueFactory([], fontoDomFacade),
       );
@@ -841,7 +850,7 @@ export default class FxControl extends XfAbstractControl {
 
       // ### a JSON document is bound as the JSON node itself (lookups like `$src?*`), XML as typed node
       const context = instEl.getDefaultContext();
-      this.inScopeVariables.set(
+      this._setWidgetVariable(
         varName,
         instEl.type === 'json' ? context : typedValueFactory([context], fontoDomFacade),
       );

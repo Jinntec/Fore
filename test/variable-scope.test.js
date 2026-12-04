@@ -108,3 +108,62 @@ describe('variables in plain HTML', () => {
     await waitUntil(() => text(el, 't') === 'drama');
   });
 });
+
+describe('variables in Fore elements', () => {
+  const page = () =>
+    form(`
+      <fx-fore>
+        <fx-model>
+          <fx-instance type="html"><data><items><i>x</i></items></data></fx-instance>
+          <fx-var name="model" value="'from the model'"></fx-var>
+        </fx-model>
+        <fx-output id="o-before" value="$w"></fx-output>
+        <fx-var name="w" value="'lit'"></fx-var>
+        <fx-output id="o-after" value="$w"></fx-output>
+        <fx-output id="o-model" value="$model"></fx-output>
+        <div>
+          <fx-var name="inner" value="'in'"></fx-var>
+          <fx-output id="o-inside" value="$inner"></fx-output>
+        </div>
+        <fx-group>
+          <fx-var name="grouped" value="'g'"></fx-var>
+          <p id="p-grouped">{$grouped}</p>
+        </fx-group>
+        <fx-output id="o-outside" value="$inner"></fx-output>
+        <fx-repeat ref="items/i">
+          <template>
+            <fx-output class="early" value="$item"></fx-output>
+            <fx-var name="item" value="concat($w, '-', .)"></fx-var>
+            <div><fx-output class="late" value="$item"></fx-output></div>
+          </template>
+        </fx-repeat>
+      </fx-fore>
+    `);
+
+  const value = (el, selector) => el.querySelector(selector).value || '';
+
+  it('sees what precedes it', async () => {
+    const el = await page();
+    await waitUntil(() => value(el, '#o-after') === 'lit', 'after');
+    await waitUntil(() => value(el, '#o-model') === 'from the model', 'model');
+    await waitUntil(() => value(el, '#o-inside') === 'in', 'inside');
+    await waitUntil(() => text(el, 'p-grouped') === 'g', 'plain HTML in a group');
+    await waitUntil(() => value(el, '.late') === 'lit-x', 'repeat');
+  });
+
+  it('does not see what is declared later or inside a preceding element', async () => {
+    const el = await page();
+    await waitUntil(() => value(el, '.late') === 'lit-x');
+    expect(value(el, '#o-before')).to.equal('');
+    expect(value(el, '#o-outside')).to.equal('');
+    expect(value(el, '.early')).to.equal('');
+  });
+
+  it('resolves variables in text directly in the form', async () => {
+    const el = await form(`
+      <fx-fore><fx-model><fx-instance type="html"><data></data></fx-instance></fx-model>[{$w}]<fx-var name="w" value="'lit'"></fx-var>({$w})</fx-fore>
+    `);
+    await waitUntil(() => el.textContent.includes('(lit)'));
+    expect(el.textContent).to.contain('[]');
+  });
+});

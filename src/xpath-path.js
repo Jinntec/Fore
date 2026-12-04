@@ -157,13 +157,8 @@ export function getDocPath(node) {
 /**
  * Compute a stable Fore path for a node.
  *
- * NOTE:
- * During bind graph build we often deal with XML nodes that live in a separate XML Document
- * (instance document). Those nodes are not in the HTML DOM and therefore cannot "see" <fx-instance type="html">
- * via ancestor traversal, shadow root, or document.querySelector.
- *
- * For that reason, getPath MUST be able to compute $default/... without requiring that an
- * <fx-instance id="default" type="html"> element exists in the HTML DOM.
+ * The path follows from the node alone: XML nodes live in instance documents, and a page may hold
+ * several forms with instances of the same id, so no `fx-instance` element is looked up.
  *
  * @param {Node|any} node
  * @param {string} instanceId
@@ -175,40 +170,6 @@ export function getPath(node, instanceId = 'default') {
   // JSON lens nodes carry their own path – no need to resolve <fx-instance type="html">
   if (node && node.__jsonlens__ === true) {
     return getJsonPath(node);
-  }
-
-  // Try to find the corresponding fx-instance in the current HTML document.
-  // This is useful for sanity checks / detecting JSON instances, but MUST NOT be required
-  // for computing an XML path (especially for the default instance).
-  let instanceEl = null;
-  try {
-    instanceEl = document.querySelector(`fx-instance[id='${wantedId}']`);
-
-    // Many Fore documents use an id-less first instance as the default instance.
-    if (!instanceEl && (wantedId === 'default' || wantedId === '')) {
-      instanceEl =
-        document.querySelector('fx-instance:not([id])') ||
-        document.querySelector("fx-instance[id='default']");
-    }
-  } catch (_e) {
-    // ignore
-  }
-
-  // If we *did* find an instance element and it is JSON, then the caller is using the wrong node type.
-  // (JSON instances are addressed via JSON lens nodes.)
-  if (instanceEl) {
-    const isJson = instanceEl.getAttribute('type') === 'json' || instanceEl.type === 'json';
-    if (isJson) {
-      throw new Error(`getPath: Instance '${wantedId}' is JSON but node is not a JSON lens node.`);
-    }
-  } else {
-    // IMPORTANT BEHAVIOR CHANGE:
-    // - If default instance element can't be found (common for detached XML documents),
-    //   we still compute an XML path. Do NOT throw.
-    // - For non-default ids, keep the old strict behavior.
-    if (wantedId !== 'default') {
-      throw new Error(`Instance with id '${wantedId}' not found.`);
-    }
   }
 
   // XML nodes: compute path purely from the XML tree

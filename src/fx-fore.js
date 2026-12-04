@@ -1,4 +1,5 @@
 import { Fore } from './fore.js';
+import { registerVariables } from './variable-scope.js';
 import './fx-instance.js';
 import { FxModel } from './fx-model.js';
 import '@jinntec/jinn-toast';
@@ -711,14 +712,7 @@ export class FxFore extends HTMLElement {
       );
 
       const variables = new Map();
-      (function registerVariables(node) {
-        for (const child of node.children) {
-          if ('setInScopeVariables' in child) {
-            child.setInScopeVariables(variables);
-          }
-          registerVariables(child);
-        }
-      })(this);
+      registerVariables(this, variables);
       // Model-internal evaluations (calculate and other facets) pass the fx-model as
       // scope element to evaluateXPath — hand it the registry so model variables
       // resolve there. FxModel does not extend ForeElementMixin, so it would
@@ -1461,8 +1455,41 @@ export class FxFore extends HTMLElement {
           expr: this.storedTemplateExpressionByNode.get(node),
         });
       }
+      this._updateOutputValues();
     } finally {
       this._templateTracker.end();
+    }
+  }
+
+  /**
+   * Brings every `<fx-output value="...">` of this form up to date. Like template expressions they
+   * are skipped while the nodes they read did not change. Has to run within a round of the tracker.
+   *
+   * @private
+   */
+  _updateOutputValues() {
+    const tracker = this._templateTracker;
+    for (const output of this.querySelectorAll('fx-output[value]')) {
+      if (
+        output.closest('fx-fore') !== this ||
+        output.closest('[nonrelevant]') ||
+        typeof output.updateValue !== 'function'
+      ) {
+        // eslint-disable-next-line no-continue
+        continue;
+      }
+      const expr = output.getAttribute('value');
+      if (!tracker.canTrack(expr, output)) {
+        output.updateValue();
+        // eslint-disable-next-line no-continue
+        continue;
+      }
+      const contexts = [getInScopeContext(output, expr)];
+      if (!tracker.isFresh(output, contexts)) {
+        const { facade, touched } = tracker.createFacade();
+        output.updateValue(facade, contexts[0]);
+        tracker.record(output, contexts, touched);
+      }
     }
   }
 
@@ -1580,6 +1607,9 @@ export class FxFore extends HTMLElement {
         return match;
       }
 
+      // text directly in the form has no element of its own to tell which variables precede it
+      this.templateTextNode =
+        node.nodeType === Node.TEXT_NODE && node.parentNode === this ? node : null;
       try {
         // IMPORTANT:
         // Do NOT pass `null` as the 4th argument here.
@@ -1590,6 +1620,8 @@ export class FxFore extends HTMLElement {
         console.warn('ignoring unparseable expr', error);
         unresolved = true;
         return match;
+      } finally {
+        this.templateTextNode = null;
       }
     });
 

@@ -265,9 +265,9 @@ export class XPathUtil {
   /**
    * The variables visible at an element or attribute.
    *
-   * Fore elements are handed their variables (`inScopeVariables`). Plain HTML is not, so for plain
-   * HTML that no ancestor within its `fx-fore` covers, the lexically scoped variables are collected
-   * here: the `fx-var` elements preceding it or one of its ancestors.
+   * Fore elements are handed their variables (`inScopeVariables`). Plain HTML is not: it sees what
+   * the closest Fore element around it sees, plus the `fx-var` elements between the two that precede
+   * it or one of its ancestors.
    *
    * @param {Node} node
    * @returns {Map<string, *>|undefined}
@@ -275,6 +275,10 @@ export class XPathUtil {
   static getVariableScope(node) {
     const declared = new Map();
     let current = node?.nodeType === Node.ATTRIBUTE_NODE ? node.ownerElement : node;
+    // the text of the form itself that is being evaluated, see FxFore.evaluateTemplateExpression()
+    if (current?.nodeName === 'FX-FORE' && current.templateTextNode) {
+      current = current.templateTextNode;
+    }
     while (current && !('inScopeVariables' in current) && current.nodeName !== 'FX-FORE') {
       // getElementsByTagName is cheap: spare forms without variables the walk over the siblings
       if (current.parentElement?.getElementsByTagName('fx-var').length) {
@@ -288,12 +292,11 @@ export class XPathUtil {
       }
       current = current.parentNode;
     }
-    const isOwnFore = current?.nodeName === 'FX-FORE';
     // what an outer form hands down to a nested one stays visible
     while (current && !('inScopeVariables' in current)) {
       current = current.parentNode;
     }
-    if (!isOwnFore || !declared.size) return current?.inScopeVariables;
+    if (!declared.size) return current?.inScopeVariables;
     return new Map([...(current?.inScopeVariables ?? []), ...declared]);
   }
 
