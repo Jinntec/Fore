@@ -96,7 +96,8 @@ The spike's changeset matches what the browser computes for the same form. Later
 | Stage 1.1 baseline | done (`test/model-baseline.test.js`, forms inline in the test; demos not covered) |
 | Stage 1.2 changesets in today's code | done (`src/model/changeset.js`); `npm test` 1144 passed, Cypress 178 passed and 1 skipped |
 | Stage 2: graph construction in `src/model/` | done; `npm test` 1149 passed, `npm run test:model` 12 passed, Cypress 178 passed and 1 skipped |
-| Stage 2: XPath context, model items, compute | next |
+| Stage 2: explicit XPath evaluation context | done (`src/model/xpath.js`); `npm test` 1149 passed, `npm run test:model` 25 passed, Cypress 178 passed and 1 skipped |
+| Stage 2: model items, compute | next |
 
 Baseline of `dev` (2026-12-04): `npm test` 122 files passed, 1 skipped; 1135 tests passed, 26 skipped.
 
@@ -112,13 +113,14 @@ npx vitest run -c spike/model/vitest.browser.config.js  # real Fore in Chrome
 ```
 
 ### Blockers found
-1. ~~`xpath-evaluation.js` needs `DOMParser` at import time~~ (resolved). `Node` and
-   `XMLSerializer` are still needed as globals when evaluating.
-2. The XPath layer evaluates XPath on the "form element" (namespaces, variables), so a caller has to
-   provide a DOM node. It has to take an explicit evaluation context instead.
+1. ~~`xpath-evaluation.js` needs `DOMParser` at import time, `Node` and `XMLSerializer` when
+   evaluating~~ (resolved).
+2. ~~The XPath layer evaluates XPath on the "form element", so a caller has to provide a DOM
+   node~~ (resolved: `createEvaluationContext()`).
 3. `fx-model`, `fx-bind`, `fx-instance` and `fore.js` do not load without a page. Dependency graph
    construction has moved to `src/model/bind-graph.js`, which the spike now uses; model item
-   creation and computing are still in the elements.
+   creation and computing are still in the elements. `modelitem.js` still imports the page's XPath
+   adapter and `getInScopeContext.js`.
 4. Extension-less relative imports and `fontoxpath` named imports work under Vite, not in plain Node.
 
 ### Defects found and fixed on this branch (all exist on `dev`)
@@ -131,7 +133,7 @@ Covered by `test/model-calculate-dependencies.test.js`. `npm test` 1149 passed, 
 and 1 skipped.
 
 Remaining gap: dependencies are collected again only for expressions that look value-dependent
-(`FxBind.readsDependOnValues`). An evaluation that stops with an error before reading everything is
+(`readsDependOnValues` in `src/model/bind-graph.js`). An evaluation that stops with an error before reading everything is
 not covered. The property tests of stage 3 have to look for this.
 
 ### Seen in the baseline (current behaviour, pinned, to be examined)
@@ -150,3 +152,10 @@ not covered. The property tests of stage 3 have to look for this.
 - `dep_graph.js` and `DependencyNotifyingDomFacade.js` stay where they are, so deep imports of the
   package keep working. `test-node/boundary.test.js` lists what `src/model/` may import.
 - Model tests run in Node with `npm run test:model` (also in CI); `slimdom` is a new dev dependency.
+- XPath is split: `src/model/xpath.js` evaluates against an evaluation context
+  (`src/model/evaluation-context.js`); `src/xpath-evaluation.js` is the page adapter that turns an
+  element into one, and keeps its exports, so callers are unchanged.
+- Without a page, `event()`, `log()`, `logtree()`, `element()` and `fore-attr()` do not exist; they
+  report an error. `event()` returns with headless actions (stage 4).
+- Without a page, relative expressions belong to the context's `instanceId`; the page's lookup of
+  namespaces through ancestor `ref`s has no counterpart.

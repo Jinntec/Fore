@@ -1,5 +1,14 @@
 import * as fx from 'fontoxpath';
 import { evaluateXPathToString } from './xpath-evaluation.js';
+import {
+  ATTRIBUTE_NODE,
+  CDATA_SECTION_NODE,
+  COMMENT_NODE,
+  DOCUMENT_NODE,
+  ELEMENT_NODE,
+  PROCESSING_INSTRUCTION_NODE,
+  TEXT_NODE,
+} from './model/node-types.js';
 
 /**
  * @param {string} path
@@ -43,14 +52,14 @@ function shortenPath(path) {
  */
 function segmentKey(node) {
   switch (node.nodeType) {
-    case Node.ELEMENT_NODE:
+    case ELEMENT_NODE:
       return `E|${node.namespaceURI || ''}|${node.localName || node.nodeName}`;
-    case Node.TEXT_NODE:
-    case Node.CDATA_SECTION_NODE:
+    case TEXT_NODE:
+    case CDATA_SECTION_NODE:
       return 'T';
-    case Node.COMMENT_NODE:
+    case COMMENT_NODE:
       return 'C';
-    case Node.PROCESSING_INSTRUCTION_NODE:
+    case PROCESSING_INSTRUCTION_NODE:
       return `P|${node.target}`;
     default:
       return null;
@@ -63,14 +72,14 @@ function segmentKey(node) {
  */
 function segmentLabel(node) {
   switch (node.nodeType) {
-    case Node.ELEMENT_NODE:
+    case ELEMENT_NODE:
       return node.localName || node.nodeName;
-    case Node.TEXT_NODE:
-    case Node.CDATA_SECTION_NODE:
+    case TEXT_NODE:
+    case CDATA_SECTION_NODE:
       return 'text()';
-    case Node.COMMENT_NODE:
+    case COMMENT_NODE:
       return 'comment()';
-    case Node.PROCESSING_INSTRUCTION_NODE:
+    case PROCESSING_INSTRUCTION_NODE:
       return `processing-instruction(${node.target})`;
     default:
       return null;
@@ -102,7 +111,7 @@ function siblingIndex(node, key) {
 function nativeDocPath(node) {
   if (!node || node.nodeType === undefined) return null;
 
-  if (node.nodeType === Node.ATTRIBUTE_NODE) {
+  if (node.nodeType === ATTRIBUTE_NODE) {
     const owner = node.ownerElement;
     if (!owner) return null;
     const ownerPath = nativeDocPath(owner);
@@ -110,14 +119,14 @@ function nativeDocPath(node) {
     return `${ownerPath}/@${node.localName || node.name}`;
   }
 
-  if (node.nodeType === Node.DOCUMENT_NODE) return '/';
+  if (node.nodeType === DOCUMENT_NODE) return '/';
 
   // Build the segment chain from `node` up to (and including) the outermost ancestor
   // that isn't a document node, then drop that outermost segment - matching the "cut-off
   // root node ref" behavior of the original fontoxpath-based shortenPath().
   const chain = [];
   let current = node;
-  while (current && current.nodeType !== Node.DOCUMENT_NODE) {
+  while (current && current.nodeType !== DOCUMENT_NODE) {
     const key = segmentKey(current);
     const label = segmentLabel(current);
     if (key === null || label === null) return null;

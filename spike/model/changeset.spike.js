@@ -1,28 +1,20 @@
 // Spike: a value change on a model without any page, using today's graph, ModelItem and XPath code.
-import { slimdom } from './dom-globals.js';
+import * as slimdom from 'slimdom';
 
-let DepGraph, ModelItem, addBindToGraph, xmlReferences, xp;
+let DepGraph, ModelItem, addBindToGraph, xmlReferences, createEvaluationContext, xp;
 beforeAll(async () => {
   ({ DepGraph } = await import('../../src/dep_graph.js'));
   ({ ModelItem } = await import('../../src/modelitem.js'));
   ({ addBindToGraph } = await import('../../src/model/bind-graph.js'));
   ({ xmlReferences } = await import('../../src/model/references.js'));
-  xp = await import('../../src/xpath-evaluation.js');
+  ({ createEvaluationContext } = await import('../../src/model/evaluation-context.js'));
+  xp = await import('../../src/model/xpath.js');
 });
 
 it('returns a changeset for a value change', () => {
   const doc = slimdom.parseXmlDocument('<data><qty>2</qty><price>5</price><total/><note/></data>');
   const root = doc.documentElement;
-  const errors = [];
-  // The XPath layer evaluates XPath against its "form element" (namespace lookup, variables), so
-  // the stand-in has to be a node, not a plain object.
-  const scope = slimdom.parseXmlDocument('<scope/>').documentElement;
-  scope.dispatchEvent = e => errors.push(e.detail?.message);
-  globalThis.CustomEvent ??= class {
-    constructor(type, init) {
-      Object.assign(this, { type }, init);
-    }
-  };
+  const scope = createEvaluationContext({ instances: { default: { xml: doc } } });
   const touched = new Set();
   const fore = { addToBatchedNotifications: item => touched.add(item) };
 
@@ -49,7 +41,7 @@ it('returns a changeset for a value change', () => {
   };
   for (const [name, definition] of Object.entries(binds)) {
     const node = xp.evaluateXPathToFirstNode(name, root, scope);
-    expect(node, `${name}: ${errors.join(' | ')}`).toBeTruthy();
+    expect(node, `${name}: ${JSON.stringify(scope.errors)}`).toBeTruthy();
     item(node);
     addBindToGraph(graph, definition, [node], context);
   }
@@ -81,7 +73,7 @@ it('returns a changeset for a value change', () => {
     const before = snapshot();
     items.get(name).value = value;
     compute();
-    const changes = { values: [], states: [], errors };
+    const changes = { values: [], states: [], errors: scope.errors };
     for (const [n, now] of snapshot()) {
       const old = before.get(n);
       if (old.value !== now.value) changes.values.push({ path: n, old: old.value, new: now.value });

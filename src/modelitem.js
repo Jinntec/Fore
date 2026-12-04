@@ -1,6 +1,12 @@
 import { evaluateXPath, evaluateXPathToBoolean, evaluateXPathToNodes } from './xpath-evaluation';
 import { XPathUtil } from './xpath-util';
 import getInScopeContext from './getInScopeContext';
+import {
+  ATTRIBUTE_NODE,
+  DOCUMENT_FRAGMENT_NODE,
+  DOCUMENT_NODE,
+  ELEMENT_NODE,
+} from './model/node-types.js';
 
 /**
  * Class for holding ModelItem facets.
@@ -129,7 +135,7 @@ export class ModelItem {
     let current;
     if (this.lens) {
       current = this.lens.parent;
-    } else if (this.node?.nodeType === Node.ATTRIBUTE_NODE) {
+    } else if (this.node?.nodeType === ATTRIBUTE_NODE) {
       current = this.node.ownerElement;
     } else {
       current = this.node?.parentNode;
@@ -137,8 +143,8 @@ export class ModelItem {
 
     while (current) {
       if (
-        current.nodeType === Node.DOCUMENT_NODE ||
-        current.nodeType === Node.DOCUMENT_FRAGMENT_NODE
+        current.nodeType === DOCUMENT_NODE ||
+        current.nodeType === DOCUMENT_FRAGMENT_NODE
       ) {
         break;
       }
@@ -193,7 +199,7 @@ export class ModelItem {
     if (this.lens) return this.lens.get();
     if (!this.node) return null;
     if (!this.node.nodeType) return this.node;
-    if (this.node.nodeType === Node.ATTRIBUTE_NODE) {
+    if (this.node.nodeType === ATTRIBUTE_NODE) {
       return this.node.nodeValue;
     }
     return this.node.textContent;
@@ -210,13 +216,13 @@ export class ModelItem {
     if (!this.node) return;
     const oldVal = this.value;
 
-    if (newVal?.nodeType && newVal.nodeType === Node.DOCUMENT_NODE) {
+    if (newVal?.nodeType && newVal.nodeType === DOCUMENT_NODE) {
       this.node.replaceWith(newVal.firstElementChild);
       // this.node.appendChild(newVal.firstElementChild);
-    } else if (newVal?.nodeType && newVal.nodeType === Node.ELEMENT_NODE) {
+    } else if (newVal?.nodeType && newVal.nodeType === ELEMENT_NODE) {
       // clone while replacing so instances from a foreign document (e.g. parsed XML) don't leak through
       this.node.replaceWith(newVal.cloneNode(true));
-    } else if (newVal?.nodeType && this.node.nodeType === Node.ATTRIBUTE_NODE) {
+    } else if (newVal?.nodeType && this.node.nodeType === ATTRIBUTE_NODE) {
       this.node.nodeValue = newVal;
     } else {
       this.node.textContent = newVal;

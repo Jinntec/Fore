@@ -1,7 +1,14 @@
 // The model must not know the page: this pins what src/model/ may import.
 import { readdirSync, readFileSync } from 'node:fs';
 
-const OUTSIDE = ['fontoxpath', '../dep_graph.js', '../DependencyNotifyingDomFacade.js'];
+// each of these runs without a page itself
+const OUTSIDE = [
+  'fontoxpath',
+  '../dep_graph.js',
+  '../DependencyNotifyingDomFacade.js',
+  '../functions/format-number.js',
+  '../json/JSONNode.js',
+];
 const modules = readdirSync(new URL('../src/model/', import.meta.url));
 
 it.each(modules)('src/model/%s imports nothing from the page', name => {
