@@ -2,6 +2,7 @@
  * Finding out which nodes an expression reads.
  */
 import { DependencyNotifyingDomFacade } from '../DependencyNotifyingDomFacade.js';
+import { evaluateXPathToNodes, evaluateXPathToString } from './xpath.js';
 
 /**
  * XML: the expression is evaluated with a DOM facade that notes every node read.
@@ -55,4 +56,25 @@ export function jsonReferences(expr, resolve) {
     }
   });
   return Array.from(touched);
+}
+
+/**
+ * The nodes an expression of a bind reads, evaluated against a single context node.
+ *
+ * @param {'xml'|'json'} bindType
+ * @param {string} expr
+ * @param {*} node the context node
+ * @param {*} scope what the expression is evaluated against, see ./evaluation-context.js
+ * @returns {*[]}
+ */
+export function expressionReferences(bindType, expr, node, scope) {
+  if (!expr) return [];
+  if (bindType === 'json') {
+    return jsonReferences(expr, lookup => evaluateXPathToNodes(lookup, node, scope));
+  }
+  // Only the nodes read are of interest. A failing expression is reported when it is computed:
+  // here the values it needs may not have been calculated yet.
+  return xmlReferences(facade =>
+    evaluateXPathToString(expr, node, scope, facade, '', { silent: true }),
+  );
 }

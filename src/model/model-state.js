@@ -13,6 +13,14 @@ import { ModelItem } from './model-item.js';
 import { ATTRIBUTE_NODE, DOCUMENT_NODE, ELEMENT_NODE } from './node-types.js';
 import { evaluateXPath, evaluateXPathToBoolean, evaluateXPathToString } from './xpath.js';
 
+/** `node.isConnected`, which not every XML DOM has */
+function isAttached(node) {
+  if (typeof node.isConnected === 'boolean') return node.isConnected;
+  let current = node.nodeType === ATTRIBUTE_NODE ? node.ownerElement : node;
+  while (current && current.nodeType !== DOCUMENT_NODE) current = current.parentNode;
+  return !!current;
+}
+
 export const withModelState = Base =>
   class extends Base {
     constructor(...args) {
@@ -91,7 +99,7 @@ export const withModelState = Base =>
         // XML items need their node still attached to the instance document. JSON items are backed
         // by a lens (no node): without this they were dropped on every rebuild, leaving controls on
         // a JSON instance (eg. the language switch) with a model item that is no longer registered.
-        if (mi.node ? !mi.node.isConnected : !mi.lens) return;
+        if (mi.node ? !isAttached(mi.node) : !mi.lens) return;
         this._indexModelItem(mi);
       });
 

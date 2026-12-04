@@ -1,0 +1,164 @@
+// A whole model in plain Node: definition and data in, operation, expected changeset out.
+import * as slimdom from 'slimdom';
+
+import { createModel } from '../src/model/create-model.js';
+
+const xmlDom = { createDocument: () => slimdom.parseXmlDocument('<xml/>') };
+const xml = source => slimdom.parseXmlDocument(source);
+/** the changeset without the live objects */
+const plain = ({ values, states, structure, errors }) => ({ values, states, structure, errors });
+
+function order() {
+  return createModel(
+    {
+      instances: {
+        default: { xml: xml('<order><qty>2</qty><price>5</price><total/><note/></order>') },
+      },
+      binds: [
+        { ref: 'qty', constraint: '. > 0', required: 'true()', alert: 'too few' },
+        { ref: 'total', calculate: '../qty * ../price' },
+        { ref: 'note', relevant: '../total > 20' },
+      ],
+    },
+    { xmlDom },
+  );
+}
+
+describe('createModel', () => {
+  it('computes the model when it is set up', () => {
+    const model = order();
+    expect(model.item('total').value).toBe('10');
+    expect(model.item('total').readonly).toBe(true);
+    expect(model.item('qty').required).toBe(true);
+    expect(model.item('note').relevant).toBe(false);
+    expect(model.initialChanges.errors).toEqual([]);
+  });
+
+  it('returns what a value change changed', () => {
+    const changes = order().setValue('qty', 6);
+    expect(plain(changes)).toEqual({
+      values: [
+        { path: '$default/qty[1]', old: '2', new: '6' },
+        { path: '$default/total[1]', old: '10', new: '30' },
+      ],
+      states: [
+        { path: '$default/note[1]', relevant: true, readonly: false, required: false, valid: true },
+      ],
+      structure: [],
+      errors: [],
+    });
+  });
+
+  it('returns an empty changeset if nothing changes', () => {
+    const changes = order().setValue('qty', '2');
+    expect(plain(changes)).toEqual({ values: [], states: [], structure: [], errors: [] });
+  });
+
+  it('validates', () => {
+    const model = order();
+    expect(model.validate().valid).toBe(true);
+    const changes = model.setValue('qty', 0);
+    expect(changes.states).toContainEqual(
+      expect.objectContaining({ path: '$default/qty[1]', valid: false }),
+    );
+    expect(model.validate().valid).toBe(false);
+    expect(model.item('qty').alerts).toEqual(['too few']);
+    model.setValue('qty', '');
+    expect(model.validate().valid).toBe(false);
+  });
+
+  it('adopts nodes no bind names', () => {
+    const model = order();
+    const changes = model.setValue('price', 20);
+    expect(changes.values.map(v => v.path)).toEqual(['$default/price[1]', '$default/total[1]']);
+    expect(model.item('price')).toBe(model.item('price'));
+  });
+
+  it('rebuilds when a bind selects other nodes', () => {
+    const model = createModel(
+      {
+        instances: { default: { xml: xml('<d><on>yes</on><a/><b/></d>') } },
+        binds: [{ ref: "*[../on = 'yes'][name() = 'a']", required: 'true()' }],
+      },
+      { xmlDom },
+    );
+    expect(model.item('a').required).toBe(true);
+    const changes = model.setValue('on', 'no');
+    expect(changes.structure).toEqual([{ type: 'remove', path: '$default/a[1]' }]);
+    expect(model.item('a').required).toBe(false);
+  });
+
+  it('computes nested binds across instances and follows another branch', () => {
+    const model = createModel(
+      {
+        instances: {
+          data: { xml: xml('<d><item><n>1</n><gross/></item><item><n>2</n><gross/></item></d>') },
+          rates: { xml: xml('<r><mode>low</mode><low>1</low><high>10</high></r>') },
+        },
+        binds: [
+          {
+            ref: 'item',
+            binds: [
+              {
+                ref: 'gross',
+                calculate:
+                  "if (instance('rates')/mode = 'low') then ../n * instance('rates')/low else ../n * instance('rates')/high",
+              },
+            ],
+          },
+        ],
+      },
+      { xmlDom },
+    );
+    expect(model.item('item[2]/gross').value).toBe('2');
+    model.setValue("instance('rates')/mode", 'high');
+    expect(model.item('item[2]/gross').value).toBe('20');
+    const changes = model.setValue("instance('rates')/high", 100);
+    expect(changes.values.map(v => v.new)).toEqual(['100', '100', '200']);
+    expect(changes.errors).toEqual([]);
+  });
+
+  it('works on JSON instances', () => {
+    const model = createModel({
+      instances: { default: { json: { name: '', qty: 2, double: 0 } } },
+      binds: [
+        { ref: '?name', required: 'true()' },
+        { ref: '?double', calculate: "instance('default')?qty" },
+      ],
+    });
+    expect(model.item('?double').value).toBe(2);
+    expect(model.validate().valid).toBe(false);
+    const changes = model.setValue('?qty', 4);
+    expect(model.item('?double').value).toBe(4);
+    expect(changes.values.map(v => v.new)).toEqual([4, 4]);
+    model.setValue('?name', 'x');
+    expect(model.validate().valid).toBe(true);
+  });
+
+  it('applies initial and whitespace once and inherits readonly', () => {
+    const model = createModel(
+      {
+        instances: { default: { xml: xml('<d><g><v/></g><w>  a   b </w></d>') } },
+        binds: [
+          { ref: 'g', readonly: 'true()', binds: [{ ref: 'v', initial: "'start'" }] },
+          { ref: 'w', whitespace: 'collapse' },
+        ],
+      },
+      { xmlDom },
+    );
+    expect(model.item('g/v').value).toBe('start');
+    expect(model.item('g/v').readonly).toBe(true);
+    expect(model.item('w').value).toBe(' a b ');
+  });
+
+  it('reports failing expressions in the changeset', () => {
+    const model = createModel(
+      {
+        instances: { default: { xml: xml('<d><a/></d>') } },
+        binds: [{ ref: 'a', required: 'nope()' }],
+      },
+      { xmlDom },
+    );
+    expect(model.initialChanges.errors.map(e => e.expr)).toContain('nope()');
+  });
+});

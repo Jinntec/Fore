@@ -97,7 +97,8 @@ The spike's changeset matches what the browser computes for the same form. Later
 | Stage 1.2 changesets in today's code | done (`src/model/changeset.js`); `npm test` 1144 passed, Cypress 178 passed and 1 skipped |
 | Stage 2: graph construction in `src/model/` | done; `npm test` 1149 passed, `npm run test:model` 12 passed, Cypress 178 passed and 1 skipped |
 | Stage 2: explicit XPath evaluation context | done (`src/model/xpath.js`); `npm test` 1149 passed, `npm run test:model` 25 passed, Cypress 178 passed and 1 skipped |
-| Stage 2: model items, compute | next |
+| Stage 2: model items, compute, model without a page | done (`src/model/model-state.js`, `create-model.js`); `npm test` 1151 passed, `npm run test:model` 38 passed, Cypress 178 passed and 1 skipped |
+| Stage 3: semantics and property tests | next |
 
 Baseline of `dev` (2026-12-04): `npm test` 122 files passed, 1 skipped; 1135 tests passed, 26 skipped.
 
@@ -117,10 +118,9 @@ npx vitest run -c spike/model/vitest.browser.config.js  # real Fore in Chrome
    evaluating~~ (resolved).
 2. ~~The XPath layer evaluates XPath on the "form element", so a caller has to provide a DOM
    node~~ (resolved: `createEvaluationContext()`).
-3. `fx-model`, `fx-bind`, `fx-instance` and `fore.js` do not load without a page. Dependency graph
-   construction has moved to `src/model/bind-graph.js`, which the spike now uses; model item
-   creation and computing are still in the elements. `modelitem.js` still imports the page's XPath
-   adapter and `getInScopeContext.js`.
+3. ~~Model items and computing live in the elements~~ (resolved): both `fx-model` and
+   `createModel()` build on `src/model/model-state.js`. `fx-bind` and `fx-instance` remain the
+   page's way to define binds and load data.
 4. Extension-less relative imports and `fontoxpath` named imports work under Vite, not in plain Node.
 
 ### Defects found and fixed on this branch (all exist on `dev`)
@@ -135,6 +135,18 @@ and 1 skipped.
 Remaining gap: dependencies are collected again only for expressions that look value-dependent
 (`readsDependOnValues` in `src/model/bind-graph.js`). An evaluation that stops with an error before reading everything is
 not covered. The property tests of stage 3 have to look for this.
+
+A `required` bind on a JSON instance ended in a TypeError in `revalidate()`, and the form never
+became ready (fixed, `test/model-json-required.test.js`).
+
+### Defects seen, not fixed: fixing them changes what existing forms accept (to be decided)
+- `constraint` on a JSON instance is never validated.
+- A `constraint` written on an inner `fx-bind` without `ref` is not validated by `fx-model`
+  (`createModel()` does validate it). Such a bind also overwrites `required` of the outer one.
+
+### Defects seen, to be fixed in stage 3
+- Dependencies of JSON expressions are only found for `?name` lookups: a `calculate` reading
+  `../name` keeps a stale value after a change.
 
 ### Seen in the baseline (current behaviour, pinned, to be examined)
 - A row added by `fx-insert` has no `required` state from its bind until a rebuild.
@@ -152,6 +164,13 @@ not covered. The property tests of stage 3 have to look for this.
 - `dep_graph.js` and `DependencyNotifyingDomFacade.js` stay where they are, so deep imports of the
   package keep working. `test-node/boundary.test.js` lists what `src/model/` may import.
 - Model tests run in Node with `npm run test:model` (also in CI); `slimdom` is a new dev dependency.
+- `fx-model` and the model without a page share their behaviour through a mixin
+  (`withModelState`), so `fx-model` keeps its properties and methods.
+- Computing and validating are synchronous; `fx-model.recalculate()` stays `async` only for its
+  event.
+- Revalidation takes what the widgets say about their values as an argument.
+- `createModel()` writes values (`setValue`) and validates; inserting and deleting come with
+  headless actions (stage 4). It has no `fx-var`, undo or custom function libraries yet.
 - XPath is split: `src/model/xpath.js` evaluates against an evaluation context
   (`src/model/evaluation-context.js`); `src/xpath-evaluation.js` is the page adapter that turns an
   element into one, and keeps its exports, so callers are unchanged.

@@ -1,6 +1,6 @@
 import { DependencyNotifyingDomFacade } from './DependencyNotifyingDomFacade.js';
 import { addBindToGraph } from './model/bind-graph.js';
-import { jsonReferences, xmlReferences } from './model/references.js';
+import { expressionReferences } from './model/references.js';
 import ForeElementMixin from './ForeElementMixin.js';
 import { ModelItem } from './modelitem.js';
 import {
@@ -450,15 +450,7 @@ export class FxBind extends ForeElementMixin {
    * todo: DependencyNotifyingDomFacade reports back too much in some cases like 'a[1]' and 'a[1]/text[1]'
    */
   getReferences(propertyExpr, node) {
-    if (!propertyExpr) return [];
-    if (this.bindType === 'json') {
-      return jsonReferences(propertyExpr, lookup => evaluateXPathToNodes(lookup, node, this));
-    }
-    // Only the nodes read are of interest. A failing expression is reported when it is computed:
-    // here the values it needs may not have been calculated yet.
-    return xmlReferences(facade =>
-      evaluateXPathToString(propertyExpr, node, this, facade, '', { silent: true }),
-    );
+    return expressionReferences(this.bindType, propertyExpr, node, this);
   }
 
   /*

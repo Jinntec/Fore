@@ -77,17 +77,28 @@ export function findInstanceReferences(expr, createDocument) {
 
 const XHTML = 'http://www.w3.org/1999/xhtml';
 
-function instanceRecord(id, definition) {
-  if (definition.json !== undefined) {
-    return {
-      id,
-      type: 'json',
-      _instanceData: definition.json,
-      nodeset: wrapJson(definition.json, null, null, id),
-    };
-  }
-  const { xml, type = 'xml', xpathDefaultNamespace } = definition;
-  return { id, type, _instanceData: xml, nodeset: xml, xpathDefaultNamespace };
+/**
+ * The data of one instance without a page, as far as evaluating and computing need it.
+ *
+ * @param {string} id
+ * @param {{xml?: Node, json?: *, type?: string, xpathDefaultNamespace?: string}} definition
+ */
+export function instanceRecord(id, definition) {
+  if (definition.isInstanceRecord) return definition;
+  const isJson = definition.json !== undefined;
+  const data = isJson ? definition.json : definition.xml;
+  const nodeset = isJson ? wrapJson(data, null, null, id) : data;
+  return {
+    isInstanceRecord: true,
+    id,
+    type: isJson ? 'json' : (definition.type ?? 'xml'),
+    xpathDefaultNamespace: definition.xpathDefaultNamespace,
+    _instanceData: data,
+    nodeset,
+    getInstanceData: () => data,
+    /** the root element or lens */
+    getDefaultContext: () => (isJson ? nodeset : (data.documentElement ?? data)),
+  };
 }
 
 /**
@@ -126,6 +137,9 @@ export function createEvaluationContext({
   const records = new Map(
     Object.entries(instances).map(([id, definition]) => [id, instanceRecord(id, definition)]),
   );
+  // as on a page, the first instance is the default instance, whatever its id
+  const [first] = records.values();
+  if (first && !records.has('default')) records.set('default', first);
   const instance = id => records.get(id) ?? null;
   const index = id => repeatIndexes[id] ?? 1;
   const createDocument = () => {
@@ -136,11 +150,10 @@ export function createEvaluationContext({
   /** the root element or lens of each instance, as `$default` and `$<id>` see it */
   const instanceVariables = () =>
     Object.fromEntries(
-      [...records].map(([id, record]) => {
-        const { type, _instanceData: data } = record;
-        if (type === 'json') return [id, data];
-        return [id, data.documentElement ?? data];
-      }),
+      [...records].map(([id, record]) => [
+        id,
+        record.type === 'json' ? record.getInstanceData() : record.getDefaultContext(),
+      ]),
     );
 
   const context = {
