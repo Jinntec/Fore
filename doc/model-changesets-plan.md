@@ -86,3 +86,38 @@ You asked for autonomous execution, with commits and pushes as needed. This appl
 
 ## Verification
 The spike's changeset matches what the browser computes for the same form. Later stages: `npm test` and `npx cypress run` stay green and match the baseline.
+
+## Status
+
+| Step | State |
+|---|---|
+| Branch and plan | done |
+| Spike | done, approach holds |
+| Stage 1.1 baseline | next |
+
+Baseline of `dev` (2026-12-04): `npm test` 122 files passed, 1 skipped; 1135 tests passed, 26 skipped.
+
+## Spike result (`spike/model/`)
+A form with `constraint`, `required`, `calculate` and `relevant` runs in Node with `dep_graph.js`,
+`ModelItem`, `DependencyNotifyingDomFacade` and the XPath layer, and returns a changeset for a value
+change. The same form in real Fore (Chrome) computes the same states.
+
+```bash
+(cd spike/model && npm ci)
+npx vitest run -c spike/model/vitest.config.js          # Node
+npx vitest run -c spike/model/vitest.browser.config.js  # real Fore in Chrome
+```
+
+### Blockers found
+1. `xpath-evaluation.js` needs `DOMParser` at import time, and `Node` / `XMLSerializer` later.
+2. The XPath layer evaluates XPath on the "form element" (namespaces, variables), so a caller has to
+   provide a DOM node. It has to take an explicit evaluation context instead.
+3. `fx-model`, `fx-bind`, `fx-instance` and `fore.js` do not load without a page. The spike had to
+   rebuild the dependency graph construction of `fx-bind.js` by hand: that logic has to move into the
+   model.
+4. Extension-less relative imports and `fontoxpath` named imports work under Vite, not in plain Node.
+
+### Defect found (exists on `dev`)
+Collecting the references of an expression evaluates it before anything is calculated.
+`relevant="../total > 20"` with an empty `total` dispatches two `FORG0001` error events during
+initialization (`spike/model/errors.browser.js`). To fix when graph construction moves.
