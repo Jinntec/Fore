@@ -1,0 +1,88 @@
+# DOM-independent model with changesets
+
+## Context
+Goal: a model that runs on its own, with a simpler API and easier testing, and as the first part of Fore whose correctness can be asserted. This takes up the earlier idea as you summarised it (I could not find a record of that discussion on disk): make the model independent of the DOM and let it report changesets.
+
+"DOM-independent" here means independent of the page: custom elements, widgets, events and `document`. XML instance data still needs an XML DOM, which is injected (native in the browser, a library such as slimdom in Node).
+
+## API sketch
+```js
+const model = createModel(definition, { xmlDom, functions, clock });
+
+const changes = model.setValue('$default/order/qty', 3);
+// { values:   [{ path, old, new }],
+//   states:   [{ path, relevant, readonly, required, valid }],
+//   structure:[{ type: 'insert' | 'delete' | 'replace', path }],
+//   errors:   [] }
+```
+- Every operation returns one changeset and has no other effect on the client.
+- The UI applies changesets; the model never calls into it.
+- Tests become: definition and data in, operation, expected changeset out. No page, no waiting for events.
+- Changesets can be logged, replayed, sent to a server and used for undo.
+
+## What has to change
+| Today | Target |
+|---|---|
+| `ModelItem.notify`, `fore.addToBatchedNotifications` | entries in the changeset |
+| `fx-bind`/`fx-model` elements are definition and engine | elements parse into a plain definition |
+| `FxBind.createModelItem(ref, node, boundElement)`, `FxModel.lazyCreateModelItem`, `src/ui/repeat-base.js` | one model call, such as `model.item(path)` |
+| `revalidate` reads `fx-control` widgets | the UI passes native validity in |
+| `updateModel()` calls `async recalculate()` without `await` | synchronous cycle; events dispatched by the adapter |
+| `src/xpath-evaluation.js` finds instances through the page | instance and function lookup injected |
+
+Starting points that are already close: `src/dep_graph.js`, `src/modelitem.js`, `src/DependencyNotifyingDomFacade.js`.
+
+## Stages (Fore keeps working after each step)
+**1. Changesets inside today's code**
+1. Record model state and event order for existing tests and demos as a baseline.
+2. Collect all model-to-UI notifications into a changeset and let the refresh consume it. This is testable before anything moves.
+
+**2. Cut the DOM dependency**
+
+3. Plain definition and a single ModelItem API.
+4. Move the core to `src/model/`, lint against UI imports, run its tests in Node.
+
+**3. Assert correctness**
+
+5. Write down the semantics; `fast-check` over operation sequences; applying incremental changesets must give the same state as a full recalculation.
+
+**4. Full runtime (later, same API)**
+
+6. Actions and submissions run against the model; HTTP and storage injected; UI effects (message, confirm, load, focus) requested from the host.
+7. Server uses, such as second-level validation.
+
+## Open design points
+- Actions placed in controls and repeats take context from the UI; the client has to pass context node and repeat index.
+- How lazily referenced nodes (bound in UI without `fx-bind`) appear in changesets.
+- XML first, JSON lenses later, with the same changeset format.
+
+## Execution: run this plan as a goal
+You asked for autonomous execution, with commits and pushes as needed. This applies to this work only.
+
+**Allowed without asking:** create `model-changesets` from `dev`, edit files, run builds and tests, commit, push that branch to `origin`.
+
+**Not done without asking:** merging or pushing to `dev` or `master`, opening a pull request, force-pushing, releasing or publishing packages.
+
+**Commits:** small, one per working step, without Claude attribution (your global instructions).
+
+## Order of work
+1. Create the branch; commit this plan as `doc/model-changesets-plan.md`; push.
+2. Spike in `spike/model/` (Node, existing graph and ModelItem code, changeset for a value change). Record blockers and revise the plan.
+3. Stages 1, 2 and 3, then stage 4 (actions, submissions, server use).
+4. After each step: update the plan file with status, run `npm test`, commit, push. Run `npx cypress run` at the end of each stage.
+
+## Working rules
+- Fix underlying flaws before building on them.
+- A step is committed only when its tests pass. Failures that already exist on `dev` are recorded first and reported as such.
+- Open design points: I decide, and record the decision and its reason in the plan file.
+- I stop and report only if a decision would break behaviour for existing Fore pages, or the spike shows the approach does not hold.
+
+## Goal is reached when
+- The model in `src/model/` imports nothing from the UI and its tests run in Node.
+- Every model operation returns a changeset, and the browser UI is driven by it.
+- Property tests show that applying changesets equals a full recalculation.
+- Actions and submissions run headless with injected adapters; a Node example validates received data.
+- `npm test` and `npx cypress run` pass, and the branch is pushed.
+
+## Verification
+The spike's changeset matches what the browser computes for the same form. Later stages: `npm test` and `npx cypress run` stay green and match the baseline.
