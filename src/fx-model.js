@@ -93,6 +93,8 @@ export class FxModel extends HTMLElement {
     this._modelItemsByKey = new Map();
     this.defaultContext = {};
     this.changed = [];
+    /** @type {Set<string>} facets that gained a dependency while being computed */
+    this._rewired = new Set();
     /** everything that happened to model items since the last `takeChanges()` */
     this.changes = new ChangeRecorder();
     // the page's side of it, see _queueForRefresh()
@@ -1021,6 +1023,7 @@ export class FxModel extends HTMLElement {
           this.compute(node, path);
         }
       });
+      this._settleRewired();
       /*
       const toRefresh = [...this.changed];
       this.formElement.toRefresh = toRefresh;
@@ -1036,6 +1039,7 @@ export class FxModel extends HTMLElement {
         const node = this.mainGraph.getNodeData(path);
         this.compute(node, path);
       });
+      this._settleRewired();
       await Fore.dispatch(this, 'recalculate-done', {
         graph: this.mainGraph,
         computes: this.computes,
@@ -1133,6 +1137,11 @@ export class FxModel extends HTMLElement {
 
       if (property === 'calculate') {
         let compute = evaluateXPath(expr, context, this);
+        // a calculated value is the string value of what the expression selects
+        if (!modelItem.lens && Array.isArray(compute) && compute.some(v => v?.nodeType)) {
+          const [first] = compute;
+          compute = first.nodeType ? (first.textContent ?? first.nodeValue) : first;
+        }
         if (modelItem.lens && Array.isArray(compute)) {
           // JSON values are typed: store the first atomic result (or the value of a result node)
           const first = compute[0];
@@ -1160,8 +1169,47 @@ export class FxModel extends HTMLElement {
           this.changes.touch(modelItem, { recomputed: true });
         }
       }
+      this._rewire(modelItem, property, path);
       this.computes += 1;
     }
+  }
+
+  /**
+   * Keeps the dependencies of a computed facet up to date, see FxBind.readsDependOnValues().
+   * A facet that gained a dependency is noted: it may have been computed too early.
+   */
+  _rewire(modelItem, property, facetPath) {
+    if (!modelItem.node || !this.mainGraph.hasNode(facetPath)) return;
+    // `constraint` is checked for every item by revalidate(), a calculated node is always readonly
+    if (property === 'constraint' || property === 'type') return;
+    if (property === 'readonly' && modelItem.binds.some(b => b.calculate)) return;
+    const binds = modelItem.binds.filter(b => b[property] && b.bindType === 'xml');
+    if (!binds.some(b => b.constructor.readsDependOnValues(b[property]))) return;
+    if (binds[0].constructor.rewireFacet(binds, modelItem.node, facetPath)) {
+      this._rewired.add(facetPath);
+    }
+  }
+
+  /**
+   * Computes again what gained a dependency while being computed, and everything depending on it:
+   * the order of the pass did not know about that dependency.
+   */
+  _settleRewired() {
+    // each round can only be needed if the one before reached further down a chain of facets
+    let rounds = this.mainGraph.size();
+    while (this._rewired.size > 0 && rounds > 0) {
+      rounds -= 1;
+      const pending = Array.from(this._rewired);
+      this._rewired.clear();
+      pending.forEach(facetPath => {
+        if (!this.mainGraph.hasNode(facetPath)) return;
+        const affected = [facetPath, ...this.mainGraph.dependantsOf(facetPath, false).reverse()];
+        affected.forEach(path => {
+          if (this.mainGraph.hasNode(path)) this.compute(this.mainGraph.getNodeData(path), path);
+        });
+      });
+    }
+    this._rewired.clear();
   }
 
   _getNativeValidity(widget) {

@@ -118,10 +118,18 @@ npx vitest run -c spike/model/vitest.browser.config.js  # real Fore in Chrome
    model.
 4. Extension-less relative imports and `fontoxpath` named imports work under Vite, not in plain Node.
 
-### Defect found (exists on `dev`)
-Collecting the references of an expression evaluates it before anything is calculated.
-`relevant="../total > 20"` with an empty `total` dispatches two `FORG0001` error events during
-initialization (`spike/model/errors.browser.js`). To fix when graph construction moves.
+### Defects found and fixed on this branch (all exist on `dev`)
+- Collecting the references of an expression reported errors for values not calculated yet.
+- Dependencies were collected once: after an expression took another branch (`if`, `and`, `or`,
+  predicates), a computed facet kept a stale value until the next rebuild.
+- A `calculate` selecting a node wrote `[object HTMLElement]`.
+
+Covered by `test/model-calculate-dependencies.test.js`. `npm test` 1149 passed, Cypress 178 passed
+and 1 skipped.
+
+Remaining gap: dependencies are collected again only for expressions that look value-dependent
+(`FxBind.readsDependOnValues`). An evaluation that stops with an error before reading everything is
+not covered. The property tests of stage 3 have to look for this.
 
 ### Seen in the baseline (current behaviour, pinned, to be examined)
 - A row added by `fx-insert` has no `required` state from its bind until a rebuild.

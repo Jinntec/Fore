@@ -588,9 +588,44 @@ export class FxBind extends ForeElementMixin {
     // XML path: use dom facade for accurate dependency tracking
     const touchedNodes = new Set();
     const domFacade = new DependencyNotifyingDomFacade(otherNode => touchedNodes.add(otherNode));
-    evaluateXPathToString(propertyExpr, node, this, domFacade);
+    // Only the nodes read are of interest. A failing expression is reported when it is computed:
+    // here the values it needs may not have been calculated yet.
+    evaluateXPathToString(propertyExpr, node, this, domFacade, '', { silent: true });
     return Array.from(touchedNodes.values());
   }
+
+  /**
+   * Which nodes an expression reads can depend on their values (`if`, `and`, `or`, predicates). The
+   * graph is first built from what is read at that time, so for such expressions the dependencies
+   * of a facet have to be collected again whenever it is computed.
+   *
+   * @param {string} expr
+   * @returns {boolean}
+   */
+  static readsDependOnValues(expr) {
+    return /\b(if|and|or|some|every|switch|typeswitch|otherwise)\b|\[|\?|\|\||!/.test(expr);
+  }
+
+  /**
+   * Replaces the dependencies of a facet by the ones it has now.
+   *
+   * @param {FxBind[]} binds the binds declaring this facet for the node
+   * @param {Node} node
+   * @param {string} facetPath the graph node of the facet, `<path>:<property>`
+   * @returns {boolean} whether the facet depends on something it did not depend on before
+   */
+  static rewireFacet(binds, node, facetPath) {
+    const [path, property] = facetPath.split(':');
+    const graph = binds[0].model.mainGraph;
+    const before = graph.directDependenciesOf(facetPath);
+    before.forEach(dependency => graph.removeDependency(facetPath, dependency));
+    binds.forEach(bind => {
+      const refs = bind.getReferences(bind[property], node);
+      bind._addDependencies(refs, node, path, property, XPathUtil.resolveInstance(bind, bind.ref));
+    });
+    return graph.directDependenciesOf(facetPath).some(dependency => !before.includes(dependency));
+  }
+
   _extractJsonLookupTokens(expr) {
     if (!expr) return [];
 

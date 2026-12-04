@@ -1869,6 +1869,7 @@ export function evaluateXPathToString(
   formElement,
   domFacade = null,
   fallback = '',
+  { silent = false } = {},
 ) {
   const expr0 = String(xpath ?? '').trim();
 
@@ -1980,6 +1981,7 @@ export function evaluateXPathToString(
 
     return stringify(res);
   } catch (e) {
+    if (silent) return fallback;
     formElement?.dispatchEvent?.(
       new CustomEvent('error', {
         composed: false,
