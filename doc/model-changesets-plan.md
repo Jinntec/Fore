@@ -94,7 +94,7 @@ The spike's changeset matches what the browser computes for the same form. Later
 | Branch and plan | done |
 | Spike | done, approach holds |
 | Stage 1.1 baseline | done (`test/model-baseline.test.js`, forms inline in the test; demos not covered) |
-| Stage 1.2 changesets in today's code | done (`src/model/changeset.js`); `npm test` 1144 passed |
+| Stage 1.2 changesets in today's code | done (`src/model/changeset.js`); `npm test` 1144 passed, Cypress 178 passed and 1 skipped |
 
 Baseline of `dev` (2026-12-04): `npm test` 122 files passed, 1 skipped; 1135 tests passed, 26 skipped.
 
