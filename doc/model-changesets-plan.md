@@ -93,7 +93,8 @@ The spike's changeset matches what the browser computes for the same form. Later
 |---|---|
 | Branch and plan | done |
 | Spike | done, approach holds |
-| Stage 1.1 baseline | next |
+| Stage 1.1 baseline | done (`test/model-baseline.test.js`, forms inline in the test; demos not covered) |
+| Stage 1.2 changesets in today's code | next |
 
 Baseline of `dev` (2026-12-04): `npm test` 122 files passed, 1 skipped; 1135 tests passed, 26 skipped.
 
@@ -121,3 +122,7 @@ npx vitest run -c spike/model/vitest.browser.config.js  # real Fore in Chrome
 Collecting the references of an expression evaluates it before anything is calculated.
 `relevant="../total > 20"` with an empty `total` dispatches two `FORG0001` error events during
 initialization (`spike/model/errors.browser.js`). To fix when graph construction moves.
+
+### Seen in the baseline (current behaviour, pinned, to be examined)
+- A row added by `fx-insert` has no `required` state from its bind until a rebuild.
+- After insert and delete, model item paths are not renumbered (`item[3]_1`).

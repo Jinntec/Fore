@@ -1,0 +1,294 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`model baseline > calculate, relevant, readonly, required and constraint 1`] = `
+[
+  [
+    "init",
+    {
+      "data": "<data xmlns="http://www.w3.org/1999/xhtml"><qty>2</qty><price>5</price><total>10</total><note>n</note><code></code></data>",
+      "events": [
+        "model-construct",
+        "model-construct-done",
+        "rebuild-done",
+        "recalculate-done",
+        "refresh-done",
+        "ready",
+      ],
+      "items": [
+        "$default/code[1] "" relevant valid",
+        "$default/note[1] "n" nonrelevant valid",
+        "$default/qty[1] "2" relevant required valid",
+        "$default/total[1] "10" relevant readonly valid",
+      ],
+    },
+  ],
+  [
+    "six",
+    {
+      "data": "<data xmlns="http://www.w3.org/1999/xhtml"><qty>6</qty><price>5</price><total>30</total><note>n</note><code></code></data>",
+      "events": [
+        "recalculate-done",
+        "value-changed",
+        "refresh-done",
+      ],
+      "items": [
+        "$default/code[1] "" relevant required valid",
+        "$default/note[1] "n" relevant valid",
+        "$default/qty[1] "6" relevant required valid",
+        "$default/total[1] "30" relevant readonly valid",
+      ],
+    },
+  ],
+  [
+    "ten",
+    {
+      "data": "<data xmlns="http://www.w3.org/1999/xhtml"><qty>10</qty><price>5</price><total>50</total><note>n</note><code></code></data>",
+      "events": [
+        "recalculate-done",
+        "value-changed",
+        "refresh-done",
+      ],
+      "items": [
+        "$default/code[1] "" relevant required valid",
+        "$default/note[1] "n" relevant readonly valid",
+        "$default/qty[1] "10" relevant required valid",
+        "$default/total[1] "50" relevant readonly valid",
+      ],
+    },
+  ],
+  [
+    "zero",
+    {
+      "data": "<data xmlns="http://www.w3.org/1999/xhtml"><qty>0</qty><price>5</price><total>0</total><note>n</note><code></code></data>",
+      "events": [
+        "recalculate-done",
+        "value-changed",
+        "refresh-done",
+      ],
+      "items": [
+        "$default/code[1] "" relevant valid",
+        "$default/note[1] "n" nonrelevant valid",
+        "$default/qty[1] "0" relevant required invalid",
+        "$default/total[1] "0" relevant readonly valid",
+      ],
+    },
+  ],
+  [
+    "undo",
+    {
+      "data": "<data xmlns="http://www.w3.org/1999/xhtml"><qty>10</qty><price>5</price><total>50</total><note>n</note><code></code></data>",
+      "events": [
+        "rebuild-done",
+        "recalculate-done",
+        "value-changed",
+        "refresh-done",
+      ],
+      "items": [
+        "$default/code[1] "" relevant required valid",
+        "$default/note[1] "n" relevant readonly valid",
+        "$default/qty[1] "10" relevant required valid",
+        "$default/total[1] "50" relevant readonly valid",
+      ],
+    },
+  ],
+]
+`;
+
+exports[`model baseline > inherited states, a second instance and replace 1`] = `
+[
+  [
+    "init",
+    {
+      "data": "<data xmlns="http://www.w3.org/1999/xhtml"><on>yes</on><group><a>1</a><b>1!</b></group></data>",
+      "events": [
+        "model-construct",
+        "model-construct-done",
+        "rebuild-done",
+        "recalculate-done",
+        "refresh-done",
+        "ready",
+      ],
+      "items": [
+        "$default/group[1] "11!" relevant valid",
+        "$default/group[1]/a[1] "1" relevant valid",
+        "$default/group[1]/b[1] "1!" relevant readonly valid",
+      ],
+    },
+  ],
+  [
+    "off",
+    {
+      "data": "<data xmlns="http://www.w3.org/1999/xhtml"><on>no</on><group><a>1</a><b>1!</b></group></data>",
+      "events": [
+        "recalculate-done",
+        "refresh-done",
+      ],
+      "items": [
+        "$default/group[1] "11!" nonrelevant valid",
+        "$default/group[1]/a[1] "1" nonrelevant valid",
+        "$default/group[1]/b[1] "1!" nonrelevant readonly valid",
+        "$default/on[1] "no" relevant valid",
+      ],
+    },
+  ],
+  [
+    "lock",
+    {
+      "data": "<data xmlns="http://www.w3.org/1999/xhtml"><on>lock</on><group><a>1</a><b>1!</b></group></data>",
+      "events": [
+        "recalculate-done",
+        "refresh-done",
+      ],
+      "items": [
+        "$default/group[1] "11!" nonrelevant readonly valid",
+        "$default/group[1]/a[1] "1" nonrelevant readonly valid",
+        "$default/group[1]/b[1] "1!" nonrelevant readonly valid",
+        "$default/on[1] "lock" relevant valid",
+      ],
+    },
+  ],
+  [
+    "swap",
+    {
+      "data": "<data xmlns="http://www.w3.org/1999/xhtml"><on>lock</on><group><a>9</a><b>9!</b></group></data>",
+      "events": [
+        "rebuild-done",
+        "recalculate-done",
+        "value-changed",
+        "refresh-done",
+      ],
+      "items": [
+        "$default/group[1] "99!" nonrelevant readonly valid",
+        "$default/group[1]/a[1] "9" nonrelevant readonly valid",
+        "$default/group[1]/b[1] "9!" nonrelevant readonly valid",
+        "$default/on[1] "lock" relevant valid",
+      ],
+    },
+  ],
+]
+`;
+
+exports[`model baseline > insert and delete in a repeat with calculations 1`] = `
+[
+  [
+    "init",
+    {
+      "data": "<data xmlns="http://www.w3.org/1999/xhtml"><item><n>1</n></item><item><n>2</n></item><sum>3</sum></data>",
+      "events": [
+        "model-construct",
+        "model-construct-done",
+        "rebuild-done",
+        "recalculate-done",
+        "refresh-done",
+        "ready",
+      ],
+      "items": [
+        "$default/item[1] "1" relevant valid",
+        "$default/item[1]/n[1] "1" relevant required valid",
+        "$default/item[2] "2" relevant valid",
+        "$default/item[2]/n[1] "2" relevant required valid",
+        "$default/sum[1] "3" relevant readonly valid",
+      ],
+    },
+  ],
+  [
+    "add",
+    {
+      "data": "<data xmlns="http://www.w3.org/1999/xhtml"><item><n>1</n></item><item><n>2</n></item><item><n></n></item><sum></sum></data>",
+      "events": [
+        "recalculate-done",
+        "refresh-done",
+      ],
+      "items": [
+        "$default/item[1] "1" relevant valid",
+        "$default/item[1]/n[1] "1" relevant required valid",
+        "$default/item[2] "2" relevant valid",
+        "$default/item[2]/n[1] "2" relevant required valid",
+        "$default/item[3]_1 "" relevant valid",
+        "$default/item[3]_1/n[1] "" relevant valid",
+        "$default/sum[1] "" relevant readonly valid",
+      ],
+    },
+  ],
+  [
+    "set",
+    {
+      "data": "<data xmlns="http://www.w3.org/1999/xhtml"><item><n>7</n></item><item><n>2</n></item><item><n></n></item><sum></sum></data>",
+      "events": [
+        "recalculate-done",
+        "value-changed",
+        "refresh-done",
+      ],
+      "items": [
+        "$default/item[1] "7" relevant valid",
+        "$default/item[1]/n[1] "7" relevant required valid",
+        "$default/item[2] "2" relevant valid",
+        "$default/item[2]/n[1] "2" relevant required valid",
+        "$default/item[3]_1 "" relevant valid",
+        "$default/item[3]_1/n[1] "" relevant valid",
+        "$default/sum[1] "" relevant readonly valid",
+      ],
+    },
+  ],
+  [
+    "remove",
+    {
+      "data": "<data xmlns="http://www.w3.org/1999/xhtml"><item><n>2</n></item><item><n></n></item><sum></sum></data>",
+      "events": [
+        "recalculate-done",
+        "refresh-done",
+      ],
+      "items": [
+        "$default/item[2] "2" relevant valid",
+        "$default/item[2]/n[1] "2" relevant required valid",
+        "$default/item[3]_1 "" relevant valid",
+        "$default/item[3]_1/n[1] "" relevant valid",
+        "$default/sum[1] "" relevant readonly valid",
+      ],
+    },
+  ],
+  [
+    "undo",
+    {
+      "data": "<data xmlns="http://www.w3.org/1999/xhtml"><item><n>7</n></item><item><n>2</n></item><item><n></n></item><sum></sum></data>",
+      "events": [
+        "rebuild-done",
+        "recalculate-done",
+        "value-changed",
+        "value-changed",
+        "refresh-done",
+      ],
+      "items": [
+        "$default/item[1] "7" relevant valid",
+        "$default/item[1]/n[1] "7" relevant required valid",
+        "$default/item[2] "2" relevant valid",
+        "$default/item[2]/n[1] "2" relevant required valid",
+        "$default/item[3] "" relevant valid",
+        "$default/item[3]/n[1] "" relevant required invalid",
+        "$default/sum[1] "" relevant readonly valid",
+      ],
+    },
+  ],
+  [
+    "redo",
+    {
+      "data": "<data xmlns="http://www.w3.org/1999/xhtml"><item><n>2</n></item><item><n></n></item><sum></sum></data>",
+      "events": [
+        "rebuild-done",
+        "recalculate-done",
+        "value-changed",
+        "value-changed",
+        "refresh-done",
+      ],
+      "items": [
+        "$default/item[1] "2" relevant valid",
+        "$default/item[1]/n[1] "2" relevant required valid",
+        "$default/item[2] "" relevant valid",
+        "$default/item[2]/n[1] "" relevant required invalid",
+        "$default/item[3] "" relevant valid",
+        "$default/sum[1] "" relevant readonly valid",
+      ],
+    },
+  ],
+]
+`;
