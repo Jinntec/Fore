@@ -34,8 +34,9 @@ are listed in `errors`.
 
 - Readonly data cannot be written to, as in XForms: only `calculate` writes to it. The attempt is
   listed in `errors`. This holds for calculated nodes, declared `readonly` and what inherits it.
-- What binds select may depend on values (`item[price > 10]`). If such a value is written or
-  calculated, the model selects anew. If that does not settle after 10 rounds, `errors` says so.
+- What binds select may depend on values (`item[price > 10]`). Whenever a written or calculated
+  value changes what a bind selects, the model selects anew. If that does not settle after 10
+  rounds, `errors` says so (`fx-model` logs a warning).
 
 ## Properties
 Checked with generated binds and sequences of writes (`test-node/model-properties.test.js` for XML,
@@ -85,6 +86,4 @@ show.
   script writing to a model item or to the instance document is not stopped. Inside a block of
   actions, `readonly` is the one of the last recalculation.
 - A calculated node stays readonly even if a bind says `readonly="false()"`, which XForms allows.
-- A `ref` which depends on values selects anew only if a value read but not selected is written. A
-  selected node which stops matching, a calculated value and JSON instances do not cause it.
 - The page has insert, delete, `fx-var` and undo, which these properties say nothing about.

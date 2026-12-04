@@ -23,13 +23,12 @@
  * @typedef {import('./changeset.js').Changeset & {errors: {expr: string, message: string}[]}}
  *   ModelChanges
  */
-import { DependencyNotifyingDomFacade } from '../DependencyNotifyingDomFacade.js';
 import { getPath } from '../xpath-path.js';
-import { addBindToGraph, readsDependOnValues } from './bind-graph.js';
+import { addBindToGraph, selectionDependsOnValues } from './bind-graph.js';
 import { createEvaluationContext, instanceRecord } from './evaluation-context.js';
-import { isAttached, withModelState } from './model-state.js';
+import { sameNodes, withModelState } from './model-state.js';
 import { expressionReferences } from './references.js';
-import { evaluateXPath, evaluateXPathToNodes } from './xpath.js';
+import { evaluateXPathToNodes } from './xpath.js';
 
 const FACETS = [
   'calculate',
@@ -63,9 +62,6 @@ const declaredBy = definition => ({
   getAlert: () => definition.alert ?? null,
 });
 
-/** how often one operation rebuilds because calculated values changed what binds select */
-const MAX_RESELECTIONS = 10;
-
 class DefinedBind {
   constructor(definition, model, parent = null) {
     this.model = model;
@@ -92,7 +88,6 @@ class DefinedBind {
       .filter(child => !isSelf(child.ref))
       .map(child => new DefinedBind(child, model, this));
     this.nodeset = [];
-    this._refPredicateDeps = [];
   }
 
   getAttribute(facet) {
@@ -123,7 +118,7 @@ class DefinedBind {
     const { model } = this;
     this._selectNodes();
     model.binds.push(this);
-    if (this._refPredicateDeps.length !== 0 || this.reselects) model.predicateBinds.push(this);
+    if (selectionDependsOnValues(this.ref, this.bindType)) model.predicateBinds.push(this);
     if (this.initial) model._hasInitial = true;
     if (this.whitespace) model._hasWhitespace = true;
 
@@ -147,25 +142,19 @@ class DefinedBind {
   }
 
   _selectNodes() {
+    this.nodeset = this._select();
+  }
+
+  selectsOtherNodes() {
+    return !sameNodes(this._select(), this.nodeset);
+  }
+
+  _select() {
     const scope = this.model.scopeFor(this.instanceId);
     const contexts = this.parent
       ? this.parent.nodeset
       : [this.model.getInstance(this.instanceId).getDefaultContext()];
-    // which nodes `ref` selects may depend on values, eg. through a predicate: a change of any
-    // node it reads means rebuild, also of one it selects
-    const read = new Set();
-    const facade =
-      this.bindType === 'xml' && readsDependOnValues(this.ref)
-        ? new DependencyNotifyingDomFacade(node => read.add(node), { touchEmpty: true })
-        : null;
-    // the lenses of JSON instances are not read through a facade
-    this.reselects = this.bindType === 'json' && this.ref.includes('[');
-    this.nodeset = contexts.flatMap(context =>
-      facade
-        ? evaluateXPath(this.ref, context, scope, {}, {}, facade)
-        : evaluateXPathToNodes(this.ref, context, scope),
-    );
-    this._refPredicateDeps = [...read];
+    return contexts.flatMap(context => evaluateXPathToNodes(this.ref, context, scope));
   }
 }
 
@@ -222,20 +211,9 @@ class HeadlessModel extends withModelState(Object) {
 
     const kept = new Set(this.modelItems);
     before.forEach((value, item) => {
-      if (kept.has(item)) {
-        // `initial` and `whitespace` write silently
-        if (item.value !== value) this.changes.touch(item, { oldValue: value });
-        return;
-      }
-      const target = item.node ?? item.lens;
-      if (target && isAttached(target) && !this.getModelItem(target)) {
-        // no bind selects it any more, but its node still is there
-        this._unbind(item);
-        this._indexModelItem(item);
-        this.changes.touch(item);
-      } else {
-        this.changes.remove(item);
-      }
+      if (!kept.has(item)) this.changes.remove(item);
+      // `initial` writes silently
+      else if (item.value !== value) this.changes.touch(item, { oldValue: value });
     });
     if (this.inited) {
       this.modelItems.filter(item => !before.has(item)).forEach(item => this.changes.add(item));
@@ -250,47 +228,16 @@ class HeadlessModel extends withModelState(Object) {
     return item;
   }
 
-  refPredicateNeedsRebuild() {
-    if (super.refPredicateNeedsRebuild()) return true;
-    return this.changed.length !== 0 && this.predicateBinds.some(bind => bind.reselects);
-  }
-
-  /** the values which decide what the binds select, as one string */
-  _selectionValues() {
-    return JSON.stringify(
-      this.predicateBinds.map(bind =>
-        bind.reselects
-          ? this.getInstance(bind.instanceId).getInstanceData()
-          : bind._refPredicateDeps.map(node => node.textContent),
-      ),
-    );
+  reportUnsettledSelection(message) {
+    this._errors.push({ expr: '', message });
   }
 
   _takeChangeset() {
     return { ...this.takeChanges(), errors: this._errors.splice(0) };
   }
 
-  /**
-   * Recalculates and revalidates. Binds may select nodes depending on calculated values: then the
-   * model is rebuilt until the selection holds.
-   */
   _cycle() {
-    let rounds = MAX_RESELECTIONS;
-    for (;;) {
-      const selectedBy = this._selectionValues();
-      this.recalculateValues();
-      if (this._selectionValues() === selectedBy) break;
-      if (rounds === 0) {
-        this._errors.push({
-          expr: '',
-          message: 'What the binds select did not settle: it depends on values they calculate',
-        });
-        break;
-      }
-      rounds -= 1;
-      this.rebuild();
-      this.changed = [];
-    }
+    this.recalculateValues();
     this.validateItems();
   }
 
@@ -354,10 +301,7 @@ class HeadlessModel extends withModelState(Object) {
     item.value = next;
     this.addChanged(item);
     replaced.forEach(child => this._forget(child));
-    if (replaced.length !== 0 || this.refPredicateNeedsRebuild()) {
-      this.rebuild();
-      this.changed = [];
-    }
+    if (replaced.length !== 0) this._reselect();
     this._cycle();
     return this._takeChangeset();
   }

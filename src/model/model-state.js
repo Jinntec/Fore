@@ -3,7 +3,8 @@
  *
  * `fx-model` and the model without a page (./create-model.js) share it. Whoever uses it provides
  * `instances` and `getInstance(id)`, and collects the binds, which have to offer the facets as
- * properties, `bindType`, `graphContext()` and possibly `getAlert()`. A bind with inner binds on
+ * properties, `bindType`, `graphContext()`, possibly `getAlert()`, and, if registered in
+ * `predicateBinds`, `selectsOtherNodes()`. It also provides `rebuild()`. A bind with inner binds on
  * the same nodes offers them as `selfBinds()`, and `getAttribute(facet)` for what it declares
  * itself.
  */
@@ -29,6 +30,16 @@ export function isAttached(node) {
   let current = node.nodeType === ATTRIBUTE_NODE ? node.ownerElement : node;
   while (current && current.nodeType !== DOCUMENT_NODE) current = current.parentNode;
   return !!current;
+}
+
+/** how often one recalculation selects anew because calculated values changed what binds select */
+const MAX_RESELECTIONS = 10;
+
+/** whether two selections are the same nodes in the same order */
+export function sameNodes(first, second) {
+  const a = [].concat(first ?? []);
+  const b = [].concat(second ?? []);
+  return a.length === b.length && a.every((node, index) => node === b[index]);
 }
 
 export const withModelState = Base =>
@@ -87,9 +98,9 @@ export const withModelState = Base =>
       this.binds = [];
       this._hasInitial = false;
       this._hasWhitespace = false;
-      // issue #125: subset of `binds` whose ref predicate reads another node - see
-      // refPredicateNeedsRebuild(), which is scanned on every action-driven update and
-      // should stay proportional to this (presumably rare) subset, not every bind.
+      // the subset of `binds` whose selection depends on values, see selectionDependsOnValues().
+      // They are asked on every recalculation, which should stay proportional to this (presumably
+      // rare) subset, not every bind.
       this.predicateBinds = [];
     }
 
@@ -117,8 +128,28 @@ export const withModelState = Base =>
         this._indexModelItem(mi);
       });
 
+      // An item of a bind which no longer selects its node stays, without facets: controls hold it
+      this._prevModelItemsByPath?.forEach(mi => {
+        if (!mi.isSynthetic && this._lostSelection(mi)) {
+          this._unbind(mi);
+          this._indexModelItem(mi);
+          this.changes.touch(mi, { recomputed: true });
+        }
+      });
+
       // Drop remaining unused previous ModelItems (not re-registered this rebuild)
       this._prevModelItemsByPath = null;
+    }
+
+    /** whether the node of an item still is where it was, with no other item for it */
+    _lostSelection(mi) {
+      const target = mi.node?.nodeType ? mi.node : mi.lens;
+      if (!target || this.getModelItem(target) || this._modelItemsByPath.has(mi.path)) return false;
+      const data = this.getInstance(mi.instanceId);
+      const inData = target.__jsonlens__
+        ? isAttached(target)
+        : target.ownerDocument === data?.getInstanceData?.() && isAttached(target);
+      return inData && getPath(target, mi.instanceId) === mi.path;
     }
 
     /** takes all facets from a model item no bind selects (any more) */
@@ -178,14 +209,53 @@ export const withModelState = Base =>
     }
 
     /**
-     * Computes the calculated facets: those depending on `changed` items, or all of them if nothing
-     * is noted as changed.
+     * Computes the calculated facets, see computeValues(). Binds whose selection depends on values
+     * select anew, by a rebuild, if a written or calculated value changed what they select.
      *
      * @returns {{graph: DepGraph, computes: number}|null} null before the first rebuild
      */
     recalculateValues() {
       if (!this.mainGraph) return null;
 
+      if (this.refPredicateNeedsRebuild()) this._reselect();
+      let result = this.computeValues();
+      let rounds = MAX_RESELECTIONS;
+      while (this._selectionOutdated()) {
+        if (rounds === 0) {
+          this.reportUnsettledSelection(
+            'What the binds select did not settle: it depends on values they calculate',
+          );
+          break;
+        }
+        rounds -= 1;
+        this._reselect();
+        result = this.computeValues();
+      }
+      return result;
+    }
+
+    /** @param {string} message */
+    reportUnsettledSelection(message) {
+      console.warn(message);
+    }
+
+    _selectionOutdated() {
+      return !!this.predicateBinds?.some(bind => bind.selectsOtherNodes());
+    }
+
+    _reselect() {
+      this.rebuild();
+      // what is new has to be computed whether or not it reads what changed
+      this.changed = [];
+    }
+
+    /**
+     * Computes the calculated facets: those depending on `changed` items, or all of them if nothing
+     * is noted as changed.
+     *
+     * @returns {{graph: DepGraph, computes: number}}
+     */
+    computeValues() {
       this._refreshModelVariables();
 
       // XForms 2.0 `whitespace`: normalize values before anything is calculated from them
@@ -577,23 +647,13 @@ export const withModelState = Base =>
     }
 
     /**
-     * issue #125: true if any live fx-bind's `ref` predicate (eg. `greeting[../b]`) reads a
-     * node among `this.changed`. Such a bind's nodeset membership may now be stale - only
-     * rebuild() re-evaluates it, which AbstractAction.actionPerformed()'s fast path
-     * otherwise skips (it only runs recalculate/revalidate/refresh).
-     *
-     * A bind whose predicate currently matches nothing never gets a mainGraph entry, so
-     * this can't be answered from the graph - check `predicateBinds` directly instead (see
-     * FxBind._evalInContext/_refPredicateDeps).
+     * Whether something was changed after which a bind selects other nodes, eg. because of a
+     * predicate in its `ref` (issue #125). Only a rebuild brings the model items up to date then.
      *
      * @returns {boolean}
      */
     refPredicateNeedsRebuild() {
-      if (this.changed.length === 0 || !Array.isArray(this.predicateBinds)) return false;
-      const changedNodes = this.changed.map(mi => mi.node);
-      return this.predicateBinds.some(bind =>
-        bind._refPredicateDeps.some(n => changedNodes.includes(n)),
-      );
+      return this.changed.length !== 0 && this._selectionOutdated();
     }
 
     /*

@@ -101,6 +101,7 @@ The spike's changeset matches what the browser computes for the same form. Later
 | Ignored constraints | done; `npm test` 1155 passed, `npm run test:model` 41 passed, Cypress 178 passed and 1 skipped |
 | Stage 3: semantics and property tests | done (`doc/model-semantics.md`); `npm test` 1162 passed, `npm run test:model` 46 passed, Cypress 178 passed and 1 skipped; 20000 random cases per property passed |
 | Actions leave readonly data alone | done (your decision), demos adjusted; `npm test` 1170 passed, `npm run test:model` 47 passed, Cypress 178 passed and 1 skipped |
+| Binds select anew whenever values change what they select | done (your decision); `npm test` 1173 passed, `npm run test:model` 48 passed, Cypress 178 passed and 1 skipped |
 | Rest of stage 2: one way to create model items, page driven by the changeset | open |
 | Stage 4: headless actions and submissions | next |
 
@@ -170,9 +171,13 @@ Without a page only (`test-node/`):
 - What binds select did not follow selected or calculated values, nor JSON instances.
 - Calculated nodes could be written to; writing over element content left items behind.
 
-### Page differences from a full recalculation, not changed: forms would show something else (to be decided)
-- A `ref` depending on values selects anew only if a value read but not selected is written: not if
-  a selected node stops matching, a calculated value decides, or on JSON instances.
+### Page differences from a full recalculation, fixed after your decision
+- A `ref` depending on values selected anew only if a value read but not selected was written. Now
+  `fx-model` and `createModel()` share the reselection: each bind whose `ref` depends on values is
+  asked on every recalculation whether it still selects the same nodes, and the model is rebuilt if
+  not (at most 10 rounds). This evaluates those `ref`s once more per recalculation; it replaces
+  watching the nodes they read, which could not see calculated values or JSON data.
+- Found with it: a control kept `required` after its bind stopped selecting the node.
 
 ### Seen in the baseline (current behaviour, pinned, to be examined)
 - A row added by `fx-insert` has no `required` state from its bind until a rebuild.

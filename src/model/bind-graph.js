@@ -121,6 +121,19 @@ export function incompleteFacets(graph) {
 }
 
 /**
+ * Whether the nodes the `ref` of a bind selects may change with values in the data, eg. through a
+ * predicate. Such a bind has to be asked after changes whether it still selects the same nodes.
+ *
+ * @param {string} ref
+ * @param {'xml'|'json'} bindType
+ * @returns {boolean}
+ */
+export function selectionDependsOnValues(ref, bindType) {
+  // `?` is the ordinary step on JSON instances
+  return bindType === 'json' ? String(ref).includes('[') : readsDependOnValues(String(ref));
+}
+
+/**
  * Replaces the dependencies of a facet by the ones it has now.
  *
  * @param {import('../dep_graph.js').DepGraph} graph

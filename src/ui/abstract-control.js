@@ -268,10 +268,11 @@ export default class AbstractControl extends UIElement {
     );
 
     if (!this.modelItem.required) {
-      // Only force-clear `required` when a bind is actually driving this facet.
-      // A native `required` written directly on the widget with no backing
-      // fx-bind is left alone so it can still validate on its own.
-      if (bindDeclaresRequired) {
+      // Only force-clear `required` when a bind is actually driving this facet, or did before it
+      // stopped selecting the node. A native `required` written directly on the widget with no
+      // backing fx-bind is left alone so it can still validate on its own.
+      if (bindDeclaresRequired || this._requiredByModel) {
+        this._requiredByModel = false;
         this.widget.removeAttribute('required');
         this.removeAttribute('required');
         if (!this._isNativeFormWidget(this.widget)) {
@@ -285,6 +286,7 @@ export default class AbstractControl extends UIElement {
     }
 
     // ### modelItem is required
+    this._requiredByModel = true;
     if (this.visited || this.force) {
       if (this.modelItem.value === '') {
         this.classList.add('isEmpty');
@@ -464,10 +466,7 @@ export default class AbstractControl extends UIElement {
     }
 
     const rendered = [...this.querySelectorAll('fx-alert[data-model-alert]')];
-    if (
-      rendered.length === alerts.length &&
-      rendered.every((a, i) => a.innerHTML === alerts[i])
-    ) {
+    if (rendered.length === alerts.length && rendered.every((a, i) => a.innerHTML === alerts[i])) {
       return;
     }
     const widget = this.getWidget?.() || this.widget;

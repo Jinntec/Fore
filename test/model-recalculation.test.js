@@ -112,11 +112,68 @@ describe('recalculation after a change', () => {
   });
 });
 
-// How fx-model still differs from a full recalculation, see doc/model-semantics.md. Pinned until
-// decided: changing it changes what existing forms show.
-describe('recalculation on the page, known differences', () => {
-  it('does not select anew when a selected node stops matching the ref', async () => {
+describe('binds whose selection depends on values', () => {
+  it('let go of a selected node which stops matching, and take it again', async () => {
     const model = await modelOf(html`
+      <fx-fore>
+        <fx-model>
+          <fx-instance type="html"
+            ><data><a>1</a></data></fx-instance
+          >
+          <fx-bind ref="a[. > 0]" required="true()" readonly="false()"></fx-bind>
+        </fx-model>
+      </fx-fore>
+    `);
+    const [a] = model.modelItems;
+    await write(model, a, '0');
+    // the same item: controls hold on to it
+    expect(model.modelItems).to.deep.equal([a]);
+    expect(a.required).to.equal(false);
+
+    await write(model, a, '2');
+    expect(itemAt(model, '$default/a[1]')).to.equal(a);
+    expect(a.required).to.equal(true);
+  });
+
+  it('follow calculated values', async () => {
+    const model = await modelOf(html`
+      <fx-fore>
+        <fx-model>
+          <fx-instance type="html"
+            ><data><n>1</n><big></big><flag></flag></data
+          ></fx-instance>
+          <fx-bind ref="n"></fx-bind>
+          <fx-bind ref="big" calculate="../n > 5"></fx-bind>
+          <fx-bind ref="flag[../big = 'true']" required="true()"></fx-bind>
+        </fx-model>
+      </fx-fore>
+    `);
+    await write(model, itemAt(model, '$default/n[1]'), '9');
+    expect(itemAt(model, '$default/flag[1]').required).to.equal(true);
+    await write(model, itemAt(model, '$default/n[1]'), '2');
+    expect(itemAt(model, '$default/flag[1]').required).to.equal(false);
+  });
+
+  it('follow values on JSON instances', async () => {
+    const model = await modelOf(html`
+      <fx-fore>
+        <fx-model>
+          <fx-instance type="json">{"rows": [{"n": 1}, {"n": 7}]}</fx-instance>
+          <fx-bind ref="?rows?*[?n > 5]" required="true()"></fx-bind>
+          <fx-bind ref="?rows?*?n"></fx-bind>
+        </fx-model>
+      </fx-fore>
+    `);
+    const first = itemAt(model, '$default/rows[1]/n');
+    expect(itemAt(model, '$default/rows[1]')).to.equal(undefined);
+    await write(model, first, 8);
+    expect(itemAt(model, '$default/rows[1]').required).to.equal(true);
+    await write(model, first, 0);
+    expect(itemAt(model, '$default/rows[1]').required).to.equal(false);
+  });
+
+  it('refresh the controls when an action changes what is selected', async () => {
+    const el = await fixtureSync(html`
       <fx-fore>
         <fx-model>
           <fx-instance type="html"
@@ -124,11 +181,15 @@ describe('recalculation on the page, known differences', () => {
           >
           <fx-bind ref="a[. > 0]" required="true()"></fx-bind>
         </fx-model>
+        <fx-control ref="a"></fx-control>
+        <fx-trigger><button>go</button><fx-setvalue ref="a" value="'0'"></fx-setvalue></fx-trigger>
       </fx-fore>
     `);
-    const [a] = model.modelItems;
-    a.value = '0';
-    model.addChanged(a);
-    expect(model.refPredicateNeedsRebuild()).to.equal(false);
+    await oneEvent(el, 'ready');
+    const control = el.querySelector('fx-control');
+    expect(control.hasAttribute('required')).to.equal(true);
+    await el.querySelector('fx-trigger').performActions();
+    await new Promise(resolve => setTimeout(resolve, 100));
+    expect(control.hasAttribute('required')).to.equal(false);
   });
 });

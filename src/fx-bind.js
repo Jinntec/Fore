@@ -1,10 +1,9 @@
-import { DependencyNotifyingDomFacade } from './DependencyNotifyingDomFacade.js';
-import { addBindToGraph } from './model/bind-graph.js';
+import { addBindToGraph, selectionDependsOnValues } from './model/bind-graph.js';
+import { sameNodes } from './model/model-state.js';
 import { expressionReferences } from './model/references.js';
 import ForeElementMixin from './ForeElementMixin.js';
 import { ModelItem } from './modelitem.js';
 import {
-  evaluateXPath,
   evaluateXPathToBoolean,
   evaluateXPathToNodes,
   evaluateXPathToString,
@@ -208,12 +207,9 @@ export class FxBind extends ForeElementMixin {
     // ✅ Always evaluate nodeset first (XML + JSON)
     this._evalInContext();
 
-    // issue #125: refPredicateNeedsRebuild() needs to reach every bind with a ref
-    // predicate to check its dependencies, even one whose predicate currently matches no
-    // nodes at all - such a bind never gets a mainGraph entry to hang that on. Filtered
-    // here (rather than scanning model.binds) so that check stays proportional to the
-    // number of predicate binds, not every bind in the model.
-    if (this._refPredicateDeps.length !== 0) {
+    // issue #125: such a bind is asked after changes whether it still selects the same nodes, even
+    // one which currently selects none - it never gets a mainGraph entry to hang that on
+    if (selectionDependsOnValues(this.ref, this.bindType)) {
       model.predicateBinds.push(this);
     }
 
@@ -301,63 +297,28 @@ export class FxBind extends ForeElementMixin {
    * overwrites
    */
   _evalInContext() {
+    this.nodeset = this._select();
+  }
+
+  /** @returns {boolean} whether `ref` now selects other nodes than the ones of this bind */
+  selectsOtherNodes() {
+    return !sameNodes(this._select(), this.nodeset);
+  }
+
+  /** the nodes `ref` selects */
+  _select() {
     const inscopeContext = getInScopeContext(this.getAttributeNode('ref') || this, this.ref);
 
-    // reset nodeset
-    this.nodeset = [];
+    if (this.ref === '' || this.ref === null) return inscopeContext;
 
-    // A predicate in `ref` (eg. `greeting[../b]`) reads nodes this bind never resolves
-    // to. Record them so recalculate() can tell this bind's nodeset membership depends
-    // on them too (issue #125) - not just its own facets.
-    const needsTracking = typeof this.ref === 'string' && this.ref.includes('[');
-    const touchedNodes = needsTracking ? new Set() : null;
-    const domFacade = touchedNodes
-      ? new DependencyNotifyingDomFacade(node => touchedNodes.add(node))
-      : null;
-
-    if (this.ref === '' || this.ref === null) {
-      this.nodeset = inscopeContext;
-    } else if (Array.isArray(inscopeContext)) {
-      inscopeContext.forEach(n => {
-        if (XPathUtil.isSelfReference(this.ref)) {
-          this.nodeset = inscopeContext;
-        } else {
-          // eslint-disable-next-line no-lonely-if
-          if (this.ref) {
-            const localResult = domFacade
-              ? evaluateXPath(this.ref, n, this, {}, {}, domFacade)
-              : evaluateXPathToNodes(this.ref, n, this);
-            localResult.forEach(item => {
-              this.nodeset.push(item);
-            });
-            /*
-                                                const localResult = fx.evaluateXPathToFirstNode(this.ref, n, null, {namespaceResolver:  this.namespaceResolver});
-                                                this.nodeset.push(localResult);
-                        */
-          }
-          // console.log('local result: ', localResult);
-          // this.nodeset.push(localResult);
-        }
-      });
-    } else {
-      const inst = this.getModel().getInstance(this.instanceId);
-      if (inst.type === 'xml' || inst.type === 'html') {
-        this.nodeset = domFacade
-          ? evaluateXPath(this.ref, inscopeContext, this, {}, {}, domFacade)
-          : evaluateXPathToNodes(this.ref, inscopeContext, this);
-      } else if (inst.type === 'json') {
-        // ✅ JSON must also resolve the nodeset via XPath evaluation
-        this.nodeset = evaluateXPathToNodes(this.ref, inscopeContext, this);
-      } else {
-        this.nodeset = [];
-      }
+    if (Array.isArray(inscopeContext)) {
+      if (XPathUtil.isSelfReference(this.ref)) return inscopeContext;
+      return inscopeContext.flatMap(node => evaluateXPathToNodes(this.ref, node, this));
     }
 
-    // Nodes read by the predicate but not part of the result (self-matches don't count -
-    // a bind's own value changing is already handled through its normal path/facets).
-    this._refPredicateDeps = touchedNodes
-      ? Array.from(touchedNodes).filter(n => !this.nodeset.includes(n))
-      : [];
+    const { type } = this.getModel().getInstance(this.instanceId);
+    if (type !== 'xml' && type !== 'html' && type !== 'json') return [];
+    return evaluateXPathToNodes(this.ref, inscopeContext, this);
   }
 
   _createModelItems() {

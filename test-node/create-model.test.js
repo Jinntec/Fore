@@ -248,3 +248,21 @@ describe('readonly data', () => {
     expect(model.item('g/n').value).toBe('typed');
   });
 });
+
+describe('a selection which does not settle', () => {
+  it('is reported', () => {
+    const model = createModel(
+      {
+        instances: { default: { xml: xml('<d><a>1</a></d>') } },
+        binds: [
+          { ref: "a[. = '1']", calculate: "'0'" },
+          { ref: "a[. = '0']", calculate: "'1'" },
+        ],
+      },
+      { xmlDom },
+    );
+    expect(model.initialChanges.errors.map(e => e.message)).toContainEqual(
+      expect.stringContaining('did not settle'),
+    );
+  });
+});
