@@ -32,7 +32,8 @@ are listed in `errors`.
 | `validate(scope)` | validate, `valid` is `true` if every constraint holds and nothing required is empty |
 | `item(ref)` | the item of a node, set up if no bind selects the node |
 
-- A calculated node cannot be written to; the attempt is listed in `errors`.
+- Readonly data cannot be written to, as in XForms: only `calculate` writes to it. The attempt is
+  listed in `errors`. This holds for calculated nodes, declared `readonly` and what inherits it.
 - What binds select may depend on values (`item[price > 10]`). If such a value is written or
   calculated, the model selects anew. If that does not settle after 10 rounds, `errors` says so.
 
@@ -80,7 +81,10 @@ those on.
 These are pinned in `test/model-recalculation.test.js`; changing them changes what existing forms
 show.
 
-- A value written to a calculated node stays until something the calculation reads changes.
+- Actions have no effect on readonly data and log a warning (`test/actions-readonly.test.js`). A
+  script writing to a model item or to the instance document is not stopped. Inside a block of
+  actions, `readonly` is the one of the last recalculation.
+- A calculated node stays readonly even if a bind says `readonly="false()"`, which XForms allows.
 - A `ref` which depends on values selects anew only if a value read but not selected is written. A
   selected node which stops matching, a calculated value and JSON instances do not cause it.
 - The page has insert, delete, `fx-var` and undo, which these properties say nothing about.

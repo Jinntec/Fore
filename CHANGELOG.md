@@ -7,6 +7,7 @@ Entries are sourced from the project's GitHub release notes. For full commit-lev
 
 ### fixes
 
+* **Actions no longer change readonly data**, as XForms demands: `fx-setvalue`, `fx-toggleboolean`, `fx-setattribute`, `fx-replace`, `fx-insert`, `fx-insertchild`, `fx-append` and `fx-delete` have no effect on readonly nodes (declared, calculated or inherited) and log a warning. Forms which declare `readonly` only to keep users from editing, and write with actions, have to express that differently, eg. with `fx-output`
 * **Forms may now reject data they accepted before:** two kinds of declared `constraint` were silently ignored and are now validated: any `constraint` on a JSON instance, and a `constraint` on an inner `fx-bind` without `ref` (or with `ref="."`). Check such expressions before updating, as they have never been in effect
 * an inner `fx-bind` without `ref` no longer overwrites `required` of the outer one. If either declares it, the value is required
 * expressions on JSON values `0`, `""` and `false` no longer fail with `context is absent`

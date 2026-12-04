@@ -100,6 +100,7 @@ The spike's changeset matches what the browser computes for the same form. Later
 | Stage 2: model items, compute, model without a page | done (`src/model/model-state.js`, `create-model.js`); `npm test` 1151 passed, `npm run test:model` 38 passed, Cypress 178 passed and 1 skipped |
 | Ignored constraints | done; `npm test` 1155 passed, `npm run test:model` 41 passed, Cypress 178 passed and 1 skipped |
 | Stage 3: semantics and property tests | done (`doc/model-semantics.md`); `npm test` 1162 passed, `npm run test:model` 46 passed, Cypress 178 passed and 1 skipped; 20000 random cases per property passed |
+| Actions leave readonly data alone | done (your decision), demos adjusted; `npm test` 1170 passed, `npm run test:model` 47 passed, Cypress 178 passed and 1 skipped |
 | Rest of stage 2: one way to create model items, page driven by the changeset | open |
 | Stage 4: headless actions and submissions | next |
 
@@ -170,7 +171,6 @@ Without a page only (`test-node/`):
 - Calculated nodes could be written to; writing over element content left items behind.
 
 ### Page differences from a full recalculation, not changed: forms would show something else (to be decided)
-- A value written to a calculated node stays until something the calculation reads changes.
 - A `ref` depending on values selects anew only if a value read but not selected is written: not if
   a selected node stops matching, a calculated value decides, or on JSON instances.
 
@@ -204,8 +204,9 @@ Without a page only (`test-node/`):
   report an error. `event()` returns with headless actions (stage 4).
 - Property tests run on the model without a page with a fixed seed (`fast-check`, new dev
   dependency); `FC_RUNS` and `FC_SEED=random` search further.
-- Without a page, a calculated node cannot be written to, and binds select anew until what they
-  select holds (at most 10 rounds).
+- Readonly data is only written by `calculate`: actions on the page and `setValue()` without it
+  refuse (XForms 1.1, 6.1.2 and 10.2). Scripts writing to model items or documents are not stopped.
+- Without a page, binds select anew until what they select holds (at most 10 rounds).
 - Changesets list effective states, also of items which inherit them: a client does not need the
   instance tree to apply them. `structure` has `add` besides `remove`.
 - Without a page, relative expressions belong to the context's `instanceId`; the page's lookup of
