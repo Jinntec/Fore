@@ -1,0 +1,778 @@
+/**
+ * The behaviour of a model: its model items, and rebuild, recalculate and revalidate on them.
+ *
+ * `fx-model` and the model without a page (./create-model.js) share it. Whoever uses it provides
+ * `instances` and `getInstance(id)`, and collects the binds, which have to offer the facets as
+ * properties, `bindType`, `graphContext()` and possibly `getAlert()`.
+ */
+import { DepGraph } from '../dep_graph.js';
+import { getPath } from '../xpath-path.js';
+import { readsDependOnValues, rewireFacet } from './bind-graph.js';
+import { ChangeRecorder } from './changeset.js';
+import { ModelItem } from './model-item.js';
+import { ATTRIBUTE_NODE, DOCUMENT_NODE, ELEMENT_NODE } from './node-types.js';
+import { evaluateXPath, evaluateXPathToBoolean, evaluateXPathToString } from './xpath.js';
+
+export const withModelState = Base =>
+  class extends Base {
+    constructor(...args) {
+      super(...args);
+      /** @type {ModelItem[]} */
+      this.modelItems = [];
+      /** @type {Map<string, ModelItem>} path -> ModelItem index, kept in sync with modelItems */
+      this._modelItemsByPath = new Map();
+      /** @type {Map<Node|object, ModelItem>} node/lens -> ModelItem index, kept in sync with modelItems */
+      this._modelItemsByKey = new Map();
+      this.binds = [];
+      this.changed = [];
+      /** @type {Set<string>} facets that gained a dependency while being computed */
+      this._rewired = new Set();
+      /** everything that happened to model items since the last `takeChanges()` */
+      this.changes = new ChangeRecorder();
+      /** true if any bind of the current rebuild has an `initial` expression */
+      this._hasInitial = false;
+      this._hasWhitespace = false;
+      /** @type {Set<string>} paths of model items whose `initial` was already applied */
+      this._initialDone = new Set();
+      this.inited = false;
+      this.computes = 0;
+    }
+
+    /**
+     * What expressions of a model item are evaluated against, see ./evaluation-context.js. On a
+     * page it is the model element itself.
+     *
+     * @param {ModelItem} _item
+     */
+    evaluationScope(_item) {
+      return this;
+    }
+
+    /** a point at which model variables are evaluated, see FxModel */
+    _refreshModelVariables() {}
+
+    /**
+     * Forgets the dependency graph, the binds and the model items. The items stay available to
+     * registerModelItem(), which reuses them by path, until finishRebuild().
+     */
+    startRebuild() {
+      // Build a lookup for existing ModelItems so we can reuse them by path (approach A)
+      this._prevModelItemsByPath = new Map();
+      this.modelItems.forEach(mi => {
+        if (mi && mi.path) this._prevModelItemsByPath.set(mi.path, mi);
+      });
+
+      this.mainGraph = new DepGraph(false);
+      this.modelItems = [];
+      this._modelItemsByPath = new Map();
+      this._modelItemsByKey = new Map();
+      this.binds = [];
+      this._hasInitial = false;
+      this._hasWhitespace = false;
+      // issue #125: subset of `binds` whose ref predicate reads another node - see
+      // refPredicateNeedsRebuild(), which is scanned on every action-driven update and
+      // should stay proportional to this (presumably rare) subset, not every bind.
+      this.predicateBinds = [];
+    }
+
+    /** to be called when all binds have created their model items */
+    finishRebuild() {
+      // XForms 2.0 `initial`: one-time value assignment, before any calculate runs.
+      if (this._hasInitial) this._applyInitial();
+
+      // Lazily created ModelItems (eg. an fx-control/fx-output whose `ref` has no
+      // <fx-bind> of its own) never go through bind.init() above, so without this they'd
+      // be silently dropped from modelItems on every rebuild. Since UI elements keep a
+      // direct reference to their ModelItem, they wouldn't error - they'd just stop being
+      // recalculated/notified forever (see fx-update-orphans-control.html). Reclaim any
+      // such item whose backing node is still attached to its instance document.
+      this._prevModelItemsByPath?.forEach(mi => {
+        if (!mi.isSynthetic) return;
+        // XML items need their node still attached to the instance document. JSON items are backed
+        // by a lens (no node): without this they were dropped on every rebuild, leaving controls on
+        // a JSON instance (eg. the language switch) with a model item that is no longer registered.
+        if (mi.node ? !mi.node.isConnected : !mi.lens) return;
+        this._indexModelItem(mi);
+      });
+
+      // Drop remaining unused previous ModelItems (not re-registered this rebuild)
+      this._prevModelItemsByPath = null;
+    }
+
+    /**
+     * A new model item. It still has to be registered.
+     *
+     * @param {Object} spec
+     * @param {*} spec.target the node or JSON lens the item stands for
+     * @param {string} spec.instanceId
+     * @param {string} spec.ref the expression that led to the target
+     * @param {string|null} [spec.path] defaults to the canonical path of the target
+     * @param {Object|null} [spec.bind]
+     * @param {Object|null} [spec.fore] the form on the page, if any
+     * @param {*} [spec.alert]
+     * @returns {ModelItem}
+     */
+    createModelItem({ target, instanceId, ref, path, bind = null, fore = null, alert = null }) {
+      const itemPath = path === undefined ? getPath(target, instanceId) : path;
+      const item = new ModelItem(itemPath, ref, target, bind, instanceId, fore);
+      if (alert) item.addAlert(alert);
+      return item;
+    }
+
+    /**
+     * The model item of a node no bind has named: an existing one for the same path is pointed at
+     * the node, otherwise one is created and registered.
+     *
+     * @param {Object} spec as for createModelItem(), with `bind` as a function called when needed
+     * @returns {ModelItem}
+     */
+    adoptNode({ target, instanceId, ref, bind = () => null, fore = null }) {
+      const path = target?.nodeType || target?.__jsonlens__ ? getPath(target, instanceId) : null;
+      const existing = path ? this._modelItemsByPath.get(path) : null;
+      if (existing) {
+        const isLens = typeof target?.get === 'function' && typeof target?.set === 'function';
+        this._setModelItemTarget(existing, isLens ? { lens: target } : { node: target });
+        return existing;
+      }
+      const item = this.createModelItem({ target, instanceId, ref, path, bind: bind(), fore });
+      item.isSynthetic = true;
+      this.registerModelItem(item);
+      return item;
+    }
+
+    /**
+     * Computes the calculated facets: those depending on `changed` items, or all of them if nothing
+     * is noted as changed.
+     *
+     * @returns {{graph: DepGraph, computes: number}|null} null before the first rebuild
+     */
+    recalculateValues() {
+      if (!this.mainGraph) return null;
+
+      this._refreshModelVariables();
+
+      // XForms 2.0 `whitespace`: normalize values before anything is calculated from them
+      if (this._hasWhitespace) {
+        this._applyWhitespace(this.changed.length !== 0 ? this.changed : this.modelItems);
+      }
+
+      this.computes = 0;
+
+      this.subgraph = new DepGraph(false);
+      if (this.changed.length === 0) {
+        this.mainGraph.overallOrder(false).forEach(path => {
+          this.compute(this.mainGraph.getNodeData(path), path);
+        });
+        this._settleRewired();
+        return { graph: this.mainGraph, computes: this.computes };
+      }
+
+      // ### build the subgraph for all changed modelItems
+      this.changed.forEach(modelItem => {
+        this.subgraph.addNode(modelItem.path, modelItem.node);
+        if (!this.mainGraph.hasNode(modelItem.path)) return;
+        const dependents = this.mainGraph.dependantsOf(modelItem.path, false).reverse();
+        dependents.forEach(dep => {
+          const val = this.mainGraph.getNodeData(dep);
+          this.subgraph.addNode(dep, val);
+          if (!dep.includes(':')) return;
+          this.subgraph.addNode(dep.substring(0, dep.indexOf(':')), val);
+          // if we find the dep to be first in list of dependents we are dependent on ourselves
+          // not adding edge to modelItem.path
+          if (this.mainGraph.dependentsOf(modelItem.path, false).indexOf(dep) !== 0) {
+            this.subgraph.addDependency(dep, modelItem.path);
+          }
+        });
+      });
+
+      // ### compute the subgraph
+      this.subgraph.overallOrder(false).forEach(path => {
+        if (this.mainGraph.hasNode(path)) this.compute(this.mainGraph.getNodeData(path), path);
+      });
+      this._settleRewired();
+      this.changed = [];
+      return { graph: this.subgraph, computes: this.computes };
+    }
+
+    /**
+     * Checks `constraint` and `required` of the model items.
+     *
+     * @param {Node} [scope] if given, only model items for `scope` and its descendants (and
+     *   attributes of those) are validated
+     * @param {Iterable<[ModelItem, boolean]>} [inputValidity] what the inputs showing items say about
+     *   their value, for those that have a say
+     * @returns {boolean} whether everything validated is valid
+     */
+    validateItems(scope = null, inputValidity = []) {
+      const inScope = node => {
+        if (!scope) return true;
+        if (!node) return false;
+        if (node === scope) return true;
+        // model items of JSON instances are no DOM nodes and can't be inside a DOM scope
+        if (typeof node.nodeType !== 'number') return false;
+        const element = node.nodeType === ATTRIBUTE_NODE ? node.ownerElement : node;
+        return !!element && scope.contains(element);
+      };
+      // what a bind element declares is read from its attributes, a plain definition has properties
+      const declared = (bind, facet) =>
+        typeof bind.getAttribute === 'function' ? bind.getAttribute(facet) : bind[facet];
+
+      let valid = true;
+      this.modelItems.forEach(modelItem => {
+        if (!inScope(modelItem.node)) return;
+        // A node may be bound by several binds: all constraints have to be true, one required is
+        // enough.
+        const binds = modelItem.binds.filter(Boolean);
+        if (binds.length === 0) return;
+        const evaluationScope = this.evaluationScope(modelItem);
+
+        const constraints = binds.map(b => declared(b, 'constraint')).filter(Boolean);
+        // constraints of JSON instances are not checked here
+        if (constraints.length !== 0 && modelItem.node) {
+          const failing = binds.filter(b => {
+            const c = declared(b, 'constraint');
+            return c && !evaluateXPathToBoolean(c, modelItem.node, evaluationScope);
+          });
+          const compute = failing.length === 0;
+          if (constraints.length > 1 && !compute) {
+            // several constraints: alert only for the ones that fail (plus binds without constraint)
+            modelItem.cleanAlerts();
+            binds
+              .filter(b => failing.includes(b) || !declared(b, 'constraint'))
+              .forEach(b => {
+                const alert = b.getAlert?.();
+                if (alert) modelItem.addAlert(alert);
+              });
+          }
+          modelItem.constraint = compute;
+          modelItem.notify(); // Notify observers directly
+          if (!compute) valid = false;
+        }
+
+        const requireds = binds.map(b => declared(b, 'required')).filter(Boolean);
+        if (requireds.length !== 0) {
+          const context = modelItem.node || modelItem.lens;
+          const compute = requireds.some(r => evaluateXPathToBoolean(r, context, evaluationScope));
+          modelItem.required = compute;
+          modelItem.notify(); // Notify observers directly
+          const value = modelItem.node ? modelItem.node.textContent : modelItem.value;
+          if (compute && (value === '' || value === null || value === undefined)) valid = false;
+        }
+      });
+
+      Array.from(inputValidity).forEach(([modelItem, inputValid]) => {
+        if (!inScope(modelItem.node)) return;
+        if (modelItem.nativeValid !== inputValid) {
+          modelItem.nativeValid = inputValid;
+          modelItem.notify();
+        }
+        if (!inputValid) valid = false;
+      });
+
+      return valid;
+    }
+
+    /**
+     * Adds a ModelItem to modelItems (if not already present) and keeps the
+     * path/node/lens indexes (_modelItemsByPath, _modelItemsByKey) in sync.
+     * Safe to call repeatedly for the same item (idempotent).
+     */
+    _indexModelItem(mi) {
+      mi.changes = this.changes;
+      mi.registry = this;
+      if (!this.modelItems.includes(mi)) {
+        this.modelItems.push(mi);
+      }
+      if (mi.path) this._modelItemsByPath.set(mi.path, mi);
+      const key = mi.node ?? mi.lens;
+      if (key != null) this._modelItemsByKey.set(key, mi);
+    }
+
+    /**
+     * Reassigns a ModelItem's `path` (eg. the repeat-insert "dewey rewrite" that
+     * disambiguates a freshly inserted row's subtree) and keeps _modelItemsByPath
+     * in sync. This is the single place that changes modelItem.path after initial
+     * registration - a direct `mi.path = ...` assignment would leave the path
+     * index stale.
+     */
+    _setModelItemPath(mi, newPath) {
+      if (mi.path === newPath) return;
+      if (mi.path) this._modelItemsByPath.delete(mi.path);
+      mi.path = newPath;
+      if (newPath) this._modelItemsByPath.set(newPath, mi);
+    }
+
+    /**
+     * Removes a ModelItem from modelItems and its indexes.
+     */
+    _deindexModelItem(mi) {
+      const index = this.modelItems.indexOf(mi);
+      if (index !== -1) this.modelItems.splice(index, 1);
+      if (mi.path) this._modelItemsByPath.delete(mi.path);
+      const key = mi.node ?? mi.lens;
+      if (key != null) this._modelItemsByKey.delete(key);
+    }
+
+    /**
+     * Reassigns a ModelItem's backing node/lens (mutually exclusive) and keeps
+     * _modelItemsByKey in sync. This is the single place that changes
+     * modelItem.node/modelItem.lens after initial registration - any other
+     * assignment would leave the key index stale.
+     */
+    _setModelItemTarget(modelItem, { node = null, lens = null } = {}) {
+      const oldKey = modelItem.node ?? modelItem.lens;
+      const newKey = lens ?? node;
+      if (oldKey !== newKey) {
+        if (oldKey != null) this._modelItemsByKey.delete(oldKey);
+        if (newKey != null) this._modelItemsByKey.set(newKey, modelItem);
+      }
+      modelItem.node = node;
+      modelItem.lens = lens;
+    }
+
+    registerModelItem(modelItem) {
+      if (!modelItem) return null;
+
+      const path = modelItem.path;
+
+      const resetComputedState = mi => {
+        // Tabula rasa for computed facets; keep identity (boundControls/observers)
+        mi.readonly = ModelItem.READONLY_DEFAULT;
+        mi.relevant = ModelItem.RELEVANT_DEFAULT;
+        mi._parentModelItem = undefined;
+        mi.required = ModelItem.REQUIRED_DEFAULT;
+        mi.constraint = ModelItem.CONSTRAINT_DEFAULT;
+        mi.type = ModelItem.TYPE_DEFAULT;
+
+        // common extras in Fore's ModelItem
+        if ('valid' in mi) mi.valid = true;
+        if ('enabled' in mi) mi.enabled = true;
+        mi.changed = false;
+
+        // observer/dependency bookkeeping (safe to reset; will be rebuilt)
+        if (mi.dependencies && typeof mi.dependencies.clear === 'function') mi.dependencies.clear();
+        if (mi.stateExpressions) mi.stateExpressions = {};
+        if (mi.state) mi.state = {};
+      };
+
+      const retarget = (target, source, merge = false) => {
+        // point to current backing node/lens
+        if (source.lens) {
+          this._setModelItemTarget(target, { lens: source.lens });
+        } else if (source.node) {
+          this._setModelItemTarget(target, { node: source.node });
+        }
+
+        // keep metadata current
+        if (source.ref) target.ref = source.ref;
+        if (source.bind) {
+          target.bind = source.bind;
+          // a node bound by several fx-binds collects all of them; the first registration
+          // after a rebuild starts the list afresh
+          if (merge) {
+            if (!target.binds.includes(source.bind)) target.binds.push(source.bind);
+          } else {
+            target.binds = [source.bind];
+          }
+        }
+        if (source.instanceId) target.instanceId = source.instanceId;
+        if (source.fore) target.fore = source.fore;
+
+        // ✅ IMPORTANT: do NOT copy value!
+        // For XML nodes, assigning `value` sets `node.textContent` and can delete child elements.
+
+        resetComputedState(target);
+
+        if (!target.boundControls) target.boundControls = [];
+      };
+
+      // ---- rebuild reuse-by-path (approach A) ----
+      if (path && this._prevModelItemsByPath) {
+        const prev = this._prevModelItemsByPath.get(path);
+        if (prev) {
+          retarget(prev, modelItem);
+          this._indexModelItem(prev);
+
+          this._prevModelItemsByPath.delete(path);
+          return prev;
+        }
+      }
+
+      // ---- normal path ----
+      if (!path) {
+        // No path => can't reuse; keep as-is
+        this._indexModelItem(modelItem);
+        return modelItem;
+      }
+
+      const existing = this._modelItemsByPath.get(path);
+      if (!existing) {
+        // New canonical item
+        resetComputedState(modelItem);
+        this._indexModelItem(modelItem);
+        return modelItem;
+      }
+
+      // Re-target canonical item
+      retarget(existing, modelItem, true);
+      return existing;
+    }
+
+    /**
+     * (Recursively) remove the model item of a node.
+     * @param {Node} node - The node for which to remove the model item
+     */
+    removeModelItem(node) {
+      if (!node) return;
+
+      // Support both XML nodes (mi.node) and JSON lens nodes (mi.lens)
+      const mi = this._modelItemsByKey.get(node);
+
+      // The model item is not always there. Might be the case if a node is 'skipped' during rendering.
+      // It may still have descendants that can have model items.
+      if (mi) {
+        // before it is gone: whoever shows this item has to hear about it
+        this.changes.remove(mi);
+        this._deindexModelItem(mi);
+        // a node later (re-)created at this path must get its `initial` again
+        if (mi.path) this._initialDone.delete(mi.path);
+      }
+
+      // Recurse for XML descendants only
+      if (node.childNodes) {
+        for (const child of Array.from(node.childNodes)) {
+          this.removeModelItem(child);
+        }
+      }
+    }
+
+    /**
+     * XForms 2.0 `whitespace` bind property (`preserve` | `remove` | `trim` | `collapse` |
+     * `normalize`). Rewrites the string value of simple-content nodes, silently: the items are
+     * either in `changed` (and get refreshed anyway) or processed in the initial full pass.
+     * Whitespace is any character with Unicode property WSpace=Y.
+     *
+     * @param {ModelItem[]} items
+     */
+    _applyWhitespace(items) {
+      const WS =
+        '[\\t\\n\\v\\f\\r \\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]';
+      const ops = {
+        remove: v => v.replace(new RegExp(`${WS}+`, 'g'), ''),
+        trim: v => v.replace(new RegExp(`^${WS}+|${WS}+$`, 'g'), ''),
+        collapse: v => v.replace(new RegExp(`${WS}+`, 'g'), ' '),
+        normalize: v =>
+          v.replace(new RegExp(`${WS}+`, 'g'), ' ').replace(new RegExp(`^ | $`, 'g'), ''),
+      };
+      items.forEach(mi => {
+        const mode = mi.binds?.find(b => b.whitespace)?.whitespace;
+        const op = ops[mode];
+        if (!op) return; // `preserve` or unknown
+        const { node } = mi;
+        if (node) {
+          // simpleContent only
+          if (node.nodeType === ELEMENT_NODE && node.children.length !== 0) return;
+          const old = node.nodeType === ATTRIBUTE_NODE ? node.nodeValue : node.textContent;
+          const value = op(old);
+          if (value === old) return;
+          if (node.nodeType === ATTRIBUTE_NODE) node.nodeValue = value;
+          else node.textContent = value;
+        } else if (mi.lens) {
+          const old = mi.lens.get();
+          if (typeof old !== 'string') return;
+          const value = op(old);
+          if (value !== old) mi.lens.set(value);
+        }
+      });
+    }
+
+    /**
+     * XForms 2.0 `initial` bind property: evaluates the expression once per model item (tracked by
+     * path in `_initialDone`, which survives rebuilds), overwriting any existing value. A failing
+     * expression yields the empty string.
+     *
+     * XML values are written as strings, JSON values keep the type of the result.
+     *
+     * Values are written silently (no notify/addChanged): this runs inside rebuild(), and a
+     * non-empty `changed` list would make the following recalculate() skip the full graph pass.
+     * Only called when at least one bind declares `initial`.
+     */
+    _applyInitial() {
+      this.modelItems.forEach(mi => {
+        const expr = mi.binds.find(b => b.initial)?.initial;
+        if (!expr || !mi.path || this._initialDone.has(mi.path)) return;
+        this._initialDone.add(mi.path);
+
+        if (!mi.node && !mi.lens) return;
+        const context = mi.node || mi.lens;
+
+        let value;
+        try {
+          if (mi.lens) {
+            // JSON values are typed: keep the atomic result (10 stays a number) instead of stringifying
+            const first = evaluateXPath(expr, context, this.evaluationScope(mi))[0];
+            value = first?.__jsonlens__ ? first.value : first;
+            if (value === undefined || value === null) value = '';
+          } else {
+            value = evaluateXPathToString(expr, context, this.evaluationScope(mi));
+          }
+        } catch (e) {
+          value = '';
+        }
+
+        if (mi.lens) {
+          mi.lens.set(value);
+        } else if (mi.node.nodeType === ATTRIBUTE_NODE) {
+          mi.node.nodeValue = value;
+        } else {
+          mi.node.textContent = value;
+        }
+      });
+    }
+
+    /**
+     * issue #125: true if any live fx-bind's `ref` predicate (eg. `greeting[../b]`) reads a
+     * node among `this.changed`. Such a bind's nodeset membership may now be stale - only
+     * rebuild() re-evaluates it, which AbstractAction.actionPerformed()'s fast path
+     * otherwise skips (it only runs recalculate/revalidate/refresh).
+     *
+     * A bind whose predicate currently matches nothing never gets a mainGraph entry, so
+     * this can't be answered from the graph - check `predicateBinds` directly instead (see
+     * FxBind._evalInContext/_refPredicateDeps).
+     *
+     * @returns {boolean}
+     */
+    refPredicateNeedsRebuild() {
+      if (this.changed.length === 0 || !Array.isArray(this.predicateBinds)) return false;
+      const changedNodes = this.changed.map(mi => mi.node);
+      return this.predicateBinds.some(bind =>
+        bind._refPredicateDeps.some(n => changedNodes.includes(n)),
+      );
+    }
+
+    /*
+        _addSubgraphDependencies(path){
+            const dependents = this.mainGraph.directDependantsOf(path)
+
+            const alreadyInGraph = this.subgraph.incomingEdges[path];
+            // const alreadyInGraph = path in this.subgraph;
+            if(dependents.length !== 0 && alreadyInGraph.length === 0){
+
+                dependents.forEach(dep => {
+                    // const val= this.mainGraph.getNodeData(dep);
+                    // this.subgraph.addNode(dep,val);
+                    if(dep.includes(':')){
+                        const subpath = dep.substring(0, dep.indexOf(':'));
+                        // this.subgraph.addNode(subpath,val);
+                        this.subgraph.addDependency(subpath,dep);
+                        this.subgraph.addDependency(dep,path);
+                        /!*
+                                            const subdeps = this.mainGraph.directDependantsOf(path);
+                                            console.log('subdeps',path, subdeps);
+                                            subdeps.forEach(sdep => {
+                                                const sval= this.mainGraph.getNodeData(sdep);
+                                                this.subgraph.addNode(sdep,sval);
+                                                console.log('subdep',sdep);
+                                            });
+                        *!/
+                        if(this.subgraph.incomingEdges[dep] === 0){
+                            this._addSubgraphDependencies(subpath)
+                        }
+
+                    }
+                });
+
+            }
+
+        }
+    */
+
+    /**
+     * (re-) computes a modelItem.
+     * @param {Node} node - the node the modelItem is attached to
+     * @param {string} path - the canonical XPath of the node
+     */
+    compute(node, path) {
+      // Nodes in dep graphs can be transient during JSON insert/rebuild windows.
+      // Preserve depGraph semantics, but avoid crashing when a ModelItem is momentarily missing.
+
+      // Resolve facet property (eg. "$data/movies[3]/title:relevant")
+      const isFacetPath = typeof path === 'string' && path.includes(':');
+      if (!isFacetPath) return;
+
+      const property = path.split(':')[1];
+      if (!property) return;
+
+      // Try to resolve the model item primarily by node, but fall back to canonical path.
+      // The depGraph stores node data that may not be the same object identity after lens rebuild.
+      let modelItem = this.getModelItem(node);
+
+      if (
+        !modelItem &&
+        node &&
+        (node.__jsonlens__ === true || typeof node.getPath === 'function')
+      ) {
+        try {
+          const instanceId = node.instanceId || 'default';
+          const canonical = getPath(node, instanceId);
+          modelItem = this.getModelItem(canonical);
+        } catch (_e) {
+          // ignore
+        }
+      }
+
+      // If still missing, fall back to the prefix path of the facet node.
+      // eg. "$data/movies[3]/title:relevant" => "$data/movies[3]/title"
+      if (!modelItem) {
+        const basePath = path.substring(0, path.indexOf(':'));
+        modelItem = this.getModelItem(basePath);
+      }
+
+      // ✅ Minimal fix: don't crash the update cycle if the ModelItem doesn't exist.
+      // This can happen during insert/delete when rebuild retargeting is in progress.
+      if (!modelItem) {
+        return;
+      }
+
+      if (modelItem && typeof path === 'string') {
+        // calculate (and initial) belong to one bind; take the first bind declaring it
+        const expr =
+          property === 'calculate'
+            ? modelItem.binds.find(b => b.calculate)?.calculate
+            : modelItem.bind?.[property];
+        const context = modelItem.node || modelItem.lens;
+
+        if (property === 'calculate') {
+          const scope = this.evaluationScope(modelItem);
+          let compute = evaluateXPath(expr, context, scope);
+          // a calculated value is the string value of what the expression selects
+          if (!modelItem.lens && Array.isArray(compute) && compute.some(v => v?.nodeType)) {
+            const [first] = compute;
+            compute = first.nodeType ? (first.textContent ?? first.nodeValue) : first;
+          }
+          if (modelItem.lens && Array.isArray(compute)) {
+            // JSON values are typed: store the first atomic result (or the value of a result node)
+            const first = compute[0];
+            compute = first?.__jsonlens__ ? first.value : (first ?? '');
+          }
+          modelItem.value = compute;
+          modelItem.readonly = true; // calculated nodes are always readonly
+          modelItem.notify(); // Notify observers directly
+        } else if (property !== 'constraint' && property !== 'type') {
+          // ### re-compute the Boolean value of all facets expect 'constraint' and 'type' which are handled in revalidate()
+          // Several binds on one node: relevant needs all to be true, required and readonly
+          // only one (a calculated node is always readonly).
+          const exprs = modelItem.getFacetExpressions(property);
+          if (exprs.length !== 0) {
+            const scope = this.evaluationScope(modelItem);
+            const test = e => evaluateXPathToBoolean(e, context, scope);
+            let compute;
+            if (property === 'relevant') {
+              compute = exprs.every(test);
+            } else {
+              compute = exprs.some(test);
+              if (property === 'readonly' && modelItem.binds.some(b => b.calculate)) compute = true;
+            }
+            modelItem[property] = compute;
+            // modelItem.notify(); // Notify observers directly
+            this.changes.touch(modelItem, { recomputed: true });
+          }
+        }
+        this._rewire(modelItem, property, path);
+        this.computes += 1;
+      }
+    }
+
+    /**
+     * Keeps the dependencies of a computed facet up to date, see readsDependOnValues().
+     * A facet that gained a dependency is noted: it may have been computed too early.
+     */
+    _rewire(modelItem, property, facetPath) {
+      if (!modelItem.node || !this.mainGraph.hasNode(facetPath)) return;
+      // `constraint` is checked for every item by revalidate(), a calculated node is always readonly
+      if (property === 'constraint' || property === 'type') return;
+      if (property === 'readonly' && modelItem.binds.some(b => b.calculate)) return;
+      const binds = modelItem.binds.filter(b => b[property] && b.bindType === 'xml');
+      if (!binds.some(b => readsDependOnValues(b[property]))) return;
+      const declarations = binds.map(bind => ({ definition: bind, context: bind.graphContext() }));
+      if (rewireFacet(this.mainGraph, { node: modelItem.node, facetPath }, declarations)) {
+        this._rewired.add(facetPath);
+      }
+    }
+
+    /**
+     * Computes again what gained a dependency while being computed, and everything depending on it:
+     * the order of the pass did not know about that dependency.
+     */
+    _settleRewired() {
+      // each round can only be needed if the one before reached further down a chain of facets
+      let rounds = this.mainGraph.size();
+      while (this._rewired.size > 0 && rounds > 0) {
+        rounds -= 1;
+        const pending = Array.from(this._rewired);
+        this._rewired.clear();
+        pending.forEach(facetPath => {
+          if (!this.mainGraph.hasNode(facetPath)) return;
+          const affected = [facetPath, ...this.mainGraph.dependantsOf(facetPath, false).reverse()];
+          affected.forEach(path => {
+            if (this.mainGraph.hasNode(path)) this.compute(this.mainGraph.getNodeData(path), path);
+          });
+        });
+      }
+      this._rewired.clear();
+    }
+
+    /**
+     * What happened to the model items since the last call.
+     *
+     * @returns {import('../model/changeset.js').Changeset}
+     */
+    takeChanges() {
+      return this.changes.take();
+    }
+
+    addChanged(modelItem) {
+      if (this.inited) {
+        this.changed.push(modelItem);
+      }
+    }
+
+    /**
+     * Find a ModelItem by exact node or path
+     * @param {Node|string} nodeOrPath
+     * @returns {ModelItem|null}
+     */
+    getModelItem(nodeOrPath) {
+      if (nodeOrPath == null) return null;
+
+      // Path lookup
+      if (typeof nodeOrPath === 'string') {
+        const key = nodeOrPath.includes(':')
+          ? nodeOrPath.substring(0, nodeOrPath.indexOf(':'))
+          : nodeOrPath;
+        return this._modelItemsByPath.get(key) ?? null;
+      }
+
+      // Node/lens lookup
+      return this._modelItemsByKey.get(nodeOrPath) ?? null;
+    }
+
+    /**
+     * Reverse-lookup: given an XML node, find the id of the fx-instance whose document owns it.
+     *
+     * Used to canonicalize the path of a node referenced *across instances* (e.g. a `relevant`
+     * expression on a bind in instance A that reads a node from instance B) -- the referenced
+     * node's own instance id must be used, not the id of the instance the bind itself is on.
+     *
+     * @param {Node} node
+     * @returns {string|null}
+     */
+    getInstanceIdForNode(node) {
+      if (!node || node.nodeType === undefined) return null;
+      const doc = node.nodeType === DOCUMENT_NODE ? node : node.ownerDocument;
+      if (!doc) return null;
+
+      const match = Array.from(this.instances).find(inst => inst.getInstanceData?.() === doc);
+      return match ? match.id : null;
+    }
+  };

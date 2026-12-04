@@ -8,6 +8,7 @@ const OUTSIDE = [
   '../DependencyNotifyingDomFacade.js',
   '../functions/format-number.js',
   '../json/JSONNode.js',
+  '../xpath-path.js',
 ];
 const modules = readdirSync(new URL('../src/model/', import.meta.url));
 
@@ -18,5 +19,6 @@ it.each(modules)('src/model/%s imports nothing from the page', name => {
   );
   const foreign = imports.filter(path => !path.startsWith('./') && !OUTSIDE.includes(path));
   expect(foreign).toEqual([]);
-  expect(source).not.toMatch(/\b(document|window|customElements|HTMLElement)\./);
+  const code = source.replace(/\/\*[\s\S]*?\*\/|(?<=^|\s)\/\/.*$/gm, '');
+  expect(code).not.toMatch(/\b(document|window|customElements|HTMLElement)\./);
 });
