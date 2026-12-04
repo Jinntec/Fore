@@ -95,6 +95,8 @@ The spike's changeset matches what the browser computes for the same form. Later
 | Spike | done, approach holds |
 | Stage 1.1 baseline | done (`test/model-baseline.test.js`, forms inline in the test; demos not covered) |
 | Stage 1.2 changesets in today's code | done (`src/model/changeset.js`); `npm test` 1144 passed, Cypress 178 passed and 1 skipped |
+| Stage 2: graph construction in `src/model/` | done; `npm test` 1149 passed, `npm run test:model` 12 passed, Cypress 178 passed and 1 skipped |
+| Stage 2: XPath context, model items, compute | next |
 
 Baseline of `dev` (2026-12-04): `npm test` 122 files passed, 1 skipped; 1135 tests passed, 26 skipped.
 
@@ -110,12 +112,13 @@ npx vitest run -c spike/model/vitest.browser.config.js  # real Fore in Chrome
 ```
 
 ### Blockers found
-1. `xpath-evaluation.js` needs `DOMParser` at import time, and `Node` / `XMLSerializer` later.
+1. ~~`xpath-evaluation.js` needs `DOMParser` at import time~~ (resolved). `Node` and
+   `XMLSerializer` are still needed as globals when evaluating.
 2. The XPath layer evaluates XPath on the "form element" (namespaces, variables), so a caller has to
    provide a DOM node. It has to take an explicit evaluation context instead.
-3. `fx-model`, `fx-bind`, `fx-instance` and `fore.js` do not load without a page. The spike had to
-   rebuild the dependency graph construction of `fx-bind.js` by hand: that logic has to move into the
-   model.
+3. `fx-model`, `fx-bind`, `fx-instance` and `fore.js` do not load without a page. Dependency graph
+   construction has moved to `src/model/bind-graph.js`, which the spike now uses; model item
+   creation and computing are still in the elements.
 4. Extension-less relative imports and `fontoxpath` named imports work under Vite, not in plain Node.
 
 ### Defects found and fixed on this branch (all exist on `dev`)
@@ -142,3 +145,8 @@ not covered. The property tests of stage 3 have to look for this.
   replace) are not in the changeset yet; only removals are. That comes with the single model API.
 - `states` is relative to what was last reported. Inherited `relevant` and `readonly` are not
   expanded to descendants.
+- `src/model/` takes plain bind definitions and a context (paths, instance ids, references). An
+  `fx-bind` element satisfies the definition itself.
+- `dep_graph.js` and `DependencyNotifyingDomFacade.js` stay where they are, so deep imports of the
+  package keep working. `test-node/boundary.test.js` lists what `src/model/` may import.
+- Model tests run in Node with `npm run test:model` (also in CI); `slimdom` is a new dev dependency.

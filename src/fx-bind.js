@@ -1,4 +1,6 @@
 import { DependencyNotifyingDomFacade } from './DependencyNotifyingDomFacade.js';
+import { addBindToGraph } from './model/bind-graph.js';
+import { jsonReferences, xmlReferences } from './model/references.js';
 import ForeElementMixin from './ForeElementMixin.js';
 import { ModelItem } from './modelitem.js';
 import {
@@ -229,55 +231,24 @@ export class FxBind extends ForeElementMixin {
   }
 
   _buildBindGraph() {
-    // ✅ Works for XML and JSON (JSON nodes have getPath()/getPath() handles __jsonlens__)
-    this.nodeset.forEach(node => {
-      const instanceId = XPathUtil.resolveInstance(this, this.ref);
-      const path = getPath(node, instanceId);
-
-      this.model.mainGraph.addNode(path, node);
-
-      if (this.calculate) {
-        this.model.mainGraph.addNode(`${path}:calculate`, node);
-        this.model.mainGraph.addDependency(path, `${path}:calculate`);
-      }
-
-      const calculateRefs = this._getReferencesForProperty(this.calculate, node);
-      if (calculateRefs.length !== 0) {
-        this._addDependencies(calculateRefs, node, path, 'calculate', instanceId);
-      }
-
-      if (!this.calculate) {
-        const readonlyRefs = this._getReferencesForProperty(this.readonly, node);
-        if (readonlyRefs.length !== 0) {
-          this._addDependencies(readonlyRefs, node, path, 'readonly', instanceId);
-        } else if (this.readonly) {
-          this.model.mainGraph.addNode(`${path}:readonly`, node);
-        }
-      }
-
-      const requiredRefs = this._getReferencesForProperty(this.required, node);
-      if (requiredRefs.length !== 0) {
-        this._addDependencies(requiredRefs, node, path, 'required', instanceId);
-      } else if (this.required) {
-        this.model.mainGraph.addNode(`${path}:required`, node);
-      }
-
-      const relevantRefs = this._getReferencesForProperty(this.relevant, node);
-      if (relevantRefs.length !== 0) {
-        this._addDependencies(relevantRefs, node, path, 'relevant', instanceId);
-      } else if (this.relevant) {
-        this.model.mainGraph.addNode(`${path}:relevant`, node);
-      }
-
-      const constraintRefs = this._getReferencesForProperty(this.constraint, node);
-      if (constraintRefs.length !== 0) {
-        this._addDependencies(constraintRefs, node, path, 'constraint', instanceId);
-      } else if (this.constraint) {
-        this.model.mainGraph.addNode(`${path}:constraint`, node);
-        this.model.mainGraph.addDependency(path, `${path}:constraint`);
-      }
-    });
+    addBindToGraph(this.model.mainGraph, this, this.nodeset, this.graphContext());
   }
+
+  /**
+   * What the model's dependency graph needs to know to enter the nodes of this bind.
+   *
+   * @returns {import('./model/bind-graph.js').GraphContext}
+   */
+  graphContext() {
+    return {
+      bindType: this.bindType,
+      instanceId: XPathUtil.resolveInstance(this, this.ref),
+      pathOf: getPath,
+      instanceIdOf: node => this.model.getInstanceIdForNode?.(node),
+      references: (expr, node) => this.getReferences(expr, node),
+    };
+  }
+
   /**
    * Resolves a referenced ModelItem using the model's graph and node registry.
    * @param {string} refName
@@ -296,51 +267,6 @@ export class FxBind extends ForeElementMixin {
     }
 
     return null;
-  }
-
-  /**
-   * Add the dependencies of this bind
-   *
-   * @param  {Node[]}  refs The nodes that are referenced by this bind. these need to be resolved before
-   * this bind can be resolved.
-   * @param  {Node}    node The start of the reference
-   * @param  {string}  path The path to the start of the reference
-   * @param  {string}  property The property with this dependency
-   */
-  _addDependencies(refs, node, path, property, instanceId) {
-    const nodeHash = `${path}:${property}`;
-
-    if (refs.length !== 0) {
-      if (!this.model.mainGraph.hasNode(nodeHash)) {
-        this.model.mainGraph.addNode(nodeHash, node);
-      }
-
-      refs.forEach(ref => {
-        // The XPath engine touches all siblings when it has to sort several matches in document
-        // order (eg. `../item/amount`), which includes the context node itself. A calculated node
-        // can never depend on itself - that would be reported as a cycle and break every full
-        // recalculation. (Other facets may legitimately read the node's own value.)
-        if (property === 'calculate' && ref === node) return;
-
-        // `ref` may live in a different fx-instance than this bind's own `ref` (e.g. a
-        // `relevant` expression that reads `instance('other')/...`). Canonicalize its path
-        // using ITS OWN instance id, not the bind's -- reusing the bind's id here mislabels
-        // the dependency so the "changed" subgraph walk in recalculate() never finds it again.
-        const refInstanceId = this.model.getInstanceIdForNode?.(ref) ?? instanceId;
-        const otherPath = getPath(ref, refInstanceId);
-
-        // keep old XML-only hack
-        if (this.bindType === 'xml' && otherPath.endsWith('text()[1]')) return;
-
-        if (!this.model.mainGraph.hasNode(otherPath)) {
-          this.model.mainGraph.addNode(otherPath, ref);
-        }
-
-        this.model.mainGraph.addDependency(nodeHash, otherPath);
-      });
-    } else {
-      this.model.mainGraph.addNode(nodeHash, node);
-    }
   }
 
   _processChildren(model) {
@@ -534,8 +460,7 @@ export class FxBind extends ForeElementMixin {
   }
 
   /**
-   * Get the nodes that are referred by the given XPath expression, as evaluated against a
-   * single context node.
+   * The nodes an expression of this bind reads, evaluated against a single context node.
    *
    * @param  {string}  propertyExpr  The XPath to get the referenced nodes from
    * @param  {Node}    node          The context node to evaluate propertyExpr against
@@ -544,108 +469,16 @@ export class FxBind extends ForeElementMixin {
    *
    * todo: DependencyNotifyingDomFacade reports back too much in some cases like 'a[1]' and 'a[1]/text[1]'
    */
-  _getReferencesForProperty(propertyExpr, node) {
-    if (propertyExpr) {
-      return this.getReferences(propertyExpr, node);
-    }
-    return [];
-  }
-
-  /**
-   * NOTE: `node` must be the single row/context node this call is being made for (see
-   * _buildBindGraph()'s per-node loop) - NOT this.nodeset as a whole. Evaluating against the
-   * whole nodeset here previously meant that, for a bind matching N nodes (eg. N genericode
-   * `Row`s), building the dependency graph re-evaluated propertyExpr against all N nodes once
-   * per node in the outer loop - an O(N^2) blowup (802 Rows => ~643k evaluations) that measured
-   * at several seconds for UNTDID 1001 in demo/codelists/codelist-editor.html. It was also
-   * wrong: the touched-nodes set leaked in dependencies from every other node's evaluation, not
-   * just this node's own.
-   */
   getReferences(propertyExpr, node) {
-    // For XML, DependencyNotifyingDomFacade reliably reports the nodes touched during evaluation.
-    // For JSON lens nodes, the domFacade hook does not fire (evaluation goes through our lens resolver),
-    // so we must extract lookup tokens and resolve them explicitly.
-
     if (!propertyExpr) return [];
-
-    // JSON path: resolve dependencies by parsing lens lookups in the expression.
     if (this.bindType === 'json') {
-      const touchedNodes = new Set();
-      const tokens = this._extractJsonLookupTokens(propertyExpr);
-
-      tokens.forEach(token => {
-        try {
-          const refs = evaluateXPathToNodes(token, node, this);
-          refs.forEach(r => touchedNodes.add(r));
-        } catch (_e) {
-          // ignore: dependency extraction must never break bind initialization
-        }
-      });
-
-      return Array.from(touchedNodes.values());
+      return jsonReferences(propertyExpr, lookup => evaluateXPathToNodes(lookup, node, this));
     }
-
-    // XML path: use dom facade for accurate dependency tracking
-    const touchedNodes = new Set();
-    const domFacade = new DependencyNotifyingDomFacade(otherNode => touchedNodes.add(otherNode));
     // Only the nodes read are of interest. A failing expression is reported when it is computed:
     // here the values it needs may not have been calculated yet.
-    evaluateXPathToString(propertyExpr, node, this, domFacade, '', { silent: true });
-    return Array.from(touchedNodes.values());
-  }
-
-  /**
-   * Which nodes an expression reads can depend on their values (`if`, `and`, `or`, predicates). The
-   * graph is first built from what is read at that time, so for such expressions the dependencies
-   * of a facet have to be collected again whenever it is computed.
-   *
-   * @param {string} expr
-   * @returns {boolean}
-   */
-  static readsDependOnValues(expr) {
-    return /\b(if|and|or|some|every|switch|typeswitch|otherwise)\b|\[|\?|\|\||!/.test(expr);
-  }
-
-  /**
-   * Replaces the dependencies of a facet by the ones it has now.
-   *
-   * @param {FxBind[]} binds the binds declaring this facet for the node
-   * @param {Node} node
-   * @param {string} facetPath the graph node of the facet, `<path>:<property>`
-   * @returns {boolean} whether the facet depends on something it did not depend on before
-   */
-  static rewireFacet(binds, node, facetPath) {
-    const [path, property] = facetPath.split(':');
-    const graph = binds[0].model.mainGraph;
-    const before = graph.directDependenciesOf(facetPath);
-    before.forEach(dependency => graph.removeDependency(facetPath, dependency));
-    binds.forEach(bind => {
-      const refs = bind.getReferences(bind[property], node);
-      bind._addDependencies(refs, node, path, property, XPathUtil.resolveInstance(bind, bind.ref));
-    });
-    return graph.directDependenciesOf(facetPath).some(dependency => !before.includes(dependency));
-  }
-
-  _extractJsonLookupTokens(expr) {
-    if (!expr) return [];
-
-    const src = String(expr);
-    const tokens = new Set();
-
-    // instance('id')?a?b?c  or instance('id')?*
-    const instRe = /instance\s*\([^)]*\)\s*(?:\?\s*\*|\?\s*[a-zA-Z_][\w-]*)+/g;
-    let m;
-    while ((m = instRe.exec(src)) !== null) {
-      if (m[0]) tokens.add(m[0].replace(/\s+/g, ''));
-    }
-
-    // relative lookups like ?title, ?year, ?ui, ?query (ignore ?*)
-    const relRe = /\?[a-zA-Z_][\w-]*/g;
-    while ((m = relRe.exec(src)) !== null) {
-      if (m[0] && m[0] !== '?*') tokens.add(m[0]);
-    }
-
-    return Array.from(tokens);
+    return xmlReferences(facade =>
+      evaluateXPathToString(propertyExpr, node, this, facade, '', { silent: true }),
+    );
   }
 
   /*

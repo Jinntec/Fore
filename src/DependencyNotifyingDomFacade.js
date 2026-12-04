@@ -1,5 +1,8 @@
 import { getBucketsForNode } from 'fontoxpath';
 
+// the DOM's number, spelled out: the facade also has to work where there is no global `Node`
+const ATTRIBUTE_NODE = 2;
+
 /**
  * A DomFacade that will intercept any and all accesses to _nodes_ from an XPath. Basically the same
  * as the `depends` function, but less explicit and will automatically be called for any node that
@@ -96,7 +99,7 @@ export class DependencyNotifyingDomFacade {
    * @param  node -
    */
   getData(node) {
-    if (node.nodeType === Node.ATTRIBUTE_NODE) {
+    if (node.nodeType === ATTRIBUTE_NODE) {
       this._onNodeTouched(node);
       return node.value;
     }
@@ -170,7 +173,7 @@ export class DependencyNotifyingDomFacade {
   getParentNode(node) {
     // Deliberately not notifying: navigating up must not register a dependency on the parent.
     // an attribute has no parentNode: its parent is the element it belongs to
-    return node.nodeType === Node.ATTRIBUTE_NODE ? node.ownerElement : node.parentNode;
+    return node.nodeType === ATTRIBUTE_NODE ? node.ownerElement : node.parentNode;
   }
 
   /**

@@ -78,7 +78,7 @@ function createDFS(edges, leavesOnly, result, circular) {
             continue;
           }
           currentPath.push(node);
-          window.dispatchEvent(
+          globalThis.window?.dispatchEvent(
             new CustomEvent('compute-exception', {
               composed: false,
               bubbles: true,

@@ -742,14 +742,17 @@ export function isInShadow(node) {
   return node.getRootNode() instanceof ShadowRoot;
 }
 
-const xmlDocument = new DOMParser().parseFromString('<xml />', 'text/xml');
+let parserDocument;
+/** an empty XML document for parseScript(), created on first use: importing must not need a DOM */
+const xmlDocument = () =>
+  (parserDocument ??= new DOMParser().parseFromString('<xml />', 'text/xml'));
 const instanceReferencesByQuery = new Map();
 
 function findInstanceReferences(xpathQuery) {
   if (!xpathQuery.includes('instance')) return [];
   if (instanceReferencesByQuery.has(xpathQuery)) return instanceReferencesByQuery.get(xpathQuery);
 
-  const xpathAST = parseScript(xpathQuery, {}, xmlDocument);
+  const xpathAST = parseScript(xpathQuery, {}, xmlDocument());
   const instanceReferences = fxEvaluateXPathToStrings(
     `descendant::xqx:functionCallExpr
 				[xqx:functionName = "instance"]

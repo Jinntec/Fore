@@ -1,3 +1,4 @@
+import { readsDependOnValues, rewireFacet } from './model/bind-graph.js';
 import { ChangeRecorder } from './model/changeset.js';
 import { DepGraph } from './dep_graph.js';
 import { Fore } from './fore.js';
@@ -1175,7 +1176,7 @@ export class FxModel extends HTMLElement {
   }
 
   /**
-   * Keeps the dependencies of a computed facet up to date, see FxBind.readsDependOnValues().
+   * Keeps the dependencies of a computed facet up to date, see readsDependOnValues().
    * A facet that gained a dependency is noted: it may have been computed too early.
    */
   _rewire(modelItem, property, facetPath) {
@@ -1184,8 +1185,9 @@ export class FxModel extends HTMLElement {
     if (property === 'constraint' || property === 'type') return;
     if (property === 'readonly' && modelItem.binds.some(b => b.calculate)) return;
     const binds = modelItem.binds.filter(b => b[property] && b.bindType === 'xml');
-    if (!binds.some(b => b.constructor.readsDependOnValues(b[property]))) return;
-    if (binds[0].constructor.rewireFacet(binds, modelItem.node, facetPath)) {
+    if (!binds.some(b => readsDependOnValues(b[property]))) return;
+    const declarations = binds.map(bind => ({ definition: bind, context: bind.graphContext() }));
+    if (rewireFacet(this.mainGraph, { node: modelItem.node, facetPath }, declarations)) {
       this._rewired.add(facetPath);
     }
   }
