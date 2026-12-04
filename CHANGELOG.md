@@ -7,6 +7,10 @@ Entries are sourced from the project's GitHub release notes. For full commit-lev
 
 ### fixes
 
+* **Forms may now reject data they accepted before:** two kinds of declared `constraint` were silently ignored and are now validated: any `constraint` on a JSON instance, and a `constraint` on an inner `fx-bind` without `ref` (or with `ref="."`). Check such expressions before updating, as they have never been in effect
+* an inner `fx-bind` without `ref` no longer overwrites `required` of the outer one. If either declares it, the value is required
+* expressions on JSON values `0`, `""` and `false` no longer fail with `context is absent`
+* `required` on a JSON instance no longer ends in a `TypeError` that kept the form from becoming ready
 * `fx-submission` with `validate="true"` now validates only the submitted data (the `ref` subtree, or the default instance root without a `ref`) instead of the whole model. Invalid nodes elsewhere no longer block the submission. JSON instances still validate the whole model. `authoring-check` flags an empty `ref=""` on `fx-submission`
 
 ## [5.2.0] - 2026-10-21

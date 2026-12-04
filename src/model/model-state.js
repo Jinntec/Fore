@@ -3,7 +3,9 @@
  *
  * `fx-model` and the model without a page (./create-model.js) share it. Whoever uses it provides
  * `instances` and `getInstance(id)`, and collects the binds, which have to offer the facets as
- * properties, `bindType`, `graphContext()` and possibly `getAlert()`.
+ * properties, `bindType`, `graphContext()` and possibly `getAlert()`. A bind with inner binds on
+ * the same nodes offers them as `selfBinds()`, and `getAttribute(facet)` for what it declares
+ * itself.
  */
 import { DepGraph } from '../dep_graph.js';
 import { getPath } from '../xpath-path.js';
@@ -228,22 +230,24 @@ export const withModelState = Base =>
       let valid = true;
       this.modelItems.forEach(modelItem => {
         if (!inScope(modelItem.node)) return;
-        // A node may be bound by several binds: all constraints have to be true, one required is
-        // enough.
-        const binds = modelItem.binds.filter(Boolean);
+        // A node may be bound by several binds, also by inner ones without a `ref` of their own: all
+        // constraints have to be true, one required is enough.
+        const binds = [
+          ...new Set(modelItem.binds.filter(Boolean).flatMap(b => [b, ...(b.selfBinds?.() ?? [])])),
+        ];
         if (binds.length === 0) return;
         const evaluationScope = this.evaluationScope(modelItem);
 
         const constraints = binds.map(b => declared(b, 'constraint')).filter(Boolean);
-        // constraints of JSON instances are not checked here
-        if (constraints.length !== 0 && modelItem.node) {
+        const context = modelItem.node || modelItem.lens;
+        if (constraints.length !== 0 && context) {
           const failing = binds.filter(b => {
             const c = declared(b, 'constraint');
-            return c && !evaluateXPathToBoolean(c, modelItem.node, evaluationScope);
+            return c && !evaluateXPathToBoolean(c, context, evaluationScope);
           });
           const compute = failing.length === 0;
-          if (constraints.length > 1 && !compute) {
-            // several constraints: alert only for the ones that fail (plus binds without constraint)
+          if (binds.length > 1 && !compute) {
+            // several binds: alert only for the ones that fail (plus binds without constraint)
             modelItem.cleanAlerts();
             binds
               .filter(b => failing.includes(b) || !declared(b, 'constraint'))
@@ -259,7 +263,6 @@ export const withModelState = Base =>
 
         const requireds = binds.map(b => declared(b, 'required')).filter(Boolean);
         if (requireds.length !== 0) {
-          const context = modelItem.node || modelItem.lens;
           const compute = requireds.some(r => evaluateXPathToBoolean(r, context, evaluationScope));
           modelItem.required = compute;
           modelItem.notify(); // Notify observers directly

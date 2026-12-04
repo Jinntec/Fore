@@ -98,6 +98,7 @@ The spike's changeset matches what the browser computes for the same form. Later
 | Stage 2: graph construction in `src/model/` | done; `npm test` 1149 passed, `npm run test:model` 12 passed, Cypress 178 passed and 1 skipped |
 | Stage 2: explicit XPath evaluation context | done (`src/model/xpath.js`); `npm test` 1149 passed, `npm run test:model` 25 passed, Cypress 178 passed and 1 skipped |
 | Stage 2: model items, compute, model without a page | done (`src/model/model-state.js`, `create-model.js`); `npm test` 1151 passed, `npm run test:model` 38 passed, Cypress 178 passed and 1 skipped |
+| Ignored constraints | done; `npm test` 1155 passed, `npm run test:model` 41 passed, Cypress 178 passed and 1 skipped |
 | Stage 3: semantics and property tests | next |
 
 Baseline of `dev` (2026-12-04): `npm test` 122 files passed, 1 skipped; 1135 tests passed, 26 skipped.
@@ -139,10 +140,16 @@ not covered. The property tests of stage 3 have to look for this.
 A `required` bind on a JSON instance ended in a TypeError in `revalidate()`, and the form never
 became ready (fixed, `test/model-json-required.test.js`).
 
-### Defects seen, not fixed: fixing them changes what existing forms accept (to be decided)
-- `constraint` on a JSON instance is never validated.
-- A `constraint` written on an inner `fx-bind` without `ref` is not validated by `fx-model`
-  (`createModel()` does validate it). Such a bind also overwrites `required` of the outer one.
+### Fixed after your decision: forms may reject data they accepted before (noted in `CHANGELOG.md`)
+- `constraint` on a JSON instance was never validated.
+- A `constraint` written on an inner `fx-bind` without `ref` was not validated by `fx-model`, and
+  such a bind overwrote `required` of the outer one. All constraints now have to be true, one
+  `required` is enough (`test/model-declared-constraints.test.js`).
+- Found while fixing this: expressions on JSON values `0`, `''` and `false` failed with "context is
+  absent" (`test-node/json-falsy-context.test.js`).
+
+Still open: `relevant` and `readonly` of such an inner bind only count if the outer bind declares
+none. Combining them would change what forms show.
 
 ### Defects seen, to be fixed in stage 3
 - Dependencies of JSON expressions are only found for `?name` lookups: a `calculate` reading

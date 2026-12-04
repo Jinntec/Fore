@@ -162,3 +162,46 @@ describe('createModel', () => {
     expect(model.initialChanges.errors.map(e => e.expr)).toContain('nope()');
   });
 });
+
+describe('declared constraints', () => {
+  it('are validated on JSON instances', () => {
+    const model = createModel({
+      instances: { default: { json: { count: 1 } } },
+      binds: [{ ref: '?count', constraint: '. >= 0' }],
+    });
+    expect(model.validate().valid).toBe(true);
+    model.setValue('?count', -1);
+    expect(model.validate().valid).toBe(false);
+  });
+
+  it('all count, also those of inner binds without ref', () => {
+    const model = createModel(
+      {
+        instances: { default: { xml: xml('<d><a>x</a></d>') } },
+        binds: [
+          {
+            ref: 'a',
+            constraint: 'string-length(.) > 0',
+            alert: 'empty',
+            binds: [
+              {
+                constraint: 'string-length(.) < 3',
+                alert: 'too long',
+                binds: [{ required: 'true()' }],
+              },
+            ],
+          },
+        ],
+      },
+      { xmlDom },
+    );
+    expect(model.validate().valid).toBe(true);
+    expect(model.item('a').required).toBe(true);
+    model.setValue('a', 'long');
+    expect(model.validate().valid).toBe(false);
+    expect(model.item('a').alerts).toEqual(['too long']);
+    model.setValue('a', '');
+    expect(model.validate().valid).toBe(false);
+    expect(model.item('a').alerts).toEqual(['empty']);
+  });
+});

@@ -50,6 +50,19 @@ function namedInstance(ref) {
 
 const isSelf = ref => !ref || ref === '.';
 
+/** the inner definitions without a `ref` of their own, at any depth */
+function selfDefinitions(definition) {
+  return (definition.binds ?? [])
+    .filter(child => isSelf(child.ref))
+    .flatMap(child => [child, ...selfDefinitions(child)]);
+}
+
+/** what one definition declares, as validation reads it */
+const declaredBy = definition => ({
+  getAttribute: facet => definition[facet] ?? null,
+  getAlert: () => definition.alert ?? null,
+});
+
 class DefinedBind {
   constructor(definition, model, parent = null) {
     this.model = model;
@@ -58,27 +71,37 @@ class DefinedBind {
     FACETS.forEach(facet => {
       this[facet] = definition[facet] ?? null;
     });
-    const children = definition.binds ?? [];
-    children
-      .filter(child => isSelf(child.ref))
-      .forEach(child => {
-        FACETS.forEach(facet => {
-          this[facet] ||= child[facet] ?? null;
-        });
+    this._declared = declaredBy(definition);
+    const inner = selfDefinitions(definition);
+    this._selfBinds = inner.map(declaredBy);
+    // for computing and dependencies the facets of inner definitions count as facets of this bind
+    inner.forEach(child => {
+      FACETS.forEach(facet => {
+        this[facet] ||= child[facet] ?? null;
       });
+    });
     this.instanceId = namedInstance(this.ref) ?? parent?.instanceId ?? 'default';
     const instance = model.getInstance(this.instanceId);
     if (!instance) throw new Error(`No instance '${this.instanceId}' for bind '${this.ref}'`);
     this.bindType = instance.type === 'json' ? 'json' : 'xml';
-    this.children = children
+    this.children = [definition, ...inner]
+      .flatMap(outer => outer.binds ?? [])
       .filter(child => !isSelf(child.ref))
       .map(child => new DefinedBind(child, model, this));
     this.nodeset = [];
     this._refPredicateDeps = [];
   }
 
+  getAttribute(facet) {
+    return this._declared.getAttribute(facet);
+  }
+
   getAlert() {
-    return this.alert;
+    return this._declared.getAlert();
+  }
+
+  selfBinds() {
+    return this._selfBinds;
   }
 
   graphContext() {
@@ -113,7 +136,9 @@ class DefinedBind {
           alert,
         }),
       );
-      if (alert) item.addAlert(alert);
+      [this, ...this._selfBinds].forEach(declaring => {
+        if (declaring.getAlert()) item.addAlert(declaring.getAlert());
+      });
     });
     this.children.forEach(child => child.init());
   }

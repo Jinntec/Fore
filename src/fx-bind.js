@@ -257,6 +257,18 @@ export class FxBind extends ForeElementMixin {
     });
   }
 
+  /**
+   * The inner binds without a `ref` of their own: what they declare holds for the nodes of this
+   * bind, in addition to its own facets.
+   *
+   * @returns {FxBind[]}
+   */
+  selfBinds() {
+    return Array.from(this.querySelectorAll(':scope > fx-bind'))
+      .filter(bind => XPathUtil.isSelfReference(bind.getAttribute('ref')))
+      .flatMap(bind => [bind, ...bind.selfBinds()]);
+  }
+
   getAlert() {
     if (this.hasAttribute('alert')) {
       return this.getAttribute('alert');
@@ -391,13 +403,14 @@ export class FxBind extends ForeElementMixin {
       const parentBoundElement = XPathUtil.getClosest('fx-bind[ref]', this.parentElement);
       // console.log('parent bound element ', parentBoundElement);
 
-      if (parentBoundElement) {
-        // todo: Could be fancier by combining them
-        parentBoundElement.required = this.required; // overwrite parent property!
-      } else {
+      if (!parentBoundElement) {
         console.error('no parent bound element');
+        return;
       }
 
+      // the facets are combined with those of the parent, see selfBinds()
+      const alert = this.getAlert();
+      if (alert) this.getModel().getModelItem(node)?.addAlert(alert);
       return;
     }
 
