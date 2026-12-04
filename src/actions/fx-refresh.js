@@ -43,9 +43,9 @@ class FxRefresh extends AbstractAction {
     if (this.hasAttribute('control')) {
       const targetId = this.getAttribute('control');
       console.log(`### <<<<< refresh() control '${targetId}' >>>>>`);
-      let ctrl = resolveId(targetId, this);
+      const ctrl = resolveId(targetId, this);
       if (!ctrl) {
-        ctrl = document.querySelector(`#${targetId}`);
+        console.warn(`fx-refresh: no control with id '${targetId}' found`);
       }
       if (ctrl && Fore.isUiElement(ctrl.nodeName) && typeof ctrl.refresh === 'function') {
         ctrl.refresh(true);

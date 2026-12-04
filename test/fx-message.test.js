@@ -41,7 +41,7 @@ describe('fx-message action', () => {
     const { el, say } = await messageFixture('<fx-message value="((">fallback</fx-message>');
     let reported = false;
     el.addEventListener('error', () => (reported = true), true);
-    expect((await say()).message).to.equal('');
+    expect((await say()).message).to.equal('fallback');
     expect(reported).to.be.true;
   });
 });

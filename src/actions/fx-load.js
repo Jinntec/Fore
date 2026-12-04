@@ -72,30 +72,22 @@ class FxLoad extends AbstractAction {
       const content = document.importNode(clone, true);
       // this._attachToElement(content);
       if (this.attachTo.startsWith('#')) {
-        const targetId = this.attachTo.substring(1);
-        const resolved = resolveId(targetId, this);
-        // remove all children
-        while (resolved.firstChild) {
-          resolved.removeChild(resolved.firstChild);
-        }
+        const target = this._resolveTarget();
+        if (!target) return;
         if (this.awaitEvent) {
           let resolveEvent;
           const waitForEvent = new Promise(resolve => {
             resolveEvent = resolve;
           });
           // with `replace` the target itself goes away, so its parent receives the event
-          const listenOn = this.replace ? resolved.parentNode : resolved;
+          const listenOn = this.replace ? target.parentNode : target;
           const eventListener = () => {
             resolveEvent();
             listenOn.removeEventListener(this.awaitEvent, eventListener);
           };
           listenOn.addEventListener(this.awaitEvent, eventListener);
 
-          if (this.replace) {
-            resolved.replaceWith(content);
-          } else {
-            resolved.appendChild(content);
-          }
+          this._insert(target, content);
 
           await waitForEvent;
 
@@ -105,7 +97,7 @@ class FxLoad extends AbstractAction {
           return;
         }
 
-        resolved.appendChild(content);
+        this._insert(target, content);
 
         this.needsUpdate = true;
       }
@@ -199,6 +191,26 @@ class FxLoad extends AbstractAction {
     }
   }
 
+  /** The element `attach-to="#id"` points to, null (and an error) if there is none. */
+  _resolveTarget() {
+    const target = resolveId(this.attachTo.substring(1), this);
+    if (!target) {
+      Fore.dispatch(this, 'error', {
+        message: `fx-load: no element found for attach-to="${this.attachTo}"`,
+      });
+    }
+    return target;
+  }
+
+  /** Puts `content` into `target`, or in place of it with the `replace` attribute. */
+  _insert(target, content) {
+    if (this.replace) {
+      target.replaceWith(content);
+    } else {
+      target.replaceChildren(content);
+    }
+  }
+
   _attachToElement(content) {
     let effectiveContent;
     if (content.nodeType) {
@@ -218,16 +230,16 @@ class FxLoad extends AbstractAction {
     }
 
     if (this.attachTo.startsWith('#')) {
-      const targetId = this.attachTo.substring(1);
-      const resolved = resolveId(targetId, this);
-      resolved.innerHTML = '';
-      // resolved.innerHTML = effectiveContent;
-      if (effectiveContent.querySelector('fx-fore')) {
-        resolved.append(effectiveContent.querySelector('fx-fore').cloneNode(true));
+      const target = this._resolveTarget();
+      if (!target) return;
+      const loaded =
+        effectiveContent.querySelector('fx-fore') ??
+        effectiveContent.querySelector('body')?.firstElementChild;
+      if (!loaded) {
+        Fore.dispatch(this, 'error', { message: 'fx-load: the loaded document has no content' });
         return;
       }
-      const body = effectiveContent.querySelector('body').cloneNode(true);
-      resolved.appendChild(body.firstElementChild);
+      this._insert(target, loaded.cloneNode(true));
     }
   }
 }

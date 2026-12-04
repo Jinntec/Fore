@@ -62,3 +62,20 @@ describe('fx-call', () => {
     expect(() => action.connectedCallback()).to.throw('must specify');
   });
 });
+
+describe('fx-call with the same action id in several forms', () => {
+  it('performs the action of its own form', async () => {
+    const markup = `
+      <fx-fore>
+        <fx-model><fx-instance type="html"><data><count>0</count></data></fx-instance></fx-model>
+        <fx-setvalue id="increment" ref="count" value=". + 1"></fx-setvalue>
+        <fx-trigger><button>call</button><fx-call action="increment"></fx-call></fx-trigger>
+      </fx-fore>`;
+    const holder = await fixture(`<div>${markup}${markup}</div>`);
+    const [first, second] = holder.querySelectorAll('fx-fore');
+    await waitUntil(() => first.ready && second.ready);
+    second.querySelector('button').click();
+    await waitUntil(() => count(second) === '1');
+    expect(count(first)).to.equal('0');
+  });
+});

@@ -29584,7 +29584,7 @@ var fore_tree_default = {
         attrs: {
           url: "URL to load",
           "attach-to": 'Target: element ID (prefixed #), "_self" (default) | "_blank", etc.',
-          replace: "Replace target content",
+          replace: "Replace the target element itself instead of its content",
           await: "Event name to wait for after loading"
         }
       },

@@ -69,3 +69,24 @@ describe('fx-refresh', () => {
     });
   });
 });
+
+describe('fx-refresh with a control id', () => {
+  it('leaves a control of the same id in another form alone', async () => {
+    const holder = await fixture(`
+      <div>
+        <fx-fore>
+          <fx-model><fx-instance type="html"><data><a>other</a></data></fx-instance></fx-model>
+          <fx-output id="elsewhere" ref="a"></fx-output>
+        </fx-fore>
+        <fx-fore>
+          <fx-model></fx-model>
+          <fx-trigger><button>refresh</button><fx-refresh control="elsewhere"></fx-refresh></fx-trigger>
+        </fx-fore>
+      </div>`);
+    const [first, second] = holder.querySelectorAll('fx-fore');
+    await waitUntil(() => first.ready && second.ready);
+    const refresh = sinon.spy(holder.querySelector('#elsewhere'), 'refresh');
+    await second.querySelector('fx-trigger').performActions();
+    expect(refresh.called).to.be.false;
+  });
+});

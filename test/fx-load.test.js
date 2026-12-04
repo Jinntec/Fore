@@ -167,4 +167,33 @@ describe('fx-load', () => {
     el.querySelector('#wrapper > b').dispatchEvent(new CustomEvent('done', { bubbles: true }));
     await waitUntil(() => loaded);
   });
+
+  [
+    [
+      'a template',
+      '<fx-load attach-to="#target" replace><template><b class="new">new</b></template></fx-load>',
+      '.new',
+    ],
+    [
+      'a url',
+      '<fx-load url="fx-load-test/{page}.html" attach-to="#target" replace></fx-load>',
+      '.loaded',
+    ],
+  ].forEach(([source, markup, selector]) => {
+    it(`replaces the target itself with ${source}`, async () => {
+      const { el, load } = await loadFixture(markup);
+      load();
+      await waitUntil(() => el.querySelector(`#wrapper > ${selector}`));
+      expect(el.querySelector('#target')).to.not.exist;
+    });
+  });
+
+  it('reports a target that does not exist', async () => {
+    const { load } = await loadFixture(
+      '<fx-load attach-to="#ghost"><template><b>new</b></template></fx-load>',
+    );
+    load();
+    await waitUntil(() => errors.messages.length);
+    expect(errors.messages[0]).to.include('#ghost');
+  });
 });
