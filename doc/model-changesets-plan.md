@@ -99,7 +99,9 @@ The spike's changeset matches what the browser computes for the same form. Later
 | Stage 2: explicit XPath evaluation context | done (`src/model/xpath.js`); `npm test` 1149 passed, `npm run test:model` 25 passed, Cypress 178 passed and 1 skipped |
 | Stage 2: model items, compute, model without a page | done (`src/model/model-state.js`, `create-model.js`); `npm test` 1151 passed, `npm run test:model` 38 passed, Cypress 178 passed and 1 skipped |
 | Ignored constraints | done; `npm test` 1155 passed, `npm run test:model` 41 passed, Cypress 178 passed and 1 skipped |
-| Stage 3: semantics and property tests | next |
+| Stage 3: semantics and property tests | done (`doc/model-semantics.md`); `npm test` 1162 passed, `npm run test:model` 46 passed, Cypress 178 passed and 1 skipped; 20000 random cases per property passed |
+| Rest of stage 2: one way to create model items, page driven by the changeset | open |
+| Stage 4: headless actions and submissions | next |
 
 Baseline of `dev` (2026-12-04): `npm test` 122 files passed, 1 skipped; 1135 tests passed, 26 skipped.
 
@@ -151,9 +153,26 @@ became ready (fixed, `test/model-json-required.test.js`).
 Still open: `relevant` and `readonly` of such an inner bind only count if the outer bind declares
 none. Combining them would change what forms show.
 
-### Defects seen, to be fixed in stage 3
-- Dependencies of JSON expressions are only found for `?name` lookups: a `calculate` reading
-  `../name` keeps a stale value after a change.
+### Found by the property tests and fixed (stage 3)
+On the page and without it (`test/model-recalculation.test.js`):
+- A facet reading its own empty node, or one whose expression failed when dependencies were
+  collected, was not computed again.
+- JSON: `.`, plain paths (`../name`), lookups by position and in predicates were not followed.
+- Several constraints on one node could end in a `Cyclic` error (an edge from a node to its
+  constraint, which nothing used).
+- Alerts of a node with several binds stayed narrowed after its constraints held.
+
+Without a page only (`test-node/`):
+- Changesets did not list inherited `relevant`/`readonly`, new items, or values written by
+  `initial` and `whitespace`.
+- Items kept facets of binds which no longer selected them.
+- What binds select did not follow selected or calculated values, nor JSON instances.
+- Calculated nodes could be written to; writing over element content left items behind.
+
+### Page differences from a full recalculation, not changed: forms would show something else (to be decided)
+- A value written to a calculated node stays until something the calculation reads changes.
+- A `ref` depending on values selects anew only if a value read but not selected is written: not if
+  a selected node stops matching, a calculated value decides, or on JSON instances.
 
 ### Seen in the baseline (current behaviour, pinned, to be examined)
 - A row added by `fx-insert` has no `required` state from its bind until a rebuild.
@@ -183,5 +202,11 @@ none. Combining them would change what forms show.
   element into one, and keeps its exports, so callers are unchanged.
 - Without a page, `event()`, `log()`, `logtree()`, `element()` and `fore-attr()` do not exist; they
   report an error. `event()` returns with headless actions (stage 4).
+- Property tests run on the model without a page with a fixed seed (`fast-check`, new dev
+  dependency); `FC_RUNS` and `FC_SEED=random` search further.
+- Without a page, a calculated node cannot be written to, and binds select anew until what they
+  select holds (at most 10 rounds).
+- Changesets list effective states, also of items which inherit them: a client does not need the
+  instance tree to apply them. `structure` has `add` besides `remove`.
 - Without a page, relative expressions belong to the context's `instanceId`; the page's lookup of
   namespaces through ancestor `ref`s has no counterpart.

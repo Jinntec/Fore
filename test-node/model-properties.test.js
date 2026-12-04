@@ -1,0 +1,183 @@
+// The properties of doc/model-semantics.md, checked over generated binds and sequences of writes.
+import fc from 'fast-check';
+import * as slimdom from 'slimdom';
+
+import { createModel } from '../src/model/create-model.js';
+import { runs, seed } from './model-runs.js';
+import { apply, mirror, snapshot } from './model-snapshot.js';
+
+const xmlDom = { createDocument: () => slimdom.parseXmlDocument('<xml/>') };
+const DATA =
+  '<d><a>1</a><b>2</b><c/><t1/><t2/><t3/><g u=""><x>1</x><y/></g>' +
+  '<list><i><v>1</v></i><i><v>5</v></i><i><v/></i></list></d>';
+
+/** what a client writes to: nodes with simple content nothing calculates */
+const WRITABLE = [
+  '/d/a',
+  '/d/b',
+  '/d/c',
+  '/d/g/x',
+  '/d/g/y',
+  '/d/g/@u',
+  '/d/list/i[1]/v',
+  '/d/list/i[2]/v',
+  '/d/list/i[3]/v',
+];
+const CALCULATED = ['/d/t1', '/d/t2', '/d/t3'];
+const VALUES = ['', '0', '1', '2', '5', '-1', 'yes', 'a', ' 2 '];
+
+const value = fc.constantFrom(...VALUES);
+
+/** expressions yielding a value, reading `X` and `Y` */
+const VALUE_TEMPLATES = [
+  'X + Y',
+  'number(X) + 1',
+  'concat(X, "-", Y)',
+  "if (X > 0) then Y else 'none'",
+  "if (X = 'yes') then Y else X",
+  'count(/d/list/i[v = X])',
+  'string-join(/d/list/i[v != X]/v, ",")',
+  'sum(/d/list/i/v[. castable as xs:double]/number(.)) + count(X)',
+  'string(/d/g)',
+  '(X, Y)[. != ""][1]',
+  // fails before `Y` is read if `X` is no integer
+  'concat(xs:integer(X), Y)',
+];
+
+/** expressions yielding a boolean, reading `X` and `Y` */
+const BOOLEAN_TEMPLATES = [
+  'X > 0',
+  "X = 'yes' or Y > 1",
+  "X = '' and Y != ''",
+  'number(X) + Y > 2',
+  'X + Y > 2',
+  'exists(/d/list/i[v = X])',
+  'string-length(Y) > X',
+  'X < Y',
+  'every $v in /d/list/i/v satisfies $v != X',
+  '/d/g = Y',
+  '. != X',
+  'xs:integer(X) = string-length(Y)',
+  'sum((xs:integer(X), xs:integer(Y))) > 2',
+];
+
+const expression = (templates, readable) =>
+  fc
+    .tuple(
+      fc.constantFrom(...templates),
+      fc.constantFrom(...readable),
+      fc.constantFrom(...readable),
+    )
+    .map(([template, x, y]) => template.replace(/\b[XY]\b/g, name => (name === 'X' ? x : y)));
+
+// a calculation may only read calculations before it: no cycles
+const calculations = fc.tuple(
+  ...CALCULATED.map((ref, index) =>
+    fc.option(
+      expression(VALUE_TEMPLATES, [...WRITABLE, ...CALCULATED.slice(0, index)]).map(calculate => ({
+        ref,
+        calculate,
+      })),
+      { nil: null, freq: 4 },
+    ),
+  ),
+);
+
+const READABLE = [...WRITABLE, ...CALCULATED];
+const boolean = expression(BOOLEAN_TEMPLATES, READABLE);
+
+const facets = fc.record(
+  {
+    relevant: boolean,
+    readonly: boolean,
+    required: boolean,
+    constraint: boolean,
+    alert: fc.constantFrom('first', 'second'),
+    whitespace: fc.constantFrom('trim', 'remove'),
+  },
+  { requiredKeys: [] },
+);
+
+const facetBind = (...refs) =>
+  fc.tuple(fc.constantFrom(...refs), facets).map(([ref, f]) => ({ ref, ...f }));
+
+/** a bind on a group with binds on what is in it */
+const groupBind = fc
+  .tuple(facets, facetBind('x', 'y', '@u'))
+  .map(([outer, inner]) => ({ ref: '/d/g', ...outer, binds: [inner] }));
+
+/** binds whose nodes depend on values */
+const predicateBind = fc
+  .tuple(
+    fc.constantFrom(
+      '/d/list/i[v > /d/a]',
+      '/d/list/i[v = /d/t1]',
+      '/d/list/i/v[. != ""]',
+      '/d/g[x = /d/b]/y',
+      '/d/a[. > 0]',
+      '/d/g[@u = "yes"]/x',
+    ),
+    facets,
+  )
+  .map(([ref, f]) => ({ ref, ...f }));
+
+const binds = fc
+  .tuple(
+    calculations,
+    fc.array(
+      fc.oneof(
+        { weight: 5, arbitrary: facetBind(...READABLE, '/d/g', '/d/list/i', '/d/list/i/v') },
+        { weight: 1, arbitrary: groupBind },
+        { weight: 1, arbitrary: predicateBind },
+      ),
+      { maxLength: 6 },
+    ),
+  )
+  .map(([calculated, others]) => [...calculated.filter(Boolean), ...others]);
+
+const writes = fc.array(fc.record({ ref: fc.constantFrom(...WRITABLE), value }), {
+  minLength: 1,
+  maxLength: 12,
+});
+
+const modelOf = (definitions, data) =>
+  createModel(
+    { instances: { default: { xml: slimdom.parseXmlDocument(data) } }, binds: definitions },
+    { xmlDom },
+  );
+
+const dataOf = model =>
+  slimdom.serializeToWellFormedString(model.getInstance('default').getInstanceData());
+
+describe('properties of the model', () => {
+  it('computes incrementally what it computes from scratch', () => {
+    fc.assert(
+      fc.property(binds, writes, (definitions, operations) => {
+        const model = modelOf(definitions, DATA);
+        snapshot(model);
+        operations.forEach(operation => {
+          model.setValue(operation.ref, operation.value);
+          const fresh = modelOf(definitions, dataOf(model));
+          expect(dataOf(fresh)).toEqual(dataOf(model));
+          expect(snapshot(model)).toEqual(snapshot(fresh));
+          expect(model.validate().valid).toEqual(fresh.validate().valid);
+        });
+      }),
+      { numRuns: runs, seed },
+    );
+  });
+
+  it('reports in its changesets everything that changed', () => {
+    fc.assert(
+      fc.property(binds, writes, (definitions, operations) => {
+        const model = modelOf(definitions, DATA);
+        const copy = mirror(model);
+        operations.forEach(operation => {
+          apply(copy, model.setValue(operation.ref, operation.value));
+          expect(copy).toEqual(mirror(model));
+        });
+      }),
+      { numRuns: runs, seed },
+    );
+  });
+});
