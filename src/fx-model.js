@@ -78,8 +78,6 @@ export class FxModel extends withModelState(HTMLElement) {
      */
     this.instances = [];
     this.defaultContext = {};
-    // the page's side of what happens to model items, see _queueForRefresh()
-    this.changes.subscribe((item, change) => this._queueForRefresh(item, change));
 
     this.modelConstructed = false;
     this.attachShadow({ mode: 'open' });
@@ -664,27 +662,6 @@ export class FxModel extends withModelState(HTMLElement) {
       if (widget?.validity) validities.push([control.modelItem, this._getNativeValidity(widget)]);
     });
     return validities;
-  }
-
-  /**
-   * Hands a change on to the page: the form collects what it has to refresh.
-   *
-   * @param {import('./modelitem.js').ModelItem} item
-   * @param {{oldValue?: *, recomputed?: boolean, removed?: boolean}} [change]
-   */
-  _queueForRefresh(item, change) {
-    if (change?.removed) {
-      // the controls bound to a removed item, or they would be orphaned: the refresh would not
-      // reach them without their model item
-      const fore = this.formElement || this.parentNode || item.fore;
-      item.observers?.forEach(observer => {
-        if (typeof observer?.refresh === 'function') fore?.addToBatchedNotifications?.(observer);
-      });
-      return;
-    }
-    // a recomputed facet is refreshed by the form of this model, a written item by its own
-    const fore = change?.recomputed ? this.fore : item.fore;
-    fore?.addToBatchedNotifications?.(item);
   }
 
   /**

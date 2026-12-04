@@ -104,7 +104,7 @@ The spike's changeset matches what the browser computes for the same form. Later
 | Binds select anew whenever values change what they select | done (your decision); `npm test` 1173 passed, `npm run test:model` 48 passed, Cypress 178 passed and 1 skipped |
 | Items follow their nodes on rebuild | done |
 | Rest of stage 2: one way to create model items | done; `npm test` 1178 passed, `npm run test:model` 48 passed, Cypress 178 passed and 1 skipped |
-| Rest of stage 2: page driven by the changeset | open |
+| Rest of stage 2: page driven by the changeset | done; `npm test` 1178 passed, `npm run test:model` 48 passed, Cypress 178 passed and 1 skipped; 3000 random cases per property passed |
 | Stage 4: headless actions and submissions | next |
 
 Baseline of `dev` (2026-12-04): `npm test` 122 files passed, 1 skipped; 1135 tests passed, 26 skipped.
@@ -188,14 +188,17 @@ Without a page only (`test-node/`):
   bind found by comparing `ref` texts.
 
 ## Decisions
+- The page is driven by changesets: `fx-model` no longer hands single changes to the form. `fx-fore`
+  takes them when it refreshes, and again while working off what it collected. `ChangeRecorder` has
+  no subscribers any more. A model has one consumer of its changes.
 - Model items follow their nodes: a rebuild reuses them by node, by path only if the node is gone.
 - Only the model creates model items. After nodes were inserted or removed, `structureChanged()`
   renumbers the paths at once and the next recalculation rebuilds, so once per block of actions (the
   deferred update of XForms), without creating missing nodes. Measured on a repeat with 1000 rows:
   insert about as before (~240ms), delete ~330ms instead of ~235ms. This needed counting sibling
   positions once per parent while a rebuild computes paths.
-- Changes of model items are recorded by `ChangeRecorder`. The page subscribes, so notification
-  timing is unchanged; `refresh()` takes the collected changeset and passes it in `refresh-done`.
+- Changes of model items are recorded by `ChangeRecorder`; `refresh()` takes the collected
+  changeset and passes it in `refresh-done`.
 - `values` lists values written through `ModelItem.value`. Structural changes by actions (insert,
   replace) are not in the changeset yet; only removals are. That comes with the single model API.
 - `states` is relative to what was last reported. Inherited `relevant` and `readonly` are not

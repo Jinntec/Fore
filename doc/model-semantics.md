@@ -57,6 +57,10 @@ FC_RUNS=20000 FC_SEED=random npm run test:model
 This is testing, not proof: it speaks for what the generators produce.
 
 ## Changesets
+The model calls nobody: its client takes the changes. On a page that is `fx-fore`, which refreshes
+from them and passes them on in `refresh-done`.
+
+- `items`, `removed`: the model items behind the entries below.
 - `values`: `{path, old, new}` for items whose value differs.
 - `states`: `{path, relevant, readonly, required, valid}` for items whose states differ from the ones
   last reported, including those which inherit from an ancestor. These are the effective states.

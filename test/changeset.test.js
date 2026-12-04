@@ -60,14 +60,12 @@ describe('ChangeRecorder', () => {
     expect(recorder.isEmpty).to.be.true;
   });
 
-  it('tells subscribers until they unsubscribe', () => {
+  it('hands over the removed items', () => {
     const recorder = new ChangeRecorder();
-    const heard = [];
-    const unsubscribe = recorder.subscribe(touched => heard.push(touched.path));
-    recorder.touch(item('a'));
-    unsubscribe();
-    recorder.touch(item('b'));
-    expect(heard).to.deep.equal(['a']);
+    const row = item('row[1]');
+    recorder.remove(row);
+    expect(recorder.take().removed).to.deep.equal([row]);
+    expect(recorder.take().removed).to.deep.equal([]);
   });
 });
 

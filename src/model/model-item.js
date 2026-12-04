@@ -116,12 +116,8 @@ export class ModelItem {
   getParentModelItem() {
     if (this._parentModelItem !== undefined) return this._parentModelItem;
 
-    // `bind` is only set for ModelItems created from an explicit <fx-bind ref="...">.
-    // Lazily-created ModelItems (e.g. controls without a dedicated bind - the exact
-    // case this inheritance walk needs to cover) have no `bind`, so fall back to
-    // resolving the owning FxModel through the fx-fore element instead. Without a page
-    // it is the model the item is registered with.
-    const model = this.bind?.model || this.fore?.getModel?.() || this.registry;
+    // the model the item is registered with
+    const model = this.registry || this.bind?.model || this.fore?.getModel?.();
     // `Attr.parentNode` is always null per the DOM spec - attribute nodes only
     // expose their owning element via `ownerElement`. Without this, readonly/
     // relevant inheritance silently breaks for every attribute-bound ModelItem.
@@ -248,26 +244,12 @@ export class ModelItem {
   }
 
   /**
-   * Records that this ModelItem has changed
+   * Records that this ModelItem has changed, in the changes of the model it is registered with
    *
    * @param {{oldValue: *}} [change] given if the value was written
    */
   notify(change) {
-    // a registered item reports to the changes of its model; who listens to those is not its business
-    if (this.changes) {
-      this.changes.touch(this, change);
-    } else if (this.fore) {
-      this.fore.addToBatchedNotifications(this);
-    } else {
-      // Otherwise, notify observers immediately
-      if (this.observers) {
-        this.observers.forEach(observer => {
-          if (typeof observer.update === 'function') {
-            observer.update(this);
-          }
-        });
-      }
-    }
+    this.changes?.touch(this, change);
   }
 
   addAlert(alert) {

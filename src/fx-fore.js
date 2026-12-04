@@ -1112,7 +1112,7 @@ export class FxFore extends HTMLElement {
 
     const refreshStart = performance.now();
     // what happened in the model up to here is what this refresh shows
-    const changes = this.getModel()?.takeChanges?.();
+    const changes = this._takeModelChanges();
     const isFullRefresh = force === true || this.initialRun;
     const batchedCount = this.batchedNotifications.size;
 
@@ -1132,7 +1132,7 @@ export class FxFore extends HTMLElement {
         // action-performed) depend on that ordering.
         const variableConsumerRefreshes = this._refreshUIVariables();
         const structuralConsumerRefreshes = this._refreshStructuralDependents();
-        await this._processBatchedNotifications();
+        await this._processBatchedNotifications(changes);
         const consumerRefreshes = [...variableConsumerRefreshes, ...structuralConsumerRefreshes];
         if (consumerRefreshes.length > 0) {
           await Promise.all(consumerRefreshes);
@@ -1187,6 +1187,29 @@ export class FxFore extends HTMLElement {
       }
     }
   }
+  /**
+   * The form is driven by the changesets of its model: this takes what happened there since the
+   * last time and notes what of it has to be shown.
+   *
+   * @param {import('./model/changeset.js').Changeset} [into] the changeset to add the new one to
+   * @returns {import('./model/changeset.js').Changeset|undefined}
+   */
+  _takeModelChanges(into) {
+    const changes = this.getModel()?.takeChanges?.();
+    if (!changes) return into;
+    // the controls of a removed item, or they would be orphaned: the refresh would not reach them
+    // without their model item
+    changes.removed.forEach(item => {
+      item.observers?.forEach(observer => {
+        if (typeof observer?.refresh === 'function') this.addToBatchedNotifications(observer);
+      });
+    });
+    changes.items.forEach(item => this.addToBatchedNotifications(item));
+    if (!into) return changes;
+    Object.keys(into).forEach(key => into[key].push(...changes[key]));
+    return into;
+  }
+
   /**
    * Add a ModelItem to the batch of notifications to be processed at the end of the refresh phase
    * @param {ModelItem | import('./ui/UIElement.js').UIElement} item - The ModelItem or UI Element to add to the batch
@@ -1303,7 +1326,7 @@ export class FxFore extends HTMLElement {
    * before refresh-done fires — prevents _isRefreshing from being true when the
    * next user input event arrives.
    */
-  async _processBatchedNotifications() {
+  async _processBatchedNotifications(changes) {
     if (this.batchedNotifications.size > 0) {
       console.log(`🔄 🎯  ### processing ${this.batchedNotifications.size} batched notifications`);
       console.log('🔄 🎯  ### processing ', Array.from(this.batchedNotifications));
@@ -1356,11 +1379,12 @@ export class FxFore extends HTMLElement {
         await Promise.all(refreshPromises);
       }
 
-      // Items added to batchedNotifications during the async Promise.all phase
-      // (e.g. by a second event listener that fired after the batch was cleared)
-      // are picked up here so they aren't lost.
+      // What happened in the model meanwhile, and items added to batchedNotifications during the
+      // async Promise.all phase (e.g. by a second event listener that fired after the batch was
+      // cleared), are picked up here so they aren't lost.
+      this._takeModelChanges(changes);
       if (this.batchedNotifications.size > 0) {
-        await this._processBatchedNotifications();
+        await this._processBatchedNotifications(changes);
       }
     }
   }

@@ -160,7 +160,7 @@ export const withModelState = Base =>
         if (!target || !this._isInData(target, mi.instanceId)) return;
         this._unbind(mi);
         this._reclaim(mi, target);
-        this.changes.touch(mi, { recomputed: true });
+        this.changes.touch(mi);
       });
 
       // Drop remaining unused previous ModelItems (not re-registered this rebuild)
@@ -685,14 +685,14 @@ export const withModelState = Base =>
           if (value === old) return;
           if (node.nodeType === ATTRIBUTE_NODE) node.nodeValue = value;
           else node.textContent = value;
-          this.changes.record(mi, { oldValue: old });
+          this.changes.touch(mi, { oldValue: old });
         } else if (mi.lens) {
           const old = mi.lens.get();
           if (typeof old !== 'string') return;
           const value = op(old);
           if (value === old) return;
           mi.lens.set(value);
-          this.changes.record(mi, { oldValue: old });
+          this.changes.touch(mi, { oldValue: old });
         }
       });
     }
@@ -876,7 +876,7 @@ export const withModelState = Base =>
             }
             modelItem[property] = compute;
             // modelItem.notify(); // Notify observers directly
-            this.changes.touch(modelItem, { recomputed: true });
+            this.changes.touch(modelItem);
           }
         }
         this._rewire(modelItem, property, path);
