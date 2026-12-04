@@ -1,5 +1,4 @@
 import * as fx from 'fontoxpath';
-import { evaluateXPathToString } from './xpath-evaluation.js';
 import {
   ATTRIBUTE_NODE,
   CDATA_SECTION_NODE,

@@ -249,26 +249,6 @@ export class FxBind extends ForeElementMixin {
     };
   }
 
-  /**
-   * Resolves a referenced ModelItem using the model's graph and node registry.
-   * @param {string} refName
-   * @returns {ModelItem | null}
-   */
-  resolveModelItem(refName) {
-    if (!this.model?.mainGraph || !this.model?.getModelItemForNode) return null;
-
-    const suffixes = [`/${refName}`, `:${refName}`];
-
-    for (const [path, node] of this.model.mainGraph.nodeMap.entries()) {
-      if (suffixes.some(suffix => path.endsWith(suffix))) {
-        const modelItem = this.model.getModelItemForNode(node);
-        if (modelItem) return modelItem;
-      }
-    }
-
-    return null;
-  }
-
   _processChildren(model) {
     const childbinds = this.querySelectorAll(':scope > fx-bind');
     Array.from(childbinds).forEach(bind => {
