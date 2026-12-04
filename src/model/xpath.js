@@ -7,13 +7,13 @@
  * (../xpath-evaluation.js) makes one of.
  */
 import {
-  evaluateXPath as fxEvaluateXPath,
-  evaluateXPathToBoolean as fxEvaluateXPathToBoolean,
-  evaluateXPathToFirstNode as fxEvaluateXPathToFirstNode,
-  evaluateXPathToNodes as fxEvaluateXPathToNodes,
-  evaluateXPathToNumber as fxEvaluateXPathToNumber,
-  evaluateXPathToString as fxEvaluateXPathToString,
-  evaluateXPathToStrings as fxEvaluateXPathToStrings,
+  evaluateXPath as engineEvaluateXPath,
+  evaluateXPathToBoolean as engineEvaluateXPathToBoolean,
+  evaluateXPathToFirstNode as engineEvaluateXPathToFirstNode,
+  evaluateXPathToNodes as engineEvaluateXPathToNodes,
+  evaluateXPathToNumber as engineEvaluateXPathToNumber,
+  evaluateXPathToString as engineEvaluateXPathToString,
+  evaluateXPathToStrings as engineEvaluateXPathToStrings,
   registerCustomXPathFunction,
   registerXQueryModule,
   Language,
@@ -24,6 +24,34 @@ import { ATTRIBUTE_NODE, DOCUMENT_NODE, ELEMENT_NODE } from './node-types.js';
 import { formatNumber } from '../functions/format-number.js';
 
 export const XFORMS_NAMESPACE_URI = 'http://www.w3.org/2002/xforms';
+
+/**
+ * The engine takes a context item of `0`, `''` or `false` for no context item at all, but those are
+ * values of JSON instances like any other. Such an item is passed as a variable instead.
+ */
+function keepingFalsyContext(evaluate) {
+  const wrapped = (expr, item, domFacade, variables, ...rest) => {
+    if (item !== 0 && item !== '' && item !== false) {
+      return evaluate(expr, item, domFacade, variables, ...rest);
+    }
+    return evaluate(
+      `$fore-context-item ! (${expr}\n)`,
+      null,
+      domFacade,
+      { ...variables, 'fore-context-item': item },
+      ...rest,
+    );
+  };
+  return Object.assign(wrapped, { ALL_RESULTS_TYPE: evaluate.ALL_RESULTS_TYPE });
+}
+
+const fxEvaluateXPath = keepingFalsyContext(engineEvaluateXPath);
+const fxEvaluateXPathToBoolean = keepingFalsyContext(engineEvaluateXPathToBoolean);
+const fxEvaluateXPathToFirstNode = keepingFalsyContext(engineEvaluateXPathToFirstNode);
+const fxEvaluateXPathToNodes = keepingFalsyContext(engineEvaluateXPathToNodes);
+const fxEvaluateXPathToNumber = keepingFalsyContext(engineEvaluateXPathToNumber);
+const fxEvaluateXPathToString = keepingFalsyContext(engineEvaluateXPathToString);
+const fxEvaluateXPathToStrings = keepingFalsyContext(engineEvaluateXPathToStrings);
 
 // IMPORTANT: source of truth is instance.type / @type
 export function _isJsonInstance(instance) {
