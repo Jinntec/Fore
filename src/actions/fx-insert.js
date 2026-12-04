@@ -254,6 +254,8 @@ export class FxInsert extends AbstractAction {
       }
     }
 
+    if (this._refuseReadonly(arrayNode)) return [];
+
     // ------------------------------------------------------------
     // IMPORTANT: update repeat index even if action is outside repeat
     // ------------------------------------------------------------
@@ -591,8 +593,12 @@ export class FxInsert extends AbstractAction {
     let index;
 
     if (targetSequence.length === 0) {
+      // checked before missing parents are created
+      if (this._refuseReadonly(context ?? inscope)) return [];
+
       if (context) {
         insertLocationNode = this._getOrCreateParentOfEmptyTarget(context);
+        if (this._refuseReadonly(insertLocationNode)) return [];
         insertLocationNode.appendChild(originSequenceClone);
         fore.signalChangeToElement(insertLocationNode.localName);
         fore.signalChangeToElement(originSequenceClone.localName);
@@ -605,6 +611,7 @@ export class FxInsert extends AbstractAction {
         index = inscope.length - 1;
       } else {
         insertLocationNode = this._getOrCreateParentOfEmptyTarget(inscope);
+        if (this._refuseReadonly(insertLocationNode)) return [];
         insertLocationNode.appendChild(originSequenceClone);
         index = 1;
       }
@@ -627,6 +634,13 @@ export class FxInsert extends AbstractAction {
         );
         index = ctxIndex + 1;
       }
+
+      // the node the new one becomes a child of
+      let into = insertLocationNode.parentNode;
+      if (this.position === 'after' && this.hasAttribute('context')) {
+        into = this.hasAttribute('ref') ? inscope : insertLocationNode;
+      }
+      if (this._refuseReadonly(into)) return [];
 
       if (this.position && this.position === 'before') {
         insertLocationNode.parentNode.insertBefore(originSequenceClone, insertLocationNode);

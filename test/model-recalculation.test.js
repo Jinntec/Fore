@@ -115,23 +115,6 @@ describe('recalculation after a change', () => {
 // How fx-model still differs from a full recalculation, see doc/model-semantics.md. Pinned until
 // decided: changing it changes what existing forms show.
 describe('recalculation on the page, known differences', () => {
-  it('keeps a value written to a calculated node until what it reads changes', async () => {
-    const model = await modelOf(html`
-      <fx-fore>
-        <fx-model>
-          <fx-instance type="html"
-            ><data><a>1</a><c></c></data
-          ></fx-instance>
-          <fx-bind ref="a"></fx-bind>
-          <fx-bind ref="c" calculate="../a"></fx-bind>
-        </fx-model>
-      </fx-fore>
-    `);
-    const c = itemAt(model, '$default/c[1]');
-    await write(model, c, 'typed');
-    expect(c.value).to.equal('typed');
-  });
-
   it('does not select anew when a selected node stops matching the ref', async () => {
     const model = await modelOf(html`
       <fx-fore>

@@ -225,3 +225,26 @@ describe('what changes by selecting anew', () => {
     expect(changes.values).toContainEqual({ path: '$default/a[1]', old: ' x ', new: 'x' });
   });
 });
+
+describe('readonly data', () => {
+  it('cannot be written to, whether calculated, declared or inherited', () => {
+    const model = createModel(
+      {
+        instances: { default: { xml: xml('<d><a>1</a><c/><g><n>x</n></g></d>') } },
+        binds: [
+          { ref: 'c', calculate: '../a' },
+          { ref: 'g', readonly: '../a = 1' },
+        ],
+      },
+      { xmlDom },
+    );
+    expect(model.setValue('c', 'typed').errors).toHaveLength(1);
+    expect(model.setValue('g/n', 'typed').errors).toHaveLength(1);
+    expect(model.item('c').value).toBe('1');
+    expect(model.item('g/n').value).toBe('x');
+
+    model.setValue('a', 2);
+    expect(model.setValue('g/n', 'typed').errors).toEqual([]);
+    expect(model.item('g/n').value).toBe('typed');
+  });
+});

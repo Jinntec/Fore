@@ -147,8 +147,7 @@ class FxDelete extends AbstractAction {
     }
 
     // Respect readonly facet
-    const mi = this.getModel().getModelItem(node);
-    if (mi?.readonly) return false;
+    if (this._refuseReadonly(node)) return false;
 
     // Execute deletion
     if (node.nodeType === Node.ATTRIBUTE_NODE) {
@@ -408,14 +407,7 @@ class FxDelete extends AbstractAction {
       byParent.get(p).push(n);
     }
 
-    const canDelete = n => {
-      try {
-        const mi = model?.getModelItem?.(n);
-        return !mi?.readonly;
-      } catch (_e) {
-        return true;
-      }
-    };
+    const canDelete = n => !this._refuseReadonly(n);
 
     for (const [parent, nodesForParent] of byParent.entries()) {
       const allowed = nodesForParent.filter(canDelete);

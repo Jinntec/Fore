@@ -150,7 +150,40 @@ exports[`model baseline > inherited states, a second instance and replace 1`] = 
   [
     "swap",
     {
-      "data": "<data xmlns="http://www.w3.org/1999/xhtml"><on>lock</on><group><a>9</a><b>9!</b></group></data>",
+      "data": "<data xmlns="http://www.w3.org/1999/xhtml"><on>lock</on><group><a>1</a><b>1!</b></group></data>",
+      "events": [
+        "rebuild-done",
+        "recalculate-done",
+        "refresh-done",
+      ],
+      "items": [
+        "$default/group[1] "11!" nonrelevant readonly valid",
+        "$default/group[1]/a[1] "1" nonrelevant readonly valid",
+        "$default/group[1]/b[1] "1!" nonrelevant readonly valid",
+        "$default/on[1] "lock" relevant valid",
+      ],
+    },
+  ],
+  [
+    "off",
+    {
+      "data": "<data xmlns="http://www.w3.org/1999/xhtml"><on>no</on><group><a>1</a><b>1!</b></group></data>",
+      "events": [
+        "recalculate-done",
+        "refresh-done",
+      ],
+      "items": [
+        "$default/group[1] "11!" nonrelevant valid",
+        "$default/group[1]/a[1] "1" nonrelevant valid",
+        "$default/group[1]/b[1] "1!" nonrelevant readonly valid",
+        "$default/on[1] "no" relevant valid",
+      ],
+    },
+  ],
+  [
+    "swap",
+    {
+      "data": "<data xmlns="http://www.w3.org/1999/xhtml"><on>no</on><group><a>9</a><b>9!</b></group></data>",
       "events": [
         "rebuild-done",
         "recalculate-done",
@@ -158,10 +191,10 @@ exports[`model baseline > inherited states, a second instance and replace 1`] = 
         "refresh-done",
       ],
       "items": [
-        "$default/group[1] "99!" nonrelevant readonly valid",
-        "$default/group[1]/a[1] "9" nonrelevant readonly valid",
+        "$default/group[1] "99!" nonrelevant valid",
+        "$default/group[1]/a[1] "9" nonrelevant valid",
         "$default/group[1]/b[1] "9!" nonrelevant readonly valid",
-        "$default/on[1] "lock" relevant valid",
+        "$default/on[1] "no" relevant valid",
       ],
     },
   ],

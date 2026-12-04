@@ -332,8 +332,8 @@ class HeadlessModel extends withModelState(Object) {
   }
 
   /**
-   * Writes a value and brings the model up to date. Calculated nodes cannot be written to: that is
-   * reported in `errors`.
+   * Writes a value and brings the model up to date. Readonly nodes, which calculated ones are,
+   * cannot be written to: that is reported in `errors`.
    *
    * @param {string} ref selects the node to write to
    * @param {*} value XML instances hold strings, JSON instances keep the type
@@ -342,8 +342,8 @@ class HeadlessModel extends withModelState(Object) {
   setValue(ref, value) {
     const item = this.item(ref);
     if (!item) throw new Error(`'${ref}' selects nothing`);
-    if (item.binds.some(bind => bind.calculate)) {
-      this._errors.push({ expr: ref, message: `'${ref}' is calculated and cannot be written to` });
+    if (item.readonly) {
+      this._errors.push({ expr: ref, message: `'${ref}' is readonly and cannot be written to` });
       return this._takeChangeset();
     }
     const next = item.lens ? value : String(value);

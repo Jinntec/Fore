@@ -57,6 +57,8 @@ export default class FxReplace extends AbstractAction {
       return;
     }
 
+    if (this._refuseReadonly(toReplace)) return;
+
     if (toReplace.nodeType === Node.ATTRIBUTE_NODE) {
       const { ownerElement } = toReplace;
       ownerElement.setAttribute(replaceWith.nodeName, replaceWith.textContent);

@@ -126,6 +126,8 @@ export class FxInsertchild extends AbstractAction {
       return;
     }
 
+    if (this._refuseReadonly(parentNode)) return;
+
     const element = parentNode.ownerDocument.createElementNS(parentNode.namespaceURI, name);
     if (this.position === 'first') {
       parentNode.prepend(element);

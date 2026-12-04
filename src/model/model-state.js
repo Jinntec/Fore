@@ -786,6 +786,25 @@ export const withModelState = Base =>
     }
 
     /**
+     * Whether a node or JSON lens may not be changed: it is readonly itself, or inherits that from an
+     * ancestor. Nodes without a model item only inherit.
+     *
+     * @param {Node|object} target
+     * @returns {boolean}
+     */
+    isReadonly(target) {
+      let current = target;
+      while (current) {
+        const item = this.getModelItem(current);
+        if (item) return item.readonly;
+        if (current.__jsonlens__) current = current.parent;
+        else if (current.nodeType === ATTRIBUTE_NODE) current = current.ownerElement;
+        else current = current.parentNode;
+      }
+      return false;
+    }
+
+    /**
      * Find a ModelItem by exact node or path
      * @param {Node|string} nodeOrPath
      * @returns {ModelItem|null}

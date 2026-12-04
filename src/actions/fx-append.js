@@ -92,6 +92,7 @@ class FxAppend extends AbstractAction {
      * @type {Element}
      */
     const inscope = this.getInScopeContext();
+    if (this._refuseReadonly(inscope)) return;
     const parentForm = this.getOwnerForm();
     /**
      * @type {import('../ui/fx-repeat.js').FxRepeat}

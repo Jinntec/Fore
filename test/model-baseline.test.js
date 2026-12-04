@@ -134,7 +134,8 @@ describe('model baseline', () => {
         ${button('lock', '<fx-setvalue ref="on" value="\'lock\'"></fx-setvalue>')}
         ${button('swap', '<fx-replace ref="group" with="instance(\'other\')/group"></fx-replace>')}
       </fx-fore>`,
-      ['off', 'lock', 'swap'],
+      // `group` is locked at the first swap: it has no effect
+      ['off', 'lock', 'swap', 'off', 'swap'],
     );
     expect(trace).toMatchSnapshot();
   });

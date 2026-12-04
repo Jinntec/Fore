@@ -79,6 +79,8 @@ export default class FxSetattribute extends AbstractAction {
       await Fore.dispatch(this, 'error', { message: 'name evaluated to an empty string' });
       return;
     }
+    // adding an attribute changes the element
+    if (this._refuseReadonly(mi.node.getAttributeNode(attrName) ?? mi.node)) return;
     mi.node.setAttribute(attrName, value);
     const newModelItem = FxBind.createModelItem(
       `${this.ref}/@${attrName}`,
