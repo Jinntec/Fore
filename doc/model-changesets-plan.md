@@ -102,7 +102,9 @@ The spike's changeset matches what the browser computes for the same form. Later
 | Stage 3: semantics and property tests | done (`doc/model-semantics.md`); `npm test` 1162 passed, `npm run test:model` 46 passed, Cypress 178 passed and 1 skipped; 20000 random cases per property passed |
 | Actions leave readonly data alone | done (your decision), demos adjusted; `npm test` 1170 passed, `npm run test:model` 47 passed, Cypress 178 passed and 1 skipped |
 | Binds select anew whenever values change what they select | done (your decision); `npm test` 1173 passed, `npm run test:model` 48 passed, Cypress 178 passed and 1 skipped |
-| Rest of stage 2: one way to create model items, page driven by the changeset | open |
+| Items follow their nodes on rebuild | done |
+| Rest of stage 2: one way to create model items | done; `npm test` 1178 passed, `npm run test:model` 48 passed, Cypress 178 passed and 1 skipped |
+| Rest of stage 2: page driven by the changeset | open |
 | Stage 4: headless actions and submissions | next |
 
 Baseline of `dev` (2026-12-04): `npm test` 122 files passed, 1 skipped; 1135 tests passed, 26 skipped.
@@ -179,11 +181,19 @@ Without a page only (`test-node/`):
   watching the nodes they read, which could not see calculated values or JSON data.
 - Found with it: a control kept `required` after its bind stopped selecting the node.
 
-### Seen in the baseline (current behaviour, pinned, to be examined)
-- A row added by `fx-insert` has no `required` state from its bind until a rebuild.
-- After insert and delete, model item paths are not renumbered (`item[3]_1`).
+### Seen in the baseline, fixed with the single way to create model items
+- A row added by `fx-insert` had no `required` state from its bind until a rebuild.
+- After insert and delete, model item paths were not renumbered (`item[3]_1`).
+- Underneath: a rebuild matched model items by path, not by node, and repeats created items with a
+  bind found by comparing `ref` texts.
 
 ## Decisions
+- Model items follow their nodes: a rebuild reuses them by node, by path only if the node is gone.
+- Only the model creates model items. After nodes were inserted or removed, `structureChanged()`
+  renumbers the paths at once and the next recalculation rebuilds, so once per block of actions (the
+  deferred update of XForms), without creating missing nodes. Measured on a repeat with 1000 rows:
+  insert about as before (~240ms), delete ~330ms instead of ~235ms. This needed counting sibling
+  positions once per parent while a rebuild computes paths.
 - Changes of model items are recorded by `ChangeRecorder`. The page subscribes, so notification
   timing is unchanged; `refresh()` takes the collected changeset and passes it in `refresh-done`.
 - `values` lists values written through `ModelItem.value`. Structural changes by actions (insert,

@@ -85,6 +85,44 @@ function segmentLabel(node) {
   }
 }
 
+/** the positions among their siblings, by parent, while withCachedPositions() runs */
+let positions = null;
+
+/**
+ * Runs something which asks for the paths of many nodes without adding, removing or moving any:
+ * the position of a node among its siblings is then counted once per parent, not once per node.
+ *
+ * @template T
+ * @param {() => T} work
+ * @returns {T}
+ */
+export function withCachedPositions(work) {
+  if (positions) return work();
+  positions = new Map();
+  try {
+    return work();
+  } finally {
+    positions = null;
+  }
+}
+
+/** the positions of all children of a node, as siblingIndex() counts them */
+function childPositions(parent) {
+  let found = positions.get(parent);
+  if (!found) {
+    found = new Map();
+    const counts = new Map();
+    for (let child = parent.firstChild; child; child = child.nextSibling) {
+      const key = segmentKey(child);
+      const position = (counts.get(key) ?? 0) + 1;
+      counts.set(key, position);
+      found.set(child, position);
+    }
+    positions.set(parent, found);
+  }
+  return found;
+}
+
 /**
  * 1-based index among preceding siblings sharing the same `segmentKey`.
  * @param {Node} node
@@ -92,6 +130,8 @@ function segmentLabel(node) {
  * @returns {number}
  */
 function siblingIndex(node, key) {
+  const cached = positions && node.parentNode && childPositions(node.parentNode).get(node);
+  if (cached) return cached;
   let index = 1;
   let sib = node.previousSibling;
   while (sib) {

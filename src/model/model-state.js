@@ -9,7 +9,7 @@
  * itself.
  */
 import { DepGraph } from '../dep_graph.js';
-import { getPath } from '../xpath-path.js';
+import { getPath, withCachedPositions } from '../xpath-path.js';
 import { incompleteFacets, readsDependOnValues, rewireFacet } from './bind-graph.js';
 import { ChangeRecorder } from './changeset.js';
 import { ModelItem } from './model-item.js';
@@ -69,6 +69,8 @@ export const withModelState = Base =>
       this._modelItemsByKey = new Map();
       this.binds = [];
       this.changed = [];
+      /** whether nodes were inserted or removed since the last rebuild, see structureChanged() */
+      this.needsRebuild = false;
       /** @type {Set<string>} facets that gained a dependency while being computed */
       this._rewired = new Set();
       /** everything that happened to model items since the last `takeChanges()` */
@@ -112,6 +114,7 @@ export const withModelState = Base =>
       const previous = [...this.modelItems];
       this._previousModelItems = previous;
 
+      this.needsRebuild = false;
       this.mainGraph = new DepGraph(false);
       this.modelItems = [];
       this._modelItemsByPath = new Map();
@@ -274,7 +277,8 @@ export const withModelState = Base =>
     recalculateValues() {
       if (!this.mainGraph) return null;
 
-      if (this.refPredicateNeedsRebuild()) this._reselect();
+      if (this.needsRebuild) this._rebuildStructure();
+      else if (this.refPredicateNeedsRebuild()) this._reselect();
       let result = this.computeValues();
       let rounds = MAX_RESELECTIONS;
       while (this._selectionOutdated()) {
@@ -298,6 +302,44 @@ export const withModelState = Base =>
 
     _selectionOutdated() {
       return !!this.predicateBinds?.some(bind => bind.selectsOtherNodes());
+    }
+
+    /**
+     * To be called after nodes were inserted into or removed from instance data. The paths of the
+     * model items follow their nodes at once. What the binds select, and with it the facets of new
+     * nodes, follows with the rebuild of the next recalculation: so once for a block of actions.
+     */
+    structureChanged() {
+      withCachedPositions(() => this._renumber());
+      if (this.binds.length !== 0) this.needsRebuild = true;
+    }
+
+    _renumber() {
+      const moved = [];
+      this.modelItems.forEach(mi => {
+        const target = targetOf(mi);
+        if (!target || !mi.path || !this._isInData(target, mi.instanceId)) return;
+        const path = getPath(target, mi.instanceId);
+        if (path !== mi.path) moved.push([mi, path]);
+      });
+      // all old paths go first: one item may move to where another one was
+      moved.forEach(([mi]) => {
+        if (this._modelItemsByPath.get(mi.path) === mi) this._modelItemsByPath.delete(mi.path);
+      });
+      moved.forEach(([mi, path]) => {
+        mi.path = path;
+        this._modelItemsByPath.set(path, mi);
+      });
+    }
+
+    _rebuildStructure() {
+      // missing nodes are not created here: some may just have been deleted
+      this._structureOnly = true;
+      try {
+        this._reselect();
+      } finally {
+        this._structureOnly = false;
+      }
     }
 
     _reselect() {

@@ -134,6 +134,7 @@ export class FxInsertchild extends AbstractAction {
     } else {
       parentNode.append(element);
     }
+    this.getModel().structureChanged();
 
     const fore = this.getOwnerForm();
     fore.signalChangeToElement(parentNode.localName);

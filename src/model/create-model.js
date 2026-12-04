@@ -23,7 +23,7 @@
  * @typedef {import('./changeset.js').Changeset & {errors: {expr: string, message: string}[]}}
  *   ModelChanges
  */
-import { getPath } from '../xpath-path.js';
+import { getPath, withCachedPositions } from '../xpath-path.js';
 import { addBindToGraph, selectionDependsOnValues } from './bind-graph.js';
 import { createEvaluationContext, instanceRecord } from './evaluation-context.js';
 import { sameNodes, withModelState } from './model-state.js';
@@ -204,9 +204,12 @@ class HeadlessModel extends withModelState(Object) {
     const before = new Map(this.modelItems.map(item => [item, item.value]));
     before.forEach((_value, item) => item.cleanAlerts());
     this.startRebuild();
-    this._definitions
-      .map(definition => new DefinedBind(definition, this))
-      .forEach(bind => bind.init());
+    // selecting does not change the data
+    withCachedPositions(() =>
+      this._definitions
+        .map(definition => new DefinedBind(definition, this))
+        .forEach(bind => bind.init()),
+    );
     this.finishRebuild();
 
     const kept = new Set(this.modelItems);

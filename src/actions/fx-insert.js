@@ -357,6 +357,7 @@ export class FxInsert extends AbstractAction {
 
     // JSONNode keeps its children in sync with the raw data
     arrayNode.insert(newValue, insertIndex);
+    this.getModel().structureChanged();
 
     const insertedNode = arrayNode.children?.[insertIndex] || null;
 
@@ -678,6 +679,8 @@ export class FxInsert extends AbstractAction {
         detail: { action: this, event: this.event, path },
       }),
     );
+
+    this.getModel().structureChanged();
 
     await Fore.dispatch(inst, 'insert', {
       insertedNodes: originSequenceClone,

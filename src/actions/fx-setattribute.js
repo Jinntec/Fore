@@ -1,10 +1,9 @@
 // import { FxAction } from './fx-action.js';
-import '../fx-model.js';
+import { FxModel } from '../fx-model.js';
 import { AbstractAction } from './abstract-action.js';
 import { evaluateXPath, evaluateXPathToString } from '../xpath-evaluation.js';
 import { Fore } from '../fore.js';
 import getInScopeContext from '../getInScopeContext';
-import { FxBind } from '../fx-bind';
 
 /**
  * `fx-setattribute` allows to create and set an attribute value in the data.
@@ -81,19 +80,17 @@ export default class FxSetattribute extends AbstractAction {
     }
     // adding an attribute changes the element
     if (this._refuseReadonly(mi.node.getAttributeNode(attrName) ?? mi.node)) return;
+    const added = !mi.node.hasAttribute(attrName);
     mi.node.setAttribute(attrName, value);
-    const newModelItem = FxBind.createModelItem(
-      `${this.ref}/@${attrName}`,
-      mi.node.getAttributeNode(attrName),
-      this,
-      null,
-    );
-    // IMPORTANT: registerModelItem may return an existing canonical ModelItem for the same path.
-    // Always use the returned instance for notifications.
-    const canonical = this.getOwnerForm().getModel().registerModelItem(newModelItem);
-    this.getOwnerForm().addToBatchedNotifications(canonical);
+    const model = this.getModel();
+    if (added) model.structureChanged();
+    const attribute = mi.node.getAttributeNode(attrName);
+    const item =
+      model.getModelItem(attribute) ??
+      FxModel.lazyCreateModelItem(model, `${this.ref}/@${attrName}`, attribute, this);
+    this.getOwnerForm().addToBatchedNotifications(item);
     this.needsUpdate = true;
-    canonical.notify();
+    item.notify();
     // On first-time attribute creation the ModelItem has no observers yet (no ref
     // could have read a nonexistent attribute), so notify() alone reaches nobody.
     // Signal a structural change so refs matching the owner element re-evaluate.

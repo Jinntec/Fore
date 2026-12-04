@@ -1,7 +1,7 @@
 import { withModelState } from './model/model-state.js';
 import { Fore } from './fore.js';
 import './fx-instance.js';
-import { parseJsonRef } from './xpath-path.js';
+import { parseJsonRef, withCachedPositions } from './xpath-path.js';
 // also registers how a page element becomes an evaluation context
 import { evaluateXPathToNodes } from './xpath-evaluation.js';
 import { XPathUtil } from './xpath-util.js';
@@ -548,9 +548,10 @@ export class FxModel extends withModelState(HTMLElement) {
       return;
     }
 
-    binds.forEach(bind => bind.init(this));
+    // selecting does not change the data
+    withCachedPositions(() => binds.forEach(bind => bind.init(this)));
 
-    if (this.formElement.createNodes) {
+    if (this.formElement.createNodes && !this._structureOnly) {
       // When the rebuild was triggered by initData() of a subtree (new repeat item, included
       // content) only that subtree can lack nodes: scanning the whole form again is wasted work.
       const scope = this._initDataRoot;

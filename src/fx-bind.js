@@ -2,7 +2,6 @@ import { addBindToGraph, selectionDependsOnValues } from './model/bind-graph.js'
 import { sameNodes } from './model/model-state.js';
 import { expressionReferences } from './model/references.js';
 import ForeElementMixin from './ForeElementMixin.js';
-import { ModelItem } from './modelitem.js';
 import {
   evaluateXPathToBoolean,
   evaluateXPathToNodes,
@@ -105,85 +104,6 @@ export class FxBind extends ForeElementMixin {
     }
   }
   /**
-   * @param {string} ref -
-   * @param {Node} node -
-   * @param {ForeElementMixin} boundElement -
-   *
-   * @returns {ModelItem}
-   */
-  static createModelItem(ref, node, boundElement, opNum) {
-    const instanceId = XPathUtil.resolveInstance(boundElement, boundElement.ref);
-    if (Array.isArray(node)) {
-      node = node[0];
-    }
-    if (!node.nodeType) {
-      // This node set is not pointing to nodes, but some other type.
-      return new ModelItem(
-        ref,
-        'non-node item',
-        node,
-        null,
-        instanceId,
-        boundElement.getOwnerForm(),
-      );
-    }
-
-    // ✅ only the repeat item gets the _<opNum> suffix; children do not.
-    const basePath = getPath(node, instanceId);
-    const path = opNum ? `${basePath}_${opNum}` : basePath;
-
-    // const path = XPathUtil.getPath(node, instanceId);
-
-    // naive approach to finding matching bind elements for given ref if not provided by caller.
-    // Use XPath and variables to escape XPaths in the ref
-    /**
-     * @type {import('./fx-bind.js').FxBind}
-     */
-    /*
-    const bind = evaluateXPathToFirstNode(
-      'descendant::fx-bind[@ref=$ref]',
-      boundElement.getModel(),
-      null,
-      {
-        ref: boundElement.ref,
-      },
-    );
-*/
-    const bind = boundElement.getOwnerForm().querySelector(`fx-bind[ref="${ref}"]`);
-
-    let modelItem = boundElement.getModel().getModelItem(node);
-    if (!modelItem) {
-      if (bind) {
-        modelItem = new ModelItem(
-          path,
-          boundElement.getBindingExpr(),
-          node,
-          bind,
-          instanceId,
-          boundElement.getOwnerForm(),
-        );
-        const alert = bind.getAlert();
-        if (alert) {
-          modelItem.addAlert(alert);
-        }
-      } else {
-        // no binding facets apply
-        modelItem = new ModelItem(
-          path,
-          boundElement.getBindingExpr(),
-          node,
-          null,
-          instanceId,
-          boundElement.getOwnerForm(),
-        );
-      }
-      // boundElement.getModel().registerModelItem(modelItem);
-    }
-
-    return modelItem;
-  }
-
-  /**
    * initializes the bind element by evaluating the binding expression.
    *
    * For each node referred to by the binding expr a ModelItem object is created.
@@ -280,16 +200,18 @@ export class FxBind extends ForeElementMixin {
     const fore = this.closest('fx-fore');
     const instanceId = this.instanceId;
 
+    const model = this.getModel();
     this.nodeset.forEach(jsonNode => {
-      const path = getPath(jsonNode, instanceId);
-
-      // ✅ ModelItem node should be the JSONNode itself (lens), NOT JSONLens
-      const newItem = new ModelItem(path, this.getBindingExpr(), jsonNode, this, instanceId, fore);
-
-      const alert = this.getAlert();
-      if (alert) newItem.addAlert(alert);
-
-      this.getModel().registerModelItem(newItem);
+      // the item stands for the JSONNode itself (the lens)
+      const newItem = model.createModelItem({
+        target: jsonNode,
+        instanceId,
+        ref: this.getBindingExpr(),
+        bind: this,
+        fore,
+        alert: this.getAlert(),
+      });
+      model.registerModelItem(newItem);
     });
   }
 
@@ -375,41 +297,20 @@ export class FxBind extends ForeElementMixin {
       return;
     }
 
-    // let value = null;
-    // const mItem = {};
-    /*
-    let targetNode = {};
-    if (node.nodeType === node.TEXT_NODE) {
-      // const parent = node.parentNode;
-      // console.log('PARENT ', parent);
-      targetNode = node.parentNode;
-    } else {
-      targetNode = node;
-    }
-*/
-    const targetNode = node;
-
-    // const path = fx.evaluateXPath('path()',node);
-    // const path = this.getPath(node);
-    const instanceId = XPathUtil.resolveInstance(this, this.ref);
-
-    const path = getPath(node, instanceId);
-    // const shortPath = this.shortenPath(path);
-
-    // ### constructing default modelitem - will get evaluated during recalculate()
-    // ### constructing default modelitem - will get evaluated during recalculate()
-    // ### constructing default modelitem - will get evaluated during recalculate()
-    // const newItem = new ModelItem(shortPath,
-    const fore = this.closest('fx-fore');
-    const newItem = new ModelItem(path, this.getBindingExpr(), targetNode, this, instanceId, fore);
-
+    const model = this.getModel();
     const alert = this.getAlert();
-    if (alert) {
-      newItem.addAlert(alert);
-    }
+    // the facets are evaluated during recalculate()
+    const newItem = model.createModelItem({
+      target: node,
+      instanceId: XPathUtil.resolveInstance(this, this.ref),
+      ref: this.getBindingExpr(),
+      bind: this,
+      fore: this.closest('fx-fore'),
+      alert,
+    });
 
     // a node bound more than once resolves to the already registered item - keep this bind's alert
-    const registered = this.getModel().registerModelItem(newItem);
+    const registered = model.registerModelItem(newItem);
     if (alert && registered) registered.addAlert(alert);
   }
 

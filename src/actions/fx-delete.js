@@ -108,6 +108,8 @@ class FxDelete extends AbstractAction {
       return [];
     }
 
+    this.getModel().structureChanged();
+
     // also signal parent changed
     try {
       if (parent?.localName) fore?.signalChangeToElement?.(parent.localName);
@@ -200,6 +202,8 @@ class FxDelete extends AbstractAction {
       this.needsUpdate = true;
       return [];
     }
+
+    this.getModel().structureChanged();
 
     // Build a repeat-routable ref so your repeat filter works:
     // repeat ref container is like: instance('data')?movies
