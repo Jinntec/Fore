@@ -318,7 +318,6 @@ exports[`model baseline > insert and delete in a repeat with calculations 1`] = 
         "$default/item[1]/n[1] "2" relevant required valid",
         "$default/item[2] "" relevant valid",
         "$default/item[2]/n[1] "" relevant required invalid",
-        "$default/item[3] "" relevant valid",
         "$default/sum[1] "" relevant readonly valid",
       ],
     },

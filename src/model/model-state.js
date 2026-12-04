@@ -32,6 +32,21 @@ export function isAttached(node) {
   return !!current;
 }
 
+/** the document, fragment or root lens a node or JSON lens belongs to */
+function rootOf(node) {
+  let current = node;
+  if (current.__jsonlens__) {
+    while (current.parent) current = current.parent;
+    return current;
+  }
+  if (current.nodeType === ATTRIBUTE_NODE) current = current.ownerElement ?? current;
+  while (current.parentNode) current = current.parentNode;
+  return current;
+}
+
+/** the node or JSON lens a model item stands for, null if it stands for neither */
+const targetOf = item => (item.node?.nodeType ? item.node : item.lens) || null;
+
 /** how often one recalculation selects anew because calculated values changed what binds select */
 const MAX_RESELECTIONS = 10;
 
@@ -61,8 +76,8 @@ export const withModelState = Base =>
       /** true if any bind of the current rebuild has an `initial` expression */
       this._hasInitial = false;
       this._hasWhitespace = false;
-      /** @type {Set<string>} paths of model items whose `initial` was already applied */
-      this._initialDone = new Set();
+      /** @type {WeakSet<ModelItem>} model items whose `initial` was already applied */
+      this._initialDone = new WeakSet();
       this.inited = false;
       this.computes = 0;
     }
@@ -85,11 +100,17 @@ export const withModelState = Base =>
      * registerModelItem(), which reuses them by path, until finishRebuild().
      */
     startRebuild() {
-      // Build a lookup for existing ModelItems so we can reuse them by path (approach A)
+      // the items to reuse: by their node, which keeps them with it wherever it moved to, and by
+      // path for nodes which took the place of others, eg. in replaced instance data
       this._prevModelItemsByPath = new Map();
+      this._prevModelItemsByKey = new Map();
       this.modelItems.forEach(mi => {
         if (mi && mi.path) this._prevModelItemsByPath.set(mi.path, mi);
+        const target = mi && targetOf(mi);
+        if (target) this._prevModelItemsByKey.set(target, mi);
       });
+      const previous = [...this.modelItems];
+      this._previousModelItems = previous;
 
       this.mainGraph = new DepGraph(false);
       this.modelItems = [];
@@ -114,42 +135,78 @@ export const withModelState = Base =>
       // be silently dropped from modelItems on every rebuild. Since UI elements keep a
       // direct reference to their ModelItem, they wouldn't error - they'd just stop being
       // recalculated/notified forever (see fx-update-orphans-control.html). Reclaim any
-      // such item whose backing node is still attached to its instance document.
-      this._prevModelItemsByPath?.forEach(mi => {
-        if (!mi.isSynthetic) return;
-        // XML items need their node still attached to the instance document. JSON items are backed
-        // by a lens (no node): without this they were dropped on every rebuild, leaving controls on
-        // a JSON instance (eg. the language switch) with a model item that is no longer registered.
-        if (mi.node ? !isAttached(mi.node) : !mi.lens) return;
+      // such item whose backing node is still part of its instance.
+      this._previousModelItems?.forEach(mi => {
+        if (!mi.isSynthetic || !this._isUnclaimed(mi)) return;
+        // XML items need their node. JSON items are backed by a lens (no node): without this they
+        // were dropped on every rebuild, leaving controls on a JSON instance (eg. the language
+        // switch) with a model item that is no longer registered.
+        const target = targetOf(mi);
+        if (!target || !this._isInData(target, mi.instanceId)) return;
         // its parent may be another item now
         mi._parentModelItem = undefined;
         // a bind of an earlier rebuild selected it, none does now: its facets are gone
         if (mi._boundByRebuild) this._unbind(mi);
-        this._indexModelItem(mi);
+        this._reclaim(mi, target);
       });
 
       // An item of a bind which no longer selects its node stays, without facets: controls hold it
-      this._prevModelItemsByPath?.forEach(mi => {
-        if (!mi.isSynthetic && this._lostSelection(mi)) {
-          this._unbind(mi);
-          this._indexModelItem(mi);
-          this.changes.touch(mi, { recomputed: true });
-        }
+      this._previousModelItems?.forEach(mi => {
+        if (mi.isSynthetic || !this._isUnclaimed(mi)) return;
+        const target = targetOf(mi);
+        if (!target || !this._isInData(target, mi.instanceId)) return;
+        this._unbind(mi);
+        this._reclaim(mi, target);
+        this.changes.touch(mi, { recomputed: true });
       });
 
       // Drop remaining unused previous ModelItems (not re-registered this rebuild)
       this._prevModelItemsByPath = null;
+      this._prevModelItemsByKey = null;
+      this._previousModelItems = null;
     }
 
-    /** whether the node of an item still is where it was, with no other item for it */
-    _lostSelection(mi) {
-      const target = mi.node?.nodeType ? mi.node : mi.lens;
-      if (!target || this.getModelItem(target) || this._modelItemsByPath.has(mi.path)) return false;
-      const data = this.getInstance(mi.instanceId);
-      const inData = target.__jsonlens__
-        ? isAttached(target)
-        : target.ownerDocument === data?.getInstanceData?.() && isAttached(target);
-      return inData && getPath(target, mi.instanceId) === mi.path;
+    /** whether a previous item has not been taken over, and no other one stands for its node */
+    _isUnclaimed(mi) {
+      const target = targetOf(mi);
+      return !this._modelItemsByKey.has(target) && !this.modelItems.includes(mi);
+    }
+
+    /** whether a node or JSON lens still is part of the data of an instance */
+    _isInData(target, instanceId) {
+      if (!isAttached(target)) return false;
+      const context = this.getInstance(instanceId)?.getDefaultContext?.();
+      return !context || rootOf(target) === rootOf(context);
+    }
+
+    /** registers a previous item again, under the path its node has now */
+    _reclaim(mi, target) {
+      mi.path = getPath(target, mi.instanceId);
+      this._indexModelItem(mi);
+    }
+
+    /**
+     * The item of the previous rebuild a new one takes over: the one of the same node, otherwise
+     * one of the same path whose node is gone.
+     */
+    _takePrevious({ node, lens, path }) {
+      if (!this._prevModelItemsByPath) return null;
+      const key = node?.nodeType ? node : lens;
+      let previous = key ? this._prevModelItemsByKey.get(key) : null;
+      if (!previous && path) {
+        const candidate = this._prevModelItemsByPath.get(path);
+        const target = candidate && targetOf(candidate);
+        if (candidate && !(target && this._isInData(target, candidate.instanceId))) {
+          previous = candidate;
+        }
+      }
+      if (!previous) return null;
+      const target = targetOf(previous);
+      if (target) this._prevModelItemsByKey.delete(target);
+      if (this._prevModelItemsByPath.get(previous.path) === previous) {
+        this._prevModelItemsByPath.delete(previous.path);
+      }
+      return previous;
     }
 
     /** takes all facets from a model item no bind selects (any more) */
@@ -498,17 +555,15 @@ export const withModelState = Base =>
         if (!target.boundControls) target.boundControls = [];
       };
 
-      // ---- rebuild reuse-by-path (approach A) ----
-      if (path && this._prevModelItemsByPath) {
-        const prev = this._prevModelItemsByPath.get(path);
-        if (prev) {
-          if (prev.isSynthetic && modelItem.bind) prev._boundByRebuild = true;
-          retarget(prev, modelItem);
-          this._indexModelItem(prev);
-
-          this._prevModelItemsByPath.delete(path);
-          return prev;
-        }
+      // ---- during a rebuild: take over the item of the previous one ----
+      const prev = path && !this._modelItemsByPath.has(path) ? this._takePrevious(modelItem) : null;
+      if (prev) {
+        if (prev.isSynthetic && modelItem.bind) prev._boundByRebuild = true;
+        // the node may have moved
+        prev.path = path;
+        retarget(prev, modelItem);
+        this._indexModelItem(prev);
+        return prev;
       }
 
       // ---- normal path ----
@@ -547,8 +602,6 @@ export const withModelState = Base =>
         // before it is gone: whoever shows this item has to hear about it
         this.changes.remove(mi);
         this._deindexModelItem(mi);
-        // a node later (re-)created at this path must get its `initial` again
-        if (mi.path) this._initialDone.delete(mi.path);
       }
 
       // Recurse for XML descendants only
@@ -603,8 +656,8 @@ export const withModelState = Base =>
     }
 
     /**
-     * XForms 2.0 `initial` bind property: evaluates the expression once per model item (tracked by
-     * path in `_initialDone`, which survives rebuilds), overwriting any existing value. A failing
+     * XForms 2.0 `initial` bind property: evaluates the expression once per model item (tracked in
+     * `_initialDone`, which survives rebuilds), overwriting any existing value. A failing
      * expression yields the empty string.
      *
      * XML values are written as strings, JSON values keep the type of the result.
@@ -616,8 +669,8 @@ export const withModelState = Base =>
     _applyInitial() {
       this.modelItems.forEach(mi => {
         const expr = mi.binds.find(b => b.initial)?.initial;
-        if (!expr || !mi.path || this._initialDone.has(mi.path)) return;
-        this._initialDone.add(mi.path);
+        if (!expr || !mi.path || this._initialDone.has(mi)) return;
+        this._initialDone.add(mi);
 
         if (!mi.node && !mi.lens) return;
         const context = mi.node || mi.lens;

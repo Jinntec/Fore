@@ -543,7 +543,8 @@ export class FxModel extends withModelState(HTMLElement) {
     const binds = this.querySelectorAll('fx-model > fx-bind');
     if (binds.length === 0) {
       this.skipUpdate = true;
-      this._prevModelItemsByPath = null;
+      // keeps the lazily created items
+      this.finishRebuild();
       return;
     }
 
