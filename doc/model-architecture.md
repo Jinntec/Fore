@@ -97,7 +97,7 @@ one update cycle at the end, like on a page. What a page would do outside the mo
 DOM as injected functions: `http({url, method, headers, body})`, `storage`, `xmlDom`.
 
 ```js
-import { createModel } from '@jinntec/fore/src/model/index.js';   // not yet a package entry
+import { createModel } from '@jinntec/fore/model';   // dist/fore-model.js, runs in Node
 
 const model = createModel(
   {
@@ -196,7 +196,6 @@ Listed in `CHANGELOG.md`; the ones that can change what a form shows or accepts:
 - `fx-insert` still places nodes itself (repeat index, templates, create-nodes); the model's
   `insert()` has its own placement. Page actions do not build the plain definitions yet.
 - Not in the model: `fx-var`, `event()`, undo, custom function libraries.
-- `src/model` is not an entry of the published package (`createModel` is imported by path).
 - Not covered by the properties: `initial`, expressions depending on more than the instances
   (`now()`, host functions), cycles (rejected), several instances and namespaces, a few JSON
   expression shapes (see `model-semantics.md`).

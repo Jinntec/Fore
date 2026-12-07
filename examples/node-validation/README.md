@@ -11,4 +11,7 @@ curl -X POST localhost:8099/orders \
   -d '<order><customer/><line><qty>0</qty><price>3</price></line></order>'
 ```
 
+The example imports the model from the repository. In your own project use
+`import { createModel } from '@jinntec/fore/model'`.
+
 Any XML DOM does: `createModel` takes it as the `xmlDom` option. In a browser, none is needed.

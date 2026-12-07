@@ -23,6 +23,9 @@
       "import": "./dist/fore.js"
     },
     "./dev": "./dist/fore-dev.js",
+    "./model": {
+      "import": "./dist/fore-model.js"
+    },
     "./dist/*": "./dist/*",
     "./resources/*": "./resources/*",
     "./package.json": "./package.json"
@@ -30,6 +33,7 @@
   "files": [
     "dist/fore.js",
     "dist/fore-dev.js",
+    "dist/fore-model.js",
     "resources/fore.css",
     "resources/vars.css",
     "resources/toastify.css"
@@ -104,7 +108,7 @@
     "coverage:all": "node scripts/coverage.mjs --all",
     "test:watch": "vitest",
     "start:build": "vite dist --open",
-    "build": "rimraf dist && vite build --config vite.build.config.js && vite build --config vite.build-dev.config.js",
+    "build": "rimraf dist && vite build --config vite.build.config.js && vite build --config vite.build-dev.config.js && vite build --config vite.build-model.config.js",
     "verify:package": "bash scripts/verify-package.sh",
     "start": "vite --open --port 8090 --host",
     "preversion": "npm run test",
