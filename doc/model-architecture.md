@@ -152,11 +152,11 @@ of 5 runs in ms, the same benchmark file on both branches:
 
 | 1000 rows | dev | branch |
 |---|---|---|
-| Load (until `ready`) | 839 | 371 |
+| Load (until `ready`) | 839 | 347 |
 | Change one value | 167 | 185 |
-| Insert a row | 167 | 190 |
-| Delete a row | 259 | 275 |
-| Full `updateModel()` plus refresh | 1012 | 318 |
+| Insert a row | 167 | 150 |
+| Delete a row | 259 | 240 |
+| Full `updateModel()` plus refresh | 1012 | 296 |
 
 Loading and full updates are faster because rebuilds no longer waste work (items follow nodes;
 sibling positions are cached while binds select and while dependencies are collected again).
@@ -167,8 +167,9 @@ only the facets of new items and those which read the children of the changed no
 which facets list the children of which node), and keeps the states of the other items. A change is
 therefore as cheap as the number of facets it can affect, not as the size of the form. Binds with
 `whitespace`, a `ref` selecting by values, JSON instances and callers which do not say where nodes
-came or went still compute everything. The rebuild of the binds itself (about 90 ms at 1000 rows)
-is still done for all of them. The properties of `model-semantics.md` check this path
+came or went still compute everything. The rebuild of the binds itself is still done for all of them, but what facets read (the
+expensive part of it) is taken from the rebuild before for all expressions which do not depend on values,
+unless they listed the children of a changed node (`cachedReferences()`). The properties of `model-semantics.md` check this path
 (`without whitespace or predicates` generates binds reading the children of the changed nodes).
 
 ## What existing pages notice
@@ -200,7 +201,7 @@ Listed in `CHANGELOG.md`; the ones that can change what a form shows or accepts:
   (`now()`, host functions), cycles (rejected), several instances and namespaces, a few JSON
   expression shapes (see `model-semantics.md`).
 - Repeats still add and remove rows from `insert` and `deleted` events, not from `structure`.
-- The rebuild of all binds after insert and delete (see performance). A calculated node stays readonly even with `readonly="false()"`.
+- The selection of all binds is evaluated again after insert and delete (see performance). A calculated node stays readonly even with `readonly="false()"`.
 
 ## Verifying it yourself
 

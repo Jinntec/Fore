@@ -146,7 +146,10 @@ class DefinedBind {
       instanceId: this.instanceId,
       pathOf: getPath,
       instanceIdOf: node => this.model.getInstanceIdForNode(node),
-      references: (expr, node) => expressionReferences(this.bindType, expr, node, scope),
+      references: (expr, node) =>
+        this.model.cachedReferences(expr, node, () =>
+          expressionReferences(this.bindType, expr, node, scope),
+        ),
     };
   }
 

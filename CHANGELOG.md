@@ -12,7 +12,7 @@ Entries are sourced from the project's GitHub release notes. For full commit-lev
 
 ### performance
 
-* **`fx-insert`, `fx-append`, `fx-insertchild`, `fx-setattribute` and `fx-delete` are faster on large forms.** After nodes came or went the model computed all facets again. Now only the facets of new items and those reading the children of the changed node (`count(row)`, `sum(row/qty)`, `row[3]`, ...) are computed; the states of the others stay. Binds with `whitespace`, with a `ref` selecting by values and on JSON instances still compute everything. Controls inside a repeat are no longer refreshed for rows coming and going, and a revalidation tells controls only about states which changed. A repeat of 1000 rows with calculations: insert 372 → 190 ms, delete 450 → 275 ms (the `dev` branch before the model rework: 167 and 259 ms)
+* **`fx-insert`, `fx-append`, `fx-insertchild`, `fx-setattribute` and `fx-delete` are faster on large forms.** After nodes came or went the model computed all facets again. Now only the facets of new items and those reading the children of the changed node (`count(row)`, `sum(row/qty)`, `row[3]`, ...) are computed; the states of the others stay. Binds with `whitespace`, with a `ref` selecting by values and on JSON instances still compute everything. Controls inside a repeat are no longer refreshed for rows coming and going, and a revalidation tells controls only about states which changed. The rebuild after it takes what facets read from the rebuild before, unless they listed the children of a changed node. A repeat of 1000 rows with calculations: insert 372 → 150 ms, delete 450 → 240 ms (the `dev` branch before the model rework: 167 and 259 ms)
 
 ### fixes
 

@@ -91,6 +91,10 @@ export const withModelState = Base =>
       this._structureParents = new Set();
       /** the facets a structural change can change, to be computed by the next computation */
       this._structureSeeds = [];
+      /** what facets read, by node and expression, see cachedReferences() */
+      this._refsNow = new Map();
+      this._refsBefore = new Map();
+      this._keepReferences = false;
       /** whether the next computation is of `_structureSeeds` and `changed` only, also if empty */
       this._selective = false;
       /** @type {Set<string>} facets that gained a dependency while being computed */
@@ -136,6 +140,8 @@ export const withModelState = Base =>
       const previous = [...this.modelItems];
       this._previousModelItems = previous;
 
+      this._refsBefore = this._keepReferences ? this._refsNow : new Map();
+      this._refsNow = new Map();
       this.needsRebuild = false;
       this.mainGraph = new DepGraph(false);
       this.modelItems = [];
@@ -373,10 +379,14 @@ export const withModelState = Base =>
       );
       // missing nodes are not created here: some may just have been deleted
       this._structureOnly = true;
+      // what facets read does not change where no node came or went in what they list
+      this._keepReferences = !!parents && !everythingPending;
+      if (this._keepReferences) this._forgetReferencesListing(parents);
       try {
         this._reselect();
       } finally {
         this._structureOnly = false;
+        this._keepReferences = false;
       }
       const seeds = parents && !everythingPending && this._structureSeedsFor(parents, bindsBefore);
       if (seeds) {
@@ -406,6 +416,37 @@ export const withModelState = Base =>
         before.length !== item.binds.length ||
         before.some((b, i) => !same(b, item.binds[i]))
       );
+    }
+
+    /**
+     * The nodes an expression reads, evaluated against a node. A rebuild after nodes came or went
+     * takes them from the one before unless the expression listed the children of one of those nodes
+     * or what it reads depends on values; building the graph evaluated every expression for every
+     * node.
+     *
+     * @param {string} expr
+     * @param {*} node the context
+     * @param {() => *[]} compute finds out what is read
+     * @returns {*[]}
+     */
+    cachedReferences(expr, node, compute) {
+      const known = this._refsBefore.get(node)?.get(expr);
+      const refs = known ?? compute();
+      // JSON is not read through a facade, a failing expression reads more once it works
+      if (refs.listed && !refs.incomplete && !readsDependOnValues(expr) && !expr.includes('$')) {
+        if (!this._refsNow.has(node)) this._refsNow.set(node, new Map());
+        this._refsNow.get(node).set(expr, refs);
+      }
+      return refs;
+    }
+
+    _forgetReferencesListing(parents) {
+      this._refsNow.forEach((byExpression, node) => {
+        byExpression.forEach((refs, expr) => {
+          if (refs.listed.some(listed => parents.has(listed))) byExpression.delete(expr);
+        });
+        if (byExpression.size === 0) this._refsNow.delete(node);
+      });
     }
 
     /**

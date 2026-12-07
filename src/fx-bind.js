@@ -161,7 +161,8 @@ export class FxBind extends ForeElementMixin {
       instanceId: XPathUtil.resolveInstance(this, this.ref),
       pathOf: getPath,
       instanceIdOf: node => this.model.getInstanceIdForNode?.(node),
-      references: (expr, node) => this.getReferences(expr, node),
+      references: (expr, node) =>
+        this.model.cachedReferences(expr, node, () => this.getReferences(expr, node)),
     };
   }
 
