@@ -5,6 +5,10 @@ Entries are sourced from the project's GitHub release notes. For full commit-lev
 
 ## [Unreleased]
 
+### features
+
+* `fx-debugger` has a **Changes** tab: for each refresh the values (old → new), states and structure changes (items added, moved, removed) the model reported, newest first
+
 ### fixes
 
 * **Actions no longer change readonly data**, as XForms demands: `fx-setvalue`, `fx-toggleboolean`, `fx-setattribute`, `fx-replace`, `fx-insert`, `fx-insertchild`, `fx-append` and `fx-delete` have no effect on readonly nodes (declared, calculated or inherited) and log a warning. Forms which declare `readonly` only to keep users from editing, and write with actions, have to express that differently, eg. with `fx-output`
