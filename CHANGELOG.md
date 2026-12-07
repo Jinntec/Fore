@@ -7,7 +7,7 @@ Entries are sourced from the project's GitHub release notes. For full commit-lev
 
 ### Changed
 - Repeats also follow nodes which came or went without an `insert` or `deleted` event (the model reports `restructured` in its changesets). The events are still dispatched.
-- Demo `demo/headless-model.html`: the model without a page, with its changesets.
+- Demos `demo/headless-model.html` (the model without markup, with its changesets) and `demo/headless-model-node.html` (validating data in Node).
 
 ### features
 

@@ -208,7 +208,7 @@ Listed in `CHANGELOG.md`; the ones that can change what a form shows or accepts:
 - A calculated node stays readonly even with `readonly="false()"`, which XForms 2.0 (Fore's
   reference, though not final) allows to override.
 - Validation by `fore-server` is a later step; the Node example shows what it will call.
-- Demo of the model without a page: `demo/headless-model.html`.
+- Demos of the model without markup: `demo/headless-model.html`, and in Node `demo/headless-model-node.html`.
 
 ## Verifying it yourself
 
