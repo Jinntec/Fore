@@ -64,51 +64,28 @@ class FxDelete extends AbstractAction {
     // Normalize to array
     const nodes = Array.isArray(nodesToDelete) ? nodesToDelete : [nodesToDelete];
 
-    // Never delete instance(), document nodes, or instance root element
-    // (matches expectations in delete.test.js)
-    const instRoot =
-      instance && instance.instanceData && instance.instanceData.documentElement
-        ? instance.instanceData.documentElement
-        : null;
-
-    const removedNodes = [];
-    let parent = null;
-
-    for (const node of nodes) {
-      if (!node) continue;
-
-      // hard stop: never delete document-ish nodes
-      if (node.nodeType === Node.DOCUMENT_NODE || node.nodeType === Node.DOCUMENT_FRAGMENT_NODE) {
-        continue;
-      }
-
-      // hard stop: never delete instance root element
-      if (instRoot && node === instRoot) {
-        continue;
-      }
-
-      // Determine parent now (needed for event + safety checks). An attribute's parent is its owner element.
-      const p = node.nodeType === Node.ATTRIBUTE_NODE ? node.ownerElement : node.parentNode;
-      if (!p) continue;
-
-      // Use the guarded delete helper (checks readonly + safety)
-      if (this._deleteXmlNode(p, node)) {
-        removedNodes.push(node);
-        parent = p;
-
-        // keep Fore’s change signaling (helps recalculation / refresh)
-        try {
-          if (node.localName) fore?.signalChangeToElement?.(node.localName);
-        } catch (_e) {}
-      }
-    }
+    // the model keeps document nodes, the root element and readonly data
+    const parents = new Map(
+      nodes.map(node => [
+        node,
+        node.nodeType === Node.ATTRIBUTE_NODE ? node.ownerElement : node.parentNode,
+      ]),
+    );
+    const { removed: removedNodes, refused } = this.getModel().deleteNodes(nodes);
+    refused.forEach(node => this._refuseReadonly(node));
+    removedNodes.forEach(node => {
+      // keep Fore’s change signaling (helps recalculation / refresh)
+      try {
+        if (node.localName) fore?.signalChangeToElement?.(node.localName);
+      } catch (_e) {}
+    });
+    const parent =
+      removedNodes.length === 0 ? null : parents.get(removedNodes[removedNodes.length - 1]);
 
     if (removedNodes.length === 0) {
       // delete failed (eg readonly) => no refresh requested by tests
       return [];
     }
-
-    this.getModel().structureChanged();
 
     // also signal parent changed
     try {
@@ -135,39 +112,12 @@ class FxDelete extends AbstractAction {
     }
   }
 
-  _deleteXmlNode(parent, node) {
-    if (!parent || !node) return false;
-
-    // Safety: do not delete documents / fragments / detached
-    if (
-      parent.nodeType === Node.DOCUMENT_NODE ||
-      node.nodeType === Node.DOCUMENT_NODE ||
-      node.nodeType === Node.DOCUMENT_FRAGMENT_NODE ||
-      (node.nodeType !== Node.ATTRIBUTE_NODE && node.parentNode === null)
-    ) {
-      return false;
-    }
-
-    // Respect readonly facet
-    if (this._refuseReadonly(node)) return false;
-
-    // Execute deletion
-    if (node.nodeType === Node.ATTRIBUTE_NODE) {
-      parent.removeAttributeNode(node);
-    } else {
-      parent.removeChild(node);
-    }
-
-    // Remove ModelItems for the deleted subtree (this is what your failing tests assert)
-    this.getModel().removeModelItem(node);
-
-    return true;
-  }
   // -----------------
   // JSON delete branch
   // -----------------
 
   async _performJsonDelete(ref, inscopeContext, instance, instanceId, fore) {
+    const model = this.getModel();
     const nodesToDelete = this._resolveJsonNodeset(ref, inscopeContext, instance);
     this.nodeset = nodesToDelete;
 
@@ -196,14 +146,13 @@ class FxDelete extends AbstractAction {
     );
 
     // Perform deletion (mutates via parent.set to rebuild children)
-    const removed = this._deleteJsonNodes(nodesToDelete);
+    const { removed, refused } = model.deleteNodes(Array.from(nodesToDelete));
+    refused.forEach(node => this._refuseReadonly(node));
 
     if (!removed || removed.length === 0) {
       this.needsUpdate = true;
       return [];
     }
-
-    this.getModel().structureChanged();
 
     // Build a repeat-routable ref so your repeat filter works:
     // repeat ref container is like: instance('data')?movies
@@ -391,89 +340,6 @@ class FxDelete extends AbstractAction {
     if (typeof first.getPath === 'function') return first.getPath();
     const inst = first.instanceId || 'default';
     return `$${inst}/`;
-  }
-
-  /**
-   * Delete JSON nodes by updating their parent via parent.set(nextValue).
-   * This is the ONLY reliable way to prevent stale parent.children (zombie rows).
-   */
-  _deleteJsonNodes(nodes) {
-    const model = this.getModel();
-    const removed = [];
-
-    const candidates = Array.from(nodes || []).filter(n => this._isJsonNode(n) && n.parent);
-
-    // Group by parent so we can apply one parent.set per parent
-    const byParent = new Map();
-    for (const n of candidates) {
-      const p = n.parent;
-      if (!byParent.has(p)) byParent.set(p, []);
-      byParent.get(p).push(n);
-    }
-
-    const canDelete = n => !this._refuseReadonly(n);
-
-    for (const [parent, nodesForParent] of byParent.entries()) {
-      const allowed = nodesForParent.filter(canDelete);
-      if (allowed.length === 0) continue;
-
-      // Array parent
-      if (Array.isArray(parent.value)) {
-        const indices = allowed
-          .map(n => (typeof n.keyOrIndex === 'number' ? n.keyOrIndex : -1))
-          .filter(i => i >= 0)
-          .sort((a, b) => b - a);
-
-        if (indices.length === 0) continue;
-
-        const idxSet = new Set(indices);
-        const next = parent.value.filter((_v, i) => !idxSet.has(i));
-
-        if (typeof parent.set === 'function') {
-          parent.set(next);
-        } else {
-          // Fallback: mutate (may still be stale if no set exists)
-          indices.forEach(i => parent.value.splice(i, 1));
-        }
-
-        // record removed nodes (old node identities are fine for repeat removal)
-        allowed.forEach(n => {
-          removed.push(n);
-          try {
-            model?.removeModelItem?.(n);
-          } catch (_e) {}
-        });
-
-        continue;
-      }
-
-      // Object parent
-      if (parent.value && typeof parent.value === 'object') {
-        const keys = allowed
-          .map(n => (typeof n.keyOrIndex === 'string' ? n.keyOrIndex : null))
-          .filter(Boolean);
-
-        if (keys.length === 0) continue;
-
-        const next = { ...parent.value };
-        keys.forEach(k => delete next[k]);
-
-        if (typeof parent.set === 'function') {
-          parent.set(next);
-        } else {
-          keys.forEach(k => delete parent.value[k]);
-        }
-
-        allowed.forEach(n => {
-          removed.push(n);
-          try {
-            model?.removeModelItem?.(n);
-          } catch (_e) {}
-        });
-      }
-    }
-
-    return removed;
   }
 }
 

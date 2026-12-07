@@ -180,4 +180,85 @@ describe('properties of the model', () => {
       { numRuns: runs, seed },
     );
   });
+
+  describe('with nodes inserted and deleted', () => {
+    const isContainer = path => /\/(d|g|list|i)\[\d+\]$/.test(path);
+    const operation = fc.oneof(
+      { weight: 3, arbitrary: fc.record({ ref: fc.constantFrom(...WRITABLE), value }) },
+      {
+        weight: 2,
+        arbitrary: fc.record({
+          insert: fc.constantFrom('/d/list/i'),
+          at: fc.option(fc.integer({ min: 1, max: 4 }), { nil: undefined }),
+          position: fc.constantFrom('before', 'after'),
+          keepValues: fc.boolean(),
+        }),
+      },
+      {
+        weight: 2,
+        arbitrary: fc.record({
+          remove: fc.constantFrom(
+            '/d/list/i[1]',
+            '/d/list/i[2]',
+            '/d/list/i[last()]',
+            '/d/list/i[v = "1"]',
+            '/d/list/i',
+          ),
+        }),
+      },
+    );
+    const sequence = fc.array(operation, { minLength: 1, maxLength: 10 });
+
+    /** runs an operation, unless it writes to a node which is not there */
+    const run = (model, step) => {
+      if ('insert' in step) {
+        return model.insert({
+          ref: step.insert,
+          at: step.at,
+          position: step.position,
+          keepValues: step.keepValues,
+          context: '/d/list',
+        });
+      }
+      if ('remove' in step) return model.delete(step.remove);
+      return model.item(step.ref) ? model.setValue(step.ref, step.value) : null;
+    };
+
+    it('computes incrementally what it computes from scratch', () => {
+      fc.assert(
+        fc.property(binds, sequence, (definitions, steps) => {
+          const model = modelOf(definitions, DATA);
+          snapshot(model);
+          steps.forEach(step => {
+            run(model, step);
+            const fresh = modelOf(definitions, dataOf(model));
+            expect(dataOf(fresh)).toEqual(dataOf(model));
+            expect(snapshot(model)).toEqual(snapshot(fresh));
+            expect(model.validate().valid).toEqual(fresh.validate().valid);
+          });
+        }),
+        { numRuns: runs, seed },
+      );
+    });
+
+    it('reports in its changesets everything that changed', () => {
+      fc.assert(
+        fc.property(binds, sequence, (definitions, steps) => {
+          const model = modelOf(definitions, DATA);
+          const copy = mirror(model, isContainer);
+          steps.forEach(step => {
+            const changes = run(model, step);
+            if (changes) apply(copy, changes, isContainer);
+            // nodes nobody has asked for yet are read from the model
+            const now = mirror(model, isContainer);
+            Object.keys(now).forEach(path => {
+              if (!(path in copy)) copy[path] = now[path];
+            });
+            expect(copy).toEqual(now);
+          });
+        }),
+        { numRuns: runs, seed },
+      );
+    });
+  });
 });

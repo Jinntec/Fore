@@ -105,7 +105,8 @@ The spike's changeset matches what the browser computes for the same form. Later
 | Items follow their nodes on rebuild | done |
 | Rest of stage 2: one way to create model items | done; `npm test` 1178 passed, `npm run test:model` 48 passed, Cypress 178 passed and 1 skipped |
 | Rest of stage 2: page driven by the changeset | done; `npm test` 1178 passed, `npm run test:model` 48 passed, Cypress 178 passed and 1 skipped; 3000 random cases per property passed |
-| Stage 4: headless actions and submissions | next |
+| Stage 4a: insert and delete in the model | done (`insert()`, `delete()`, shared `deleteNodes()`, `move` in `structure`); `npm test` 1178 passed, `npm run test:model` 58 passed; properties extended with inserts and deletes for XML and JSON |
+| Stage 4b: headless actions and submissions, Node validation example | next |
 
 Baseline of `dev` (2026-12-04): `npm test` 122 files passed, 1 skipped; 1135 tests passed, 26 skipped.
 
@@ -229,3 +230,13 @@ Without a page only (`test-node/`):
   instance tree to apply them. `structure` has `add` besides `remove`.
 - Without a page, relative expressions belong to the context's `instanceId`; the page's lookup of
   namespaces through ancestor `ref`s has no counterpart.
+
+### Decisions: insert and delete in the model
+- `deleteNodes()` lives in the shared model state and `fx-delete` uses it, so there is one deletion.
+  `fx-insert` keeps its own placement (repeat index, templates, create-nodes are page concerns); the
+  model's `insert()` has the placement semantics of `ref`, `at`, `position`, `origin`, `context`.
+  Merging them is part of 4b, when the actions run headless.
+- Changesets got `move` entries: inserts and deletes renumber the paths of items, and a client keyed
+  by path cannot follow otherwise. Reported for existing items only; a client reads the others.
+- The random search found that after a JSON delete `parent.set()` replaces all sibling lenses and the
+  items stayed on the stale ones when no bind re-selected them: items now follow their lens.

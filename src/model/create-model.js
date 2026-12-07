@@ -28,7 +28,8 @@ import { addBindToGraph, selectionDependsOnValues } from './bind-graph.js';
 import { createEvaluationContext, instanceRecord } from './evaluation-context.js';
 import { sameNodes, withModelState } from './model-state.js';
 import { expressionReferences } from './references.js';
-import { evaluateXPathToNodes } from './xpath.js';
+import { ATTRIBUTE_NODE, CDATA_SECTION_NODE, ELEMENT_NODE, TEXT_NODE } from './node-types.js';
+import { evaluateXPathToNodes, evaluateXPathToNumber } from './xpath.js';
 
 const FACETS = [
   'calculate',
@@ -61,6 +62,37 @@ const declaredBy = definition => ({
   getAttribute: facet => definition[facet] ?? null,
   getAlert: () => definition.alert ?? null,
 });
+
+/** a copy of a node without its text and attribute values: the structure is kept */
+function emptied(node) {
+  if (node.nodeType !== ELEMENT_NODE) return node;
+  Array.from(node.attributes)
+    .filter(attr => attr.namespaceURI !== 'http://www.w3.org/2000/xmlns/')
+    .forEach(attr => {
+      attr.value = '';
+    });
+  Array.from(node.childNodes).forEach(child => {
+    if (child.nodeType === TEXT_NODE || child.nodeType === CDATA_SECTION_NODE) child.remove();
+    else emptied(child);
+  });
+  return node;
+}
+
+/** the same shape of JSON with an empty string for every value */
+function emptiedJson(value) {
+  if (Array.isArray(value)) return value.map(emptiedJson);
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, member]) => [key, emptiedJson(member)]),
+    );
+  }
+  return '';
+}
+
+const copyOf = value =>
+  typeof structuredClone === 'function'
+    ? structuredClone(value)
+    : JSON.parse(JSON.stringify(value));
 
 class DefinedBind {
   constructor(definition, model, parent = null) {
@@ -306,6 +338,123 @@ class HeadlessModel extends withModelState(Object) {
     replaced.forEach(child => this._forget(child));
     if (replaced.length !== 0) this._reselect();
     this._cycle();
+    return this._takeChangeset();
+  }
+
+  /**
+   * Inserts a node into XML data, or a value into a JSON array, and brings the model up to date. The
+   * new node gets the facets of the binds which select it.
+   *
+   * @param {Object} spec
+   * @param {string} spec.ref selects the nodes the new one is inserted before or after. If it selects
+   *   none, the node becomes the last child of `context`. For JSON it selects the array, or one of
+   *   its members.
+   * @param {Node|*|string} [spec.origin] what to insert: an XPath expression selecting the node to
+   *   copy, a node (XML) or a value (JSON). Without one the last node `ref` selects is copied, and
+   *   emptied unless `keepValues`.
+   * @param {number|string} [spec.at] position in what `ref` selects, 1-based, or an expression
+   *   yielding it. Default: the last.
+   * @param {'before'|'after'} [spec.position] default `after`
+   * @param {string} [spec.context] an expression selecting the parent when `ref` selects nothing.
+   *   Default: the root.
+   * @param {boolean} [spec.keepValues]
+   * @returns {ModelChanges}
+   */
+  insert(spec) {
+    const { ref, at, position = 'after', keepValues = false } = spec;
+    const instanceId = namedInstance(ref) ?? 'default';
+    const instance = this.getInstance(instanceId);
+    const scope = this.scopeFor(instanceId);
+    const root = instance.getDefaultContext();
+    const nodes = evaluateXPathToNodes(ref, root, scope);
+    const index =
+      at === undefined
+        ? nodes.length
+        : Math.floor(Number(typeof at === 'number' ? at : evaluateXPathToNumber(at, root, scope)));
+    const reference = nodes[Math.min(Math.max(index, 1), nodes.length) - 1] ?? null;
+    const done = this._insertAt(
+      instance.type === 'json' ? 'json' : 'xml',
+      { ...spec, position, keepValues },
+      { instanceId, scope, root, nodes, reference },
+    );
+    if (done) {
+      this.structureChanged();
+      this._cycle();
+    }
+    return this._takeChangeset();
+  }
+
+  /** @returns {boolean} whether something was inserted */
+  _insertAt(kind, spec, { instanceId, scope, root, nodes, reference }) {
+    const { ref, origin, position, keepValues } = spec;
+    const fail = message => {
+      this._errors.push({ expr: ref, message });
+      return false;
+    };
+    const last = nodes[nodes.length - 1];
+
+    if (kind === 'json') {
+      let array = reference;
+      let at = 0;
+      if (array && !Array.isArray(array.value) && Array.isArray(array.parent?.value)) {
+        at = array.keyOrIndex + (position === 'before' ? 0 : 1);
+        array = array.parent;
+      } else if (array) {
+        at = Array.isArray(array.value) ? array.value.length : 0;
+      }
+      if (!array || !Array.isArray(array.value)) return fail(`'${ref}' selects no array`);
+      if (this.isReadonly(array)) return fail(`'${ref}' is readonly and cannot be inserted into`);
+      let value;
+      if (origin !== undefined) value = copyOf(origin);
+      else if (array.value.length === 0) value = {};
+      else value = keepValues ? copyOf(array.value.at(-1)) : emptiedJson(array.value.at(-1));
+      if (spec.at !== undefined && reference === array) {
+        const base = Math.min(Math.max(Number(spec.at) - 1, 0), array.value.length);
+        at = position === 'before' ? base : Math.min(base + 1, array.value.length);
+      }
+      array.insert(value, at);
+      return true;
+    }
+
+    // XML
+    let source = origin;
+    if (typeof origin === 'string') [source] = evaluateXPathToNodes(origin, root, scope);
+    if (!source && origin === undefined && last) source = last;
+    if (!source) return fail(`nothing to insert for '${ref}'`);
+    let parent = reference?.parentNode;
+    if (!reference) {
+      [parent] = spec.context ? evaluateXPathToNodes(spec.context, root, scope) : [root];
+    }
+    if (reference?.nodeType === ATTRIBUTE_NODE)
+      return fail('nodes cannot be inserted next to an attribute');
+    if (!parent) return fail(`'${ref}' selects no place to insert at`);
+    if (this.isReadonly(parent)) return fail(`'${ref}' is readonly and cannot be inserted into`);
+    const copy = parent.ownerDocument.importNode(source, true);
+    if (origin === undefined && !keepValues) emptied(copy);
+    if (!reference) parent.appendChild(copy);
+    else parent.insertBefore(copy, position === 'before' ? reference : reference.nextSibling);
+    return true;
+  }
+
+  /**
+   * Removes the nodes a reference selects and brings the model up to date. The root of an instance
+   * and readonly nodes stay; the latter are listed in `errors`.
+   *
+   * @param {string} ref
+   * @returns {ModelChanges}
+   */
+  delete(ref) {
+    const instanceId = namedInstance(ref) ?? 'default';
+    const nodes = evaluateXPathToNodes(
+      ref,
+      this.getInstance(instanceId).getDefaultContext(),
+      this.scopeFor(instanceId),
+    );
+    const { removed, refused } = this.deleteNodes(nodes);
+    refused.forEach(() =>
+      this._errors.push({ expr: ref, message: `'${ref}' is readonly and cannot be deleted` }),
+    );
+    if (removed.length !== 0) this._cycle();
     return this._takeChangeset();
   }
 

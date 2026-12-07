@@ -6,7 +6,10 @@ const nodesOf = node => [
   ...Array.from(node.attributes ?? []),
   ...Array.from(node.children).flatMap(nodesOf),
 ];
-const isLeaf = node => !node.children?.length;
+const isLeaf = node =>
+  node.__jsonlens__
+    ? typeof node.value !== 'object' || node.value === null
+    : !node.children?.length;
 
 /** a model item for every element, attribute or JSON value, whether a bind names it or not */
 function allItems(model) {
@@ -20,10 +23,10 @@ function allItems(model) {
 }
 
 /** values and states of all elements, and the alerts of the invalid ones */
-export function snapshot(model) {
+export function snapshot(model, isContainer = () => false) {
   return allItems(model).map(({ node, item }) => ({
     path: item.path,
-    value: isLeaf(node) ? item.value : null,
+    value: isLeaf(node) && !isContainer(item.path) ? item.value : null,
     relevant: item.relevant,
     readonly: item.readonly,
     required: item.required,
@@ -33,16 +36,41 @@ export function snapshot(model) {
 }
 
 /** the part of a snapshot changesets are about, by path */
-export function mirror(model) {
+export function mirror(model, isContainer) {
   return Object.fromEntries(
-    snapshot(model).map(({ path, alerts: _alerts, ...state }) => [path, state]),
+    snapshot(model, isContainer).map(({ path, alerts: _alerts, ...state }) => [path, state]),
   );
 }
 
-/** brings a mirror up to date with nothing but a changeset */
-export function apply(copy, changes) {
-  // no node appears or disappears by writing values: an `add` is about the model item only
-  expect(changes.structure.filter(change => change.type === 'remove')).toEqual([]);
+const START = { relevant: true, readonly: false, required: false, valid: true };
+
+/**
+ * brings a mirror up to date with nothing but a changeset
+ *
+ * @param {Object} copy
+ * @param {Object} changes
+ * @param {(path: string) => boolean} [isContainer] paths whose value a mirror does not follow
+ */
+export function apply(copy, changes, isContainer = () => false) {
+  // the structure in the order a client applies it; all moves at once
+  changes.structure
+    .filter(change => change.type === 'remove')
+    .forEach(({ path }) => {
+      expect(copy).toHaveProperty([path]);
+      delete copy[path];
+    });
+  const moves = changes.structure.filter(change => change.type === 'move');
+  const moved = moves.map(({ from }) => copy[from]);
+  moves.forEach(({ from }) => delete copy[from]);
+  moves.forEach(({ path }, index) => {
+    copy[path] = moved[index];
+  });
+  changes.structure
+    .filter(change => change.type === 'add')
+    .forEach(({ path, value }) => {
+      const container = isContainer(path) || (typeof value === 'object' && value !== null);
+      copy[path] = { value: container ? null : value, ...START };
+    });
   changes.values.forEach(({ path, new: value }) => {
     if (copy[path].value !== null) copy[path].value = value;
   });

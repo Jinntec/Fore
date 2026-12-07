@@ -13,7 +13,12 @@ import { getPath, withCachedPositions } from '../xpath-path.js';
 import { incompleteFacets, readsDependOnValues, rewireFacet } from './bind-graph.js';
 import { ChangeRecorder } from './changeset.js';
 import { ModelItem } from './model-item.js';
-import { ATTRIBUTE_NODE, DOCUMENT_NODE, ELEMENT_NODE } from './node-types.js';
+import {
+  ATTRIBUTE_NODE,
+  DOCUMENT_FRAGMENT_NODE,
+  DOCUMENT_NODE,
+  ELEMENT_NODE,
+} from './node-types.js';
 import { evaluateXPath, evaluateXPathToBoolean, evaluateXPathToString } from './xpath.js';
 
 /** whether a node or JSON lens still is part of its instance */
@@ -327,6 +332,7 @@ export const withModelState = Base =>
         if (this._modelItemsByPath.get(mi.path) === mi) this._modelItemsByPath.delete(mi.path);
       });
       moved.forEach(([mi, path]) => {
+        this.changes.move(mi, mi.path);
         mi.path = path;
         this._modelItemsByPath.set(path, mi);
       });
@@ -646,12 +652,86 @@ export const withModelState = Base =>
         this._deindexModelItem(mi);
       }
 
-      // Recurse for XML descendants only
-      if (node.childNodes) {
-        for (const child of Array.from(node.childNodes)) {
-          this.removeModelItem(child);
+      // what is below: child nodes, attributes, or the members of a JSON lens
+      const below = node.__jsonlens__
+        ? node.children
+        : [...Array.from(node.attributes ?? []), ...Array.from(node.childNodes ?? [])];
+      Array.from(below ?? []).forEach(child => this.removeModelItem(child));
+    }
+
+    /** points the model items of a JSON lens, and of what is below it, at the lens replacing it */
+    _followLens(before, after) {
+      const item = this.getModelItem(before);
+      if (item) this._setModelItemTarget(item, { lens: after });
+      before.children.forEach((child, index) => this._followLens(child, after.children[index]));
+    }
+
+    /**
+     * Removes nodes or JSON lenses from their instance, and their model items. Document nodes, the
+     * root of an instance and readonly data stay as they are.
+     *
+     * @param {(Node|object)[]} nodes
+     * @returns {{removed: (Node|object)[], refused: (Node|object)[]}} what was removed, and what was
+     *   not because it is readonly
+     */
+    deleteNodes(nodes) {
+      const removed = [];
+      const refused = [];
+      const lenses = Array.from(nodes).filter(node => node?.__jsonlens__ && node.parent);
+      Array.from(nodes)
+        .filter(node => node && !node.__jsonlens__)
+        .forEach(node => {
+          const parent = node.nodeType === ATTRIBUTE_NODE ? node.ownerElement : node.parentNode;
+          // never a document, a fragment or the root element
+          if (
+            !parent ||
+            parent.nodeType === DOCUMENT_NODE ||
+            parent.nodeType === DOCUMENT_FRAGMENT_NODE
+          )
+            return;
+          if (this.isReadonly(node)) {
+            refused.push(node);
+            return;
+          }
+          if (node.nodeType === ATTRIBUTE_NODE) parent.removeAttributeNode(node);
+          else parent.removeChild(node);
+          this.removeModelItem(node);
+          removed.push(node);
+        });
+
+      // one `set` per parent rebuilds its children: no stale rows
+      const byParent = new Map();
+      lenses.forEach(lens =>
+        byParent.set(lens.parent, [...(byParent.get(lens.parent) ?? []), lens]),
+      );
+      byParent.forEach((children, parent) => {
+        const allowed = children.filter(lens => {
+          if (!this.isReadonly(lens)) return true;
+          refused.push(lens);
+          return false;
+        });
+        const leaving = new Set(allowed.map(lens => lens.keyOrIndex));
+        if (leaving.size === 0) return;
+        const staying = parent.children.filter(lens => !leaving.has(lens.keyOrIndex));
+        if (Array.isArray(parent.value)) {
+          parent.set(parent.value.filter((_member, index) => !leaving.has(index)));
+        } else if (parent.value && typeof parent.value === 'object') {
+          const next = { ...parent.value };
+          leaving.forEach(key => delete next[key]);
+          parent.set(next);
+        } else {
+          return;
         }
-      }
+        allowed.forEach(lens => {
+          this.removeModelItem(lens);
+          removed.push(lens);
+        });
+        // `set` made new lenses of the others: their items go with them
+        staying.forEach((lens, index) => this._followLens(lens, parent.children[index]));
+      });
+
+      if (removed.length !== 0) this.structureChanged();
+      return { removed, refused };
     }
 
     /**

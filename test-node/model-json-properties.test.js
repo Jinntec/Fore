@@ -136,4 +136,78 @@ describe('properties of the model on JSON instances', () => {
       { numRuns: runs, seed },
     );
   });
+
+  describe('with members inserted and deleted', () => {
+    const list = absolute('?list');
+    const operation = fc.oneof(
+      {
+        weight: 3,
+        arbitrary: fc.record({
+          ref: fc.constantFrom(...WRITABLE),
+          value: fc.constantFrom(...VALUES),
+        }),
+      },
+      {
+        weight: 2,
+        arbitrary: fc.record({
+          insert: fc.constantFrom(list, `${list}?*`, `${list}?1`),
+          at: fc.option(fc.integer({ min: 1, max: 4 }), { nil: undefined }),
+          position: fc.constantFrom('before', 'after'),
+          origin: fc.option(fc.constantFrom({ v: 3 }, { v: '' }, {}), { nil: undefined }),
+        }),
+      },
+      {
+        weight: 2,
+        arbitrary: fc.record({
+          remove: fc.constantFrom(`${list}?1`, `${list}?2`, `${list}?*[?v = 1]`, `${list}?*`),
+        }),
+      },
+    );
+    const sequence = fc.array(operation, { minLength: 1, maxLength: 10 });
+
+    const run = (model, step) => {
+      if ('insert' in step) {
+        const { insert, ...rest } = step;
+        return model.insert({ ref: insert, ...rest });
+      }
+      if ('remove' in step) return model.delete(step.remove);
+      return model.item(step.ref) ? model.setValue(step.ref, step.value) : null;
+    };
+
+    it('computes incrementally what it computes from scratch', () => {
+      fc.assert(
+        fc.property(binds, sequence, (definitions, steps) => {
+          const model = modelOf(definitions, data());
+          snapshot(model);
+          steps.forEach(step => {
+            run(model, step);
+            const fresh = modelOf(definitions, dataOf(model));
+            expect(dataOf(fresh)).toEqual(dataOf(model));
+            expect(snapshot(model)).toEqual(snapshot(fresh));
+            expect(model.validate().valid).toEqual(fresh.validate().valid);
+          });
+        }),
+        { numRuns: runs, seed },
+      );
+    });
+
+    it('reports in its changesets everything that changed', () => {
+      fc.assert(
+        fc.property(binds, sequence, (definitions, steps) => {
+          const model = modelOf(definitions, data());
+          const copy = mirror(model);
+          steps.forEach(step => {
+            const changes = run(model, step);
+            if (changes) apply(copy, changes);
+            const now = mirror(model);
+            Object.keys(now).forEach(path => {
+              if (!(path in copy)) copy[path] = now[path];
+            });
+            expect(copy).toEqual(now);
+          });
+        }),
+        { numRuns: runs, seed },
+      );
+    });
+  });
 });

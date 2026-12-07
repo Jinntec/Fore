@@ -23,8 +23,11 @@
  * @property {ValueChange[]} values items whose value differs from the one before the first change
  * @property {StateChange[]} states items whose states differ from the ones last reported, including
  *   those which inherit `relevant` or `readonly` from an ancestor
- * @property {{type: 'add'|'remove', path: string, value?: *}[]} structure model items which appeared
- *   (`add`, with their value) or whose node left its instance (`remove`)
+ * @property {{type: 'add'|'remove'|'move', path: string, from?: string, value?: *}[]} structure
+ *   model items whose node left its instance (`remove`, with the path it had), whose path changed
+ *   because nodes were inserted or removed before it (`move`, `from` the old `path`), and which
+ *   appeared (`add`, with their value). A client applies them in this order, and all moves at once:
+ *   one item may move to where another one was. `values` and `states` use the new paths.
  */
 
 const STATES = ['relevant', 'readonly', 'required', 'valid'];
@@ -54,6 +57,10 @@ export class ChangeRecorder {
     this._removed = [];
     /** @type {Object[]} */
     this._added = [];
+    /** @type {Map<Object, string>} the path an item had when the last changeset was taken */
+    this._moved = new Map();
+    /** @type {Map<Object, string>} */
+    this._removedPaths = new Map();
     this._sweep = false;
     /** the states as of the last changeset that listed the item */
     this._reported = new WeakMap();
@@ -93,6 +100,16 @@ export class ChangeRecorder {
   remove(item) {
     this._touched.delete(item);
     this._removed.push(item);
+    this._removedPaths.set(item, this._moved.get(item) ?? item.path);
+    this._moved.delete(item);
+  }
+
+  /**
+   * @param {Object} item a model item whose path changes
+   * @param {string} from the path it had
+   */
+  move(item, from) {
+    if (!this._moved.has(item)) this._moved.set(item, from);
   }
 
   /** items appeared which may inherit states: the next changeset has to look at all of them */
@@ -115,7 +132,7 @@ export class ChangeRecorder {
   }
 
   get isEmpty() {
-    return this._touched.size === 0 && this._removed.length === 0;
+    return this._touched.size === 0 && this._removed.length === 0 && this._moved.size === 0;
   }
 
   /**
@@ -143,11 +160,17 @@ export class ChangeRecorder {
         if (!this._touched.has(item)) this._reportStates(item, changes);
       });
     }
+    const added = new Set(this._added);
     changes.structure = [
-      ...this._removed.map(({ path }) => ({ type: 'remove', path })),
+      ...this._removed.map(item => ({ type: 'remove', path: this._removedPaths.get(item) })),
+      ...Array.from(this._moved)
+        .filter(([item, from]) => from !== item.path && !added.has(item))
+        .map(([item, from]) => ({ type: 'move', from, path: item.path })),
       ...this._added.map(item => ({ type: 'add', path: item.path, value: item.value })),
     ];
     this._added = [];
+    this._moved.clear();
+    this._removedPaths.clear();
     this._touched.clear();
     this._removed = [];
     return changes;

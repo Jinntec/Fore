@@ -266,3 +266,91 @@ describe('a selection which does not settle', () => {
     );
   });
 });
+
+describe('inserting and deleting nodes', () => {
+  const list = () =>
+    createModel(
+      {
+        instances: {
+          default: {
+            xml: xml('<d><i><v>1</v></i><i><v>5</v></i><n/><sum/></d>'),
+          },
+        },
+        binds: [
+          { ref: 'i/v', required: 'true()' },
+          { ref: 'sum', calculate: 'sum(../i/v[. castable as xs:double])' },
+        ],
+      },
+      { xmlDom },
+    );
+  const data = model =>
+    slimdom.serializeToWellFormedString(model.getInstance('default').getInstanceData());
+
+  it('inserts a copy of the last node, emptied, and gives it the facets of its binds', () => {
+    const model = list();
+    const changes = model.insert({ ref: 'i' });
+    expect(data(model)).toBe('<d><i><v>1</v></i><i><v>5</v></i><i><v/></i><n/><sum>6</sum></d>');
+    expect(model.item('i[3]/v').required).toBe(true);
+    expect(model.validate().valid).toBe(false);
+    expect(changes.structure).toEqual([{ type: 'add', path: '$default/i[3]/v[1]', value: '' }]);
+    expect(changes.errors).toEqual([]);
+  });
+
+  it('inserts before a node and reports what moved', () => {
+    const model = list();
+    const changes = model.insert({ ref: 'i', at: 1, position: 'before' });
+    expect(data(model)).toBe('<d><i><v/></i><i><v>1</v></i><i><v>5</v></i><n/><sum>6</sum></d>');
+    expect(changes.structure).toEqual([
+      { type: 'move', from: '$default/i[1]/v[1]', path: '$default/i[2]/v[1]' },
+      { type: 'move', from: '$default/i[2]/v[1]', path: '$default/i[3]/v[1]' },
+      { type: 'add', path: '$default/i[1]/v[1]', value: '' },
+    ]);
+  });
+
+  it('deletes nodes and recalculates', () => {
+    const model = list();
+    const changes = model.delete('i[2]');
+    expect(data(model)).toBe('<d><i><v>1</v></i><n/><sum>1</sum></d>');
+    expect(changes.values).toEqual([{ path: '$default/sum[1]', old: '6', new: '1' }]);
+    expect(changes.structure).toEqual([{ type: 'remove', path: '$default/i[2]/v[1]' }]);
+  });
+
+  it('does not delete the root nor readonly nodes', () => {
+    const model = list();
+    expect(model.delete('/d').errors).toEqual([]);
+    expect(data(model)).toContain('<sum>6</sum>');
+    const changes = model.delete('sum');
+    expect(changes.errors[0].message).toMatch(/readonly/);
+    expect(data(model)).toContain('<sum>6</sum>');
+  });
+
+  it('inserts into and deletes from JSON arrays', () => {
+    const model = createModel(
+      {
+        instances: { default: { json: { rows: [{ a: 'x' }, { a: 'y' }] }, type: 'json' } },
+        binds: [{ ref: '?rows?*?a', required: 'true()' }],
+      },
+      { xmlDom },
+    );
+    expect(model.validate().valid).toBe(true);
+    const changes = model.insert({ ref: '?rows', origin: { a: '' } });
+    expect(changes.errors).toEqual([]);
+    expect(model.validate().valid).toBe(false);
+    model.delete('?rows?3');
+    expect(model.validate().valid).toBe(true);
+  });
+
+  it('keeps the model items of the members left after a delete, without any bind', () => {
+    const model = createModel(
+      { instances: { default: { json: { rows: [{ a: 'x' }, { a: 'y' }] }, type: 'json' } } },
+      { xmlDom },
+    );
+    const second = model.item('?rows?2?a');
+    expect(model.getModelItem(second.path)).toBe(second);
+    model.delete('?rows?1');
+    expect(model.item('?rows?1?a')).toBe(second);
+    expect(second.value).toBe('y');
+    expect(model.getModelItem(second.path)).toBe(second);
+    expect(second.path).toMatch(/rows.*1/);
+  });
+});
