@@ -139,7 +139,7 @@ show.
 - Actions have no effect on readonly data and log a warning (`test/actions-readonly.test.js`). A
   script writing to a model item or to the instance document is not stopped. Inside a block of
   actions, `readonly` is the one of the last recalculation.
-- A calculated node stays readonly even if a bind says `readonly="false()"`, which XForms allows.
+- A calculated node stays readonly even if a bind says `readonly="false()"`. XForms 2.0 allows the override; Fore takes XForms 2.0 as its reference, although the specification is not final.
 - The page has `fx-var` and undo, which these properties say nothing about. `fx-delete` uses the
   model's deletion; `fx-insert` still places nodes itself (repeat index, templates, create-nodes) and
   only tells the model that the structure changed.

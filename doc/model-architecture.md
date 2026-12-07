@@ -201,7 +201,7 @@ Listed in `CHANGELOG.md`; the ones that can change what a form shows or accepts:
   (`now()`, host functions), cycles (rejected), several instances and namespaces, a few JSON
   expression shapes (see `model-semantics.md`).
 - Repeats still add and remove rows from `insert` and `deleted` events, not from `structure`.
-- The selection of all binds is evaluated again after insert and delete (see performance). A calculated node stays readonly even with `readonly="false()"`.
+- The selection of all binds is evaluated again after insert and delete (see performance). A calculated node stays readonly even with `readonly="false()"`, which XForms 2.0 (Fore's reference, though not final) allows to override.
 
 ## Verifying it yourself
 
