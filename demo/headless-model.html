@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, minimum-scale=1, initial-scale=1, user-scalable=yes" name="viewport"/>
+    <title>The model without a page</title>
+    <link href="../resources/fore.css" rel="stylesheet">
+    <link href="../resources/demo.css" rel="stylesheet">
+    <style>
+        .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+        pre { background: #f6f6f6; padding: .75rem; overflow: auto; max-height: 22rem; font-size: .8rem; }
+        label { display: block; margin: .3rem 0; }
+        .bad { color: #b00020; }
+        button { margin-right: .4rem; }
+    </style>
+</head>
+<body>
+<fore-corner href="../doc/demos.html" title="Back to Demos"></fore-corner>
+<div class="wrapper">
+    <h1>The model without a page</h1>
+    <p>Fore's model (instances, <code>bind</code> rules, calculations, validation) also runs without a page:
+        <code>createModel(definition, options)</code> takes the data and the rules as plain objects, and every
+        operation returns a <em>changeset</em> of what changed. The same code runs in Node, which is how a server
+        can check data a client sent. The form below is plain JavaScript on top of that model, no
+        <code>fx-fore</code> is involved.</p>
+
+    <div class="cols">
+        <div>
+            <h2>An order, driven by the model</h2>
+            <label>Customer <input id="customer"></label>
+            <label>Quantity <input id="qty"></label>
+            <label>Price <input id="price"></label>
+            <label>Sum (calculated) <input id="sum" readonly></label>
+            <p id="problems" class="bad"></p>
+            <button id="add">Add a line</button>
+            <button id="remove">Remove last line</button>
+            <button id="validate">Validate</button>
+            <pre id="data"></pre>
+        </div>
+        <div>
+            <h2>The changeset of the last operation</h2>
+            <pre id="changes">(nothing yet)</pre>
+        </div>
+    </div>
+
+    <h2>The code</h2>
+<pre>import { createModel } from '@jinntec/fore/model';
+
+const model = createModel(
+  {
+    instances: { default: { xml: new DOMParser().parseFromString('&lt;order&gt;…&lt;/order&gt;', 'application/xml') } },
+    binds: [
+      { ref: 'customer', required: 'true()', alert: 'A customer is required' },
+      { ref: 'line', binds: [
+        { ref: 'qty', constraint: '. castable as xs:integer and . &gt; 0', alert: 'Positive number, please' },
+        { ref: 'sum', calculate: '../qty * ../price' },
+      ] },
+    ],
+  },
+  { xmlDom: { createDocument: () =&gt; new DOMParser().parseFromString('&lt;xml/&gt;', 'application/xml') } },
+);
+
+const changes = model.setValue('/order/line[1]/qty', '3');
+// changes.values  [{ path, old, new }]       changes.states  [{ path, relevant, readonly, required, valid }]
+// changes.structure  add / remove / move      model.validate()  { valid, invalid: [{ path, alerts }] }</pre>
+
+    <h2>In Node, for validation</h2>
+    <p>In Node there is no DOM, so an XML library such as <code>slimdom</code> provides it
+        (<code>xmlDom.createDocument</code>, <code>parseXml</code>, <code>serialize</code>). The rest is the same:
+        build the model from the data a client sent, call <code>model.validate()</code> and answer with
+        <code>invalid</code>. A complete example is in <code>examples/node-validation/</code>
+        (<code>node examples/node-validation/server.js</code>); the rules there are the ones a form declares with
+        <code>fx-bind</code>. Validation of this kind by <code>fore-server</code> comes later.</p>
+    <p>Read <code>doc/model-architecture.md</code> for how it works and <code>doc/model-semantics.md</code> for what
+        is guaranteed.</p>
+</div>
+<script type="module">
+    import { createModel } from '../src/model/index.js';
+
+    const parse = text => new DOMParser().parseFromString(text, 'application/xml');
+    const xml = parse(
+        '<order><customer/><line><qty>2</qty><price>10</price><sum/></line></order>',
+    );
+    const model = createModel(
+        {
+            instances: { default: { xml } },
+            binds: [
+                { ref: 'customer', required: 'true()', alert: 'A customer is required' },
+                {
+                    ref: 'line',
+                    binds: [
+                        { ref: 'qty', constraint: '. castable as xs:integer and . > 0', alert: 'Quantity must be a positive number' },
+                        { ref: 'price', constraint: '. castable as xs:decimal and . >= 0', alert: 'Price must be a number' },
+                        { ref: 'sum', calculate: '../qty * ../price' },
+                    ],
+                },
+            ],
+        },
+        { xmlDom: { createDocument: () => parse('<xml/>') } },
+    );
+
+    const $ = id => document.getElementById(id);
+    const show = changes => {
+        const { items, removed, effects, errors, ...rest } = changes;
+        $('changes').textContent = JSON.stringify(rest, null, 2);
+        $('data').textContent = new XMLSerializer().serializeToString(xml);
+        $('sum').value = model.item('/order/line[1]/sum')?.value ?? '';
+    };
+    const fields = { customer: '/order/customer', qty: '/order/line[1]/qty', price: '/order/line[1]/price' };
+    Object.entries(fields).forEach(([id, ref]) => {
+        $(id).value = model.item(ref)?.value ?? '';
+        $(id).addEventListener('input', () => show(model.setValue(ref, $(id).value)));
+    });
+    $('add').addEventListener('click', () =>
+        show(model.insert({ ref: '/order/line', position: 'after', context: '/order' })));
+    $('remove').addEventListener('click', () => {
+        const last = xml.querySelectorAll('line').length;
+        if (last > 1) show(model.delete(`/order/line[${last}]`));
+    });
+    $('validate').addEventListener('click', () => {
+        const { valid, invalid } = model.validate();
+        $('problems').textContent = valid
+            ? ''
+            : invalid.map(i => `${i.path}: ${(i.alerts.length ? i.alerts : [i.reason]).join(', ')}`).join('\n');
+    });
+    show(model.initialChanges);
+</script>
+</body>
+</html>

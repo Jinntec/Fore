@@ -1130,6 +1130,8 @@ export class FxFore extends HTMLElement {
         // Evaluate UI variables synchronously so the batched-notification drain below
         // still starts in the same tick as refresh() itself — sync listeners (e.g.
         // action-performed) depend on that ordering.
+        // rows follow the nodes the model says came, went or moved
+        if (changes?.structure?.length || changes?.restructured) this._refreshRepeatsOfStructure();
         const variableConsumerRefreshes = this._refreshUIVariables();
         const structuralConsumerRefreshes = this._refreshStructuralDependents();
         await this._processBatchedNotifications(changes);
@@ -1206,7 +1208,10 @@ export class FxFore extends HTMLElement {
     });
     changes.items.forEach(item => this.addToBatchedNotifications(item));
     if (!into) return changes;
-    Object.keys(into).forEach(key => into[key].push(...changes[key]));
+    Object.keys(into).forEach(key => {
+      if (key === 'restructured') into[key] ||= changes[key];
+      else into[key].push(...changes[key]);
+    });
     return into;
   }
 
@@ -1279,6 +1284,21 @@ export class FxFore extends HTMLElement {
       }
     });
     return refreshPromises;
+  }
+
+  /**
+   * After the model reported nodes coming, going or moving: the repeats which select other nodes
+   * than they show rows for are refreshed. This is what drives their rows, whatever changed the
+   * data (an action, a submission, a script, the model on its own).
+   *
+   * @private
+   */
+  _refreshRepeatsOfStructure() {
+    this.querySelectorAll('fx-repeat').forEach(repeat => {
+      // Nested subforms consume their own changes
+      if (repeat.closest('fx-fore') !== this) return;
+      if (repeat.followsStructureChange?.()) this.addToBatchedNotifications(repeat);
+    });
   }
 
   /**

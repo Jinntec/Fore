@@ -1828,6 +1828,28 @@ export class FxRepeat extends withDraggability(UIElement, false) {
   }
 
   /**
+   * Whether `ref` selects other nodes now than this repeat shows rows for. Evaluates without any
+   * side effect; asked after the model reported changes of structure, see FxFore.refresh().
+   *
+   * @returns {boolean}
+   */
+  followsStructureChange() {
+    if (!this.inited) return false;
+    const inscope = getInScopeContext(this.getAttributeNode('ref') || this, this.ref);
+    const shown = Array.isArray(this.nodeset) ? this.nodeset : [];
+    if (!inscope) return shown.length !== 0;
+    let selected;
+    try {
+      selected = evaluateXPath(this.ref, inscope, this);
+    } catch (_e) {
+      // the refresh of the repeat reports what is wrong with its ref
+      return true;
+    }
+    if (selected.length === 1 && Array.isArray(selected[0])) [selected] = selected;
+    return selected.length !== shown.length || selected.some((node, i) => node !== shown[i]);
+  }
+
+  /**
    * Observer callback for ModelItem notifications.
    * When a predicate dependency changes (eg. $default?ui?query),
    * schedule this repeat for refresh so its nodeset/predicate is re-evaluated.

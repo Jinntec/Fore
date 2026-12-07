@@ -132,6 +132,12 @@ depend on values (`[`, `if`, `and`, ...). Others keep their states. Everything i
 callers do not say where nodes came or went, with `whitespace`, with binds selecting by values and
 on JSON.
 
+## Changes of structure in a changeset
+`structure` lists model items (`add`, `remove`, `move`). Nodes without a model item (no bind selects
+them, nobody asked for them) are not in it, so a changeset also carries `restructured`: true if nodes
+were inserted, removed or moved. The page uses it to find the repeats whose rows no longer match their
+nodeset.
+
 ## Not covered by the properties
 - `initial`: it is written once, so a newly set up model may differ.
 - Expressions which depend on more than the instances (`now()`, random numbers, host functions).

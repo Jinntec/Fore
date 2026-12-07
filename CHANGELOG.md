@@ -5,6 +5,10 @@ Entries are sourced from the project's GitHub release notes. For full commit-lev
 
 ## [Unreleased]
 
+### Changed
+- Repeats also follow nodes which came or went without an `insert` or `deleted` event (the model reports `restructured` in its changesets). The events are still dispatched.
+- Demo `demo/headless-model.html`: the model without a page, with its changesets.
+
 ### features
 
 * **`@jinntec/fore/model`** is a new entry of the package (`dist/fore-model.js`, about 640 kB with `fontoxpath` inlined): `createModel()` and `httpFromFetch()` run the model without a page, in Node or a bundler, see `doc/model-architecture.md`. `npm run verify:package` installs the tarball into a throwaway project and runs a model from it in Node

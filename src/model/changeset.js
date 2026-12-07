@@ -28,6 +28,9 @@
  *   because nodes were inserted or removed before it (`move`, `from` the old `path`), and which
  *   appeared (`add`, with their value). A client applies them in this order, and all moves at once:
  *   one item may move to where another one was. `values` and `states` use the new paths.
+ * @property {boolean} restructured whether nodes were inserted, removed or moved somewhere in the
+ *   data, also those without a model item: `structure` only knows model items. A client which shows
+ *   nodes as rows (a repeat) looks for what to add or remove when this is true
  */
 
 const STATES = ['relevant', 'readonly', 'required', 'valid'];
@@ -64,6 +67,7 @@ export class ChangeRecorder {
     /** @type {Set<Object>} items made since the last changeset which the client did not ask for */
     this._born = new Set();
     this._sweep = false;
+    this._restructured = false;
     /** the states as of the last changeset that listed the item */
     this._reported = new WeakMap();
   }
@@ -129,6 +133,11 @@ export class ChangeRecorder {
     if (!this._moved.has(item)) this._moved.set(item, from);
   }
 
+  /** nodes were inserted, removed or moved, see `Changeset.restructured` */
+  restructure() {
+    this._restructured = true;
+  }
+
   /** items appeared which may inherit states: the next changeset has to look at all of them */
   requestSweep() {
     this._sweep = true;
@@ -150,7 +159,12 @@ export class ChangeRecorder {
   }
 
   get isEmpty() {
-    return this._touched.size === 0 && this._removed.length === 0 && this._moved.size === 0;
+    return (
+      this._touched.size === 0 &&
+      this._removed.length === 0 &&
+      this._moved.size === 0 &&
+      !this._restructured
+    );
   }
 
   /**
@@ -161,7 +175,15 @@ export class ChangeRecorder {
    * @returns {Changeset}
    */
   take(allItems) {
-    const changes = { items: [], removed: this._removed, values: [], states: [], structure: [] };
+    const changes = {
+      items: [],
+      removed: this._removed,
+      values: [],
+      states: [],
+      structure: [],
+      restructured: this._restructured,
+    };
+    this._restructured = false;
     const listed = new Set();
     let sweep = this._sweep;
     this._sweep = false;

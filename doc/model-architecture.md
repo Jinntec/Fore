@@ -199,13 +199,21 @@ Listed in `CHANGELOG.md`; the ones that can change what a form shows or accepts:
 - Not covered by the properties: `initial`, expressions depending on more than the instances
   (`now()`, host functions), cycles (rejected), a few JSON
   expression shapes (see `model-semantics.md`).
-- Repeats still add and remove rows from `insert` and `deleted` events, not from `structure`.
-- The selection of all binds is evaluated again after insert and delete (see performance). A calculated node stays readonly even with `readonly="false()"`, which XForms 2.0 (Fore's reference, though not final) allows to override.
+- Repeats add and remove rows from the `insert` and `deleted` events, which page authors may also
+  listen to, and since the model reports `restructured` in its changesets, also when nodes came or
+  went without those events (a submission, a script, `model.deleteNodes()`). The events handlers
+  still do the work for the actions (index handling, windows); only repeats whose nodeset differs
+  from their rows are refreshed on `restructured`.
+- The selection of all binds is evaluated again after insert and delete (see performance).
+- A calculated node stays readonly even with `readonly="false()"`, which XForms 2.0 (Fore's
+  reference, though not final) allows to override.
+- Validation by `fore-server` is a later step; the Node example shows what it will call.
+- Demo of the model without a page: `demo/headless-model.html`.
 
 ## Verifying it yourself
 
 ```bash
-npm test                    # browser tests, 1188
+npm test                    # browser tests, 1192
 npm run test:model          # model in Node, incl. property tests
 FC_RUNS=20000 FC_SEED=random npm run test:model     # search further
 npx cypress run             # with `npx vite --port 8090` running

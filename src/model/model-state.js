@@ -339,6 +339,7 @@ export const withModelState = Base =>
      */
     structureChanged(...parents) {
       withCachedPositions(() => this._renumber());
+      this.changes.restructure();
       if (this.binds.length === 0) return;
       this.needsRebuild = true;
       // Which facets can be different is known if the callers tell where nodes came or went
