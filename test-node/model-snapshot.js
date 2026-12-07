@@ -12,17 +12,18 @@ const isLeaf = node =>
     : !node.children?.length;
 
 /** a model item for every element, attribute or JSON value, whether a bind names it or not */
-function allItems(model) {
-  const instance = model.getInstance('default');
-  return nodesOf(instance.getDefaultContext()).map(node => ({
-    node,
-    item: model.itemOf(node),
-  }));
+function allItems(model, instanceIds) {
+  return instanceIds.flatMap(id =>
+    nodesOf(model.getInstance(id).getDefaultContext()).map(node => ({
+      node,
+      item: model.itemOf(node),
+    })),
+  );
 }
 
 /** values and states of all elements, and the alerts of the invalid ones */
-export function snapshot(model, isContainer = () => false) {
-  return allItems(model).map(({ node, item }) => ({
+export function snapshot(model, isContainer = () => false, instanceIds = ['default']) {
+  return allItems(model, instanceIds).map(({ node, item }) => ({
     path: item.path,
     value: isLeaf(node) && !isContainer(item.path) ? item.value : null,
     relevant: item.relevant,
@@ -34,9 +35,12 @@ export function snapshot(model, isContainer = () => false) {
 }
 
 /** the part of a snapshot changesets are about, by path */
-export function mirror(model, isContainer) {
+export function mirror(model, isContainer, instanceIds) {
   return Object.fromEntries(
-    snapshot(model, isContainer).map(({ path, alerts: _alerts, ...state }) => [path, state]),
+    snapshot(model, isContainer, instanceIds).map(({ path, alerts: _alerts, ...state }) => [
+      path,
+      state,
+    ]),
   );
 }
 

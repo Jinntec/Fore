@@ -115,6 +115,15 @@ from them and passes them on in `refresh-done`.
 An item a client asks for with `item()` has the states read from it then; changes are reported from
 those on.
 
+## Several instances and namespaces
+`test-node/model-instances-properties.test.js` checks the two properties for a model of two instances,
+with facets reading across them and nodes inserted and deleted in both, in two worlds: plain, and
+with namespaces (a default namespace, a prefixed element, an instance of another namespace).
+
+- An expression resolves unprefixed names with the default namespace of the one instance it names
+  with `instance()`, otherwise with the `defaultNamespace` of the model. Names from two namespaces in
+  one expression therefore need prefixes (`namespaces` option).
+
 ## After nodes came or went
 `insert` and `delete` rebuild what the binds select, then compute again only: the facets of items which
 are new or got other binds, facets which read the list of children of a node nodes were added to or
@@ -127,7 +136,7 @@ on JSON.
 - `initial`: it is written once, so a newly set up model may differ.
 - Expressions which depend on more than the instances (`now()`, random numbers, host functions).
 - Definitions with cycles, which are rejected.
-- Several instances, namespaces and `type`: not generated.
+- `type`: not generated. Several instances and namespaces are, see below.
 - JSON: an expression reading the content of a whole object or array (eg. comparing it) is not
   followed when a member changes. Plain paths like `../name` work on their own, not inside a larger
   expression.

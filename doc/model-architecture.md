@@ -197,7 +197,7 @@ Listed in `CHANGELOG.md`; the ones that can change what a form shows or accepts:
   `insert()` has its own placement. Page actions do not build the plain definitions yet.
 - Not in the model: `fx-var`, `event()`, undo, custom function libraries.
 - Not covered by the properties: `initial`, expressions depending on more than the instances
-  (`now()`, host functions), cycles (rejected), several instances and namespaces, a few JSON
+  (`now()`, host functions), cycles (rejected), a few JSON
   expression shapes (see `model-semantics.md`).
 - Repeats still add and remove rows from `insert` and `deleted` events, not from `structure`.
 - The selection of all binds is evaluated again after insert and delete (see performance). A calculated node stays readonly even with `readonly="false()"`, which XForms 2.0 (Fore's reference, though not final) allows to override.
