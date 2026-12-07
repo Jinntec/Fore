@@ -8,6 +8,7 @@ Entries are sourced from the project's GitHub release notes. For full commit-lev
 ### features
 
 * `fx-debugger` has a **Changes** tab: for each refresh the values (old → new), states and structure changes (items added, moved, removed) the model reported, newest first
+* the debugger's **Performance** tab records every update cycle, also the ones actions run (recalculate and revalidate without `updateModel()`). Before, only `updateModel()` was noted; `model.debugInfo.lastCycle` now holds the last cycle of any kind, and a cycle counts the rebuilds made since the one before
 
 ### fixes
 

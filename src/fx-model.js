@@ -449,7 +449,6 @@ export class FxModel extends withModelState(HTMLElement) {
 
     this._refreshModelVariables();
 
-    const rebuildStart = performance.now();
     this.rebuild();
     /*
         if (this.skipUpdate){
@@ -457,21 +456,9 @@ export class FxModel extends withModelState(HTMLElement) {
             return;
         }
 */
-    const recalculateStart = performance.now();
+    // the timings of the cycle are noted by recalculate() and revalidate()
     this.recalculate();
-    const revalidateStart = performance.now();
     this.revalidate();
-    const revalidateEnd = performance.now();
-
-    this.debugInfo.lastCycle = {
-      timestamp: revalidateEnd,
-      rebuildMs: recalculateStart - rebuildStart,
-      recalculateMs: revalidateStart - recalculateStart,
-      revalidateMs: revalidateEnd - revalidateStart,
-      totalMs: revalidateEnd - rebuildStart,
-      computes: this.computes || 0,
-      modelItemCount: this.modelItems.length,
-    };
   }
 
   /**
@@ -535,7 +522,16 @@ export class FxModel extends withModelState(HTMLElement) {
 
   rebuild() {
     this.debugInfo.rebuildCount += 1;
+    const started = performance.now();
+    try {
+      this._rebuild();
+    } finally {
+      // belongs to the next update cycle, see recordCycle()
+      this._rebuildMs = (this._rebuildMs || 0) + (performance.now() - started);
+    }
+  }
 
+  _rebuild() {
     this.startRebuild();
 
     const binds = this.querySelectorAll('fx-model > fx-bind');
@@ -596,8 +592,38 @@ export class FxModel extends withModelState(HTMLElement) {
   async recalculate() {
     this.debugInfo.recalculateCount += 1;
     // computing is synchronous, only the event is awaited
+    const rebuiltBefore = this._rebuildMs || 0;
+    const started = performance.now();
     const result = this.recalculateValues();
-    if (result) await Fore.dispatch(this, 'recalculate-done', result);
+    if (result) {
+      this._recordCycle(started, rebuiltBefore, result);
+      await Fore.dispatch(this, 'recalculate-done', result);
+    }
+  }
+
+  /**
+   * Notes an update cycle for the debugger: every recalculation is one, whether `updateModel()` or
+   * the actions of a block ran it. The rebuilds since the last cycle count to it, also those made
+   * while recalculating, which are not counted as recalculation. `revalidate()` completes it.
+   *
+   * @param {number} started when the recalculation began
+   * @param {number} rebuiltBefore the time rebuilt before it began
+   * @param {{computes: number}} result
+   */
+  _recordCycle(started, rebuiltBefore, result) {
+    const end = performance.now();
+    const rebuildMs = this._rebuildMs || 0;
+    this._rebuildMs = 0;
+    const recalculateMs = end - started - (rebuildMs - rebuiltBefore);
+    this._openCycle = this.debugInfo.lastCycle = {
+      timestamp: end,
+      rebuildMs,
+      recalculateMs,
+      revalidateMs: null,
+      totalMs: rebuildMs + recalculateMs,
+      computes: result.computes ?? this.computes ?? 0,
+      modelItemCount: this.modelItems.length,
+    };
   }
 
   _getNativeValidity(widget) {
@@ -642,8 +668,19 @@ export class FxModel extends withModelState(HTMLElement) {
    */
   revalidate(scope = null) {
     this.debugInfo.revalidateCount += 1;
-    if (this.modelItems.length === 0) return true;
-    return this.validateItems(scope, this._nativeValidities());
+    const started = performance.now();
+    const valid =
+      this.modelItems.length === 0 ? true : this.validateItems(scope, this._nativeValidities());
+    // validating a part of the data for a submission is no part of the cycle
+    const cycle = this._openCycle;
+    if (cycle && !scope) {
+      const end = performance.now();
+      cycle.revalidateMs = end - started;
+      cycle.totalMs += cycle.revalidateMs;
+      cycle.timestamp = end;
+      this._openCycle = null;
+    }
+    return valid;
   }
 
   /**

@@ -199,8 +199,8 @@ describe('binds whose selection depends on values', () => {
       <fx-fore>
         <fx-model>
           <fx-instance type="html"
-            ><data><a>1</a><b>2</b><y>1</y><sum></sum></data></fx-instance
-          >
+            ><data><a>1</a><b>2</b><y>1</y><sum></sum></data
+          ></fx-instance>
           <fx-bind ref="sum" calculate="../y + 1"></fx-bind>
           <fx-bind ref="a" readonly="../sum > 5 or ../b = 'x'"></fx-bind>
           <fx-bind ref="b"></fx-bind>
@@ -221,5 +221,57 @@ describe('binds whose selection depends on values', () => {
     await model.recalculate();
     expect(itemAt(model, '$default/sum[1]').value).to.equal('10');
     expect(a.readonly).to.equal(true);
+  });
+});
+
+describe('the update cycle the debugger shows', () => {
+  const form = html`
+    <fx-fore>
+      <fx-model>
+        <fx-instance type="html"
+          ><data><qty>2</qty><total></total></data
+        ></fx-instance>
+        <fx-bind ref="total" calculate="../qty * 10"></fx-bind>
+      </fx-model>
+      <fx-trigger>
+        <button></button>
+        <fx-setvalue ref="qty">7</fx-setvalue>
+      </fx-trigger>
+    </fx-fore>
+  `;
+
+  it('is noted for updateModel() and for the cycle of an action', async () => {
+    const el = await fixtureSync(form);
+    await oneEvent(el, 'ready');
+    const model = el.getModel();
+    model.updateModel();
+    const first = model.debugInfo.lastCycle;
+    expect(first.computes).to.be.greaterThan(0);
+    expect(first.revalidateMs).to.be.a('number');
+    expect(first.rebuildMs).to.be.greaterThan(0);
+
+    // an action runs recalculate and revalidate, but no updateModel()
+    const updates = model.debugInfo.updateModelCount;
+    const done = oneEvent(el, 'refresh-done');
+    await el.querySelector('fx-trigger').performActions();
+    await done;
+    expect(model.debugInfo.updateModelCount).to.equal(updates);
+    const second = model.debugInfo.lastCycle;
+    expect(second).to.not.equal(first);
+    expect(second.timestamp).to.be.greaterThan(first.timestamp);
+    expect(second.computes).to.be.greaterThan(0);
+    expect(second.revalidateMs).to.be.a('number');
+    expect(second.totalMs).to.be.at.least(second.recalculateMs);
+    expect(second.modelItemCount).to.equal(model.modelItems.length);
+  });
+
+  it('does not count the validation of a part of the data', async () => {
+    const el = await fixtureSync(form);
+    await oneEvent(el, 'ready');
+    const model = el.getModel();
+    model.updateModel();
+    const before = { ...model.debugInfo.lastCycle };
+    model.revalidate(model.getDefaultContext());
+    expect(model.debugInfo.lastCycle).to.deep.equal(before);
   });
 });

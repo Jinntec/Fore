@@ -571,4 +571,39 @@ describe('fx-debugger tests', () => {
       expect(debuggerEl._changeHistory[0].values[0].new).to.equal('5');
     });
   });
+
+  it('Performance panel records the update cycle of an action, not only of updateModel()', async () => {
+    const el = await fixtureSync(html`
+      <div>
+        <fx-debugger for="f1"></fx-debugger>
+        <fx-fore id="f1">
+          <fx-model>
+            <fx-instance type="html">
+              <data><qty>2</qty><total></total></data>
+            </fx-instance>
+            <fx-bind ref="total" calculate="../qty * 10"></fx-bind>
+          </fx-model>
+          <fx-control ref="qty"></fx-control>
+          <fx-trigger>
+            <button></button>
+            <fx-setvalue ref="qty">7</fx-setvalue>
+          </fx-trigger>
+        </fx-fore>
+      </div>
+    `);
+    const fore = el.querySelector('fx-fore');
+    const debuggerEl = el.querySelector('fx-debugger');
+    await oneEvent(fore, 'refresh-done');
+    const before = debuggerEl._perfHistory.length;
+
+    const done = oneEvent(fore, 'refresh-done');
+    await el.querySelector('fx-trigger').performActions();
+    await done;
+
+    expect(debuggerEl._perfHistory.length).to.be.greaterThan(before);
+    const row = debuggerEl._perfHistory[debuggerEl._perfHistory.length - 1];
+    expect(row.recalculateMs).to.be.a('number');
+    expect(row.revalidateMs).to.be.a('number');
+    expect(row.computes).to.be.greaterThan(0);
+  });
 });
