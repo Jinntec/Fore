@@ -597,6 +597,7 @@ class HeadlessModel extends withModelState(Object) {
   validate(scope = null) {
     const valid = this.validateItems(scope);
     const invalid = this.modelItems.flatMap(item => {
+      if (!item.relevant) return [];
       let reason = null;
       if (!item.constraint) reason = 'constraint';
       else if (item.required && [undefined, null, ''].includes(item.value)) reason = 'required';

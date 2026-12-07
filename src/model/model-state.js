@@ -480,7 +480,8 @@ export const withModelState = Base =>
           }
           modelItem.constraint = compute;
           modelItem.notify(); // Notify observers directly
-          if (!compute) valid = false;
+          // what is not relevant does not count, as in XForms
+          if (!compute && modelItem.relevant) valid = false;
         }
 
         const requireds = binds.map(b => declared(b, 'required')).filter(Boolean);
@@ -489,7 +490,8 @@ export const withModelState = Base =>
           modelItem.required = compute;
           modelItem.notify(); // Notify observers directly
           const value = modelItem.node ? modelItem.node.textContent : modelItem.value;
-          if (compute && (value === '' || value === null || value === undefined)) valid = false;
+          const empty = value === '' || value === null || value === undefined;
+          if (compute && empty && modelItem.relevant) valid = false;
         }
       });
 

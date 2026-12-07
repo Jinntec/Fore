@@ -29,7 +29,7 @@ are listed in `errors`.
 |---|---|
 | set up | select, initialise, calculate, validate |
 | `setValue(ref, value)` | write, then recalculate what depends on the node, then validate |
-| `validate(scope)` | validate, `valid` is `true` if every constraint holds and nothing required is empty |
+| `validate(scope)` | validate, `valid` is `true` if every constraint holds and nothing required is empty. Nodes which are not relevant do not count, as in XForms |
 | `insert({ref, origin, at, position, context, keepValues})` | insert a copy of `origin` (or of the last node `ref` selects, emptied unless `keepValues`) before or after a node, or into `context` if `ref` selects nothing; JSON: into an array, `origin` is a value. New nodes get the facets of the binds selecting them |
 | `delete(ref)` | remove the nodes `ref` selects, not the root of an instance. Readonly ones stay and are listed in `errors` |
 | `run(actions, {context, detail})` | run a block of actions, then update once, see below |

@@ -108,7 +108,7 @@ The spike's changeset matches what the browser computes for the same form. Later
 | Stage 4a: insert and delete in the model | done (`insert()`, `delete()`, shared `deleteNodes()`, `move` in `structure`); `npm test` 1178 passed, `npm run test:model` 58 passed; properties extended with inserts and deletes for XML and JSON |
 | Stage 4b: action runner (`src/model/actions.js`, `model.run()`) | done; `npm test` 1179 passed, `npm run test:model` 69 passed; properties extended with blocks of actions |
 | Stage 4b: submissions with injected adapters (`src/model/submission.js`), Node validation example (`examples/node-validation`), `src/model/index.js` | done; `npm test` 1179 passed, `npm run test:model` 86 passed; properties extended with instances replaced by answers |
-| Not in this goal | `fx-var`, `event()`, undo, custom function libraries in the model; packaging `src/model` as an entry of the npm package; nonrelevant nodes are validated (page and model alike) |
+| Not in this goal | `fx-var`, `event()`, undo, custom function libraries in the model; packaging `src/model` as an entry of the npm package |
 
 Baseline of `dev` (2026-12-04): `npm test` 122 files passed, 1 skipped; 1135 tests passed, 26 skipped.
 
@@ -268,5 +268,5 @@ Without a page only (`test-node/`):
   page and fail with a message. Default `none`, where the page's default is `all`.
 - Replacing an instance removes all its items and lets the binds select anew, instead of matching old
   items to new nodes: new data has no nodes in common with the old.
-- Observation, not changed here: `validate` takes nonrelevant nodes into account, as the page does,
-  though XForms leaves them out. The example avoids it.
+- Validation ignores nodes which are not relevant (your decision, as in XForms): before, `fx-model` and
+  the model counted them. The `constraint` and `required` states of such items are still computed.

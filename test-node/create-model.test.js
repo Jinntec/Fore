@@ -355,3 +355,42 @@ describe('inserting and deleting nodes', () => {
     expect(second.path).toMatch(/rows.*1/);
   });
 });
+
+describe('validity and relevance', () => {
+  const form = () =>
+    createModel(
+      {
+        instances: {
+          default: { xml: xml('<d><on>no</on><g><a/><b>x</b></g><c/></d>') },
+        },
+        binds: [
+          { ref: 'g', relevant: "../on = 'yes'" },
+          { ref: 'g/a', required: 'true()' },
+          { ref: 'g/b', constraint: '. = "ok"', alert: 'not ok' },
+          { ref: 'c', required: 'true()', relevant: "../on = 'yes'" },
+        ],
+      },
+      { xmlDom },
+    );
+
+  it('ignores what is not relevant, also what inherits it', () => {
+    const model = form();
+    const result = model.validate();
+    expect(result.valid).toBe(true);
+    expect(result.invalid).toEqual([]);
+  });
+
+  it('counts it as soon as it is relevant', () => {
+    const model = form();
+    model.setValue('on', 'yes');
+    const result = model.validate();
+    expect(result.valid).toBe(false);
+    expect(result.invalid.map(i => [i.path, i.reason])).toEqual([
+      ['$default/g[1]/a[1]', 'required'],
+      ['$default/g[1]/b[1]', 'constraint'],
+      ['$default/c[1]', 'required'],
+    ]);
+    model.setValue('on', 'no');
+    expect(model.validate().valid).toBe(true);
+  });
+});
