@@ -42,6 +42,11 @@ const VALUE_TEMPLATES = [
   '(X, Y)[. != ""][1]',
   // fails before `Y` is read if `X` is no integer
   'concat(xs:integer(X), Y)',
+  // read the children of a node, without anything depending on values: nodes coming and going
+  // change them
+  'count(/d/list/i) + X',
+  'string-join(/d/list/i/v, ",")',
+  'sum(/d/list/i/v) + count(/d/list/i/v)',
 ];
 
 /** expressions yielding a boolean, reading `X` and `Y` */
@@ -59,6 +64,9 @@ const BOOLEAN_TEMPLATES = [
   '. != X',
   'xs:integer(X) = string-length(Y)',
   'sum((xs:integer(X), xs:integer(Y))) > 2',
+  'count(/d/list/i) > X',
+  'count(/d/list/i/v) > 3',
+  'string-length(string-join(/d/list/i/v, "")) > X',
 ];
 
 const expression = (templates, readable) =>
@@ -227,6 +235,34 @@ describe('properties of the model', () => {
     it('computes incrementally what it computes from scratch', () => {
       fc.assert(
         fc.property(binds, sequence, (definitions, steps) => {
+          const model = modelOf(definitions, DATA);
+          snapshot(model);
+          steps.forEach(step => {
+            run(model, step);
+            const fresh = modelOf(definitions, dataOf(model));
+            expect(dataOf(fresh)).toEqual(dataOf(model));
+            expect(snapshot(model)).toEqual(snapshot(fresh));
+            expect(model.validate().valid).toEqual(fresh.validate().valid);
+          });
+        }),
+        { numRuns: runs, seed },
+      );
+    });
+
+    // Without whitespace and binds selecting by values, only what reads the children of the changed
+    // node, or is new, is computed again after nodes came or went: the rest keeps its states.
+    const plainBinds = binds
+      .map(definitions =>
+        definitions.map(({ whitespace: _w, binds: inner, ...definition }) => ({
+          ...definition,
+          ...(inner && { binds: inner.map(({ whitespace: _i, ...rest }) => rest) }),
+        })),
+      )
+      .filter(definitions => definitions.every(({ ref }) => !/\[/.test(ref)));
+
+    it('computes incrementally what it computes from scratch, without whitespace or predicates', () => {
+      fc.assert(
+        fc.property(plainBinds, sequence, (definitions, steps) => {
           const model = modelOf(definitions, DATA);
           snapshot(model);
           steps.forEach(step => {
@@ -426,3 +462,4 @@ describe('properties of the model', () => {
     });
   });
 });
+

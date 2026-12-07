@@ -36,6 +36,7 @@ export function addFacetDependencies(graph, { node, path, facet, refs }, context
   const facetPath = `${path}:${facet}`;
   graph.addNode(facetPath, node);
   if (refs.incomplete) incompleteFacets(graph).add(facetPath);
+  noteListedReads(graph, facetPath, refs, context);
 
   refs.forEach(ref => {
     // The XPath engine touches all siblings when it has to sort several matches in document order
@@ -77,6 +78,7 @@ export function addBindToGraph(graph, definition, nodes, context) {
       if (!expr || (facet === 'readonly' && definition.calculate)) return;
 
       const facetPath = `${path}:${facet}`;
+      if (readsDependOnValues(expr)) unpredictableFacets(graph).add(facetPath);
       if (facet === 'calculate') {
         graph.addNode(facetPath, node);
         graph.addDependency(path, facetPath);
@@ -92,8 +94,55 @@ export function addBindToGraph(graph, definition, nodes, context) {
 
       graph.addNode(facetPath, node);
       if (refs.incomplete) incompleteFacets(graph).add(facetPath);
+      noteListedReads(graph, facetPath, refs, context);
     });
   });
+}
+
+/**
+ * Notes which facets read the children of which node, see `structureReaders()`. For all facets
+ * with expressions whose reads depend on values (see readsDependOnValues()) the answer is not
+ * known, so they count as reading everything.
+ */
+function noteListedReads(graph, facetPath, refs, context) {
+  if (!refs.listed) {
+    // JSON lenses are not read through a facade
+    graph.listedReadsUnknown = true;
+    return;
+  }
+  const readers = structureReaders(graph);
+  refs.listed.forEach(node => {
+    try {
+      const path = context.pathOf(node, context.instanceIdOf?.(node) ?? context.instanceId);
+      if (!readers.has(path)) readers.set(path, new Set());
+      readers.get(path).add(facetPath);
+    } catch (_e) {
+      graph.listedReadsUnknown = true;
+    }
+  });
+}
+
+/**
+ * For every node the facets which read its list of children, by path: they are the ones that can be
+ * different when a child is added or removed. Not for JSON.
+ *
+ * @param {import('../dep_graph.js').DepGraph} graph
+ * @returns {Map<string, Set<string>>}
+ */
+export function structureReaders(graph) {
+  graph.listedReads ??= new Map();
+  return graph.listedReads;
+}
+
+/**
+ * The facets whose reads are not known from the graph: what they read depends on values.
+ *
+ * @param {import('../dep_graph.js').DepGraph} graph
+ * @returns {Set<string>}
+ */
+export function unpredictableFacets(graph) {
+  graph.unpredictable ??= new Set();
+  return graph.unpredictable;
 }
 
 /**

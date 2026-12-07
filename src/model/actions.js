@@ -225,7 +225,7 @@ class Run {
       return;
     }
     element.setAttribute(name, value);
-    model.structureChanged();
+    model.structureChanged(element);
     this.dirty = true;
   }
 }

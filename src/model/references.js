@@ -12,12 +12,21 @@ import { evaluateXPathToNodes, evaluateXPathToString, jsonAxisNodes } from './xp
  */
 export function xmlReferences(evaluate) {
   const touched = new Set();
+  const listed = new Set();
   try {
-    evaluate(new DependencyNotifyingDomFacade(node => touched.add(node), { touchEmpty: true }));
+    evaluate(
+      new DependencyNotifyingDomFacade(node => touched.add(node), {
+        touchEmpty: true,
+        onChildrenRead: node => listed.add(node),
+      }),
+    );
   } catch (_e) {
     // what was read until the expression failed still counts; the failure is reported when computed
   }
-  return Array.from(touched);
+  const references = Array.from(touched);
+  // the nodes whose children were listed: adding or removing one changes the result
+  references.listed = Array.from(listed);
+  return references;
 }
 
 const STEP = String.raw`\?\s*(?:\*|\d+|[a-zA-Z_][\w-]*)`;

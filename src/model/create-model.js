@@ -101,6 +101,8 @@ class DefinedBind {
   constructor(definition, model, parent = null) {
     this.model = model;
     this.parent = parent;
+    /** what a rebuild makes the bind of anew from, to tell if it is still the same */
+    this.definition = definition;
     this.ref = definition.ref || '.';
     FACETS.forEach(facet => {
       this[facet] = definition[facet] ?? null;
@@ -451,7 +453,7 @@ class HeadlessModel extends withModelState(Object) {
       { ...spec, position, keepValues },
       { scope, root, nodes, reference },
     );
-    if (done) this.structureChanged();
+    if (done) this.structureChanged(reference?.parentNode ?? root);
     return done;
   }
 

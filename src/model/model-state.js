@@ -10,7 +10,13 @@
  */
 import { DepGraph } from '../dep_graph.js';
 import { getPath, withCachedPositions } from '../xpath-path.js';
-import { incompleteFacets, readsDependOnValues, rewireFacet } from './bind-graph.js';
+import {
+  incompleteFacets,
+  readsDependOnValues,
+  rewireFacet,
+  structureReaders,
+  unpredictableFacets,
+} from './bind-graph.js';
 import { ChangeRecorder } from './changeset.js';
 import { ModelItem } from './model-item.js';
 import {
@@ -62,6 +68,9 @@ export function sameNodes(first, second) {
   return a.length === b.length && a.every((node, index) => node === b[index]);
 }
 
+/** the states of a model item a bind computes */
+const STATES = ['_readonly', '_relevant', 'required', 'constraint', 'type', 'valid', 'enabled'];
+
 export const withModelState = Base =>
   class extends Base {
     constructor(...args) {
@@ -78,6 +87,12 @@ export const withModelState = Base =>
       this._computeAll = false;
       /** whether nodes were inserted or removed since the last rebuild, see structureChanged() */
       this.needsRebuild = false;
+      /** the nodes inserted into or removed from, `null` if not known, see structureChanged() */
+      this._structureParents = new Set();
+      /** the facets a structural change can change, to be computed by the next computation */
+      this._structureSeeds = [];
+      /** whether the next computation is of `_structureSeeds` and `changed` only, also if empty */
+      this._selective = false;
       /** @type {Set<string>} facets that gained a dependency while being computed */
       this._rewired = new Set();
       /** everything that happened to model items since the last `takeChanges()` */
@@ -316,9 +331,14 @@ export const withModelState = Base =>
      * model items follow their nodes at once. What the binds select, and with it the facets of new
      * nodes, follows with the rebuild of the next recalculation: so once for a block of actions.
      */
-    structureChanged() {
+    structureChanged(...parents) {
       withCachedPositions(() => this._renumber());
-      if (this.binds.length !== 0) this.needsRebuild = true;
+      if (this.binds.length === 0) return;
+      this.needsRebuild = true;
+      // Which facets can be different is known if the callers tell where nodes came or went
+      const known = parents.filter(Boolean);
+      if (known.length === 0 || this._structureParents === null) this._structureParents = null;
+      else known.forEach(parent => this._structureParents.add(parent));
     }
 
     _renumber() {
@@ -341,6 +361,16 @@ export const withModelState = Base =>
     }
 
     _rebuildStructure() {
+      const parents = this._structureParents;
+      this._structureParents = new Set();
+      // everything is to be computed anyway, eg. because of a selection which followed values
+      const everythingPending = this._computeAll;
+      const changed = this.changed;
+      const bindsBefore = new Map(this.modelItems.map(item => [item, item.binds.slice()]));
+      // a rebuild starts the states of the items it selects afresh
+      const statesBefore = new Map(
+        this.modelItems.map(item => [item, STATES.map(state => item[state])]),
+      );
       // missing nodes are not created here: some may just have been deleted
       this._structureOnly = true;
       try {
@@ -348,6 +378,66 @@ export const withModelState = Base =>
       } finally {
         this._structureOnly = false;
       }
+      const seeds = parents && !everythingPending && this._structureSeedsFor(parents, bindsBefore);
+      if (seeds) {
+        // only what is new or reads what changed is computed again, besides what was written
+        this._computeAll = false;
+        this._selective = true;
+        this.changed = changed;
+        this._structureSeeds.push(...seeds);
+        // what is not computed again keeps its states
+        this.modelItems.forEach(item => {
+          const before = statesBefore.get(item);
+          if (before && !this._bindsChanged(item, bindsBefore.get(item))) {
+            STATES.forEach((state, i) => {
+              item[state] = before[i];
+            });
+          }
+        });
+      }
+    }
+
+    /** whether other binds select the node of an item than before a rebuild */
+    _bindsChanged(item, before) {
+      // a rebuild may make the binds anew from their definitions
+      const same = (a, b) => a === b || (a?.definition && a.definition === b?.definition);
+      return (
+        !before ||
+        before.length !== item.binds.length ||
+        before.some((b, i) => !same(b, item.binds[i]))
+      );
+    }
+
+    /**
+     * The facets to compute again after nodes were added to or removed from `parents`: those of model
+     * items which are new or got other binds, those reading the children of a parent, and those whose
+     * reads depend on values. These and what depends on them are what a new computation from scratch
+     * can change, see doc/model-semantics.md.
+     *
+     * @param {Set<*>} parents
+     * @param {Map<ModelItem, *[]>} bindsBefore
+     * @returns {string[]|null} null if everything has to be computed
+     */
+    _structureSeedsFor(parents, bindsBefore) {
+      const graph = this.mainGraph;
+      // what is not read through a DOM facade, and values not normalised before they are read
+      if (graph.listedReadsUnknown || this._hasWhitespace || this.predicateBinds.length !== 0) {
+        return null;
+      }
+      const seeds = new Set(unpredictableFacets(graph));
+      const readers = structureReaders(graph);
+      for (const parent of parents) {
+        if (!this._isInData(parent, this.getInstanceIdForNode(parent))) continue;
+        const path = getPath(parent, this.getInstanceIdForNode(parent));
+        readers.get(path)?.forEach(facetPath => seeds.add(facetPath));
+      }
+      this.modelItems.forEach(item => {
+        if (!this._bindsChanged(item, bindsBefore.get(item))) return;
+        ['calculate', 'readonly', 'required', 'relevant', 'constraint'].forEach(facet => {
+          if (graph.hasNode(`${item.path}:${facet}`)) seeds.add(`${item.path}:${facet}`);
+        });
+      });
+      return [...seeds].filter(facetPath => graph.hasNode(facetPath));
     }
 
     _reselect() {
@@ -366,8 +456,11 @@ export const withModelState = Base =>
      */
     computeValues() {
       this._refreshModelVariables();
-      const everything = this._computeAll || this.changed.length === 0;
+      const seeds = this._structureSeeds;
+      this._structureSeeds = [];
+      const everything = this._computeAll || (this.changed.length === 0 && !this._selective);
       this._computeAll = false;
+      this._selective = false;
 
       // XForms 2.0 `whitespace`: normalize values before anything is calculated from them
       if (this._hasWhitespace) {
@@ -404,6 +497,14 @@ export const withModelState = Base =>
         });
       });
 
+      // ### facets a change of structure can change, and what depends on them
+      seeds.forEach(facetPath => {
+        this.subgraph.addNode(facetPath, this.mainGraph.getNodeData(facetPath));
+        this.mainGraph.dependantsOf(facetPath, false).forEach(dep => {
+          this.subgraph.addNode(dep, this.mainGraph.getNodeData(dep));
+        });
+      });
+
       // ### what depends on one changed item may depend on what depends on another: the subgraph
       // has to order them as the main graph does
       const members = new Set();
@@ -414,7 +515,6 @@ export const withModelState = Base =>
           if (needed !== path && members.has(needed)) this.subgraph.addDependency(path, needed);
         });
       });
-
       // ### compute the subgraph
       this.subgraph.overallOrder(false).forEach(path => {
         if (this.mainGraph.hasNode(path)) this.compute(this.mainGraph.getNodeData(path), path);
@@ -698,6 +798,7 @@ export const withModelState = Base =>
       const removed = [];
       const refused = [];
       const lenses = Array.from(nodes).filter(node => node?.__jsonlens__ && node.parent);
+      const parents = [];
       Array.from(nodes)
         .filter(node => node && !node.__jsonlens__)
         .forEach(node => {
@@ -717,6 +818,7 @@ export const withModelState = Base =>
           else parent.removeChild(node);
           this.removeModelItem(node);
           removed.push(node);
+          parents.push(parent);
         });
 
       // one `set` per parent rebuilds its children: no stale rows
@@ -750,7 +852,11 @@ export const withModelState = Base =>
         staying.forEach((lens, index) => this._followLens(lens, parent.children[index]));
       });
 
-      if (removed.length !== 0) this.structureChanged();
+      if (removed.length !== 0) {
+        // JSON members are not read through a facade: everything has to be computed
+        if (lenses.length === 0) this.structureChanged(...parents);
+        else this.structureChanged();
+      }
       return { removed, refused };
     }
 
@@ -998,7 +1104,11 @@ export const withModelState = Base =>
       const complete = !incompleteFacets(this.mainGraph).has(facetPath);
       if (complete && !binds.some(b => readsDependOnValues(b[property]))) return;
       const declarations = binds.map(bind => ({ definition: bind, context: bind.graphContext() }));
-      if (rewireFacet(this.mainGraph, { node: modelItem.node, facetPath }, declarations)) {
+      // the paths of what is read are asked for many nodes at once: positions are looked up once
+      const gained = withCachedPositions(() =>
+        rewireFacet(this.mainGraph, { node: modelItem.node, facetPath }, declarations),
+      );
+      if (gained) {
         this._rewired.add(facetPath);
       }
     }

@@ -680,7 +680,12 @@ export class FxInsert extends AbstractAction {
       }),
     );
 
-    this.getModel().structureChanged();
+    // adding the node changed the children of its parent, besides where it was put
+    this.getModel().structureChanged(
+      originSequenceClone?.parentNode ?? originSequenceClone?.ownerElement,
+      insertLocationNode,
+      insertLocationNode?.parentNode,
+    );
 
     await Fore.dispatch(inst, 'insert', {
       insertedNodes: originSequenceClone,

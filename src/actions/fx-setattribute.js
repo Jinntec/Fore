@@ -83,7 +83,7 @@ export default class FxSetattribute extends AbstractAction {
     const added = !mi.node.hasAttribute(attrName);
     mi.node.setAttribute(attrName, value);
     const model = this.getModel();
-    if (added) model.structureChanged();
+    if (added) model.structureChanged(mi.node);
     const attribute = mi.node.getAttributeNode(attrName);
     const item =
       model.getModelItem(attribute) ??
