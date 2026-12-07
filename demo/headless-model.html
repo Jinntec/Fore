@@ -7,41 +7,48 @@
     <link href="../resources/fore.css" rel="stylesheet">
     <link href="../resources/demo.css" rel="stylesheet">
     <style>
-        .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
-        pre { background: #f6f6f6; padding: .75rem; overflow: auto; max-height: 22rem; font-size: .8rem; }
-        label { display: block; margin: .3rem 0; }
-        .bad { color: #b00020; }
-        button { margin-right: .4rem; }
+        html, body { overflow-x: hidden; }
+        .wrapper { box-sizing: border-box; max-width: 760px; }
+        pre { box-sizing: border-box; max-width: 100%; background: #f6f6f6; padding: .75rem; margin: .5rem 0;
+              overflow: auto; font-size: .8rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+        .row { display: grid; grid-template-columns: 9rem 1fr; gap: .5rem; align-items: center; margin: .35rem 0; }
+        .row input { min-width: 0; padding: .3rem; }
+        .bad { color: #b00020; white-space: pre-wrap; }
+        button { margin: .3rem .4rem .3rem 0; }
+        ol.steps li { margin: .4rem 0; }
+        #overlay { position: fixed; top: .75rem; right: .75rem; width: 22rem; max-width: calc(100vw - 1.5rem);
+                   max-height: calc(100vh - 1.5rem); overflow: auto; box-sizing: border-box; z-index: 10;
+                   background: #fff; border: 1px solid #bbb; border-radius: 6px; box-shadow: 0 4px 16px rgba(0,0,0,.2);
+                   padding: .5rem .75rem; }
+        #overlay h3 { margin: 0 0 .25rem; font-size: .9rem; }
+        #overlay pre { margin: 0; max-height: 60vh; }
+        @media (max-width: 1200px) { #overlay { width: 16rem; } }
     </style>
 </head>
 <body>
 <fore-corner href="../doc/demos.html" title="Back to Demos"></fore-corner>
 <div class="wrapper">
     <h1>The model without a page</h1>
-    <p>Fore's model (instances, <code>bind</code> rules, calculations, validation) also runs without a page:
-        <code>createModel(definition, options)</code> takes the data and the rules as plain objects, and every
-        operation returns a <em>changeset</em> of what changed. The same code runs in Node, which is how a server
-        can check data a client sent. The form below is plain JavaScript on top of that model, no
-        <code>fx-fore</code> is involved.</p>
+    <p>Fore's model (data, <code>bind</code> rules, calculations, validation) also runs <em>without a page</em>.
+        You give <code>createModel()</code> the data and the rules as plain objects; each operation on it
+        returns a <em>changeset</em> saying what changed. The form below is plain JavaScript on top of that
+        model &ndash; no <code>fx-fore</code> element is involved.</p>
+    <ol class="steps">
+        <li>Type into a field: the model recalculates and the changeset appears in the box at the top right.</li>
+        <li>Add a line, then press <b>Validate</b>: the model lists what is wrong and why.</li>
+    </ol>
 
-    <div class="cols">
-        <div>
-            <h2>An order, driven by the model</h2>
-            <label>Customer <input id="customer"></label>
-            <label>Quantity <input id="qty"></label>
-            <label>Price <input id="price"></label>
-            <label>Sum (calculated) <input id="sum" readonly></label>
-            <p id="problems" class="bad"></p>
-            <button id="add">Add a line</button>
-            <button id="remove">Remove last line</button>
-            <button id="validate">Validate</button>
-            <pre id="data"></pre>
-        </div>
-        <div>
-            <h2>The changeset of the last operation</h2>
-            <pre id="changes">(nothing yet)</pre>
-        </div>
-    </div>
+    <h2>An order</h2>
+    <div class="row"><label for="customer">Customer</label><input id="customer"></div>
+    <div class="row"><label for="qty">Quantity</label><input id="qty"></div>
+    <div class="row"><label for="price">Price</label><input id="price"></div>
+    <div class="row"><label for="sum">Sum (calculated)</label><input id="sum" readonly></div>
+    <button id="add">Add a line</button><button id="remove">Remove last line</button><button id="validate">Validate</button>
+    <p id="problems" class="bad"></p>
+    <h3>The data, as the model holds it</h3>
+    <pre id="data"></pre>
+
+    <aside id="overlay"><h3>Changeset of the last operation</h3><pre id="changes">(nothing yet)</pre></aside>
 
     <h2>The code</h2>
 <pre>import { createModel } from '@jinntec/fore/model';
