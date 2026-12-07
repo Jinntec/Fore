@@ -7,7 +7,7 @@
  * done but listed as `effects` of the changeset.
  *
  * @typedef {Object} ActionDefinition
- * @property {'setvalue'|'toggleboolean'|'setattribute'|'insert'|'delete'|'action'|'message'|'load'}
+ * @property {'setvalue'|'toggleboolean'|'setattribute'|'insert'|'delete'|'action'|'message'|'load'|'send'}
  *   type
  * @property {string} [ref] selects the node the action works on, relative to the context
  * @property {string} [context] an expression selecting the node the action's expressions start
@@ -26,6 +26,9 @@
  * @property {boolean} [keepValues] `insert`
  * @property {string} [level] `message`: passed on in the effect
  * @property {string} [url] `load`: a literal, or `value` as an expression
+ * @property {string} [submission] `send`: the id of the submission, see `createModel()`
+ * @property {string} [resource] `send`: an expression yielding the url to use instead of the
+ *   submission's own
  * @property {ActionDefinition[]} [actions] `action`: the actions to run one after the other
  *
  * @typedef {Object} RunOptions
@@ -34,6 +37,7 @@
  * @property {Object<string, *>} [detail] variables the expressions can use, like the detail of the
  *   event which triggers the actions
  */
+import { submitData } from './submission.js';
 import { evaluateXPath, evaluateXPathToBoolean, evaluateXPathToString } from './xpath.js';
 import { ATTRIBUTE_NODE, ELEMENT_NODE } from './node-types.js';
 
@@ -50,9 +54,12 @@ function plain(result) {
 }
 
 class Run {
-  constructor(model, options) {
+  /** @param {boolean} awaiting whether the run may wait for answers, see runActionsAsync() */
+  constructor(model, options, awaiting) {
     this.model = model;
+    this.options = options;
     this.variables = options.detail ?? {};
+    this.awaiting = awaiting;
     this.dirty = false;
   }
 
@@ -74,7 +81,7 @@ class Run {
   }
 
   /** @param {ActionDefinition} action */
-  execute(action, inscope) {
+  *execute(action, inscope) {
     let start = inscope;
     if (action.context !== undefined) {
       [start] = this.model.select(action.context, inscope);
@@ -82,13 +89,13 @@ class Run {
     }
     const contexts =
       action.iterate === undefined ? [start] : this.model.select(action.iterate, start);
-    contexts.forEach(context => this.repeat(action, context));
+    for (const context of contexts) yield* this.repeat(action, context);
   }
 
-  repeat(action, context) {
+  *repeat(action, context) {
     if (action.if !== undefined && !this.holds(action.if, context)) return;
     if (action.while === undefined) {
-      this.attempt(action, context);
+      yield* this.attempt(action, context);
       return;
     }
     let rounds = 0;
@@ -101,25 +108,25 @@ class Run {
         });
         return;
       }
-      this.attempt(action, context);
+      yield* this.attempt(action, context);
     }
   }
 
   /** a failing action is reported, the ones after it still run */
-  attempt(action, context) {
+  *attempt(action, context) {
     try {
-      this.perform(action, context);
+      yield* this.perform(action, context);
     } catch (error) {
       this.model._errors.push({ expr: action.ref ?? '', message: error.message });
     }
   }
 
-  perform(action, context) {
+  *perform(action, context) {
     const { model } = this;
     const ref = action.ref ?? '.';
     switch (action.type) {
       case 'action':
-        (action.actions ?? []).forEach(inner => this.execute(inner, context));
+        for (const inner of action.actions ?? []) yield* this.execute(inner, context);
         return;
       case 'setvalue':
         if (model.select(ref, context).length === 0) return;
@@ -134,14 +141,7 @@ class Run {
         this.setAttribute(action, context);
         return;
       case 'insert': {
-        const {
-          type,
-          context: _context,
-          if: _if,
-          while: _while,
-          iterate: _iterate,
-          ...spec
-        } = action;
+        const { type, context: _c, if: _i, while: _w, iterate: _it, ...spec } = action;
         this.dirty = model._insert({ ...spec, ref }, context) || this.dirty;
         return;
       }
@@ -161,8 +161,44 @@ class Run {
           url: String(action.url ?? this.text(action, context)),
         });
         return;
+      case 'send':
+        yield* this.send(action, context);
+        return;
       default:
         throw new Error(`unknown action '${action.type}'`);
+    }
+  }
+
+  /** the submission is sent, then the actions of `done` or `error` run, with the answer as detail */
+  *send(action, context) {
+    if (!this.awaiting) throw new Error("'send' waits for an answer: use runAsync()");
+    const { model } = this;
+    const submission = model._submissions[action.submission];
+    if (!submission) throw new Error(`submission '${action.submission}' not found`);
+    // the data sent is the data as the actions before left it
+    if (this.dirty) {
+      model._cycle();
+      this.dirty = false;
+    }
+    const outcome = yield submitData(model, submission, {
+      context,
+      detail: this.variables,
+      resource: action.resource === undefined ? undefined : this.value(action.resource, context),
+    });
+    this.dirty = outcome.replaced || this.dirty;
+    if (!outcome.ok) {
+      model._errors.push({
+        expr: `submission ${action.submission}`,
+        message: outcome.detail.message,
+      });
+    }
+    const handlers = outcome.ok ? submission.done : submission.error;
+    const saved = this.variables;
+    this.variables = { ...saved, ...outcome.detail };
+    try {
+      for (const handler of handlers ?? []) yield* this.execute(handler, context);
+    } finally {
+      this.variables = saved;
     }
   }
 
@@ -194,6 +230,13 @@ class Run {
   }
 }
 
+function* program(run, actions, options) {
+  let context = options.context ?? null;
+  if (typeof context === 'string') [context = null] = run.model.select(context);
+  for (const action of [].concat(actions)) yield* run.execute(action, context);
+  return run.dirty;
+}
+
 /**
  * @param {Object} model a model without a page
  * @param {ActionDefinition|ActionDefinition[]} actions
@@ -201,9 +244,22 @@ class Run {
  * @returns {boolean} whether the data changed, so the model has to be updated
  */
 export function runActions(model, actions, options = {}) {
-  const run = new Run(model, options);
-  let context = options.context ?? null;
-  if (typeof context === 'string') [context = null] = model.select(context);
-  [].concat(actions).forEach(action => run.execute(action, context));
-  return run.dirty;
+  const steps = program(new Run(model, options, false), actions, options);
+  // without waiting no step yields: `send` fails instead
+  return steps.next().value;
+}
+
+/**
+ * Like runActions(), and `send` waits for the answer of its submission.
+ *
+ * @returns {Promise<boolean>}
+ */
+export async function runActionsAsync(model, actions, options = {}) {
+  const steps = program(new Run(model, options, true), actions, options);
+  let step = steps.next();
+  while (!step.done) {
+    // eslint-disable-next-line no-await-in-loop
+    step = steps.next(await step.value);
+  }
+  return step.value;
 }

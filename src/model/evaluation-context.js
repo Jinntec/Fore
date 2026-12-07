@@ -87,18 +87,24 @@ export function instanceRecord(id, definition) {
   if (definition.isInstanceRecord) return definition;
   const isJson = definition.json !== undefined;
   const data = isJson ? definition.json : definition.xml;
-  const nodeset = isJson ? wrapJson(data, null, null, id) : data;
-  return {
+  const record = {
     isInstanceRecord: true,
     id,
     type: isJson ? 'json' : (definition.type ?? 'xml'),
     xpathDefaultNamespace: definition.xpathDefaultNamespace,
     _instanceData: data,
-    nodeset,
-    getInstanceData: () => data,
+    nodeset: isJson ? wrapJson(data, null, null, id) : data,
+    getInstanceData: () => record._instanceData,
     /** the root element or lens */
-    getDefaultContext: () => (isJson ? nodeset : (data.documentElement ?? data)),
+    getDefaultContext: () =>
+      isJson ? record.nodeset : (record._instanceData.documentElement ?? record._instanceData),
+    /** swaps the data for new data of the same kind: an XML document, or JSON */
+    replaceData(next) {
+      record._instanceData = next;
+      record.nodeset = isJson ? wrapJson(next, null, null, id) : next;
+    },
   };
+  return record;
 }
 
 /**

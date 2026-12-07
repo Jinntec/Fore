@@ -343,4 +343,86 @@ describe('properties of the model', () => {
       );
     });
   });
+
+  describe('with the instance replaced by an answer', () => {
+    const isContainer = path => /\/(d|g|list|i)\[\d+\]$/.test(path);
+    const ANSWERS = [
+      DATA,
+      '<d><a>5</a><b>yes</b><c>z</c><t1/><t2/><t3/><g u="yes"><x>3</x><y>q</y></g><list/></d>',
+      '<d><a/><b/><c/><t1/><t2/><t3/><g><x/></g><list><i><v>7</v></i></list></d>',
+      '<d><a>1</a><list><i><v>1</v></i><i><v>1</v></i><i><v>1</v></i><i><v>2</v></i></list></d>',
+    ];
+    const step = fc.oneof(
+      { weight: 2, arbitrary: fc.record({ ref: fc.constantFrom(...WRITABLE), value }) },
+      { weight: 1, arbitrary: fc.record({ answer: fc.constantFrom(...ANSWERS) }) },
+    );
+    const steps = fc.array(step, { minLength: 1, maxLength: 6 });
+
+    /** a model whose submission `get` answers with what the step says */
+    const modelWithSubmission = (definitions, current) => {
+      const model = createModel(
+        {
+          instances: { default: { xml: slimdom.parseXmlDocument(DATA) } },
+          binds: definitions,
+          submissions: { get: { resource: '/d', replace: 'instance' } },
+        },
+        {
+          xmlDom: { ...xmlDom, parseXml: text => slimdom.parseXmlDocument(text) },
+          http: async () => ({
+            status: 200,
+            headers: { 'content-type': 'application/xml' },
+            body: current.answer,
+          }),
+        },
+      );
+      return model;
+    };
+    const run = async (model, current, operation) => {
+      if ('answer' in operation) {
+        current.answer = operation.answer;
+        return model.submit('get');
+      }
+      return model.item(operation.ref) ? model.setValue(operation.ref, operation.value) : null;
+    };
+
+    it('computes incrementally what it computes from scratch', async () => {
+      await fc.assert(
+        fc.asyncProperty(binds, steps, async (definitions, operations) => {
+          const current = {};
+          const model = modelWithSubmission(definitions, current);
+          snapshot(model);
+          for (const operation of operations) {
+            // eslint-disable-next-line no-await-in-loop
+            await run(model, current, operation);
+            const fresh = modelOf(definitions, dataOf(model));
+            expect(dataOf(fresh)).toEqual(dataOf(model));
+            expect(snapshot(model)).toEqual(snapshot(fresh));
+            expect(model.validate().valid).toEqual(fresh.validate().valid);
+          }
+        }),
+        { numRuns: runs, seed },
+      );
+    });
+
+    it('reports in its changesets everything that changed', async () => {
+      await fc.assert(
+        fc.asyncProperty(binds, steps, async (definitions, operations) => {
+          const current = {};
+          const model = modelWithSubmission(definitions, current);
+          const copy = mirror(model, isContainer);
+          for (const operation of operations) {
+            // eslint-disable-next-line no-await-in-loop
+            const changes = await run(model, current, operation);
+            if (changes) apply(copy, changes, isContainer);
+            const now = mirror(model, isContainer);
+            Object.keys(now).forEach(path => {
+              if (!(path in copy)) copy[path] = now[path];
+            });
+            expect(copy).toEqual(now);
+          }
+        }),
+        { numRuns: runs, seed },
+      );
+    });
+  });
 });

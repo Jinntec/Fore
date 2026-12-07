@@ -19,6 +19,7 @@
  * @property {Object<string, {xml?: Document, json?: *, type?: string,
  *   xpathDefaultNamespace?: string}>} instances by id, the first one is the default instance
  * @property {ModelBindDefinition[]} [binds]
+ * @property {Object<string, import('./submission.js').SubmissionDefinition>} [submissions] by id
  *
  * @typedef {import('./changeset.js').Changeset & {errors: {expr: string, message: string}[],
  *   effects: {type: string}[]}}
@@ -27,7 +28,7 @@
 import { getPath, withCachedPositions } from '../xpath-path.js';
 import { addBindToGraph, selectionDependsOnValues } from './bind-graph.js';
 import { createEvaluationContext, instanceRecord } from './evaluation-context.js';
-import { runActions } from './actions.js';
+import { runActions, runActionsAsync } from './actions.js';
 import { sameNodes, withModelState } from './model-state.js';
 import { expressionReferences } from './references.js';
 import { ATTRIBUTE_NODE, CDATA_SECTION_NODE, ELEMENT_NODE, TEXT_NODE } from './node-types.js';
@@ -204,6 +205,12 @@ class HeadlessModel extends withModelState(Object) {
     this._effects = [];
     this._scopes = new Map();
     this._definitions = definition.binds ?? [];
+    this._submissions = Object.fromEntries(
+      Object.entries(definition.submissions ?? {}).map(([id, submission]) => [
+        id,
+        { id, ...submission },
+      ]),
+    );
   }
 
   getInstance(id) {
@@ -523,6 +530,43 @@ class HeadlessModel extends withModelState(Object) {
   }
 
   /**
+   * Swaps the data of an instance for new data: the items of the old data are gone, the binds select
+   * anew.
+   */
+  _replaceInstance(id, data) {
+    this.getInstance(id).replaceData(data);
+    this.modelItems
+      .filter(item => item.instanceId === id)
+      .forEach(item => {
+        this.changes.remove(item);
+        this._deindexModelItem(item);
+      });
+    this.structureChanged();
+  }
+
+  /**
+   * Runs actions which may wait: `send` sends a submission, see ./submission.js, and runs the
+   * actions of its `done` or `error`. The model is updated once, at the end.
+   *
+   * @returns {Promise<ModelChanges>}
+   */
+  async runAsync(actions, options = {}) {
+    if (await runActionsAsync(this, actions, options)) this._cycle();
+    return this._takeChangeset();
+  }
+
+  /**
+   * Sends a submission.
+   *
+   * @param {string} id
+   * @param {import('./actions.js').RunOptions} [options]
+   * @returns {Promise<ModelChanges>}
+   */
+  submit(id, options = {}) {
+    return this.runAsync({ type: 'send', submission: id }, options);
+  }
+
+  /**
    * Runs actions, see ./actions.js, and brings the model up to date once, at the end.
    *
    * @param {import('./actions.js').ActionDefinition|import('./actions.js').ActionDefinition[]} actions
@@ -546,11 +590,19 @@ class HeadlessModel extends withModelState(Object) {
 
   /**
    * @param {Node} [scope] only validate this node and what is below it
-   * @returns {ModelChanges & {valid: boolean}}
+   * @returns {ModelChanges & {valid: boolean, invalid: {path: string, reason: string,
+   *   alerts: string[]}[]}} `invalid`: the items whose constraint fails (`reason: 'constraint'`) or
+   *   which are required and empty (`'required'`), with the alerts of their binds
    */
   validate(scope = null) {
     const valid = this.validateItems(scope);
-    return { valid, ...this._takeChangeset() };
+    const invalid = this.modelItems.flatMap(item => {
+      let reason = null;
+      if (!item.constraint) reason = 'constraint';
+      else if (item.required && [undefined, null, ''].includes(item.value)) reason = 'required';
+      return reason ? [{ path: item.path, reason, alerts: [...item.alerts] }] : [];
+    });
+    return { valid, invalid, ...this._takeChangeset() };
   }
 }
 

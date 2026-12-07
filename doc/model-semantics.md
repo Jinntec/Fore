@@ -56,6 +56,26 @@ have `context`, `if`, `while` and `iterate`, and expressions are evaluated at th
   (`{level, text}`) and `load` (`{url}`). The model does none of it.
 - `detail` gives the expressions variables, as the detail of the event which triggers the actions.
 
+## Submissions
+`createModel({..., submissions: {id: {...}}}, {http, storage, xmlDom})`, see
+`src/model/submission.js`. `send` waits for an answer, so it needs `runAsync(actions)` (or
+`submit(id)`); `run()` lists it in `errors`. Network and storage are handed in as functions, the
+model has no `fetch` of its own.
+
+- The data sent is the data as the actions before left it, and what is sent is validated first: only
+  that data (not for `get`). If it is invalid, nothing is sent and the submission fails with
+  `status` 0.
+- Nonrelevant nodes are left out (`nonrelevant`: `remove`, `keep`, `empty`). Empty attributes too.
+- `replace: 'instance'` swaps an instance for the answer, or a node of it (`targetref`, `into`).
+  The items of the old data are removed, binds select anew and the changeset says so. `none` is the
+  default; `redirect` is an effect (`load`); everything else needs a page and fails.
+- A failed submission (validation, status outside 200-399, adapter error) is listed in `errors`
+  and runs its `error` actions with `status` and `message` as variables; `done` runs after an answer.
+- Like the actions of a block, `done` and `error` run before the single update at the end.
+
+`model.validate()` also returns `invalid`: the items whose constraint fails or which are required and
+empty, with their alerts. `examples/node-validation` is a server checking received data with it.
+
 ## Properties
 Checked with generated binds and sequences of writes (`test-node/model-properties.test.js` for XML,
 `model-json-properties.test.js` for JSON):
