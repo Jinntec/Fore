@@ -106,7 +106,8 @@ The spike's changeset matches what the browser computes for the same form. Later
 | Rest of stage 2: one way to create model items | done; `npm test` 1178 passed, `npm run test:model` 48 passed, Cypress 178 passed and 1 skipped |
 | Rest of stage 2: page driven by the changeset | done; `npm test` 1178 passed, `npm run test:model` 48 passed, Cypress 178 passed and 1 skipped; 3000 random cases per property passed |
 | Stage 4a: insert and delete in the model | done (`insert()`, `delete()`, shared `deleteNodes()`, `move` in `structure`); `npm test` 1178 passed, `npm run test:model` 58 passed; properties extended with inserts and deletes for XML and JSON |
-| Stage 4b: headless actions and submissions, Node validation example | next |
+| Stage 4b: action runner (`src/model/actions.js`, `model.run()`) | done; `npm test` 1179 passed, `npm run test:model` 69 passed; properties extended with blocks of actions |
+| Stage 4b: submissions with injected adapters, Node validation example, export from `index.js` | next |
 
 Baseline of `dev` (2026-12-04): `npm test` 122 files passed, 1 skipped; 1135 tests passed, 26 skipped.
 
@@ -240,3 +241,17 @@ Without a page only (`test-node/`):
   by path cannot follow otherwise. Reported for existing items only; a client reads the others.
 - The random search found that after a JSON delete `parent.set()` replaces all sibling lenses and the
   items stayed on the stale ones when no bind re-selected them: items now follow their lens.
+
+### Decisions: action runner
+- Definitions are plain objects, not elements: `setvalue`, `toggleboolean`, `setattribute`, `insert`,
+  `delete`, `action`, `message`, `load`, with `context`, `if`, `while`, `iterate`. The page's actions
+  (events, repeat context, templates) stay as they are; they will be able to build definitions later.
+- What a page does outside the model (message, load) is an entry of `effects` in the changeset, not a
+  callback: the model still calls nobody.
+- A block updates once at the end, like a page. `insert`'s `context` is the action's in-scope
+  context, as in XForms: where it inserts if `ref` selects nothing.
+- The property test found a bug in `fx-model` too: after several writes at once the subgraph was
+  not ordered by dependencies between what depends on different items. Fixed in the shared compute,
+  with a page test.
+- Writing to a container replaces its children, then the model selects anew; it marks that the whole
+  model has to be computed, which later writes of the same block no longer cancel.

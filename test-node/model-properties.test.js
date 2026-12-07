@@ -261,4 +261,86 @@ describe('properties of the model', () => {
       );
     });
   });
+
+  describe('with blocks of actions', () => {
+    const isContainer = path => /\/(d|g|list|i)\[\d+\]$/.test(path);
+    const refs = fc.constantFrom(...WRITABLE, '/d/list/i', '/d/list/i[1]', '/d/list/i/v', '/d/g');
+    const guard = fc.option(fc.constantFrom('true()', 'false()', '/d/a > 0', '/d/b = 2'), {
+      nil: undefined,
+    });
+    const simple = fc.oneof(
+      fc.record({ type: fc.constant('setvalue'), ref: refs, text: value, if: guard }),
+      fc.record({
+        type: fc.constant('setvalue'),
+        ref: refs,
+        value: fc.constantFrom('/d/a + 1', "concat(/d/b, 'x')", 'count(/d/list/i)'),
+        iterate: fc.option(fc.constantFrom('/d/list/i', '/d/g/x'), { nil: undefined }),
+        if: guard,
+      }),
+      fc.record({ type: fc.constant('toggleboolean'), ref: refs }),
+      fc.record({
+        type: fc.constant('setattribute'),
+        ref: fc.constantFrom('/d/g', '/d/list/i[1]', '/d/list'),
+        name: fc.constantFrom('u', 'k'),
+        value: fc.constantFrom("'1'", "'yes'", '/d/a'),
+      }),
+      fc.record({
+        type: fc.constant('insert'),
+        ref: fc.constantFrom('/d/list/i'),
+        at: fc.option(fc.integer({ min: 1, max: 4 }), { nil: undefined }),
+        position: fc.constantFrom('before', 'after'),
+        context: fc.constant('/d/list'),
+        if: guard,
+      }),
+      fc.record({
+        type: fc.constant('delete'),
+        ref: fc.constantFrom('/d/list/i[1]', '/d/list/i[last()]', '/d/list/i[v = "1"]', '/d/g/y'),
+        if: guard,
+      }),
+      fc.record({ type: fc.constant('message'), text: fc.constant('hi') }),
+    );
+    const block = fc.oneof(
+      simple,
+      fc.record({ type: fc.constant('action'), actions: fc.array(simple, { maxLength: 4 }) }),
+    );
+    const blocks = fc.array(fc.array(block, { minLength: 1, maxLength: 5 }), {
+      minLength: 1,
+      maxLength: 5,
+    });
+
+    it('computes incrementally what it computes from scratch', () => {
+      fc.assert(
+        fc.property(binds, blocks, (definitions, runsOfActions) => {
+          const model = modelOf(definitions, DATA);
+          snapshot(model);
+          runsOfActions.forEach(actions => {
+            model.run(actions);
+            const fresh = modelOf(definitions, dataOf(model));
+            expect(dataOf(fresh)).toEqual(dataOf(model));
+            expect(snapshot(model)).toEqual(snapshot(fresh));
+            expect(model.validate().valid).toEqual(fresh.validate().valid);
+          });
+        }),
+        { numRuns: runs, seed },
+      );
+    });
+
+    it('reports in its changesets everything that changed', () => {
+      fc.assert(
+        fc.property(binds, blocks, (definitions, runsOfActions) => {
+          const model = modelOf(definitions, DATA);
+          const copy = mirror(model, isContainer);
+          runsOfActions.forEach(actions => {
+            apply(copy, model.run(actions), isContainer);
+            const now = mirror(model, isContainer);
+            Object.keys(now).forEach(path => {
+              if (!(path in copy)) copy[path] = now[path];
+            });
+            expect(copy).toEqual(now);
+          });
+        }),
+        { numRuns: runs, seed },
+      );
+    });
+  });
 });

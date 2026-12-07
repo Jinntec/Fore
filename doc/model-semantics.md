@@ -32,6 +32,7 @@ are listed in `errors`.
 | `validate(scope)` | validate, `valid` is `true` if every constraint holds and nothing required is empty |
 | `insert({ref, origin, at, position, context, keepValues})` | insert a copy of `origin` (or of the last node `ref` selects, emptied unless `keepValues`) before or after a node, or into `context` if `ref` selects nothing; JSON: into an array, `origin` is a value. New nodes get the facets of the binds selecting them |
 | `delete(ref)` | remove the nodes `ref` selects, not the root of an instance. Readonly ones stay and are listed in `errors` |
+| `run(actions, {context, detail})` | run a block of actions, then update once, see below |
 | `item(ref)` | the item of a node, set up if no bind selects the node |
 
 - Readonly data cannot be written to, as in XForms: only `calculate` writes to it. The attempt is
@@ -40,11 +41,26 @@ are listed in `errors`.
   value changes what a bind selects, the model selects anew. If that does not settle after 10
   rounds, `errors` says so (`fx-model` logs a warning).
 
+## Actions
+`run()` takes plain definitions, see `src/model/actions.js`: `setvalue`, `toggleboolean`,
+`setattribute`, `insert`, `delete`, `action` (a block), and `message` and `load`. Every action may
+have `context`, `if`, `while` and `iterate`, and expressions are evaluated at the action's context.
+
+- **One update cycle at the end.** Each action sees the data the ones before it left, but `readonly`
+  and calculated values are those of the last update, as on a page. Nodes inserted by a block get their
+  binds' facets at its end.
+- **Failures are listed in `errors`, the actions after the failing one still run.** Writing to
+  readonly data is such a failure, a ref which selects nothing is none: nothing happens. A `while`
+  which does not end in 10000 rounds is stopped.
+- **`effects`** lists what a page would show or do outside the model, in order: `message`
+  (`{level, text}`) and `load` (`{url}`). The model does none of it.
+- `detail` gives the expressions variables, as the detail of the event which triggers the actions.
+
 ## Properties
 Checked with generated binds and sequences of writes (`test-node/model-properties.test.js` for XML,
 `model-json-properties.test.js` for JSON):
 
-1. **Incremental equals full.** After any sequence of writes, inserts and deletes, data, values, states, the alerts of
+1. **Incremental equals full.** After any sequence of writes, inserts, deletes and blocks of actions, data, values, states, the alerts of
    invalid items and the result of `validate()` are those of a model newly set up on the current
    data.
 2. **Changesets are complete.** Applying the changesets, in order, to what a client read after set up
@@ -71,6 +87,9 @@ from them and passes them on in `refresh-done`.
   nodes were inserted or deleted before it, all moves at once as one may take the place of another;
   `add`, with the value, for an item which appeared (its states are the defaults until listed). `values`
   and `states` use the new paths. A node no bind selects any more keeps its item, without facets.
+  Moves and removals are reported for items the client knows: those it asked for, and those listed
+  before. An item the model made for an operation, which the client had not asked for, is listed in
+  `add` if the changeset mentions it (a value written, states changed).
 - `errors`: `{expr, message}`.
 
 An item a client asks for with `item()` has the states read from it then; changes are reported from

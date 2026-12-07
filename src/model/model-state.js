@@ -74,6 +74,8 @@ export const withModelState = Base =>
       this._modelItemsByKey = new Map();
       this.binds = [];
       this.changed = [];
+      /** whether the next computation covers everything, as the model was built anew */
+      this._computeAll = false;
       /** whether nodes were inserted or removed since the last rebuild, see structureChanged() */
       this.needsRebuild = false;
       /** @type {Set<string>} facets that gained a dependency while being computed */
@@ -350,8 +352,10 @@ export const withModelState = Base =>
 
     _reselect() {
       this.rebuild();
-      // what is new has to be computed whether or not it reads what changed
+      // what is new has to be computed whether or not it reads what changed, also if more is written
+      // before the next recalculation
       this.changed = [];
+      this._computeAll = true;
     }
 
     /**
@@ -362,16 +366,19 @@ export const withModelState = Base =>
      */
     computeValues() {
       this._refreshModelVariables();
+      const everything = this._computeAll || this.changed.length === 0;
+      this._computeAll = false;
 
       // XForms 2.0 `whitespace`: normalize values before anything is calculated from them
       if (this._hasWhitespace) {
-        this._applyWhitespace(this.changed.length !== 0 ? this.changed : this.modelItems);
+        this._applyWhitespace(everything ? this.modelItems : this.changed);
       }
 
       this.computes = 0;
 
       this.subgraph = new DepGraph(false);
-      if (this.changed.length === 0) {
+      if (everything) {
+        this.changed = [];
         this.mainGraph.overallOrder(false).forEach(path => {
           this.compute(this.mainGraph.getNodeData(path), path);
         });
@@ -394,6 +401,17 @@ export const withModelState = Base =>
           if (this.mainGraph.dependentsOf(modelItem.path, false).indexOf(dep) !== 0) {
             this.subgraph.addDependency(dep, modelItem.path);
           }
+        });
+      });
+
+      // ### what depends on one changed item may depend on what depends on another: the subgraph
+      // has to order them as the main graph does
+      const members = new Set();
+      this.subgraph.overallOrder(false).forEach(path => members.add(path));
+      members.forEach(path => {
+        if (!this.mainGraph.hasNode(path)) return;
+        this.mainGraph.directDependenciesOf(path).forEach(needed => {
+          if (needed !== path && members.has(needed)) this.subgraph.addDependency(path, needed);
         });
       });
 

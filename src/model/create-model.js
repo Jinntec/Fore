@@ -20,12 +20,14 @@
  *   xpathDefaultNamespace?: string}>} instances by id, the first one is the default instance
  * @property {ModelBindDefinition[]} [binds]
  *
- * @typedef {import('./changeset.js').Changeset & {errors: {expr: string, message: string}[]}}
+ * @typedef {import('./changeset.js').Changeset & {errors: {expr: string, message: string}[],
+ *   effects: {type: string}[]}}
  *   ModelChanges
  */
 import { getPath, withCachedPositions } from '../xpath-path.js';
 import { addBindToGraph, selectionDependsOnValues } from './bind-graph.js';
 import { createEvaluationContext, instanceRecord } from './evaluation-context.js';
+import { runActions } from './actions.js';
 import { sameNodes, withModelState } from './model-state.js';
 import { expressionReferences } from './references.js';
 import { ATTRIBUTE_NODE, CDATA_SECTION_NODE, ELEMENT_NODE, TEXT_NODE } from './node-types.js';
@@ -199,6 +201,7 @@ class HeadlessModel extends withModelState(Object) {
     if (this.instances.length === 0) throw new Error('A model needs at least one instance');
     this._options = options;
     this._errors = [];
+    this._effects = [];
     this._scopes = new Map();
     this._definitions = definition.binds ?? [];
   }
@@ -268,7 +271,11 @@ class HeadlessModel extends withModelState(Object) {
   }
 
   _takeChangeset() {
-    return { ...this.takeChanges(), errors: this._errors.splice(0) };
+    return {
+      ...this.takeChanges(),
+      errors: this._errors.splice(0),
+      effects: this._effects.splice(0),
+    };
   }
 
   _cycle() {
@@ -291,26 +298,63 @@ class HeadlessModel extends withModelState(Object) {
   }
 
   /**
+   * What an expression is evaluated against: its instance, the context node and the evaluation
+   * context. Relative expressions use the node `inscope`, else the root of the instance.
+   */
+  _resolve(ref, inscope = null) {
+    const instanceId = namedInstance(ref) ?? this._instanceIdOf(inscope) ?? 'default';
+    const instance = this.getInstance(instanceId);
+    const context =
+      inscope && instanceId === this._instanceIdOf(inscope)
+        ? inscope
+        : instance.getDefaultContext();
+    return { instanceId, instance, context, scope: this.scopeFor(instanceId) };
+  }
+
+  _instanceIdOf(node) {
+    if (!node) return null;
+    return node.instanceId ?? this.getInstanceIdForNode(node);
+  }
+
+  /**
+   * The nodes an expression selects.
+   *
+   * @param {string} ref
+   * @param {Node|object} [inscope] relative expressions start here, default: the root of the
+   *   default instance
+   */
+  select(ref, inscope = null) {
+    const { context, scope } = this._resolve(ref, inscope);
+    return evaluateXPathToNodes(ref, context, scope);
+  }
+
+  /**
    * The model item of the first node an expression selects, null if it selects none.
    *
-   * @param {string} ref evaluated against the default instance
+   * @param {string} ref
+   * @param {Node|object} [inscope]
    */
-  item(ref) {
-    const instanceId = namedInstance(ref) ?? 'default';
-    const [node] = evaluateXPathToNodes(
-      ref,
-      this.getInstance(instanceId).getDefaultContext(),
-      this.scopeFor(instanceId),
-    );
+  item(ref, inscope = null) {
+    const [node] = this.select(ref, inscope);
     if (!node) return null;
-    return (
-      this.getModelItem(node) ??
-      this.adoptNode({
-        target: node,
-        instanceId: node.instanceId ?? this.getInstanceIdForNode(node) ?? instanceId,
-        ref,
-      })
-    );
+    return this.itemOf(node, ref);
+  }
+
+  /**
+   * The model item of a node, set up if no bind selects the node. Changes are reported from the
+   * states it has now.
+   */
+  itemOf(node, ref = '.') {
+    const existing = this.getModelItem(node);
+    if (existing) {
+      this.changes.know(existing);
+      return existing;
+    }
+    return this.adoptNode({
+      target: node,
+      instanceId: node.instanceId ?? this.getInstanceIdForNode(node) ?? 'default',
+      ref,
+    });
   }
 
   /**
@@ -322,14 +366,30 @@ class HeadlessModel extends withModelState(Object) {
    * @returns {ModelChanges}
    */
   setValue(ref, value) {
-    const item = this.item(ref);
-    if (!item) throw new Error(`'${ref}' selects nothing`);
+    if (this._setValue(ref, value)) this._cycle();
+    return this._takeChangeset();
+  }
+
+  /**
+   * Writes a value without updating the model.
+   *
+   * @returns {boolean} whether the value changed
+   */
+  _setValue(ref, value, inscope = null) {
+    const [node] = this.select(ref, inscope);
+    if (!node) throw new Error(`'${ref}' selects nothing`);
+    let item = this.getModelItem(node);
+    if (!item) {
+      item = this.itemOf(node, ref);
+      this.changes.born(item);
+    }
     if (item.readonly) {
       this._errors.push({ expr: ref, message: `'${ref}' is readonly and cannot be written to` });
-      return this._takeChangeset();
+      return false;
     }
-    const next = item.lens ? value : String(value);
-    if (item.value === next) return this._takeChangeset();
+    const written = typeof value === 'function' ? value(item.value) : value;
+    const next = item.lens ? written : String(written);
+    if (item.value === next) return false;
 
     // attributes have no children
     const replaced = Array.from((item.lens ?? item.node).children ?? []);
@@ -337,8 +397,7 @@ class HeadlessModel extends withModelState(Object) {
     this.addChanged(item);
     replaced.forEach(child => this._forget(child));
     if (replaced.length !== 0) this._reselect();
-    this._cycle();
-    return this._takeChangeset();
+    return true;
   }
 
   /**
@@ -361,11 +420,19 @@ class HeadlessModel extends withModelState(Object) {
    * @returns {ModelChanges}
    */
   insert(spec) {
+    if (this._insert(spec)) this._cycle();
+    return this._takeChangeset();
+  }
+
+  /**
+   * Inserts without updating the model. `inscope`: where relative expressions start.
+   *
+   * @returns {boolean} whether something was inserted
+   */
+  _insert(spec, inscope = null) {
     const { ref, at, position = 'after', keepValues = false } = spec;
-    const instanceId = namedInstance(ref) ?? 'default';
-    const instance = this.getInstance(instanceId);
-    const scope = this.scopeFor(instanceId);
-    const root = instance.getDefaultContext();
+    const resolved = this._resolve(ref, inscope);
+    const { instance, scope, context: root } = resolved;
     const nodes = evaluateXPathToNodes(ref, root, scope);
     const index =
       at === undefined
@@ -375,17 +442,14 @@ class HeadlessModel extends withModelState(Object) {
     const done = this._insertAt(
       instance.type === 'json' ? 'json' : 'xml',
       { ...spec, position, keepValues },
-      { instanceId, scope, root, nodes, reference },
+      { scope, root, nodes, reference },
     );
-    if (done) {
-      this.structureChanged();
-      this._cycle();
-    }
-    return this._takeChangeset();
+    if (done) this.structureChanged();
+    return done;
   }
 
   /** @returns {boolean} whether something was inserted */
-  _insertAt(kind, spec, { instanceId, scope, root, nodes, reference }) {
+  _insertAt(kind, spec, { scope, root, nodes, reference }) {
     const { ref, origin, position, keepValues } = spec;
     const fail = message => {
       this._errors.push({ expr: ref, message });
@@ -425,8 +489,9 @@ class HeadlessModel extends withModelState(Object) {
     if (!reference) {
       [parent] = spec.context ? evaluateXPathToNodes(spec.context, root, scope) : [root];
     }
-    if (reference?.nodeType === ATTRIBUTE_NODE)
+    if (reference?.nodeType === ATTRIBUTE_NODE) {
       return fail('nodes cannot be inserted next to an attribute');
+    }
     if (!parent) return fail(`'${ref}' selects no place to insert at`);
     if (this.isReadonly(parent)) return fail(`'${ref}' is readonly and cannot be inserted into`);
     const copy = parent.ownerDocument.importNode(source, true);
@@ -444,17 +509,28 @@ class HeadlessModel extends withModelState(Object) {
    * @returns {ModelChanges}
    */
   delete(ref) {
-    const instanceId = namedInstance(ref) ?? 'default';
-    const nodes = evaluateXPathToNodes(
-      ref,
-      this.getInstance(instanceId).getDefaultContext(),
-      this.scopeFor(instanceId),
-    );
-    const { removed, refused } = this.deleteNodes(nodes);
+    if (this._delete(ref)) this._cycle();
+    return this._takeChangeset();
+  }
+
+  /** @returns {boolean} whether something was removed */
+  _delete(ref, inscope = null) {
+    const { removed, refused } = this.deleteNodes(this.select(ref, inscope));
     refused.forEach(() =>
       this._errors.push({ expr: ref, message: `'${ref}' is readonly and cannot be deleted` }),
     );
-    if (removed.length !== 0) this._cycle();
+    return removed.length !== 0;
+  }
+
+  /**
+   * Runs actions, see ./actions.js, and brings the model up to date once, at the end.
+   *
+   * @param {import('./actions.js').ActionDefinition|import('./actions.js').ActionDefinition[]} actions
+   * @param {import('./actions.js').RunOptions} [options]
+   * @returns {ModelChanges}
+   */
+  run(actions, options = {}) {
+    if (runActions(this, actions, options)) this._cycle();
     return this._takeChangeset();
   }
 

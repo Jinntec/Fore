@@ -84,8 +84,9 @@ describe('createModel', () => {
     );
     expect(model.item('a').required).toBe(true);
     const changes = model.setValue('on', 'no');
-    // the node is still there, only its facets are gone
-    expect(changes.structure).toEqual([]);
+    // the node is still there, only its facets are gone: nothing is removed. The item of `on` was
+    // made for the write, so the client is told of it
+    expect(changes.structure).toEqual([{ type: 'add', path: '$default/on[1]', value: 'no' }]);
     expect(changes.states).toEqual([
       expect.objectContaining({ path: '$default/a[1]', required: false }),
     ]);

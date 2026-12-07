@@ -192,4 +192,34 @@ describe('binds whose selection depends on values', () => {
     await new Promise(resolve => setTimeout(resolve, 100));
     expect(control.hasAttribute('required')).to.equal(false);
   });
+
+  it('computes in dependency order after several writes', async () => {
+    // `locked` reads `sum`, which reads `y`; `b` is written first, `y` second
+    const model = await modelOf(html`
+      <fx-fore>
+        <fx-model>
+          <fx-instance type="html"
+            ><data><a>1</a><b>2</b><y>1</y><sum></sum></data></fx-instance
+          >
+          <fx-bind ref="sum" calculate="../y + 1"></fx-bind>
+          <fx-bind ref="a" readonly="../sum > 5 or ../b = 'x'"></fx-bind>
+          <fx-bind ref="b"></fx-bind>
+          <fx-bind ref="y"></fx-bind>
+        </fx-model>
+      </fx-fore>
+    `);
+    const a = itemAt(model, '$default/a[1]');
+    expect(a.readonly).to.equal(false);
+    [
+      ['$default/b[1]', 'y'],
+      ['$default/y[1]', '9'],
+    ].forEach(([path, value]) => {
+      const item = itemAt(model, path);
+      item.value = value;
+      model.addChanged(item);
+    });
+    await model.recalculate();
+    expect(itemAt(model, '$default/sum[1]').value).to.equal('10');
+    expect(a.readonly).to.equal(true);
+  });
 });

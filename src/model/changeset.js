@@ -61,6 +61,8 @@ export class ChangeRecorder {
     this._moved = new Map();
     /** @type {Map<Object, string>} */
     this._removedPaths = new Map();
+    /** @type {Set<Object>} items made since the last changeset which the client did not ask for */
+    this._born = new Set();
     this._sweep = false;
     /** the states as of the last changeset that listed the item */
     this._reported = new WeakMap();
@@ -92,6 +94,7 @@ export class ChangeRecorder {
 
   /** @param {Object} item a new model item, to be listed in `structure` */
   add(item) {
+    this._born.add(item);
     this._added.push(item);
     this.touch(item);
   }
@@ -100,8 +103,21 @@ export class ChangeRecorder {
   remove(item) {
     this._touched.delete(item);
     this._removed.push(item);
-    this._removedPaths.set(item, this._moved.get(item) ?? item.path);
+    // what the client never heard of is not removed for it
+    if (this._born.delete(item)) this._added = this._added.filter(added => added !== item);
+    // the path the client knows it by
+    else this._removedPaths.set(item, this._moved.get(item) ?? item.path);
     this._moved.delete(item);
+  }
+
+  /**
+   * @param {Object} item a model item made for an operation, which the client did not ask for: it
+   *   learns of it from the values and states listed for it, if any
+   */
+  born(item) {
+    this._born.add(item);
+    // its states are reported against the defaults, which is what the client assumes
+    this._reported.delete(item);
   }
 
   /**
@@ -109,6 +125,7 @@ export class ChangeRecorder {
    * @param {string} from the path it had
    */
   move(item, from) {
+    if (this._born.has(item)) return;
     if (!this._moved.has(item)) this._moved.set(item, from);
   }
 
@@ -122,11 +139,12 @@ export class ChangeRecorder {
    *
    * @returns {boolean} whether a state differs which descendants inherit
    */
-  _reportStates(item, changes) {
+  _reportStates(item, changes, listed) {
     const states = statesOf(item);
     const before = this._reported.get(item) ?? INITIAL_STATES;
     if (!STATES.some(name => states[name] !== before[name])) return false;
     changes.states.push({ path: item.path, ...states });
+    listed.add(item);
     this._reported.set(item, states);
     return states.relevant !== before.relevant || states.readonly !== before.readonly;
   }
@@ -144,6 +162,7 @@ export class ChangeRecorder {
    */
   take(allItems) {
     const changes = { items: [], removed: this._removed, values: [], states: [], structure: [] };
+    const listed = new Set();
     let sweep = this._sweep;
     this._sweep = false;
     this._touched.forEach(({ hasOld, old }, item) => {
@@ -152,17 +171,25 @@ export class ChangeRecorder {
         const now = item.value;
         if (now !== old) changes.values.push({ path: item.path, old, new: now });
       }
-      const inherited = this._reportStates(item, changes);
+      const inherited = this._reportStates(item, changes, listed);
       sweep ||= inherited;
     });
     if (sweep && allItems) {
       Array.from(allItems()).forEach(item => {
-        if (!this._touched.has(item)) this._reportStates(item, changes);
+        if (!this._touched.has(item)) this._reportStates(item, changes, listed);
       });
     }
+    // an item the client did not ask for is introduced by an `add` if the changeset mentions it
+    this._born.forEach(item => {
+      if (!this._added.includes(item) && (this._touched.has(item) || listed.has(item))) {
+        this._added.push(item);
+      }
+    });
     const added = new Set(this._added);
     changes.structure = [
-      ...this._removed.map(item => ({ type: 'remove', path: this._removedPaths.get(item) })),
+      ...this._removed
+        .filter(item => this._removedPaths.has(item))
+        .map(item => ({ type: 'remove', path: this._removedPaths.get(item) })),
       ...Array.from(this._moved)
         .filter(([item, from]) => from !== item.path && !added.has(item))
         .map(([item, from]) => ({ type: 'move', from, path: item.path })),
@@ -171,6 +198,7 @@ export class ChangeRecorder {
     this._added = [];
     this._moved.clear();
     this._removedPaths.clear();
+    this._born.clear();
     this._touched.clear();
     this._removed = [];
     return changes;

@@ -16,9 +16,7 @@ function allItems(model) {
   const instance = model.getInstance('default');
   return nodesOf(instance.getDefaultContext()).map(node => ({
     node,
-    item:
-      model.getModelItem(node) ??
-      model.adoptNode({ target: node, instanceId: 'default', ref: '.' }),
+    item: model.itemOf(node),
   }));
 }
 
@@ -71,10 +69,13 @@ export function apply(copy, changes, isContainer = () => false) {
       const container = isContainer(path) || (typeof value === 'object' && value !== null);
       copy[path] = { value: container ? null : value, ...START };
     });
+  // an entry for a node the client did not know introduces it
   changes.values.forEach(({ path, new: value }) => {
+    copy[path] ??= { value: isContainer(path) ? null : value, ...START };
     if (copy[path].value !== null) copy[path].value = value;
   });
   changes.states.forEach(({ path, ...states }) => {
+    copy[path] ??= { value: null, ...START };
     Object.assign(copy[path], states);
   });
 }
