@@ -115,6 +115,14 @@ from them and passes them on in `refresh-done`.
 An item a client asks for with `item()` has the states read from it then; changes are reported from
 those on.
 
+## After nodes came or went
+`insert` and `delete` rebuild what the binds select, then compute again only: the facets of items which
+are new or got other binds, facets which read the list of children of a node nodes were added to or
+removed from (the dependency graph notes these reads, `structureReaders()`), and facets whose reads
+depend on values (`[`, `if`, `and`, ...). Others keep their states. Everything is computed if the
+callers do not say where nodes came or went, with `whitespace`, with binds selecting by values and
+on JSON.
+
 ## Not covered by the properties
 - `initial`: it is written once, so a newly set up model may differ.
 - Expressions which depend on more than the instances (`now()`, random numbers, host functions).

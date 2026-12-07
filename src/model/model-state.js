@@ -558,6 +558,7 @@ export const withModelState = Base =>
         if (binds.length === 0) return;
         const evaluationScope = this.evaluationScope(modelItem);
 
+        const alertsBefore = modelItem.alerts.join('\n');
         const constraints = binds.map(b => declared(b, 'constraint')).filter(Boolean);
         const context = modelItem.node || modelItem.lens;
         if (constraints.length !== 0 && context) {
@@ -578,17 +579,24 @@ export const withModelState = Base =>
                 if (alert) modelItem.addAlert(alert);
               });
           }
-          modelItem.constraint = compute;
-          modelItem.notify(); // Notify observers directly
+          if (modelItem.constraint !== compute) {
+            modelItem.constraint = compute;
+            modelItem.notify(); // Notify observers directly
+          }
           // what is not relevant does not count, as in XForms
           if (!compute && modelItem.relevant) valid = false;
         }
 
+        // the alerts a control shows are part of what it is told
+        if (modelItem.alerts.join('\n') !== alertsBefore) modelItem.notify();
+
         const requireds = binds.map(b => declared(b, 'required')).filter(Boolean);
         if (requireds.length !== 0) {
           const compute = requireds.some(r => evaluateXPathToBoolean(r, context, evaluationScope));
-          modelItem.required = compute;
-          modelItem.notify(); // Notify observers directly
+          if (modelItem.required !== compute) {
+            modelItem.required = compute;
+            modelItem.notify(); // Notify observers directly
+          }
           const value = modelItem.node ? modelItem.node.textContent : modelItem.value;
           const empty = value === '' || value === null || value === undefined;
           if (compute && empty && modelItem.relevant) valid = false;

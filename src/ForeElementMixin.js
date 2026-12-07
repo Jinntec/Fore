@@ -104,7 +104,11 @@ export default class ForeElementMixin extends HTMLElement {
 
   connectedCallback() {
     if (this.parentElement) {
-      this.dependencies.setParentDependencies(this.parentElement?.closest('[ref]')?.dependencies);
+      const parent = this.parentElement?.closest('[ref]');
+      this.dependencies.setParentDependencies(
+        parent?.dependencies,
+        parent?.nodeName === 'FX-REPEAT',
+      );
     }
 
     // The fx-model linked to here won't ever change

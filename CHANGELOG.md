@@ -10,6 +10,10 @@ Entries are sourced from the project's GitHub release notes. For full commit-lev
 * `fx-debugger` has a **Changes** tab: for each refresh the values (old → new), states and structure changes (items added, moved, removed) the model reported, newest first
 * the debugger's **Performance** tab records every update cycle, also the ones actions run (recalculate and revalidate without `updateModel()`). Before, only `updateModel()` was noted; `model.debugInfo.lastCycle` now holds the last cycle of any kind, and a cycle counts the rebuilds made since the one before
 
+### performance
+
+* **`fx-insert`, `fx-append`, `fx-insertchild`, `fx-setattribute` and `fx-delete` are faster on large forms.** After nodes came or went the model computed all facets again. Now only the facets of new items and those reading the children of the changed node (`count(row)`, `sum(row/qty)`, `row[3]`, ...) are computed; the states of the others stay. Binds with `whitespace`, with a `ref` selecting by values and on JSON instances still compute everything. Controls inside a repeat are no longer refreshed for rows coming and going, and a revalidation tells controls only about states which changed. A repeat of 1000 rows with calculations: insert 372 → 190 ms, delete 450 → 275 ms (the `dev` branch before the model rework: 167 and 259 ms)
+
 ### fixes
 
 * **Actions no longer change readonly data**, as XForms demands: `fx-setvalue`, `fx-toggleboolean`, `fx-setattribute`, `fx-replace`, `fx-insert`, `fx-insertchild`, `fx-append` and `fx-delete` have no effect on readonly nodes (declared, calculated or inherited) and log a warning. Forms which declare `readonly` only to keep users from editing, and write with actions, have to express that differently, eg. with `fx-output`

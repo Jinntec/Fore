@@ -152,19 +152,24 @@ of 5 runs in ms, the same benchmark file on both branches:
 
 | 1000 rows | dev | branch |
 |---|---|---|
-| Load (until `ready`) | 839 | 434 |
-| Change one value | 167 | 173 |
-| Insert a row | 167 | 372 |
-| Delete a row | 259 | 452 |
-| Full `updateModel()` plus refresh | 1012 | 379 |
+| Load (until `ready`) | 839 | 371 |
+| Change one value | 167 | 185 |
+| Insert a row | 167 | 190 |
+| Delete a row | 259 | 275 |
+| Full `updateModel()` plus refresh | 1012 | 318 |
 
-At 100 and 300 rows the picture is the same with smaller differences (300 rows: load 147 → 115,
-insert 84 → 116, delete 107 → 141, full update 151 → 94). Loading and full updates are faster
-because rebuilds no longer waste work (items follow nodes; sibling positions are cached while binds
-select). Insert and delete are slower because every structure change now triggers one rebuild of all
-binds at the end of the action, which is what gives new rows their facets and keeps paths right; the
-cost grows with the form, not with the one row. Ideas for narrowing it (rebuild only the binds a change
-can affect) are not done.
+Loading and full updates are faster because rebuilds no longer waste work (items follow nodes;
+sibling positions are cached while binds select and while dependencies are collected again).
+
+Insert and delete were first about twice as slow (372 and 450 ms), because every structure change
+rebuilt all binds and computed everything again. Now, after nodes came or went, the model computes
+only the facets of new items and those which read the children of the changed node (the graph notes
+which facets list the children of which node), and keeps the states of the other items. A change is
+therefore as cheap as the number of facets it can affect, not as the size of the form. Binds with
+`whitespace`, a `ref` selecting by values, JSON instances and callers which do not say where nodes
+came or went still compute everything. The rebuild of the binds itself (about 90 ms at 1000 rows)
+is still done for all of them. The properties of `model-semantics.md` check this path
+(`without whitespace or predicates` generates binds reading the children of the changed nodes).
 
 ## What existing pages notice
 
@@ -195,7 +200,7 @@ Listed in `CHANGELOG.md`; the ones that can change what a form shows or accepts:
   (`now()`, host functions), cycles (rejected), several instances and namespaces, a few JSON
   expression shapes (see `model-semantics.md`).
 - Repeats still add and remove rows from `insert` and `deleted` events, not from `structure`.
-- Insert and delete cost, as above. A calculated node stays readonly even with `readonly="false()"`.
+- The rebuild of all binds after insert and delete (see performance). A calculated node stays readonly even with `readonly="false()"`.
 
 ## Verifying it yourself
 
