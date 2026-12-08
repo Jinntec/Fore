@@ -172,6 +172,11 @@ expensive part of it) is taken from the rebuild before for all expressions which
 unless they listed the children of a changed node (`cachedReferences()`). The properties of `model-semantics.md` check this path
 (`without whitespace or predicates` generates binds reading the children of the changed nodes).
 
+Facets which can change without a node they read changing are computed after every insert and delete:
+those using `index()`, `depends()`, `event()`, `now()`, `random()` or a function with a prefix of its
+own. With all 1000 rows calculating through `index()` or such a function, an insert takes about
+170 to 180 instead of 115 to 120 ms, a delete about 270 instead of 210 ms.
+
 ## What existing pages notice
 
 Listed in `CHANGELOG.md`; the ones that can change what a form shows or accepts:
@@ -190,6 +195,22 @@ Listed in `CHANGELOG.md`; the ones that can change what a form shows or accepts:
   reaching the page directly (the page takes changesets).
 - Outside code that called `model.takeChanges()` would starve the page: `fx-fore` is its only
   intended consumer.
+
+- Actions without effect on readonly data include `fx-insert` without `ref` and `context` on
+  `create-nodes` forms, and attributes of the submitted root which are not relevant are not sent.
+
+## Before merging and releasing
+
+- **Try real pages.** Build the branch (`npm run build`) and run applications against `dist/fore.js`.
+  Tests and demos do not cover everything pages do. Look first at pages which insert or delete rows,
+  which declare `readonly` and write with actions, which have constraints on JSON instances or on
+  inner binds without `ref`, and at large forms.
+- **Check the behaviour changes** above and in `CHANGELOG.md` (*Unreleased*): several change what an
+  existing form shows or accepts.
+- **Choose the version accordingly.** A public method is removed (`FxBind.createModelItem()`) and
+  forms may behave differently, so a major release (6.0.0, from 5.2.0) is suggested rather than a
+  minor one.
+- **Merge into `dev` after review** of the pull request by a second person.
 
 ## What is not done
 
@@ -213,7 +234,7 @@ Listed in `CHANGELOG.md`; the ones that can change what a form shows or accepts:
 ## Verifying it yourself
 
 ```bash
-npm test                    # browser tests, 1192
+npm test                    # browser tests, 1214
 npm run test:model          # model in Node, incl. property tests
 FC_RUNS=20000 FC_SEED=random npm run test:model     # search further
 npx cypress run             # with `npx vite --port 8090` running
