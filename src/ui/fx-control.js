@@ -498,9 +498,9 @@ export default class FxControl extends XfAbstractControl {
 
     // ### value is bound to radio
     if (this.widget.type === 'radio') {
-      const matches = this.querySelector(`input[value=${this.value}]`);
-      if (matches) {
-        matches.checked = true;
+      // compared as strings: a value may be empty or hold characters a CSS selector can't take
+      for (const radio of this.querySelectorAll('input[type="radio"]')) {
+        radio.checked = radio.value === this.value;
       }
       return;
     }
