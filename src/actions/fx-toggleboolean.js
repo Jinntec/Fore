@@ -49,6 +49,7 @@ export default class FxToggleboolean extends AbstractAction {
     const mi = this.getModelItem();
     if (this._refuseReadonly(mi.node)) return;
     mi.value === 'true' ? (mi.node.textContent = 'false') : (mi.node.textContent = 'true');
+    this.getModel().addChanged(mi);
     this.needsUpdate = true;
   }
 }

@@ -88,6 +88,7 @@ export default class FxSetattribute extends AbstractAction {
     const item =
       model.getModelItem(attribute) ??
       FxModel.lazyCreateModelItem(model, `${this.ref}/@${attrName}`, attribute, this);
+    model.addChanged(item);
     this.needsUpdate = true;
     item.notify();
     // On first-time attribute creation the ModelItem has no observers yet (no ref

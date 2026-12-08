@@ -27,7 +27,7 @@
  */
 import { getPath, withCachedPositions } from '../xpath-path.js';
 import { addBindToGraph, selectionDependsOnValues } from './bind-graph.js';
-import { createEvaluationContext, instanceRecord } from './evaluation-context.js';
+import { createEvaluationContext, instanceRecord, withVariables } from './evaluation-context.js';
 import { runActions, runActionsAsync } from './actions.js';
 import { sameNodes, withModelState } from './model-state.js';
 import { expressionReferences } from './references.js';
@@ -320,7 +320,10 @@ class HeadlessModel extends withModelState(Object) {
       inscope && instanceId === this._instanceIdOf(inscope)
         ? inscope
         : instance.getDefaultContext();
-    return { instanceId, instance, context, scope: this.scopeFor(instanceId) };
+    let scope = this.scopeFor(instanceId);
+    // what a run of actions hands to its expressions, see ./actions.js
+    if (this._variables) scope = withVariables(scope, this._variables);
+    return { instanceId, instance, context, scope };
   }
 
   _instanceIdOf(node) {
@@ -401,6 +404,7 @@ class HeadlessModel extends withModelState(Object) {
     }
     const written = typeof value === 'function' ? value(item.value) : value;
     const next = item.lens ? written : String(written);
+    this.noteWritten(item);
     if (item.value === next) return false;
 
     // attributes have no children
@@ -408,7 +412,10 @@ class HeadlessModel extends withModelState(Object) {
     item.value = next;
     this.addChanged(item);
     replaced.forEach(child => this._forget(child));
-    if (replaced.length !== 0) this._reselect();
+    if (replaced.length !== 0) {
+      this.changes.restructure();
+      this._reselect();
+    }
     return true;
   }
 
@@ -451,17 +458,41 @@ class HeadlessModel extends withModelState(Object) {
         ? nodes.length
         : Math.floor(Number(typeof at === 'number' ? at : evaluateXPathToNumber(at, root, scope)));
     const reference = nodes[Math.min(Math.max(index, 1), nodes.length) - 1] ?? null;
-    const done = this._insertAt(
+    const into = this._insertAt(
       instance.type === 'json' ? 'json' : 'xml',
       { ...spec, position, keepValues },
-      { scope, root, nodes, reference },
+      { instance, scope, root, nodes, reference },
     );
-    if (done) this.structureChanged(reference?.parentNode ?? root);
-    return done;
+    if (into) this.structureChanged(into);
+    return !!into;
   }
 
-  /** @returns {boolean} whether something was inserted */
-  _insertAt(kind, spec, { scope, root, nodes, reference }) {
+  /**
+   * The array a lookup like `?items` names: if it is empty the lookup selects nothing, as it selects
+   * the members.
+   */
+  _emptyArray(ref, instance, context) {
+    const match = String(ref)
+      .trim()
+      .replace(/\?\*$/, '')
+      .match(/^(instance\(\s*(?:'[^']*'|"[^"]*")?\s*\)|\$[\w.-]+)?((?:\?[\w-]+)*)$/);
+    if (!match) return null;
+    const [, absolute, lookups] = match;
+    let node = absolute ? instance.getDefaultContext() : context;
+    lookups
+      .split('?')
+      .filter(Boolean)
+      .forEach(key => {
+        node = node?.get(/^\d+$/.test(key) ? Number(key) - 1 : key);
+      });
+    return Array.isArray(node?.value) ? node : null;
+  }
+
+  /**
+   * @returns {Node|object|false} the node whose children changed, for JSON the root; false if nothing
+   *   was inserted
+   */
+  _insertAt(kind, spec, { instance, scope, root, nodes, reference }) {
     const { ref, origin, position, keepValues } = spec;
     const fail = message => {
       this._errors.push({ expr: ref, message });
@@ -470,7 +501,7 @@ class HeadlessModel extends withModelState(Object) {
     const last = nodes[nodes.length - 1];
 
     if (kind === 'json') {
-      let array = reference;
+      let array = reference ?? this._emptyArray(ref, instance, root);
       let at = 0;
       if (array && !Array.isArray(array.value) && Array.isArray(array.parent?.value)) {
         at = array.keyOrIndex + (position === 'before' ? 0 : 1);
@@ -489,7 +520,7 @@ class HeadlessModel extends withModelState(Object) {
         at = position === 'before' ? base : Math.min(base + 1, array.value.length);
       }
       array.insert(value, at);
-      return true;
+      return root;
     }
 
     // XML
@@ -510,7 +541,7 @@ class HeadlessModel extends withModelState(Object) {
     if (origin === undefined && !keepValues) emptied(copy);
     if (!reference) parent.appendChild(copy);
     else parent.insertBefore(copy, position === 'before' ? reference : reference.nextSibling);
-    return true;
+    return parent;
   }
 
   /**

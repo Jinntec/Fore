@@ -78,6 +78,20 @@ export function findInstanceReferences(expr, createDocument) {
 const XHTML = 'http://www.w3.org/1999/xhtml';
 
 /**
+ * A context in which further variables are in scope.
+ *
+ * @param {EvaluationContext} context
+ * @param {Object} variables by name
+ * @returns {EvaluationContext}
+ */
+export function withVariables(context, variables) {
+  return Object.assign(Object.create(context), {
+    variables: () => ({ ...context.variables(), ...variables }),
+    variableSource: (name, explicit) => context.variableSource(name, { ...variables, ...explicit }),
+  });
+}
+
+/**
  * The data of one instance without a page, as far as evaluating and computing need it.
  *
  * @param {string} id

@@ -466,9 +466,22 @@ export class FxInsert extends AbstractAction {
 
     const created = fore._createNodes(parentRef, base);
     if (!created) return base;
+    // levels appear somewhere below here
+    this._createdBelow = base;
     if (!created.parentNode) base.appendChild(created);
     const parent = evaluateXPathToFirstNode(parentRef, base, this);
     return parent?.nodeType === Node.ELEMENT_NODE ? parent : base;
+  }
+
+  /** the ancestors of a node up to and including `top`, none without a `top` */
+  _ancestorsUpTo(node, top) {
+    const ancestors = [];
+    let current = top ? node?.parentNode : null;
+    while (current) {
+      ancestors.push(current);
+      current = current === top ? null : current.parentNode;
+    }
+    return ancestors;
   }
 
   _getInsertIndex(inscope, targetSequence) {
@@ -607,6 +620,7 @@ export class FxInsert extends AbstractAction {
       } else if (!inscope && this.getOwnerForm().createNodes) {
         const repeat = this.getOwnerForm().querySelector(this.origin);
         inscope = getInScopeContext(repeat, repeat.ref);
+        if (this._refuseReadonly(inscope)) return [];
         insertLocationNode = inscope;
         inscope.appendChild(originSequenceClone);
         index = inscope.length - 1;
@@ -685,7 +699,9 @@ export class FxInsert extends AbstractAction {
       originSequenceClone?.parentNode ?? originSequenceClone?.ownerElement,
       insertLocationNode,
       insertLocationNode?.parentNode,
+      ...this._ancestorsUpTo(originSequenceClone, this._createdBelow),
     );
+    this._createdBelow = null;
 
     await Fore.dispatch(inst, 'insert', {
       insertedNodes: originSequenceClone,

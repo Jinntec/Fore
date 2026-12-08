@@ -586,6 +586,8 @@ export class FxModel extends withModelState(HTMLElement) {
     });
     if (modelVariablesChanged) {
       this.changed = [];
+      // also after a change of structure, which alone computes only what it concerns
+      this._computeAll = true;
     }
   }
 

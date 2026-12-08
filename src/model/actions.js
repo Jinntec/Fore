@@ -195,10 +195,12 @@ class Run {
     const handlers = outcome.ok ? submission.done : submission.error;
     const saved = this.variables;
     this.variables = { ...saved, ...outcome.detail };
+    model._variables = this.variables;
     try {
       for (const handler of handlers ?? []) yield* this.execute(handler, context);
     } finally {
       this.variables = saved;
+      model._variables = saved;
     }
   }
 
@@ -238,15 +240,29 @@ function* program(run, actions, options) {
 }
 
 /**
+ * Runs up to the next answer to wait for. Meanwhile the variables of the run are in scope of the
+ * expressions the model evaluates for it, and of nothing evaluated while it waits.
+ */
+function advance(run, steps, answer) {
+  run.model._variables = run.variables;
+  try {
+    return steps.next(answer);
+  } finally {
+    run.model._variables = null;
+  }
+}
+
+/**
  * @param {Object} model a model without a page
  * @param {ActionDefinition|ActionDefinition[]} actions
  * @param {RunOptions} [options]
  * @returns {boolean} whether the data changed, so the model has to be updated
  */
 export function runActions(model, actions, options = {}) {
-  const steps = program(new Run(model, options, false), actions, options);
+  const run = new Run(model, options, false);
+  const steps = program(run, actions, options);
   // without waiting no step yields: `send` fails instead
-  return steps.next().value;
+  return advance(run, steps).value;
 }
 
 /**
@@ -255,11 +271,12 @@ export function runActions(model, actions, options = {}) {
  * @returns {Promise<boolean>}
  */
 export async function runActionsAsync(model, actions, options = {}) {
-  const steps = program(new Run(model, options, true), actions, options);
-  let step = steps.next();
+  const run = new Run(model, options, true);
+  const steps = program(run, actions, options);
+  let step = advance(run, steps);
   while (!step.done) {
     // eslint-disable-next-line no-await-in-loop
-    step = steps.next(await step.value);
+    step = advance(run, steps, await step.value);
   }
   return step.value;
 }

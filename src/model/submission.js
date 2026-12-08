@@ -95,8 +95,16 @@ function relevantCopy(model, node, nonrelevant) {
     });
     return into;
   };
-  if (node.children.length === 0) return node;
-  return filter(node, node.cloneNode(false));
+  if (node.children.length === 0 && node.attributes.length === 0) return node;
+  const root = node.cloneNode(false);
+  // of the root's own attributes only those which are not relevant are touched
+  Array.from(node.attributes).forEach(attr => {
+    if (model.getModelItem(attr)?.relevant !== false) return;
+    const copy = root.getAttributeNodeNS(attr.namespaceURI, attr.localName);
+    if (nonrelevant === 'empty') copy.value = '';
+    else root.removeAttributeNode(copy);
+  });
+  return filter(node, root);
 }
 
 function urlencoded(node) {

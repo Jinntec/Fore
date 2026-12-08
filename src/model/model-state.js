@@ -1194,7 +1194,13 @@ export const withModelState = Base =>
       return this.changes.take(() => this.modelItems);
     }
 
+    /** a value written by a client stays: `initial` does not replace it later */
+    noteWritten(modelItem) {
+      if (this.inited) this._initialDone.add(modelItem);
+    }
+
     addChanged(modelItem) {
+      this.noteWritten(modelItem);
       if (this.inited) {
         this.changed.push(modelItem);
       }

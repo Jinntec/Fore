@@ -38,11 +38,23 @@ export class Relevance {
     const mi = element.getModel().getModelItem(element.nodeset);
     if (mi && !mi.relevant) return null;
 
-    const root = element.nodeset.cloneNode(false);
-
-    if (element.nodeset.children.length === 0 && Relevance._isRelevant(element, element.nodeset)) {
-      return element.nodeset;
+    const { nodeset } = element;
+    if (
+      nodeset.children.length === 0 &&
+      !nodeset.attributes?.length &&
+      Relevance._isRelevant(element, nodeset)
+    ) {
+      return nodeset;
     }
+
+    const root = nodeset.cloneNode(false);
+    // of the root's own attributes only those which are not relevant are touched
+    Array.from(nodeset.attributes ?? []).forEach(attr => {
+      if (element.getModel().getModelItem(attr)?.relevant !== false) return;
+      const copy = root.getAttributeNodeNS(attr.namespaceURI, attr.localName);
+      if (element.nonrelevant === 'empty') copy.value = '';
+      else root.removeAttributeNode(copy);
+    });
     return Relevance._filterRelevant(element, element.nodeset, root);
   }
 

@@ -128,9 +128,13 @@ with namespaces (a default namespace, a prefixed element, an instance of another
 `insert` and `delete` rebuild what the binds select, then compute again only: the facets of items which
 are new or got other binds, facets which read the list of children of a node nodes were added to or
 removed from (the dependency graph notes these reads, `structureReaders()`), and facets whose reads
-depend on values (`[`, `if`, `and`, ...). Others keep their states. Everything is computed if the
-callers do not say where nodes came or went, with `whitespace`, with binds selecting by values and
-on JSON.
+depend on values (`[`, `if`, `and`, ...), and facets which can change without a node they read
+changing (`index()`, `depends()`, `event()`, `now()`, `random()`, variables, functions with a prefix
+of their own). Others keep their states. Everything is computed if the callers do not say where
+nodes came or went, with `whitespace`, with binds selecting by values, on JSON, and if a model
+variable changed.
+
+`initial` is not applied to a node a client wrote to before the update which gives the node its bind.
 
 ## Changes of structure in a changeset
 `structure` lists model items (`add`, `remove`, `move`). Nodes without a model item (no bind selects

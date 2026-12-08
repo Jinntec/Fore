@@ -21,6 +21,8 @@ Entries are sourced from the project's GitHub release notes. For full commit-lev
 
 ### fixes
 
+* attributes of the submitted root element which are not relevant are no longer sent
+* `fx-insert` without `ref` and `context` on a `create-nodes` form no longer appends to readonly data
 * **Actions no longer change readonly data**, as XForms demands: `fx-setvalue`, `fx-toggleboolean`, `fx-setattribute`, `fx-replace`, `fx-insert`, `fx-insertchild`, `fx-append` and `fx-delete` have no effect on readonly nodes (declared, calculated or inherited) and log a warning. Forms which declare `readonly` only to keep users from editing, and write with actions, have to express that differently, eg. with `fx-output`
 * a `fx-bind` whose `ref` depends on values, like `item[price > 10]`, now selects anew whenever that changes what it selects: also if a selected node stops matching, a calculated value decides, or on JSON instances. Forms may show other states than before, as the old ones were stale
 * model items now stay with their node when the model rebuilds, also if the node moved. Before they were matched by position, so after nodes were added or removed before them a control could end up with the item of another node, and `initial` could overwrite the wrong value

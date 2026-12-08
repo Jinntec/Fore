@@ -1208,6 +1208,8 @@ export class FxFore extends HTMLElement {
     });
     changes.items.forEach(item => this.addToBatchedNotifications(item));
     if (!into) return changes;
+    // what came or went while a refresh ran reaches the rows with that refresh
+    if (changes.structure.length || changes.restructured) this._refreshRepeatsOfStructure();
     Object.keys(into).forEach(key => {
       if (key === 'restructured') into[key] ||= changes[key];
       else into[key].push(...changes[key]);

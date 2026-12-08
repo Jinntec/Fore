@@ -78,7 +78,9 @@ export function addBindToGraph(graph, definition, nodes, context) {
       if (!expr || (facet === 'readonly' && definition.calculate)) return;
 
       const facetPath = `${path}:${facet}`;
-      if (readsDependOnValues(expr)) unpredictableFacets(graph).add(facetPath);
+      if (readsDependOnValues(expr) || readsBeyondData(expr)) {
+        unpredictableFacets(graph).add(facetPath);
+      }
       if (facet === 'calculate') {
         graph.addNode(facetPath, node);
         graph.addDependency(path, facetPath);
@@ -155,6 +157,19 @@ export function unpredictableFacets(graph) {
  */
 export function readsDependOnValues(expr) {
   return /\b(if|and|or|some|every|switch|typeswitch|otherwise)\b|\[|\?|\|\||!/.test(expr);
+}
+
+/**
+ * What an expression yields can change without a node it reads changing: it asks for a repeat index,
+ * a variable or the time, or calls a function of the page's own, whose reads nobody sees.
+ *
+ * @param {string} expr
+ * @returns {boolean}
+ */
+export function readsBeyondData(expr) {
+  return /\$|(?<![\w:.-])(index|depends|event|now|random)\s*\(|(?<![\w.-])(?!(?:fn|xs|math|map|array):)[A-Za-z_][\w.-]*:[A-Za-z_][\w.-]*\s*\(/.test(
+    expr,
+  );
 }
 
 /**
