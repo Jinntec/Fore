@@ -29960,6 +29960,9 @@ function foreHtml() {
 // src/fore-codemirror.js
 var STYLES = `
   :host { display: block; }
+  /* the height of the element reaches the editor through this wrapper; without it the editor grows with the text
+     and cannot scroll */
+  #editor { height: 100%; }
   .cm-editor { height: 100%; }
   .cm-scroller { overflow: auto; }
 `;

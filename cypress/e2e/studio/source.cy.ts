@@ -68,6 +68,17 @@ describe('studio: source editor', () => {
     cy.then(() => expect(q('#first label')!.textContent).to.equal('A'));
   });
 
+  it('scrolls a text that is longer than the panel', () => {
+    cy.viewport(1000, 400);
+    cy.get('#source').click();
+    editor().should($e => {
+      const scroller = $e[0].shadowRoot!.querySelector('.cm-scroller')!;
+      expect(scroller.clientHeight, 'stays inside the panel').to.be.at.most($e[0].clientHeight);
+      expect(scroller.scrollHeight, 'has something to scroll').to.be.greaterThan(scroller.clientHeight);
+    });
+    cy.get('#srcCancel').click();
+  });
+
   it('can change the model', () => {
     cy.get('#source').click();
     type(s => s.replace('<a></a>', '<a>hello</a>'));
