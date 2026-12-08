@@ -2004,7 +2004,10 @@ form.addEventListener('keydown', e => {
   }
 });
 form.addEventListener('click', e => {
-  if (e.target.id === 'cancelProps') dlg.close('cancel');
+  if (e.target.id === 'cancelProps') {
+    dlg.close('cancel');
+    return settle();
+  }
   const tab = e.target.closest?.('[data-tab]');
   if (tab && pending?.settings) showTab(tab.dataset.tab);
   const add = e.target.closest?.('[data-add]');
@@ -2048,9 +2051,12 @@ form.addEventListener('click', e => {
     } else {
       commit(() => applyProps(p.src, v, false));
     }
+    settle();
   }
 });
-dlg.addEventListener('close', () => {
+
+/** the dialog is closed: forget what it was about */
+function settle() {
   const p = pending;
   pending = null;
   if (p && !p.done && p.isNew) {
@@ -2058,6 +2064,11 @@ dlg.addEventListener('close', () => {
     restore(state.undo.pop());
     render();
   }
+}
+// This is for Escape. The event comes late: after Cancel or Apply the next dialog may be open already, and what is
+// pending then is that one's.
+dlg.addEventListener('close', () => {
+  if (!dlg.open) settle();
 });
 
 function childOf(src, name) {

@@ -95,3 +95,21 @@ describe('studio: settings of the form (the gear)', () => {
     cy.get('#cancelProps').click();
   });
 });
+
+describe('studio: reopening a dialog right away', () => {
+  it('keeps the new dialog working', () => {
+    cy.visit(STUDIO);
+    cy.window().should(w => expect((w as any).__studio.loads()).to.be.greaterThan(0));
+    cy.get('#gear').click();
+    // closing and opening in one go: the close event of the first one only arrives afterwards
+    cy.window().then(win => {
+      win.document.querySelector<HTMLElement>('#cancelProps')!.click();
+      win.document.querySelector<HTMLElement>('#gear')!.click();
+    });
+    cy.wait(100);
+    cy.get('#propsForm [data-tab="fx-instance"]').click();
+    cy.get('#propsForm [data-panel="fx-instance"]').should('be.visible');
+    cy.get('#cancelProps').click();
+  });
+});
+
