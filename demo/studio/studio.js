@@ -618,7 +618,21 @@ function insertNew(kind, target, mode) {
 }
 
 /** creates the sample data for a repeat: <items><item><text/></item></items> */
-function finishRepeat(node, wanted) {
+function finishRepeat(node, wanted, picked) {
+  if (picked) {
+    // rows the data already has: bind to them, with a field for each value of a row
+    const rows = node.querySelector('fx-repeat');
+    rows.setAttribute('ref', picked.value);
+    node.querySelector('fx-insert').setAttribute('ref', picked.value);
+    const fields = (picked.kids.length ? picked.kids : ['.']).map(ref => {
+      const field = el('<fx-control><label></label></fx-control>');
+      field.setAttribute('ref', ref);
+      field.querySelector('label').textContent = ref === '.' ? 'Value' : ref.replace(/^[?@]/, '');
+      return field;
+    });
+    childrenHost(rows).querySelector('fx-control').replaceWith(...fields);
+    return;
+  }
   // wanted is the ref of the repeat, collection/item (just a collection name means item rows)
   const [collWanted, itemWanted = 'item'] = (wanted || 'items/item').trim().split('/');
   const item = slug(itemWanted);
@@ -1149,10 +1163,10 @@ function propsFields(src, isNew) {
     f.push({ key: 'label', label: 'label', kind: 'text', value: label?.textContent, required: true });
     const ownData = !isNew || !!contextNodes(up(src)); // false when the data is loaded from a file, which is not edited here
     if (isNew && ownData) {
-      f.push({ key: 'name', label: 'ref', kind: 'text', value: slug(label?.textContent), required: true, hint: 'The data node this field is bound to. It is created when you apply.', follows: 'label' });
+      f.push({ key: 'name', label: 'ref', kind: 'text', value: slug(label?.textContent), required: true, pick: 'leaf', hint: 'The data node this field is bound to. A new one is created when you apply.', follows: 'label' });
     } else if (isNew) {
       f.push({
-        key: 'name', label: 'ref', kind: 'text', value: slug(label?.textContent), required: true, follows: 'label',
+        key: 'name', label: 'ref', kind: 'text', value: slug(label?.textContent), required: true, follows: 'label', pick: 'leaf',
         hint: externalDataHint(),
         validate: v => (SIMPLE.test(v.trim()) ? '' : 'Use a plain name or path, like name or customer/city.'),
       });
@@ -1160,12 +1174,12 @@ function propsFields(src, isNew) {
       const old = src.getAttribute('ref');
       if (renamable(src)) {
         f.push({
-          key: 'name', label: 'ref', kind: 'text', value: old, required: true,
+          key: 'name', label: 'ref', kind: 'text', value: old, required: true, pick: 'leaf',
           hint: 'Renames the data node as well. Expressions that mention the old name have to be updated by hand.',
           validate: v => (slug(v) !== old && siblingNames(src).has(slug(v)) ? 'This name is already used here.' : ''),
         });
       } else {
-        f.push({ key: 'name', label: 'ref', kind: 'text', value: old, readonly: true });
+        f.push({ key: 'name', label: 'ref', kind: 'text', value: old, readonly: true, pick: 'leaf' });
       }
     }
     f.push({ key: 'type', label: 'type', kind: 'select', value: widgetType(src), options: Object.keys(WIDGETS) });
@@ -1196,12 +1210,12 @@ function propsFields(src, isNew) {
     f.push({ key: 'label', label: 'label', kind: 'text', value: label?.textContent ?? '', required: isNew });
     if (isNew) {
       f.push({
-        key: 'name', label: 'ref', kind: 'text', value: slug(label?.textContent), required: true, follows: 'label',
+        key: 'name', label: 'ref', kind: 'text', value: slug(label?.textContent), required: true, follows: 'label', pick: 'leaf',
         hint: contextNodes(up(src)) ? 'The data node it shows. It is created if the page does not have it yet.' : externalDataHint(),
         validate: v => (SIMPLE.test(v.trim()) ? '' : 'Use a plain name or path, like name or customer/city.'),
       });
     } else if (src.getAttribute('ref')) {
-      f.push({ key: 'name', label: 'ref', kind: 'text', value: src.getAttribute('ref'), readonly: true });
+      f.push({ key: 'name', label: 'ref', kind: 'text', value: src.getAttribute('ref'), readonly: true, pick: 'leaf' });
     }
   } else if (src.localName === 'fx-switch') {
     const cases = casesOf(src);
@@ -1231,7 +1245,7 @@ function propsFields(src, isNew) {
     if (isNew) {
       const ownData = !!contextNodes(up(src));
       f.push({
-        key: 'name', label: 'ref', kind: 'text', value: 'items/item', required: true,
+        key: 'name', label: 'ref', kind: 'text', value: 'items/item', required: true, pick: 'rows',
         hint: ownData ? 'The nodes the rows are made of, as collection/item. They are created when you apply.' : externalDataHint(),
         validate: v => (/^[A-Za-z_][\w.-]*(\/[A-Za-z_][\w.-]*)?$/.test(v.trim()) ? '' : 'Use collection/item, like items/item.'),
       });
@@ -1328,7 +1342,7 @@ function submissionCard(r, n) {
     <label class="f">id <b>*</b><input type="text" name="s${n}-id" value="${esc(r.id)}" autocomplete="off"><small class="err" data-err="s${n}-id"></small></label>
     <label class="f">url <b>*</b><input type="text" name="s${n}-url" value="${esc(r.url)}" placeholder="where to send the data" autocomplete="off"><small class="err" data-err="s${n}-url"></small></label>
     <label class="f">method<select name="s${n}-method">${options(METHODS, r.method)}</select></label>
-    <label class="f">ref<input type="text" name="s${n}-ref" value="${esc(r.ref)}" placeholder="the data to send (empty: all of it)" autocomplete="off"></label>
+    <label class="f">ref<input type="text" name="s${n}-ref" value="${esc(r.ref)}" placeholder="the data to send (empty: all of it)" autocomplete="off">${pickerHtml(`s${n}-ref`, 'node', [])}</label>
     <label class="f">replace<select name="s${n}-replace">${options(REPLACES, r.replace)}</select></label>
     <label class="f">instance<select name="s${n}-instance"><option value="${esc(r.instance)}" selected>${esc(r.instance)}</option></select><small>where the answer goes, with replace="instance"</small><small class="err" data-err="s${n}-instance"></small></label>
     <label class="f">submit-done<input type="text" name="s${n}-done" value="${esc(r.done)}" ${r.doneLocked ? 'readonly' : ''} placeholder="a message when it worked" autocomplete="off">${r.doneLocked ? '<small>This message has markup of its own: change it in the source.</small>' : ''}</label>
@@ -1542,20 +1556,131 @@ function fieldsHtml(fields) {
       ? `<select name="${x.key}">${x.options.map(o => [].concat(o)).map(([v, t]) => `<option value="${v}" ${String(x.value) === v ? 'selected' : ''}>${t ?? v}</option>`).join('')}</select>`
       : `<input type="text" name="${x.key}" value="${esc(x.value)}" ${x.readonly ? 'readonly' : ''} ${x.placeholder ? `placeholder="${esc(x.placeholder)}"` : ''} autocomplete="off">`;
     const when = x.showWhen ? ` data-show="${x.showWhen.join('=')}" ${String(fields.find(y => y.key === x.showWhen[0])?.value) === x.showWhen[1] ? '' : 'hidden'}` : '';
-    return `${head}<label class="f"${when}>${x.label}${x.required ? ' <b>*</b>' : ''}${input}${x.hint ? `<small>${x.hint}</small>` : ''}${x.validate ? `<small class="err" data-err="${x.key}"></small>` : ''}</label>`;
+    const picker = x.pick ? pickerHtml(x.key, x.pick, refChain(up(pending.src))) : '';
+    return `${head}<label class="f"${when}>${x.label}${x.required ? ' <b>*</b>' : ''}${input}${picker}${x.hint ? `<small>${x.hint}</small>` : ''}${x.validate ? `<small class="err" data-err="${x.key}"></small>` : ''}</label>`;
   }).join('');
 }
+
+/* ---------- picking a ref from the data ---------- */
+
+/**
+ * Every node of the data the running page holds for the current form (so data loaded from files too), as the ref that
+ * selects it from the root: {ref, group, leaf, attr, rows, kids}. Items of a list are one node.
+ */
+function dataNodes() {
+  const fore = rootFore();
+  const running = fore && liveOf(fore.getAttribute('data-fs'));
+  if (!running) return [];
+  const instances = [...running.querySelectorAll('fx-instance')].filter(i => i.closest('fx-fore') === running);
+  const main = instances.find(i => i.id === 'default') ?? instances[0];
+  const found = new Map();
+  for (const inst of instances) {
+    const json = inst.type === 'json';
+    const prefix = inst === main ? '' : `instance('${inst.id}')${json ? '' : '/'}`;
+    const group = inst === main ? 'default' : `instance('${inst.id}')`;
+    const note = (path, parent, step, info) => {
+      const ref = prefix + path;
+      let node = found.get(ref);
+      if (node) node.rows = true; // met again: there are several of them
+      else if (found.size < 500) found.set(ref, (node = { ref, group, json, kids: [], ...info }));
+      const above = parent && found.get(prefix + parent);
+      if (above && info.leaf && !above.kids.includes(step)) above.kids.push(step);
+    };
+    const walkXml = (element, path) => {
+      for (const a of element.attributes) {
+        if (a.name === 'data-fs' || a.name.startsWith('xmlns')) continue;
+        note(path ? `${path}/@${a.name}` : `@${a.name}`, path, `@${a.name}`, { leaf: true, attr: true });
+      }
+      for (const child of element.children) {
+        const next = path ? `${path}/${child.localName}` : child.localName;
+        const leaf = !child.children.length;
+        note(next, path, child.localName, { leaf, rows: !leaf });
+        walkXml(child, next);
+      }
+    };
+    const walkJson = (value, path) => {
+      if (!value || typeof value !== 'object') return;
+      for (const [key, v] of Object.entries(value)) {
+        const step = Array.isArray(value) ? '?*' : `?${key}`;
+        if (step !== '?*' && !/^[A-Za-z_][\w-]*$/.test(key)) continue;
+        note(path + step, path, step, { leaf: !v || typeof v !== 'object', rows: step === '?*' });
+        walkJson(v, path + step);
+      }
+    };
+    const data = inst.instanceData;
+    if (json) walkJson(data, '');
+    else if (inst.type !== 'text' && (data?.documentElement ?? data?.firstElementChild)) walkXml(data.documentElement ?? data.firstElementChild, '');
+  }
+  return [...found.values()];
+}
+
+/** the path an element's refs count from, given the refs around it, outermost first */
+function baseOf(refs) {
+  let base = '';
+  for (const written of refs) {
+    const r = written.trim().replace(/^instance\((?:'default'|"default")?\)\/?/, '');
+    if (r === '.' || r === '') continue;
+    if (r.startsWith('instance(') || !base) base = r;
+    else base += r.startsWith('?') ? r : `/${r}`;
+  }
+  return base;
+}
+
+const WANTED = { leaf: n => n.leaf, node: n => !n.attr, rows: n => n.rows && !n.attr };
+
+/** a list to choose a ref from, for the input of that name: what is below the element's own data comes first */
+function pickerHtml(name, want, refs) {
+  const base = baseOf(refs);
+  const groups = new Map(base ? [['here', []]] : []);
+  for (const n of dataNodes().filter(WANTED[want])) {
+    const below = base && n.ref.startsWith(base) && ['/', '?'].includes(n.ref[base.length]);
+    let value = n.ref;
+    let group = n.group;
+    if (base && (below || n.ref === base)) {
+      value = n.ref === base ? '.' : n.ref.slice(base.length).replace(/^\//, '');
+      group = 'here';
+    } else if (base && group === 'default') {
+      value = `instance('default')${n.json ? '' : '/'}${n.ref}`; // seen from inside, the root has to be named
+    }
+    if (!groups.has(group)) groups.set(group, []);
+    groups.get(group).push(`<option value="${esc(value)}" data-kids="${esc(JSON.stringify(n.kids))}">${esc(value)}</option>`);
+  }
+  const lists = [...groups].filter(([, o]) => o.length).map(([label, o]) => `<optgroup label="${esc(label)}">${o.join('')}</optgroup>`);
+  return lists.length ? `<select class="pick" data-pick="${name}"><option value="">pick from the data…</option>${lists.join('')}</select>` : '';
+}
+
+/** is the input still showing what was picked for it? */
+const isPicked = name => !!pending.picked?.[name] && form.elements[name].value === pending.picked[name].value;
+
+/** rules need a plain data path: where the picked ref is not one, they are not offered */
+function syncRules() {
+  const plain = !isPicked('name') || SIMPLE.test(form.elements.name.value) || form.elements.name.value === '.';
+  for (const k of ['required', 'readonly', 'constraint', 'relevant']) if (form.elements[k]) form.elements[k].disabled = !plain;
+}
+
+form.addEventListener('change', e => {
+  const name = e.target.dataset?.pick;
+  const option = name && e.target.selectedOptions[0];
+  if (!pending || !option?.value) return;
+  form.elements[name].value = option.value;
+  (pending.picked ??= {})[name] = { value: option.value, kids: JSON.parse(option.dataset.kids) };
+  e.target.value = '';
+  const f = pending.fields.find(x => x.key === name);
+  if (f) f.touched = true; // the name no longer follows the label
+  syncRules();
+  checkProps();
+});
 
 /* ---------- what a button does ---------- */
 
 /** the actions the dialog can write, with their attributes; "text" is the content of the element */
 const ACTION_FIELDS = {
   'fx-setvalue': [
-    { key: 'ref', required: true, placeholder: 'the data to change' },
+    { key: 'ref', required: true, placeholder: 'the data to change', pick: 'leaf' },
     { key: 'value', placeholder: "an expression, like 'done' or ../price * 2" },
   ],
-  'fx-insert': [{ key: 'ref', required: true, placeholder: 'the rows to add to, like items/item' }],
-  'fx-delete': [{ key: 'ref', required: true, placeholder: 'the data to remove (. inside a repeat: this row)' }],
+  'fx-insert': [{ key: 'ref', pick: 'node', required: true, placeholder: 'the rows to add to, like items/item' }],
+  'fx-delete': [{ key: 'ref', pick: 'node', required: true, placeholder: 'the data to remove (. inside a repeat: this row)' }],
   'fx-send': [{ key: 'submission', required: true, choices: () => kidsOf('fx-submission').map(x => x.id) }],
   'fx-message': [{ key: 'text', required: true, placeholder: 'what to say' }],
   'fx-toggle': [{ key: 'case', required: true, choices: () => [...elements(rootFore())].filter(x => x.localName === 'fx-case').map(x => x.id) }],
@@ -1589,7 +1714,9 @@ function actionCard(r, n) {
     const input = choices
       ? `<select name="${name}">${options(['', ...choices.filter(Boolean)], value)}</select>${choices.length ? '' : '<small>There is none in this form yet.</small>'}`
       : `<input type="text" name="${name}" value="${esc(value)}" ${locked ? 'readonly' : ''} placeholder="${esc(f.placeholder ?? '')}" autocomplete="off">`;
-    return `<label class="f">${f.key}${f.required && !r.el ? ' <b>*</b>' : ''}${input}${locked ? '<small>This has markup of its own: change it in the source.</small>' : ''}</label>`;
+    // a ref of an action counts from where its button stands
+    const picker = f.pick ? pickerHtml(name, f.pick, [...refChain(up(pending.src)), pending.src.getAttribute('ref') ?? '']) : '';
+    return `<label class="f">${f.key}${f.required && !r.el ? ' <b>*</b>' : ''}${input}${picker}${locked ? '<small>This has markup of its own: change it in the source.</small>' : ''}</label>`;
   });
   const unknown = fields ? '' : '<small>Change it in the source (&lt;/&gt;).</small>';
   return `<fieldset class="card" data-card="action:${n}">${head}${body.join('')}${unknown}<button type="button" class="rm" data-rm="action:${n}">Remove</button></fieldset>`;
@@ -1662,7 +1789,7 @@ function checkProps() {
   if (pending.settings) ok = settingsOk() && ok;
   else if (pending.rows) ok = actionsOk() && ok;
   for (const x of pending.fields.filter(x => x.validate)) {
-    const msg = x.validate(form.elements[x.key].value);
+    const msg = isPicked(x.key) ? '' : x.validate(form.elements[x.key].value);
     form.querySelector(`[data-err="${x.key}"]`).textContent = msg;
     if (msg) ok = false;
   }
@@ -1670,7 +1797,8 @@ function checkProps() {
 }
 
 form.addEventListener('input', e => {
-  if (!pending) return;
+  if (!pending || e.target.dataset.pick) return; // a picker is handled on change
+  delete pending.picked?.[e.target.name]; // typed over: no longer what was picked
   for (const lab of form.querySelectorAll('[data-show]')) {
     const [key, value] = lab.dataset.show.split('=');
     lab.hidden = form.elements[key]?.value !== value;
@@ -1687,7 +1815,7 @@ form.addEventListener('input', e => {
   const f = pending.fields.find(x => x.key === e.target.name);
   if (f?.key === 'name') f.touched = true;
   // the name follows the label until the user edits it
-  const follower = pending.fields.find(x => x.follows === f?.key);
+  const follower = f && pending.fields.find(x => x.follows === f.key);
   if (follower && !follower.touched) form.elements[follower.key].value = slug(e.target.value);
   checkProps();
 });
@@ -1730,6 +1858,7 @@ form.addEventListener('click', e => {
     const v = p.isNew ? formValues() : changedValues();
     const s = p.settings ? collectSettings(p) : null;
     if (p.rows?.action) v.actions = collectActions(p.rows.action);
+    v.picked = Object.fromEntries(Object.entries(p.picked ?? {}).filter(([name]) => isPicked(name)));
     p.done = true;
     dlg.close('apply');
     if (p.settings) {
@@ -1801,8 +1930,10 @@ function setTitle(src, v) {
 /** v holds all values of a new element, but only the changed ones of an existing one */
 function applyProps(src, v, isNew) {
   if (src.localName === 'fx-control') {
-    if (!isNew && 'name' in v && renamable(src) && slug(v.name) !== src.getAttribute('ref')) renameField(src, slug(v.name));
-    if (isNew && 'name' in v) {
+    // picked from the data: bind to that node as it is. Typed: rename the node, or make a new one.
+    if (v.picked?.name) src.setAttribute('ref', v.name);
+    else if (!isNew && 'name' in v && renamable(src) && slug(v.name) !== src.getAttribute('ref')) renameField(src, slug(v.name));
+    if (isNew && 'name' in v && !v.picked?.name) {
       const name = addDataNode(up(src), v.name);
       const external = v.name.trim();
       // no data of its own to add to (it comes from a file): bind to the node the form is meant to have
@@ -1848,7 +1979,8 @@ function applyProps(src, v, isNew) {
       if (text && !l) src.prepend((l = el('<label slot="label"></label>'))); // the output shows its label through that slot
       if (l) text ? (l.textContent = text) : l.remove();
     }
-    if (isNew && 'name' in v) {
+    if (v.picked?.name) src.setAttribute('ref', v.name);
+    else if (isNew && 'name' in v) {
       const want = v.name.trim();
       const nodes = contextNodes(up(src));
       if (!nodes) SIMPLE.test(want) ? src.setAttribute('ref', want) : src.removeAttribute('ref');
@@ -1872,7 +2004,7 @@ function applyProps(src, v, isNew) {
   } else if (TEXTY.test(src.localName)) {
     if ('text' in v) src.textContent = v.text;
   } else if (src.classList.contains('fs-repeat')) {
-    if (isNew) finishRepeat(src, v.name);
+    if (isNew) finishRepeat(src, v.name, v.picked?.name);
   } else if (src.localName === 'fx-group') {
     setTitle(src, v);
     if (!('cols' in v) && !('card' in v)) return;
