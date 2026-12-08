@@ -100,7 +100,7 @@ describe('studio: fields on a page whose data is loaded from a file', () => {
   });
 
   it('still offers rules, and writes them against that name', () => {
-    add('text', { label: 'Phone', required: true });
+    add('text', { label: 'Phone', requiredExpr: 'true()' });
     binds().should('deep.equal', ['<fx-bind ref="phone" required="true()"></fx-bind>']);
   });
 

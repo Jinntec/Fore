@@ -110,7 +110,7 @@ describe('studio: repeats', () => {
       dropField('number', 'Amount', 'fx-repeatitem fx-control', 0.9, 0.5);
       clickAt('fx-repeatitem fx-control[ref="amount"]');
       cy.get('#editprops').click();
-      fill({ required: true });
+      fill({ requiredExpr: 'true()' });
       apply();
       binds().should('deep.equal', [
         '<fx-bind ref="orders/item/amount" required="true()"></fx-bind>',
@@ -121,7 +121,7 @@ describe('studio: repeats', () => {
       dropField('number', 'Amount', 'fx-repeatitem fx-control', 0.9, 0.5);
       clickAt('fx-repeatitem fx-control[ref="amount"]');
       cy.get('#editprops').click();
-      fill({ required: true });
+      fill({ requiredExpr: 'true()' });
       apply();
       select('fx-repeatitem fx-control[ref="amount"]');
       dragSelected('fx-fore > fx-group.fs-repeat', 0.5, 0.97);

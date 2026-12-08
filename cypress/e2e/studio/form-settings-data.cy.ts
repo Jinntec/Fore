@@ -21,6 +21,7 @@ describe('studio: instances and submissions in the settings of the form', () => 
         expect([...$b].map(b => b.textContent!.replace(/\s+/g, ' ').trim())).to.deep.equal([
           'fx-fore',
           'fx-instance 1',
+          'fx-bind',
           'fx-submission',
         ]);
       });

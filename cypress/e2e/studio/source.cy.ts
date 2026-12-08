@@ -122,7 +122,7 @@ describe('studio: source editor', () => {
   describe('a page with several forms', () => {
     it('puts the data and rules of a new field into its own form', () => {
       select('#second fx-group');
-      add('text', { label: 'Extra', required: true });
+      add('text', { label: 'Extra', requiredExpr: 'true()' });
       model('second').should('contain', '<extra></extra>').and('contain', 'fx-bindref="extra"');
       model('first').should('not.contain', 'extra');
     });
@@ -130,7 +130,7 @@ describe('studio: source editor', () => {
     it('edits the rules in the form of the field', () => {
       clickAt('#second fx-control');
       cy.get('#editprops').click();
-      fill({ required: true });
+      fill({ requiredExpr: 'true()' });
       apply();
       model('second').should('contain', 'fx-bindref="b"');
       model('first').should('not.contain', 'fx-bind');

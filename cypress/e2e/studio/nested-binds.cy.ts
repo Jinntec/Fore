@@ -67,7 +67,7 @@ describe('studio: nested binds', () => {
 
   it('writes into the nested bind instead of adding a second one', () => {
     edit('name');
-    fill({ constraint: '', readonly: true });
+    fill({ constraint: '', readonlyExpr: 'true()' });
     apply();
     model().should('deep.equal', [
       person('<fx-bind ref="name" required="true()" readonly="true()"></fx-bind>', AGE),

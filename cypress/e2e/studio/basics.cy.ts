@@ -54,27 +54,14 @@ describe('studio: basics', () => {
   it('offers the things that can be added, in groups', () => {
     cy.get('#addbtn').click();
     cy.get('#pop .grp').then($g =>
-      expect([...$g].map(g => g.textContent)).to.deep.equal(['Fields', 'Container', 'Content']),
+      expect([...$g].map(g => g.textContent)).to.deep.equal(['Controls', 'Container', 'Content']),
     );
     cy.get('#pop .tile').then($t => {
       expect([...$t].map(t => t.getAttribute('data-kind'))).to.deep.equal([
-        'text',
-        'number',
-        'date',
-        'textarea',
-        'checkbox',
-        'select',
-        'output',
-        'button',
-        'group',
-        'cols2',
-        'cols3',
-        'repeat',
-        'switch',
-        'heading',
-        'paragraph',
-        'section',
-        'details',
+        'text', 'textarea', 'number', 'email', 'password', 'tel', 'url', 'date', 'time', 'datetime-local',
+        'checkbox', 'radio', 'select', 'range', 'color', 'upload', 'output', 'button',
+        'group', 'cols2', 'cols3', 'repeat', 'switch', 'tabs', 'dialog',
+        'heading', 'paragraph', 'section', 'details',
       ]);
     });
   });
@@ -461,6 +448,8 @@ describe('studio: the dialog calls things what the markup calls them', () => {
       'option',
       'required',
       'readonly',
+      'required if',
+      'readonly if',
       'constraint',
       'relevant',
       'fx-alert',
@@ -480,6 +469,8 @@ describe('studio: the dialog calls things what the markup calls them', () => {
       'option',
       'required',
       'readonly',
+      'required if',
+      'readonly if',
       'constraint',
       'relevant',
       'fx-alert',

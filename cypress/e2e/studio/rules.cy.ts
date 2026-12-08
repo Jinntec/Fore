@@ -42,7 +42,7 @@ describe('studio: rules on fields', () => {
   it('writes the rules of a new field into the model, not the page', () => {
     add('text', {
       label: 'Email',
-      required: true,
+      requiredExpr: 'true()',
       constraint: "contains(., '@')",
       alert: 'Not an address',
     });
@@ -69,7 +69,7 @@ describe('studio: rules on fields', () => {
     });
 
     it('is written into the model with the other rules', () => {
-      add('text', { label: 'Email', required: true, relevant: "../country = 'DE'" });
+      add('text', { label: 'Email', requiredExpr: 'true()', relevant: "../country = 'DE'" });
       binds().should('deep.equal', [
         '<fx-bind ref="email" required="true()" relevant="../country = \'DE\'"></fx-bind>',
       ]);
@@ -92,7 +92,7 @@ describe('studio: rules on fields', () => {
     });
 
     it('is shown again in the dialog, changed and cleared', () => {
-      add('text', { label: 'Email', relevant: 'true()', required: true });
+      add('text', { label: 'Email', relevant: 'true()', requiredExpr: 'true()' });
       editField();
       cy.get('#propsForm [name="relevant"]').should('have.value', 'true()');
       fill({ relevant: '1 = 1' });
@@ -114,7 +114,7 @@ describe('studio: rules on fields', () => {
   });
 
   it('shows a rule in the live page', () => {
-    add('text', { label: 'Email', required: true });
+    add('text', { label: 'Email', requiredExpr: 'true()' });
     cy.then(() => {
       expect(q('fx-control[ref="email"]')!.hasAttribute('required')).to.be.true;
       expect(getComputedStyle(q('fx-control[ref="email"] label')!, '::after').content).to.contain(
@@ -124,19 +124,19 @@ describe('studio: rules on fields', () => {
   });
 
   it('makes a field read-only', () => {
-    add('text', { label: 'Id', readonly: true });
+    add('text', { label: 'Id', readonlyExpr: 'true()' });
     binds().should('deep.equal', ['<fx-bind ref="id" readonly="true()"></fx-bind>']);
     cy.then(() => expect(q('fx-control[ref="id"]')!.hasAttribute('readonly')).to.be.true);
   });
 
   it('changes and clears rules, and removes the rule element when nothing is left', () => {
-    add('text', { label: 'Email', required: true, constraint: 'string-length(.) > 2' });
+    add('text', { label: 'Email', requiredExpr: 'true()', constraint: 'string-length(.) > 2' });
     editField();
     fill({ constraint: '' });
     apply();
     binds().should('deep.equal', ['<fx-bind ref="email" required="true()"></fx-bind>']);
     editField();
-    fill({ required: false });
+    fill({ required: false }); // true() is shown as the ticked box
     apply();
     binds().should('deep.equal', []);
   });
@@ -159,8 +159,8 @@ describe('studio: rules on fields', () => {
     });
 
     it('shows the expressions', () => {
-      cy.get('#propsForm [name="required"]').should('have.value', "../kind = 'a'");
-      cy.get('#propsForm [name="readonly"]').should('have.value', "../kind = 'b'");
+      cy.get('#propsForm [name="requiredExpr"]').should('have.value', "../kind = 'a'");
+      cy.get('#propsForm [name="readonlyExpr"]').should('have.value', "../kind = 'b'");
       cy.get('#cancelProps').click();
     });
 
@@ -171,11 +171,11 @@ describe('studio: rules on fields', () => {
     });
 
     it('changes and clears them', () => {
-      fill({ required: "../kind = 'c'", readonly: '' });
+      fill({ requiredExpr: "../kind = 'c'", readonlyExpr: '' });
       apply();
       binds().should('deep.equal', bind(`required="../kind = 'c'"`));
       editField();
-      fill({ required: '' });
+      fill({ requiredExpr: '' });
       apply();
       binds().should('deep.equal', []);
     });
@@ -213,7 +213,7 @@ describe('studio: rules on fields', () => {
     });
 
     it('renames the field, its data and its rule', () => {
-      add('text', { label: 'Name', required: true });
+      add('text', { label: 'Name', requiredExpr: 'true()' });
       editField();
       fill({ name: 'surname' });
       apply();
@@ -267,7 +267,7 @@ describe('studio: rules on fields', () => {
       add('repeat', { name: 'orders' });
       clickAt('fx-repeatitem fx-control');
       cy.get('#editprops').click();
-      fill({ name: 'title', required: true });
+      fill({ name: 'title', requiredExpr: 'true()' });
       apply();
       data().should('equal', '<data> <orders> <item> <title></title> </item> </orders> </data>');
       binds().should('deep.equal', [
@@ -286,7 +286,7 @@ describe('studio: rules on fields', () => {
     });
 
     it('is one step in the history', () => {
-      add('text', { label: 'Name', required: true });
+      add('text', { label: 'Name', requiredExpr: 'true()' });
       editField();
       fill({ name: 'surname' });
       apply();
@@ -298,7 +298,7 @@ describe('studio: rules on fields', () => {
   });
 
   it('deleting the field takes its rule and data along', () => {
-    add('text', { label: 'Email', required: true });
+    add('text', { label: 'Email', requiredExpr: 'true()' });
     select('fx-control');
     afterRender(() => cy.get('#del').click());
     binds().should('deep.equal', []);

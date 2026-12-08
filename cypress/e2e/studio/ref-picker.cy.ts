@@ -81,16 +81,21 @@ describe('studio: picking a ref from the data', () => {
     apply();
     ref('fx-control[ref="person/city"]').should('equal', 'person/city');
     data().should('not.contain', 'city2');
-    binds().should('deep.equal', ['<fx-bind ref="person/city" required="true()"></fx-bind>']);
+    source().then(doc => {
+      expect(doc.querySelector('fx-control[ref="person/city"] > input[required]')).to.not.be.null;
+    });
+    binds().should('deep.equal', []);
   });
 
   it('does not offer rules where they cannot be written', () => {
     edit('fx-control');
     pick('name', "instance('vars')/flag");
-    cy.get('#propsForm [name="required"]').should('be.disabled');
+    // an expression needs a bind; HTML's own required does not
+    cy.get('#propsForm [name="requiredExpr"]').should('be.disabled');
     cy.get('#propsForm [name="constraint"]').should('be.disabled');
-    pick('name', 'city');
     cy.get('#propsForm [name="required"]').should('be.enabled');
+    pick('name', 'city');
+    cy.get('#propsForm [name="requiredExpr"]').should('be.enabled');
     cy.get('#cancelProps').click();
   });
 

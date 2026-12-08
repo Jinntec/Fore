@@ -22,11 +22,14 @@ fx-fore.fs-theme p { color: var(--fs-muted); margin: .5rem 0 1rem; }
 
 fx-fore.fs-theme fx-control, fx-fore.fs-theme fx-output { display: grid; gap: .3rem; margin: 0 0 1rem; align-content: start; }
 fx-fore.fs-theme fx-control > label, fx-fore.fs-theme fx-output > label { font-size: .8rem; font-weight: 600; color: var(--fs-muted); }
-fx-fore.fs-theme fx-control[required] > label::after { content: ' *'; color: var(--fs-danger); }
-fx-fore.fs-theme .widget, fx-fore.fs-theme fx-control input:not([type=checkbox]), fx-fore.fs-theme fx-control textarea, fx-fore.fs-theme fx-control select {
+fx-fore.fs-theme fx-control:is([required], :has(> .widget[required], > fx-items [required])) > label::after { content: ' *'; color: var(--fs-danger); }
+fx-fore.fs-theme .widget:not([type=radio], [type=checkbox], [type=range], [type=color]), fx-fore.fs-theme fx-control input:not([type=checkbox], [type=radio], [type=range], [type=color]), fx-fore.fs-theme fx-control textarea, fx-fore.fs-theme fx-control select {
   font: inherit; color: inherit; width: 100%; box-sizing: border-box; padding: .55rem .7rem; background: #fff;
   border: 1px solid var(--fs-line); border-radius: var(--fs-radius); transition: border-color .15s, box-shadow .15s;
 }
+fx-fore.fs-theme fx-control input:is([type=radio], [type=range]) { accent-color: var(--fs-accent); }
+fx-fore.fs-theme fx-control input[type=color] { justify-self: start; width: 3rem; height: 2.2rem; }
+fx-fore.fs-theme fx-control > fx-items { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; }
 fx-fore.fs-theme fx-control textarea { min-height: 6rem; resize: vertical; }
 fx-fore.fs-theme fx-control input:focus, fx-fore.fs-theme fx-control textarea:focus, fx-fore.fs-theme fx-control select:focus {
   outline: none; border-color: var(--fs-accent); box-shadow: 0 0 0 3px var(--fs-accent-soft);

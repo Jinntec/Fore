@@ -45,11 +45,11 @@ dialog pre { background: #f6f5ff; padding: .75rem; border-radius: .5rem; max-hei
 dialog button { font: inherit; padding: .35rem .9rem; border-radius: .5rem; border: 1px solid var(--line); background: #fff; cursor: pointer; }
 
 .pop[hidden] { display: none; }
-.pop { position: absolute; left: 1rem; top: 1rem; z-index: 7; width: 15.5rem; max-height: 80%; overflow: auto; padding: .55rem .6rem .6rem; background: #fff; border-radius: .8rem; box-shadow: 0 10px 32px #1d1b2e40; }
+.pop { position: absolute; left: 1rem; top: 1rem; z-index: 7; width: 25rem; max-height: 92%; overflow: auto; padding: .55rem .6rem .6rem; background: #fff; border-radius: .8rem; box-shadow: 0 10px 32px #1d1b2e40; }
 .pop .grp { margin: .45rem 0 .25rem; }
 .pop .grp:first-child { margin-top: 0; }
 .grp { font-size: .65rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: .5rem 0 .35rem; }
-.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: .25rem; }
+.tiles { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: .25rem; }
 .tile { display: flex; align-items: center; gap: .45rem; padding: .25rem .4rem; border: 1px solid transparent; border-radius: .5rem; cursor: grab; font-size: .82rem; user-select: none; }
 .tile:hover { border-color: var(--accent); background: var(--accent-soft); }
 .tile i { font-style: normal; flex: none; width: 1.5rem; height: 1.5rem; display: grid; place-items: center; border-radius: .4rem; background: #faf9ff; color: var(--accent); font-size: .72rem; font-weight: 600; box-shadow: 0 0 0 1px var(--line); }

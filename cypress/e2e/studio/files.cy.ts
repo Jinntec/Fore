@@ -115,7 +115,7 @@ describe('studio: opening and saving', () => {
         expect(html).to.not.contain('data-fs');
         expect(html).to.not.contain('fs-edit');
         expect(html).to.contain('<fx-control ref="name">');
-        expect(html).to.contain('<fx-bind ref="name" required="true()">');
+        expect(html).to.contain('<input class="widget" type="text" required="">');
         expect(html).to.contain('<style id="fs-theme">');
         expect(html.endsWith('\n')).to.be.true;
       });
