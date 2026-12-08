@@ -1205,6 +1205,7 @@ setInterval(() => {
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 function widgetType(ctrl) {
+  if (ctrl.hasAttribute('src')) return 'src'; // its widget is a form in another file: nothing to put in its place
   if (radiosOf(ctrl).length) return 'radio';
   const w = widgetOf(ctrl);
   if (!w) return 'text';
@@ -1313,9 +1314,13 @@ function propsFields(src, isNew) {
       }
     }
     const type = widgetType(src);
-    f.push({ key: 'type', label: 'type', kind: 'select', value: type, options: type in WIDGETS ? Object.keys(WIDGETS) : [...Object.keys(WIDGETS), type] });
+    if (type === 'src') {
+      f.push({ key: 'src', label: 'src', kind: 'text', value: src.getAttribute('src'), required: true, hint: 'The widget is the form in this file. It is edited there.' });
+    } else {
+      f.push({ key: 'type', label: 'type', kind: 'select', value: type, options: type in WIDGETS ? Object.keys(WIDGETS) : [...Object.keys(WIDGETS), type] });
+    }
     const choices = choicesOf(src);
-    f.push({
+    if (type !== 'src') f.push({
       key: 'option', label: 'option', kind: 'text', value: choices ? choices.items.join(', ') : 'Option 1, Option 2', showWhen: ['type', 'select', 'radio'],
       placeholder: 'Red, Green, Blue', readonly: !!choices && !choices.simple,
       hint: choices && !choices.simple ? 'These choices have values of their own or come from data: change them in the source.' : 'The choices, separated by commas.',
@@ -1780,13 +1785,24 @@ function dataNodes() {
   const fore = rootFore();
   const running = fore && liveOf(fore.getAttribute('data-fs'));
   if (!running) return [];
-  const instances = [...running.querySelectorAll('fx-instance')].filter(i => i.closest('fx-fore') === running);
+  const instancesOf = f => [...f.querySelectorAll('fx-instance')].filter(i => i.closest('fx-fore') === f);
+  const instances = instancesOf(running);
   const main = instances.find(i => i.id === 'default') ?? instances[0];
+  // a nested form also reaches what the forms around it share; a name of its own hides a shared one
+  const names = new Set(instances.map(i => i.id || 'default'));
+  const shared = new Set();
+  for (let f = running.parentElement?.closest('fx-fore'); f; f = f.parentElement?.closest('fx-fore')) {
+    for (const i of instancesOf(f).filter(i => i.hasAttribute('shared') && !names.has(i.id || 'default'))) {
+      names.add(i.id || 'default');
+      shared.add(i);
+    }
+  }
   const found = new Map();
-  for (const inst of instances) {
+  for (const inst of [...instances, ...shared]) {
     const json = inst.type === 'json';
-    const prefix = inst === main ? '' : `instance('${inst.id}')${json ? '' : '/'}`;
-    const group = inst === main ? 'default' : `instance('${inst.id}')`;
+    const call = `instance('${inst.id || 'default'}')`;
+    const prefix = inst === main ? '' : `${call}${json ? '' : '/'}`;
+    const group = inst === main ? 'default' : shared.has(inst) ? `${call}, shared` : call;
     const note = (path, parent, step, info) => {
       const ref = prefix + path;
       let node = found.get(ref);
@@ -1866,12 +1882,13 @@ const isPicked = name => !!pending.picked?.[name] && form.elements[name].value =
  * off while there is an expression, which says the same thing in its own way.
  */
 function syncRules() {
-  if (!form.elements.type || !form.elements.required) return;
+  if (!form.elements.required) return;
+  const type = form.elements.type?.value ?? 'src';
   const plain = !isPicked('name') || SIMPLE.test(form.elements.name.value) || form.elements.name.value === '.';
   for (const k of ['requiredExpr', 'readonlyExpr', 'constraint', 'relevant']) if (form.elements[k]) form.elements[k].disabled = !plain;
   for (const k of ['required', 'readonly']) {
     const expr = plain && !!form.elements[`${k}Expr`]?.value.trim();
-    form.elements[k].disabled = expr || (!plain && !canNative(form.elements.type.value, k));
+    form.elements[k].disabled = expr || (!plain && !canNative(type, k));
   }
 }
 
@@ -2187,6 +2204,7 @@ function applyProps(src, v, isNew) {
     const path = absRef(src); // null when the field has no plain data path to attach a bind to
     const binds = path ? bindsAt(path) : [];
     const flags = Object.fromEntries(['required', 'readonly'].map(name => [name, flagOf(src, binds, name)]));
+    if (v.src?.trim()) src.setAttribute('src', v.src.trim());
     const retyped = 'type' in v && v.type !== widgetType(src);
     if (retyped) setWidget(src, v.type);
     if ('option' in v && ['select', 'radio'].includes(widgetType(src)) && (choicesOf(src)?.simple ?? true)) setChoices(src, v.option);
