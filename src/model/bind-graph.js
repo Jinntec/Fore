@@ -160,14 +160,16 @@ export function readsDependOnValues(expr) {
 }
 
 /**
- * What an expression yields can change without a node it reads changing: it asks for a repeat index,
- * a variable or the time, or calls a function of the page's own, whose reads nobody sees.
+ * What an expression yields can change without a node it reads changing: it asks for a repeat index
+ * or the time, or calls a function of the page's own, whose reads nobody sees. Variables are not
+ * meant: what is read through them is seen, and a model variable which changes has everything
+ * computed again.
  *
  * @param {string} expr
  * @returns {boolean}
  */
 export function readsBeyondData(expr) {
-  return /\$|(?<![\w:.-])(index|depends|event|now|random)\s*\(|(?<![\w.-])(?!(?:fn|xs|math|map|array):)[A-Za-z_][\w.-]*:[A-Za-z_][\w.-]*\s*\(/.test(
+  return /(?<![\w:.-])(index|depends|event|now|random)\s*\(|(?<![\w.-])(?!(?:fn|xs|math|map|array):)[A-Za-z_][\w.-]*:[A-Za-z_][\w.-]*\s*\(/.test(
     expr,
   );
 }

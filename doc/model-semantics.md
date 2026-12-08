@@ -129,8 +129,8 @@ with namespaces (a default namespace, a prefixed element, an instance of another
 are new or got other binds, facets which read the list of children of a node nodes were added to or
 removed from (the dependency graph notes these reads, `structureReaders()`), and facets whose reads
 depend on values (`[`, `if`, `and`, ...), and facets which can change without a node they read
-changing (`index()`, `depends()`, `event()`, `now()`, `random()`, variables, functions with a prefix
-of their own). Others keep their states. Everything is computed if the callers do not say where
+changing (`index()`, `depends()`, `event()`, `now()`, `random()`, functions with a prefix of their
+own). Others keep their states. Everything is computed if the callers do not say where
 nodes came or went, with `whitespace`, with binds selecting by values, on JSON, and if a model
 variable changed.
 

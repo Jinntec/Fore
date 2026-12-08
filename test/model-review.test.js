@@ -97,6 +97,26 @@ describe('after a block of actions changed values and structure', () => {
   });
 });
 
+describe('a model variable holding nodes', () => {
+  it('has what counts them computed again when nodes went', async () => {
+    const el = fixtureSync(`
+      <fx-fore>
+        <fx-model>
+          <fx-instance type="html"><data><row></row><row></row><box><total></total></box></data></fx-instance>
+          <fx-var name="rows" value="instance()/row"></fx-var>
+          <fx-bind ref="box/total" calculate="count($rows)"></fx-bind>
+        </fx-model>
+        <fx-trigger><button>go</button><fx-delete ref="row[1]"></fx-delete></fx-trigger>
+      </fx-fore>
+    `);
+    await oneEvent(el, 'refresh-done');
+    const data = el.getModel().getDefaultInstance().getDefaultContext();
+    expect(data.querySelector('total').textContent).to.equal('2');
+    await el.querySelector('fx-trigger').performActions();
+    expect(data.querySelector('total').textContent).to.equal('1');
+  });
+});
+
 describe('create-nodes inserts', () => {
   async function load(markup) {
     const el = fixtureSync(`<fx-fore create-nodes="create-nodes">${markup}</fx-fore>`);
