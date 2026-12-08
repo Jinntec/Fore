@@ -95,7 +95,7 @@ export function fill(values: Record<string, string | boolean>) {
       field().then($f => {
         if ($f.is('select')) cy.wrap($f).select(value);
         else if (value === '') cy.wrap($f).clear();
-        // seen on slow machines: the last key arrives late, or not at all. Check before Apply reads the input.
+        // fails here, not somewhere later, if keys go missing (as they did when the page took the focus)
         else cy.wrap($f).clear().type(value).should('have.value', value);
       });
     }

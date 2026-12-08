@@ -876,7 +876,19 @@ function buildHtml() {
     const quiet = state.doc.createElement('script');
     quiet.textContent = 'window.alert = message => parent.__studioNotice(String(message));';
     head.prepend(quiet);
+    // Nothing in the page needs the focus while it is edited. A component that takes it when it is ready (an editor for
+    // source or text) would take it out of the studio's dialog, and what is typed there would be lost.
+    const hands = state.doc.createElement('script');
+    hands.textContent = 'HTMLElement.prototype.focus = () => {};';
+    head.prepend(hands);
+    for (const e of [...elements(c)].filter(e => e.hasAttribute('autofocus'))) e.removeAttribute('autofocus');
   }
+  // The studio rebuilds the page on every change. A page that asks before it is left (show-confirmation, or a script of
+  // its own) would ask each time, and saying no keeps the old rendering of a source that has changed. This listener
+  // comes first and keeps the others from hearing about it.
+  const stay = state.doc.createElement('script');
+  stay.textContent = "addEventListener('beforeunload', e => e.stopImmediatePropagation(), true);";
+  head.prepend(stay);
   if (state.base) {
     const b = state.doc.createElement('base');
     b.setAttribute('href', state.base);
@@ -1016,6 +1028,29 @@ function dropTarget(e) {
   return { id: target.getAttribute('data-fs'), mode, target, horiz };
 }
 
+// What a drag of the studio carries. Not text/plain: a browser may open dropped text as an address, and leave the page.
+const DRAG_TYPE = 'application/x-fore-studio';
+
+/**
+ * A browser opens what is dropped where nothing takes it (a link, a file, sometimes text), and so leaves the studio.
+ * So every drop nothing else has taken is refused, in the studio and in the page. Text can still be dragged into fields.
+ */
+function refuseDrops(target) {
+  const wanted = e => {
+    let to = e.composedPath()[0];
+    if (to?.nodeType === 3) to = to.parentElement; // a drag over text may name the text itself
+    return e.defaultPrevented || to?.isContentEditable || /^(INPUT|TEXTAREA)$/.test(to?.tagName);
+  };
+  for (const type of ['dragenter', 'dragover', 'drop']) {
+    target.addEventListener(type, e => {
+      if (wanted(e)) return;
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'none';
+    });
+  }
+}
+refuseDrops(window);
+
 /**
  * The page frame accepts a drag by cancelling dragenter and dragover (some browsers need both) and saying which
  * effect it has. `at` is where the drag is over: the event itself, or the point of the page below the menu.
@@ -1094,6 +1129,7 @@ function onFrameLoad() {
   d.addEventListener('dragenter', e => dragEnterPage(e), true);
   d.addEventListener('dragover', e => dragOverPage(e), true);
   d.addEventListener('drop', e => dropOnPage(e), true);
+  refuseDrops(d);
   window.__studioDndAttach?.(d);
   d.addEventListener('keydown', onKey);
   paintDyn();
@@ -2376,7 +2412,7 @@ pop.addEventListener('click', e => {
 pop.addEventListener('dragstart', e => {
   const t = e.target.closest('.tile');
   dragging = { type: 'new', kind: t.dataset.kind };
-  e.dataTransfer.setData('text/plain', t.dataset.kind);
+  e.dataTransfer.setData(DRAG_TYPE, t.dataset.kind);
   e.dataTransfer.effectAllowed = 'copy';
   // Fade the menu so the page underneath is visible. Only opacity, and not at once: changing the drag source in the
   // first moments can make a browser drop the drag. Whatever is dropped on the faded menu goes to the page below it.
@@ -2412,7 +2448,7 @@ $('#source').onclick = () => openSource(null);
 tools.querySelector('#del').onclick = () => remove(state.selected);
 $('#grip').addEventListener('dragstart', e => {
   dragging = { type: 'move', id: state.selected };
-  e.dataTransfer.setData('text/plain', 'move');
+  e.dataTransfer.setData(DRAG_TYPE, 'move');
   e.dataTransfer.effectAllowed = 'move';
 });
 $('#grip').addEventListener('dragend', () => {

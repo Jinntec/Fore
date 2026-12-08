@@ -1,14 +1,17 @@
 import {
   EMPTY_PAGE,
   add,
+  afterRender,
   clickAt,
   frameDoc,
   indicator,
   open,
+  openContents,
   outline,
   q,
   ready,
   select,
+  source,
   STUDIO,
 } from '../../support/studio';
 
@@ -197,5 +200,110 @@ describe('studio: the drag diagnostic (?debug=dnd)', () => {
       .should('contain.text', 'studio dragstart')
       .and('contain.text', 'page   dragover')
       .and('contain.text', 'prevented');
+  });
+});
+
+describe('studio: what a drag carries', () => {
+  beforeEach(() => open());
+
+  const types = (selector: string) =>
+    cy.get(selector).then($e => {
+      const dataTransfer = new DataTransfer();
+      $e[0].dispatchEvent(new DragEvent('dragstart', { bubbles: true, dataTransfer }));
+      const carried = [...dataTransfer.types];
+      $e[0].dispatchEvent(new DragEvent('dragend', { bubbles: true, dataTransfer }));
+      return cy.wrap(carried);
+    });
+
+  it('is nothing a browser could open, for a tile of the menu', () => {
+    cy.get('#addbtn').click();
+    types('#pop .tile[data-kind="text"]').should('deep.equal', ['application/x-fore-studio']);
+  });
+
+  it('is nothing a browser could open, for the grip', () => {
+    clickAt('fx-fore', 0.5, 0.5);
+    cy.get('#tools').should('be.visible');
+    types('#grip').should('deep.equal', ['application/x-fore-studio']);
+  });
+});
+
+describe('studio: drops nobody handles', () => {
+  beforeEach(() => open());
+
+  /** a drag that is not the studio's own, like a link, a file or marked text */
+  const foreign = (type: string, target: Element, win: any) => {
+    const dataTransfer = new win.DataTransfer();
+    dataTransfer.setData('text/uri-list', 'https://example.invalid/');
+    const e = new win.DragEvent(type, { bubbles: true, cancelable: true, composed: true, dataTransfer });
+    target.dispatchEvent(e);
+    return e.defaultPrevented;
+  };
+
+  it('are refused in the studio', () => {
+    cy.window().then(win => {
+      for (const sel of ['body', 'header', '#frame']) {
+        const target = win.document.querySelector(sel) ?? win.document.body;
+        expect(foreign('dragover', target, win), `dragover ${sel}`).to.be.true;
+        expect(foreign('drop', target, win), `drop ${sel}`).to.be.true;
+      }
+    });
+  });
+
+  it('are refused in the page', () => {
+    cy.then(() => {
+      const d: any = frameDoc();
+      expect(foreign('dragover', d.body, d.defaultView)).to.be.true;
+      expect(foreign('drop', d.body, d.defaultView)).to.be.true;
+    });
+  });
+
+  it('leave text fields alone', () => {
+    cy.get('#gear').click();
+    cy.window().then(win => {
+      const input = win.document.querySelector('#propsForm [name="id"]')!;
+      expect(foreign('drop', input, win)).to.be.false;
+    });
+    cy.get('#cancelProps').click();
+  });
+});
+
+describe('studio: a page that asks before it is left', () => {
+  const PAGE = `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Asks</title></head>
+<body>
+<fx-fore show-confirmation>
+  <fx-model><fx-instance type="html"><data><a></a></data></fx-instance></fx-model>
+  <fx-group><fx-control ref="a"><label>A</label></fx-control></fx-group>
+</fx-fore>
+<script>
+  addEventListener('beforeunload', e => e.preventDefault());
+  window.onbeforeunload = () => 'stay';
+</script>
+</body></html>`;
+
+  // a test cannot see the browser's prompt (it needs a real user), so ask the page the question it would be asked
+  const asks = () => {
+    const win: any = frameDoc().defaultView;
+    const e = new win.Event('beforeunload', { cancelable: true });
+    win.dispatchEvent(e);
+    return e.defaultPrevented;
+  };
+
+  beforeEach(() => {
+    open();
+    openContents(PAGE);
+  });
+
+  it('is not allowed to while it is edited', () => {
+    cy.then(() => expect(asks()).to.be.false);
+    source().then(doc => {
+      expect(doc.querySelector('fx-fore')!.hasAttribute('show-confirmation')).to.be.true;
+      expect(doc.documentElement.outerHTML).to.not.contain('stopImmediatePropagation');
+    });
+  });
+
+  it('nor in preview, which is rebuilt as well', () => {
+    afterRender(() => cy.get('#edit').uncheck());
+    cy.then(() => expect(asks()).to.be.false);
   });
 });
