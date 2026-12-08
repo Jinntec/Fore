@@ -9,12 +9,12 @@ import { getLensForNode } from './json/JSONNode.js';
 import { UndoManager } from './UndoManager.js';
 
 /**
- * The model of this Fore scope. It holds all the intances, binding, submissions and custom
- * functions that as required.
+ * The model of this Fore scope. It holds all the instances, bindings, submissions and custom
+ * functions that are required.
  *
  * The model is updated by executing rebuild (as needed), recalculate and revalidate in turn.
  *
- * After the cycle is run all modelItems have updated their stete to reflect latest computations.
+ * After the cycle is run all modelItems have updated their state to reflect latest computations.
  *
  */
 const lastStepNameCache = new Map();
@@ -294,7 +294,7 @@ export class FxModel extends withModelState(HTMLElement) {
    * @param {FxModel}           model        The model to create a model item for
    * @param {string}            ref          The XPath ref that led to this model item
    * @param {Node}              node         The node the XPath led to
-   * @param {ForeElementMixin)}  formElement  The form element making this model. Used to resolve variables against
+   * @param {ForeElementMixin}   formElement  The form element making this model. Used to resolve variables against
    * @param {string}            [knownInstanceId] instance the node belongs to, when the caller already
    *                            resolved it per node (a touched node may live in a different instance
    *                            than the ref's primary one); falls back to deriving it from the ref
@@ -338,7 +338,7 @@ export class FxModel extends withModelState(HTMLElement) {
    * 1. loading instances if present or constructing one
    * 2. calling updateModel to run the model update cycle of rebuild, recalculate and revalidate
    *
-   * @event model-construct-done is fired once all instances have be loaded or after generating instance
+   * @event model-construct-done is fired once all instances have been loaded or after generating instance
    *
    */
   async modelConstruct() {
@@ -409,7 +409,7 @@ export class FxModel extends withModelState(HTMLElement) {
 
       this.updateModel();
     } else {
-      // ### if there's no instance one will created
+      // ### if there's no instance one will be created
       console.log(`### <<<<< dispatching model-construct-done for '${this.fore.id}' >>>>>`);
       this.modelConstructed = true;
       await this.dispatchEvent(
