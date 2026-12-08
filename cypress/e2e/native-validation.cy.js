@@ -23,6 +23,19 @@ describe('native-validation demo', () => {
     waitForReady();
   });
 
+  // ── Required mark ──────────────────────────────────────────────────────────
+  describe('required mark', () => {
+    const mark = $label => window.getComputedStyle($label[0], '::after').content;
+
+    it('is shown where only the input says required', () => {
+      cy.get('#ctrl-nickname > label').should($l => expect(mark($l)).to.contain('*'));
+    });
+
+    it('is not shown on a field that is not required', () => {
+      cy.get('fx-control[ref="age"] > label').should($l => expect(mark($l)).to.not.contain('*'));
+    });
+  });
+
   // ── Initial load ──────────────────────────────────────────────────────────
   describe('initial load — no premature feedback', () => {
     it('shows no fx-alert on any field', () => {

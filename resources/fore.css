@@ -39,6 +39,17 @@
     }
 
     /*
+        The same mark where only HTML says it: `required` on the widget, with no fx-bind behind it. Only the
+        control's own label gets it, not the labels of single radios. A rule of its own, so that a browser without
+        :has() still applies the one above.
+    */
+    fx-control:has(> .widget[required], > input[required], > select[required], > textarea[required], > label > [required], > fx-items [required]) > label:after {
+        content: "*";
+        display: inline;
+        color: red;
+    }
+
+    /*
         The visible "*" gets a text alternative so assistive technology announces "required"
         instead of "star" (WCAG 3.3.2). Both parts can be set per project/language, e.g.
             :root { --fore-required-marker: "(!)"; --fore-required-text: "obligatoire"; }
@@ -46,6 +57,10 @@
     */
     @supports (content: "a" / "b") {
         fx-control[required] label:after {
+            content: var(--fore-required-marker, "*") / " " var(--fore-required-text, "required");
+        }
+
+        fx-control:has(> .widget[required], > input[required], > select[required], > textarea[required], > label > [required], > fx-items [required]) > label:after {
             content: var(--fore-required-marker, "*") / " " var(--fore-required-text, "required");
         }
     }
