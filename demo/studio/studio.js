@@ -26,9 +26,22 @@ const pageText = text =>
   text
     .replace(/[ \t]*<script type="module" src="\/@vite\/client"><\/script>\r?\n?/, '')
     .replace(/(<script[^>]*\bsrc="[^"]*?)\?t=\d+(")/g, '$1$2');
+/**
+ * The dev server also rewrites inline module scripts into addresses of its own, which pageText cannot undo. It hands out
+ * the file as it is when asked for it as a module.
+ */
+async function rawFile(url) {
+  const raw = new URL(url);
+  raw.search += `${raw.search ? '&' : '?'}raw&import`;
+  const r = await fetch(raw);
+  const found = r.ok && (await r.text()).match(/^export default (".*")/m);
+  return found ? JSON.parse(found[1]) : null;
+}
 const fetchText = async url => {
   const r = await fetch(url);
-  return r.ok ? pageText(await r.text()) : null;
+  if (!r.ok) return null;
+  const text = await r.text();
+  return pageText((text.includes('/@vite/client') && (await rawFile(url))) || text);
 };
 
 const FORE_JS = new URL('../../index.js', location.href).href;
@@ -63,6 +76,7 @@ const state = {
   undo: [],
   redo: [],
   counter: 0,
+  saved: '', // what Save would have written when the page was opened or last saved
   loading: false, // the parts of a page are being fetched
   snippets: 0, // examples the opened page offered, when it was a documentation page
   loads: 0, // how often the page frame finished loading: tests wait on it after each edit
@@ -98,7 +112,28 @@ const findById = id => {
   for (const el of elements(state.doc.documentElement)) if (el.getAttribute('data-fs') === id) return el;
   return null;
 };
-const rootFore = () => state.doc.querySelector('fx-fore');
+const formOf = node => {
+  for (let n = node; n; n = up(n)) if (n.localName === 'fx-fore') return n;
+  return null;
+};
+let scope = null; // the form an edit is about, while the selection cannot say it (see inForm)
+
+/**
+ * The form being worked on. A page can have several, each with data and rules of its own: it is the one of the selected
+ * element, else the first.
+ */
+const rootFore = () => scope ?? formOf(state.selected && findById(state.selected)) ?? state.doc.querySelector('fx-fore');
+
+/** runs fn for the given form */
+function inForm(fore, fn) {
+  const before = scope;
+  scope = fore;
+  try {
+    return fn();
+  } finally {
+    scope = before;
+  }
+}
 
 /** parent in the source tree, stepping out of a <template>'s content fragment */
 function up(n) {
@@ -345,17 +380,39 @@ function absRef(el) {
   return refs.filter(r => r !== '.' && r !== '').join('/');
 }
 
-function bindFor(el, create) {
-  const abs = absRef(el);
-  if (!abs) return null;
-  const model = [...rootFore().children].find(c => c.localName === 'fx-model');
-  let b = [...model.children].find(c => c.localName === 'fx-bind' && c.getAttribute('ref') === abs);
-  if (!b && create) {
-    b = fresh(state.doc.createElement('fx-bind'));
-    b.setAttribute('ref', abs);
-    model.append(b);
-  }
-  return b;
+/**
+ * Every fx-bind of the model with the data path it is about. A nested bind is relative to the one around it, and one
+ * with ref="." says more about the same data. The path is null where a ref is not a plain one.
+ */
+function bindPaths() {
+  const out = [];
+  const walk = (parent, base) => {
+    for (const bind of [...parent.children].filter(c => c.localName === 'fx-bind')) {
+      const written = (bind.getAttribute('ref') || '.').trim();
+      const ref = written.replace(/^instance\((?:'default'|"default")?\)\/?/, '');
+      const from = ref === written ? base : ''; // instance() starts over at the root
+      const self = ref === '.' || ref === '';
+      const path = from !== null && (self || SIMPLE.test(ref)) ? [from, self ? '' : ref].filter(Boolean).join('/') : null;
+      out.push({ bind, path });
+      walk(bind, path);
+    }
+  };
+  if (modelOf()) walk(modelOf(), '');
+  return out;
+}
+
+/** the binds about a data path, outer ones first */
+const bindsAt = path => bindPaths().filter(x => x.path === path).map(x => x.bind);
+const bindsOf = el => (absRef(el) ? bindsAt(absRef(el)) : []);
+
+/** where a rule is read and written: the bind that already says it (the outer one wins, as in Fore), else the first */
+const ruleBind = (list, name) => list.find(b => b.hasAttribute(name)) ?? list[0];
+
+function addBind(path) {
+  const bind = fresh(state.doc.createElement('fx-bind'));
+  bind.setAttribute('ref', path);
+  modelOf().append(bind);
+  return bind;
 }
 
 function pretty(el, depth = 0) {
@@ -380,7 +437,7 @@ function setTheme(on) {
   }
   st.textContent = `\n${on ? THEME : LAYOUT}`;
 }
-const hasTheme = () => rootFore().classList.contains('fs-theme');
+const hasTheme = () => !!rootFore()?.classList.contains('fs-theme');
 const ensureLayout = () => state.doc.getElementById('fs-theme') || setTheme(hasTheme());
 
 /* ---------- commands ---------- */
@@ -440,8 +497,7 @@ const OUTERMOST = new Set(['fx-group', 'fx-repeat', 'fx-switch']);
  * headings and paragraphs may stand anywhere.)
  */
 function place(node, target, mode) {
-  const fore = rootFore();
-  const toForm = mode === 'into' ? target === fore : target.parentNode === fore;
+  const toForm = (mode === 'into' ? target : target.parentElement)?.localName === 'fx-fore';
   if (toForm && UI.has(node.localName) && !OUTERMOST.has(node.localName)) {
     const group = el('<fx-group></fx-group>');
     group.append(node);
@@ -552,6 +608,7 @@ function insertNew(kind, target, mode) {
   else if (kind === 'section') node = el('<section><h3>Section</h3></section>');
   else if (kind === 'details') node = el('<details><summary>Details</summary></details>');
   else if (kind === 'switch') node = el(switchHtml(2, true));
+  else if (kind === 'button') node = el('<fx-trigger><button>Button</button></fx-trigger>');
   else if (kind === 'output') node = el('<fx-output><label slot="label">Output</label></fx-output>');
   else if (kind === 'heading') node = el('<h2>Heading</h2>');
   else if (kind === 'paragraph') node = el('<p>Some text</p>');
@@ -585,20 +642,28 @@ function moveTo(id, target, mode) {
   if (!node || isInside(node, target)) return;
   // fields keep their data when they change place: remember what they were bound to before the move
   const ctrls = [node, ...elements(node)].filter(c => c.localName === 'fx-control' && /^[A-Za-z_][\w.-]*$/.test(c.getAttribute('ref') || ''));
-  const before = new Map(ctrls.map(c => [c, { chain: refChain(up(c)).join('/'), bind: bindFor(c, false), abs: absRef(c) }]));
+  const from = formOf(node);
+  const before = inForm(from, () => new Map(ctrls.map(c => [c, { chain: refChain(up(c)).join('/'), binds: bindsOf(c), abs: absRef(c) }])));
   place(node, target, mode);
+  const to = formOf(node);
   for (const c of ctrls) {
     const old = before.get(c);
-    // a different data context: the field gets its own new node there (never silently shares another field's)
-    if (refChain(up(c)).join('/') !== old.chain) {
-      const name = addDataNode(up(c), c.getAttribute('ref'));
-      if (name) c.setAttribute('ref', name);
-    }
-    if (old.bind) {
+    inForm(to, () => {
+      // a different data context: the field gets its own new node there (never silently shares another field's)
+      if (to !== from || refChain(up(c)).join('/') !== old.chain) {
+        const name = addDataNode(up(c), c.getAttribute('ref'));
+        if (name) c.setAttribute('ref', name);
+      }
       const abs = absRef(c);
-      if (abs) old.bind.setAttribute('ref', abs);
-    }
-    if (old.abs && absRef(c) !== old.abs) for (const p of dataPathsOfPath(old.abs)) dropUnusedData(p);
+      if (abs && (to !== from || abs !== old.abs)) {
+        // a nested bind says where it belongs by where it stands: it comes out to the model, with what is in it
+        for (const b of old.binds.filter(b => !old.binds.some(o => o !== b && o.contains(b)))) {
+          if (b.parentElement !== modelOf()) modelOf().append(b);
+          b.setAttribute('ref', abs);
+        }
+      }
+    });
+    if (old.abs && (to !== from || absRef(c) !== old.abs)) inForm(from, () => dataPathsOfPath(old.abs).forEach(dropUnusedData));
   }
 }
 
@@ -611,8 +676,11 @@ function chainPath(x) {
 /** is anything in the page still bound to this path, or to something below it? */
 function pathUsed(abs) {
   return [...elements(state.doc.documentElement)].some(x => {
-    if (!['fx-control', 'fx-output', 'fx-group', 'fx-repeat', 'fx-switch'].includes(x.localName) || !x.hasAttribute('ref')) return false;
-    const p = chainPath(x);
+    const bound = ['fx-control', 'fx-output', 'fx-group', 'fx-repeat', 'fx-switch'].includes(x.localName);
+    if (!(bound || ['fx-setvalue', 'fx-insert', 'fx-delete'].includes(x.localName)) || !x.hasAttribute('ref')) return false;
+    if (formOf(x) !== rootFore()) return false;
+    // the ref of an action counts from where its button stands
+    const p = bound ? chainPath(x) : [chainPath(up(x)), x.getAttribute('ref')].filter(r => r && r !== '.').join('/');
     return p && (p === abs || p.startsWith(`${abs}/`));
   });
 }
@@ -655,16 +723,17 @@ function remove(id) {
   if (!node) return;
   // collect before removing: what the element was bound to, so data and rules can follow it
   const paths = dataPathsOf(node);
-  commit(() => {
+  const fore = formOf(node);
+  commit(() => inForm(fore, () => {
     // the button that switched to a case is of no use without it
     if (node.localName === 'fx-case' && node.parentElement?.localName === 'fx-switch') buttonOf(node.parentElement, node)?.remove();
     node.remove();
-    const model = [...rootFore().children].find(c => c.localName === 'fx-model');
     for (const p of paths) {
       dropUnusedData(p);
-      if (!pathUsed(p)) for (const b of [...(model?.children ?? [])]) if (b.localName === 'fx-bind' && b.getAttribute('ref') === p) b.remove();
+      // inner ones first; a bind that still holds binds for other data stays
+      if (!pathUsed(p)) for (const b of bindsAt(p).reverse()) if (!b.querySelector('fx-bind')) b.remove();
     }
-  }, null);
+  }), null);
 }
 
 /* ---------- rendering ---------- */
@@ -690,7 +759,15 @@ function buildHtml() {
     for (const n of c.querySelectorAll('fx-instance *')) n.removeAttribute('data-fs');
     c.querySelector('body').append(state.doc.createElement('fx-lens'));
   }
+  // pages hide themselves with [unresolved] until a script of theirs takes it off, and an example has lost that script
+  for (const e of c.querySelectorAll('[unresolved]')) e.removeAttribute('unresolved');
   const head = c.querySelector('head');
+  if (state.edit) {
+    // an alert() of the page (Fore raises one when data cannot be loaded) would block the studio, again after every edit
+    const quiet = state.doc.createElement('script');
+    quiet.textContent = 'window.alert = message => parent.__studioNotice(String(message));';
+    head.prepend(quiet);
+  }
   if (state.base) {
     const b = state.doc.createElement('base');
     b.setAttribute('href', state.base);
@@ -706,7 +783,16 @@ function buildHtml() {
   return `<!DOCTYPE html>\n${c.outerHTML}`;
 }
 
+/** a message of the edited page, shown without stopping anything */
+function notice(message) {
+  $('#noticeText').textContent = message;
+  $('#notice').hidden = !message;
+}
+window.__studioNotice = notice;
+$('#noticeClose').onclick = () => notice('');
+
 function render() {
+  notice('');
   let scroll = 0;
   try {
     scroll = frame.contentWindow.scrollY || 0;
@@ -726,6 +812,7 @@ function render() {
   $('#save').textContent = changedParts.length ? `Save (+${changedParts.length})` : 'Save';
   $('#save').title = changedParts.length ? `Also saves: ${changedParts.map(p => p.name).join(', ')}` : '';
   $('#theme').checked = hasTheme();
+  $('#theme').disabled = !rootFore();
   $('#data').setAttribute('aria-pressed', String(state.lens));
   $('#undo').disabled = !state.undo.length;
   $('#redo').disabled = !state.redo.length;
@@ -883,8 +970,7 @@ function onFrameLoad() {
   }, true);
   d.addEventListener('dblclick', e => {
     e.preventDefault();
-    const src = state.selected && findById(state.selected);
-    if (src && editable(src)) openProps(src, false);
+    editSelected();
   }, true);
   d.addEventListener('mouseover', e => {
     hoverId = closestSelectable(e.target)?.getAttribute('data-fs') ?? null;
@@ -920,8 +1006,8 @@ function visibleRight(right) {
 
 /** a dot on Settings says the form waits for an event before it starts; there is nothing to set in preview */
 function syncGear() {
-  gear.hidden = !state.edit;
   const src = rootFore();
+  gear.hidden = !state.edit || !src;
   const waits = !!src && (src.hasAttribute('init-on') || src.hasAttribute('wait-for'));
   gear.querySelector('i').hidden = !waits;
   gear.title = waits ? 'Settings of this form - it waits for an event before it starts' : 'Settings of this form';
@@ -981,6 +1067,12 @@ function widgetType(ctrl) {
 
 const editable = src => ['fx-control', 'fx-output', 'fx-group', 'fx-switch', 'fx-trigger', 'details', 'section'].includes(src.localName) || TEXTY.test(src.localName);
 
+/** ✎ and double-click: the dialog of the element, or its source where there is no dialog for it */
+function editSelected() {
+  const src = state.selected && findById(state.selected);
+  if (src && !(editable(src) && openProps(src, false))) openSource(src);
+}
+
 /** a container things are added into, as opposed to one that has its own structure (a repeat and the group around it) */
 const takesNewThings = el => isContainer(el) && !['fx-fore', 'fx-repeat'].includes(el.localName) && !el.classList.contains('fs-repeat');
 
@@ -990,9 +1082,10 @@ const takesNewThings = el => isContainer(el) && !['fx-fore', 'fx-repeat'].includ
  * point of a click on something that cannot take things itself, like a field.
  */
 function cursorTarget() {
-  const fore = rootFore();
   const c = state.cursor;
   const target = c && findById(c.id);
+  const fore = target?.localName === 'fx-fore' ? target : rootFore();
+  if (!fore) return null; // a page without a form: there is no place for new things
   if (target && target.localName !== 'fx-fore') {
     return { target, mode: state.selected === c.id && takesNewThings(target) ? 'into' : c.mode };
   }
@@ -1033,6 +1126,22 @@ const FORE_ATTRS = [
   ['refresh-on-view', true],
 ];
 
+/**
+ * required and readonly are expressions. A switch can only say true() or nothing, so a rule that says anything else is
+ * shown as the text it is: a switch would turn it into true() on the next Apply.
+ */
+function flagRule(bind, name) {
+  const expr = bind?.getAttribute(name);
+  if (expr && expr.trim() !== 'true()') return { key: name, label: name, kind: 'text', value: expr, hint: 'An expression. Empty: no rule.' };
+  return { key: name, label: name, kind: 'check', value: !!bind?.hasAttribute(name) };
+}
+
+/** writes a rule from what the dialog says: a switch (boolean) or an expression (text) */
+function setRule(bind, name, v) {
+  const expr = v === true ? 'true()' : (v || '').trim();
+  expr ? bind.setAttribute(name, expr) : bind.removeAttribute(name);
+}
+
 function propsFields(src, isNew) {
   const f = [];
   const label = [...src.children].find(c => c.localName === 'label') || (src.localName === 'fx-trigger' && [...src.children].find(c => c.localName === 'button'));
@@ -1068,12 +1177,13 @@ function propsFields(src, isNew) {
     });
     const probe = isNew ? true : absRef(src); // a new field always gets a name to attach rules to
     if (probe) {
-      const bind = isNew ? null : bindFor(src, false);
+      const binds = isNew ? [] : bindsOf(src);
+      const rule = name => ruleBind(binds, name)?.getAttribute(name);
       const alertEl = [...src.children].find(c => c.localName === 'fx-alert');
-      f.push({ key: 'required', label: 'required', kind: 'check', value: bind?.hasAttribute('required'), group: 'fx-bind' });
-      f.push({ key: 'readonly', label: 'readonly', kind: 'check', value: bind?.hasAttribute('readonly') });
-      f.push({ key: 'constraint', label: 'constraint', kind: 'text', value: bind?.getAttribute('constraint'), placeholder: 'e.g. string-length(.) > 2' });
-      f.push({ key: 'relevant', label: 'relevant', kind: 'text', value: bind?.getAttribute('relevant'), placeholder: "e.g. ../country = 'DE'", hint: 'Shown only while this is true. Empty: always.' });
+      f.push({ ...flagRule(ruleBind(binds, 'required'), 'required'), group: 'fx-bind' });
+      f.push(flagRule(ruleBind(binds, 'readonly'), 'readonly'));
+      f.push({ key: 'constraint', label: 'constraint', kind: 'text', value: rule('constraint'), placeholder: 'e.g. string-length(.) > 2' });
+      f.push({ key: 'relevant', label: 'relevant', kind: 'text', value: rule('relevant'), placeholder: "e.g. ../country = 'DE'", hint: 'Shown only while this is true. Empty: always.' });
       f.push({ key: 'alert', label: 'fx-alert', kind: 'text', value: alertEl?.textContent });
     }
   } else if (src.localName === 'fx-fore') {
@@ -1113,7 +1223,8 @@ function propsFields(src, isNew) {
     const h = [...src.children].find(c => /^h[1-6]$/.test(c.localName));
     f.push({ key: 'title', label: h?.localName ?? 'h3', kind: 'text', value: h?.textContent });
   } else if (src.localName === 'fx-trigger') {
-    f.push({ key: 'label', label: 'button', kind: 'text', value: label?.textContent, required: true });
+    // only a <button> has a text of its own here; another widget (a link, an image) is changed in the source
+    if (label) f.push({ key: 'label', label: 'button', kind: 'text', value: label.textContent, required: isNew });
   } else if (TEXTY.test(src.localName)) {
     f.push({ key: 'text', label: src.localName, kind: 'text', value: src.textContent, required: true });
   } else if (src.classList.contains('fs-repeat')) {
@@ -1164,12 +1275,18 @@ const kidsOf = name => (modelOf() ? [...modelOf().children].filter(c => c.localN
 /** the instance the fields of the page are bound to: the one without an id, else "default", else the first */
 const defaultOf = list => list.find(i => !i.hasAttribute('id')) || list.find(i => i.getAttribute('id') === 'default') || list[0];
 
+/** a mention of an instance in this element is about the current form's, unless its own form has one of that name */
+function meansOurs(e, id) {
+  const form = formOf(e);
+  return !form || form === rootFore() || ![...elements(form)].some(i => i.localName === 'fx-instance' && i.id === id && formOf(i) === form);
+}
+
 /** where an instance is mentioned: instance('id') in an expression, or the instance of a submission */
 function instanceMentions(id, except) {
   const call = new RegExp(`instance\\((['"])${rx(id)}\\1\\)`);
   let n = 0;
   for (const e of elements(state.doc.documentElement)) {
-    if (e === except || except?.contains?.(e)) continue;
+    if (e === except || except?.contains?.(e) || !meansOurs(e, id)) continue;
     for (const a of e.attributes) if (call.test(a.value) || (e.localName === 'fx-submission' && a.name === 'instance' && a.value === id)) n++;
     for (const t of e.childNodes) if (t.nodeType === 3 && call.test(t.nodeValue)) n++;
   }
@@ -1178,7 +1295,7 @@ function instanceMentions(id, except) {
 
 function renameInstanceRefs(from, to) {
   const call = new RegExp(`instance\\((['"])${rx(from)}\\1\\)`, 'g');
-  for (const e of elements(state.doc.documentElement)) {
+  for (const e of [...elements(state.doc.documentElement)].filter(e => meansOurs(e, from))) {
     for (const a of [...e.attributes]) {
       if (e.localName === 'fx-submission' && a.name === 'instance' && a.value === from) a.value = to;
       else if (call.test(a.value)) a.value = a.value.replace(call, (m, q) => `instance(${q}${to}${q})`);
@@ -1189,7 +1306,7 @@ function renameInstanceRefs(from, to) {
   }
 }
 
-const sendsOf = id => [...elements(state.doc.documentElement)].filter(e => e.localName === 'fx-send' && e.getAttribute('submission') === id);
+const sendsOf = id => [...elements(state.doc.documentElement)].filter(e => e.localName === 'fx-send' && e.getAttribute('submission') === id && formOf(e) === rootFore());
 
 /** the choices; a value the page already has stays, even when it is not one of ours (method="POST") */
 const options = (list, value) => (value && !list.includes(value) ? [...list, value] : list).map(v => `<option value="${esc(v)}" ${v === value ? 'selected' : ''}>${esc(v)}</option>`).join('');
@@ -1234,7 +1351,7 @@ function setMessage(sub, event, text, locked) {
   let m = messageOf(sub, event);
   if (!text) return void m?.remove();
   if (!m) sub.append((m = el(`<fx-message event="${event}"></fx-message>`)));
-  if (m.textContent.trim() !== text) m.textContent = text;
+  if (m.textContent.trim().replace(/[\r\n]/g, '') !== text) m.textContent = text;
 }
 
 function openSettings() {
@@ -1264,6 +1381,7 @@ function openSettings() {
     <section data-panel="fx-instance" hidden><div data-list="instance">${rows.instance.map(instanceCard).join('')}</div><button type="button" class="addrow" data-add="instance">＋ fx-instance</button></section>
     <section data-panel="fx-submission" hidden><div data-list="submission">${rows.submission.map(submissionCard).join('')}</div><button type="button" class="addrow" data-add="submission">＋ fx-submission</button></section>
 ` + ACTIONS;
+  pending.initial = formValues();
   dlg.showModal();
   syncSettings();
   checkProps();
@@ -1428,11 +1546,98 @@ function fieldsHtml(fields) {
   }).join('');
 }
 
+/* ---------- what a button does ---------- */
+
+/** the actions the dialog can write, with their attributes; "text" is the content of the element */
+const ACTION_FIELDS = {
+  'fx-setvalue': [
+    { key: 'ref', required: true, placeholder: 'the data to change' },
+    { key: 'value', placeholder: "an expression, like 'done' or ../price * 2" },
+  ],
+  'fx-insert': [{ key: 'ref', required: true, placeholder: 'the rows to add to, like items/item' }],
+  'fx-delete': [{ key: 'ref', required: true, placeholder: 'the data to remove (. inside a repeat: this row)' }],
+  'fx-send': [{ key: 'submission', required: true, choices: () => kidsOf('fx-submission').map(x => x.id) }],
+  'fx-message': [{ key: 'text', required: true, placeholder: 'what to say' }],
+  'fx-toggle': [{ key: 'case', required: true, choices: () => [...elements(rootFore())].filter(x => x.localName === 'fx-case').map(x => x.id) }],
+};
+
+/** the children of a trigger that happen when it is activated: everything of Fore's but its messages about itself */
+const actionsOf = trigger => [...trigger.children].filter(c => c.localName.startsWith('fx-') && !['fx-alert', 'fx-hint'].includes(c.localName));
+
+/** the fields of an action; one that is written with its content (fx-setvalue, fx-message) is shown that way */
+function actionFields(r) {
+  const known = ACTION_FIELDS[r.tag];
+  if (!known || !r.el) return known;
+  const text = !!r.el.textContent.trim();
+  if (r.tag === 'fx-setvalue' && text && !r.el.hasAttribute('value')) return [known[0], { key: 'text' }];
+  if (r.tag === 'fx-message' && r.el.hasAttribute('value')) return [{ key: 'value' }];
+  return known;
+}
+
+const actionValue = (r, key) => (key === 'text' ? r.el?.textContent.trim() : r.el?.getAttribute(key)) ?? '';
+
+function actionCard(r, n) {
+  const fields = actionFields(r);
+  const head = r.el
+    ? `<code>&lt;${esc(r.tag)}&gt;</code>`
+    : `<label class="f">action<select name="a${n}-tag">${options(Object.keys(ACTION_FIELDS), r.tag)}</select></label>`;
+  const body = (fields ?? []).map(f => {
+    const name = `a${n}-${f.key}`;
+    const value = actionValue(r, f.key);
+    const locked = f.key === 'text' && r.el?.children.length > 0;
+    const choices = f.choices?.();
+    const input = choices
+      ? `<select name="${name}">${options(['', ...choices.filter(Boolean)], value)}</select>${choices.length ? '' : '<small>There is none in this form yet.</small>'}`
+      : `<input type="text" name="${name}" value="${esc(value)}" ${locked ? 'readonly' : ''} placeholder="${esc(f.placeholder ?? '')}" autocomplete="off">`;
+    return `<label class="f">${f.key}${f.required && !r.el ? ' <b>*</b>' : ''}${input}${locked ? '<small>This has markup of its own: change it in the source.</small>' : ''}</label>`;
+  });
+  const unknown = fields ? '' : '<small>Change it in the source (&lt;/&gt;).</small>';
+  return `<fieldset class="card" data-card="action:${n}">${head}${body.join('')}${unknown}<button type="button" class="rm" data-rm="action:${n}">Remove</button></fieldset>`;
+}
+
+/** what the inputs of a card show, to tell later which of them were changed */
+function showAction(r, n) {
+  r.shown = Object.fromEntries((actionFields(r) ?? []).map(f => [f.key, form.elements[`a${n}-${f.key}`].value]));
+}
+
+/** a new action needs its required values; what the page already has is left to the page */
+const actionsOk = () =>
+  live('action').every(({ r, n }) => r.el || actionFields(r).every(f => !f.required || val(`a${n}-${f.key}`)));
+
+const collectActions = rows =>
+  rows.map((r, n) => ({
+    ...r,
+    values: Object.fromEntries((actionFields(r) ?? []).map(f => [f.key, form.elements[`a${n}-${f.key}`].value])),
+  }));
+
+function applyActions(trigger, rows) {
+  for (const r of rows) {
+    if (r.removed) {
+      r.el?.remove();
+      continue;
+    }
+    const node = r.el ?? el(`<${r.tag}></${r.tag}>`);
+    for (const [key, value] of Object.entries(r.values)) {
+      if (r.el && value === r.shown[key]) continue;
+      if (key === 'text') node.textContent = value;
+      else setOrDrop(node, key, value.trim());
+    }
+    if (!r.el) trigger.append(node);
+  }
+}
+
 function openProps(src, isNew, kind) {
   const fields = propsFields(src, isNew);
-  if (!fields.length) return false;
+  const trigger = src.localName === 'fx-trigger';
+  if (!fields.length && !trigger) return false;
   pending = { src, isNew, kind, done: false, fields };
-  form.innerHTML = `<h3>${isNew ? 'New' : 'Edit'} ${esc(kindName(src).toLowerCase())}</h3><code class="tagline" title="The element this is about">${esc(tagLabel(src))}</code>` + fieldsHtml(fields) + ACTIONS;
+  if (trigger) pending.rows = { action: actionsOf(src).map(a => ({ el: a, tag: a.localName })) };
+  const list = trigger
+    ? `<div class="grp">actions</div><div data-list="action">${pending.rows.action.map(actionCard).join('')}</div><button type="button" class="addrow" data-add="action">＋ action</button>`
+    : '';
+  form.innerHTML = `<h3>${isNew ? 'New' : 'Edit'} ${esc(kindName(src).toLowerCase())}</h3><code class="tagline" title="The element this is about">${esc(tagLabel(src))}</code>` + fieldsHtml(fields) + list + ACTIONS;
+  pending.rows?.action.forEach(showAction);
+  pending.initial = formValues();
   dlg.showModal();
   checkProps();
   form.querySelector('input:not([readonly]), select')?.focus();
@@ -1445,10 +1650,17 @@ const formValues = () => Object.fromEntries(pending.fields.map(x => {
   return [x.key, x.kind === 'check' ? i.checked : i.value];
 }));
 
+/**
+ * The values the user changed. Only these are written into an existing element: the dialog knows less than the page can
+ * say (a label with markup, say), so writing back what it merely showed would lose that.
+ */
+const changedValues = () => Object.fromEntries(Object.entries(formValues()).filter(([k, v]) => v !== pending.initial[k]));
+
 function checkProps() {
   if (!pending) return;
   let ok = pending.fields.every(x => !x.required || form.elements[x.key].value.trim());
   if (pending.settings) ok = settingsOk() && ok;
+  else if (pending.rows) ok = actionsOk() && ok;
   for (const x of pending.fields.filter(x => x.validate)) {
     const msg = x.validate(form.elements[x.key].value);
     form.querySelector(`[data-err="${x.key}"]`).textContent = msg;
@@ -1464,6 +1676,14 @@ form.addEventListener('input', e => {
     lab.hidden = form.elements[key]?.value !== value;
   }
   if (pending.settings) syncSettings();
+  const kindOf = /^a(\d+)-tag$/.exec(e.target.name);
+  if (kindOf) {
+    const n = Number(kindOf[1]);
+    const r = pending.rows.action[n];
+    r.tag = e.target.value;
+    form.querySelector(`[data-card="action:${n}"]`).outerHTML = actionCard(r, n);
+    form.elements[e.target.name].focus();
+  }
   const f = pending.fields.find(x => x.key === e.target.name);
   if (f?.key === 'name') f.touched = true;
   // the name follows the label until the user edits it
@@ -1482,32 +1702,38 @@ form.addEventListener('click', e => {
   const tab = e.target.closest?.('[data-tab]');
   if (tab && pending?.settings) showTab(tab.dataset.tab);
   const add = e.target.closest?.('[data-add]');
-  if (add && pending?.settings) {
+  if (add && pending?.rows) {
     const kind = add.dataset.add;
-    const row = kind === 'instance' ? blankInstance() : blankSubmission();
+    const [blank, card, first] = {
+      instance: [blankInstance, instanceCard, 'i#-id'],
+      submission: [blankSubmission, submissionCard, 's#-id'],
+      action: [() => ({ el: null, tag: 'fx-setvalue' }), actionCard, 'a#-tag'],
+    }[kind];
+    const row = blank();
     pending.rows[kind].push(row);
     const n = pending.rows[kind].length - 1;
-    form.querySelector(`[data-list="${kind}"]`).insertAdjacentHTML('beforeend', (kind === 'instance' ? instanceCard : submissionCard)(row, n));
-    form.querySelector(`[name="${kind === 'instance' ? 'i' : 's'}${n}-id"]`).focus();
-    syncSettings();
+    form.querySelector(`[data-list="${kind}"]`).insertAdjacentHTML('beforeend', card(row, n));
+    form.querySelector(`[name="${first.replace('#', n)}"]`).focus();
+    if (pending.settings) syncSettings();
     checkProps();
   }
   const rm = e.target.closest?.('[data-rm]');
-  if (rm && pending?.settings && !rm.disabled) {
+  if (rm && pending?.rows && !rm.disabled) {
     const [kind, n] = rm.dataset.rm.split(':');
     pending.rows[kind][Number(n)].removed = true;
     rm.closest('.card').hidden = true;
-    syncSettings();
+    if (pending.settings) syncSettings();
     checkProps();
   }
   if (e.target.id === 'applyProps' && pending) {
     const p = pending;
-    const v = formValues();
+    const v = p.isNew ? formValues() : changedValues();
     const s = p.settings ? collectSettings(p) : null;
+    if (p.rows?.action) v.actions = collectActions(p.rows.action);
     p.done = true;
     dlg.close('apply');
     if (p.settings) {
-      commit(() => applySettings(p, v, s));
+      commit(() => inForm(p.src, () => applySettings(p, v, s)));
     } else if (p.isNew) {
       applyProps(p.src, v, true);
       render();
@@ -1547,8 +1773,9 @@ function renameField(ctrl, name) {
   const old = ctrl.getAttribute('ref');
   const oldPath = chainPath(ctrl);
   const sameData = [...elements(state.doc.documentElement)].filter(
-    x => ['fx-control', 'fx-output'].includes(x.localName) && x.getAttribute('ref') === old && chainPath(x) === oldPath,
+    x => ['fx-control', 'fx-output'].includes(x.localName) && formOf(x) === rootFore() && x.getAttribute('ref') === old && chainPath(x) === oldPath,
   );
+  const binds = bindsAt(oldPath); // looked up before anything has the new name
   for (const n of contextNodes(up(ctrl)) ?? []) {
     const k = [...n.children].find(c => c.localName === old);
     if (!k) continue;
@@ -1557,11 +1784,21 @@ function renameField(ctrl, name) {
     k.replaceWith(renamed);
   }
   for (const x of sameData) x.setAttribute('ref', name);
-  const newPath = chainPath(ctrl);
-  const model = [...rootFore().children].find(c => c.localName === 'fx-model');
-  for (const b of model?.children ?? []) if (b.localName === 'fx-bind' && b.getAttribute('ref') === oldPath) b.setAttribute('ref', newPath);
+  for (const b of binds) {
+    const ref = b.getAttribute('ref');
+    if (ref && ref !== '.') b.setAttribute('ref', ref.replace(/[^/]+$/, name));
+  }
 }
 
+/** the heading of a group or section */
+function setTitle(src, v) {
+  if (!('title' in v)) return;
+  let h = [...src.children].find(c => /^h[1-6]$/.test(c.localName));
+  if (v.title && !h) src.prepend((h = el('<h3></h3>')));
+  if (h) v.title ? (h.textContent = v.title) : h.remove();
+}
+
+/** v holds all values of a new element, but only the changed ones of an existing one */
 function applyProps(src, v, isNew) {
   if (src.localName === 'fx-control') {
     if (!isNew && 'name' in v && renamable(src) && slug(v.name) !== src.getAttribute('ref')) renameField(src, slug(v.name));
@@ -1573,21 +1810,27 @@ function applyProps(src, v, isNew) {
       else if (SIMPLE.test(external)) src.setAttribute('ref', external);
       else src.removeAttribute('ref');
     }
-    if (!childOf(src, 'label')) src.prepend(el('<label></label>'));
-    childOf(src, 'label').textContent = v.label;
-    if (v.type !== widgetType(src)) setWidget(src, v.type);
-    if (v.type === 'select' && 'option' in v && (choicesOf(src)?.simple ?? true)) setChoices(src, v.option);
-    if ('required' in v) {
-      const had = bindFor(src, false);
-      const any = v.required || v.readonly || v.constraint || v.relevant;
-      const b = any || had ? bindFor(src, true) : null; // null when the field has no plain data path to attach rules to
-      if (b) {
-        v.required ? b.setAttribute('required', 'true()') : b.removeAttribute('required');
-        v.readonly ? b.setAttribute('readonly', 'true()') : b.removeAttribute('readonly');
-        v.constraint ? b.setAttribute('constraint', v.constraint) : b.removeAttribute('constraint');
-        v.relevant?.trim() ? b.setAttribute('relevant', v.relevant.trim()) : b.removeAttribute('relevant');
-        if (!['required', 'readonly', 'constraint', 'relevant'].some(a => b.hasAttribute(a))) b.remove();
+    if ('label' in v) {
+      if (!childOf(src, 'label')) src.prepend(el('<label></label>'));
+      childOf(src, 'label').textContent = v.label;
+    }
+    if ('type' in v && v.type !== widgetType(src)) setWidget(src, v.type);
+    if ('option' in v && widgetType(src) === 'select' && (choicesOf(src)?.simple ?? true)) setChoices(src, v.option);
+    const rules = ['required', 'readonly', 'constraint', 'relevant'].filter(k => k in v);
+    const path = absRef(src); // null when the field has no plain data path to attach rules to
+    if (path) {
+      const touched = new Set();
+      for (const k of rules) {
+        let bind = ruleBind(bindsAt(path), k);
+        if (!bind && !v[k]) continue;
+        bind ??= addBind(path);
+        setRule(bind, k, v[k]);
+        touched.add(bind);
       }
+      // a bind goes when nothing is left of it; it may say more than the dialog knows (calculate, type, nested binds)
+      for (const b of touched) if (!b.children.length && b.getAttributeNames().every(a => a === 'ref' || a === 'data-fs')) b.remove();
+    }
+    if ('alert' in v) {
       let a = childOf(src, 'fx-alert');
       if (v.alert && !a) src.append((a = el('<fx-alert></fx-alert>')));
       if (a) v.alert ? (a.textContent = v.alert) : a.remove();
@@ -1599,10 +1842,12 @@ function applyProps(src, v, isNew) {
       else v[attr].trim() ? src.setAttribute(attr, v[attr].trim()) : src.removeAttribute(attr);
     }
   } else if (src.localName === 'fx-output') {
-    const text = v.label.trim();
-    let l = childOf(src, 'label');
-    if (text && !l) src.prepend((l = el('<label slot="label"></label>'))); // the output shows its label through that slot
-    if (l) text ? (l.textContent = text) : l.remove();
+    if ('label' in v) {
+      const text = v.label.trim();
+      let l = childOf(src, 'label');
+      if (text && !l) src.prepend((l = el('<label slot="label"></label>'))); // the output shows its label through that slot
+      if (l) text ? (l.textContent = text) : l.remove();
+    }
     if (isNew && 'name' in v) {
       const want = v.name.trim();
       const nodes = contextNodes(up(src));
@@ -1611,33 +1856,122 @@ function applyProps(src, v, isNew) {
       else src.setAttribute('ref', addDataNode(up(src), want));
     }
   } else if (src.localName === 'fx-switch') {
-    adjustSwitch(src, Number(v.cases), v.buttons);
+    if ('cases' in v || 'buttons' in v) adjustSwitch(src, Number(v.cases ?? casesOf(src).length), v.buttons ?? togglesOf(src).length > 0);
   } else if (src.localName === 'details') {
-    let sum = childOf(src, 'summary');
-    if (!sum) src.prepend((sum = el('<summary></summary>')));
-    sum.textContent = v.summary;
-    v.open ? src.setAttribute('open', '') : src.removeAttribute('open');
+    if ('summary' in v) {
+      let sum = childOf(src, 'summary');
+      if (!sum) src.prepend((sum = el('<summary></summary>')));
+      sum.textContent = v.summary;
+    }
+    if ('open' in v) v.open ? src.setAttribute('open', '') : src.removeAttribute('open');
   } else if (src.localName === 'section') {
-    let h = [...src.children].find(c => /^h[1-6]$/.test(c.localName));
-    if (v.title && !h) src.prepend((h = el('<h3></h3>')));
-    if (h) v.title ? (h.textContent = v.title) : h.remove();
+    setTitle(src, v);
   } else if (src.localName === 'fx-trigger') {
-    childOf(src, 'button').textContent = v.label;
+    if ('label' in v) childOf(src, 'button').textContent = v.label;
+    if (v.actions) applyActions(src, v.actions);
   } else if (TEXTY.test(src.localName)) {
-    src.textContent = v.text;
+    if ('text' in v) src.textContent = v.text;
   } else if (src.classList.contains('fs-repeat')) {
     if (isNew) finishRepeat(src, v.name);
   } else if (src.localName === 'fx-group') {
-    let h = [...src.children].find(c => /^h[1-6]$/.test(c.localName));
-    if (v.title && !h) src.prepend((h = el('<h3></h3>')));
-    if (h) v.title ? (h.textContent = v.title) : h.remove();
-    src.className = src.className.replace(/\bfs-cols-\d\b/g, '').replace(/\bfs-card\b/g, '').trim();
-    if (Number(v.cols) > 1) src.classList.add(`fs-cols-${v.cols}`);
-    if (v.card) src.classList.add('fs-card');
+    setTitle(src, v);
+    if (!('cols' in v) && !('card' in v)) return;
+    if ('cols' in v) {
+      src.classList.remove(...[...src.classList].filter(c => /^fs-cols-\d$/.test(c)));
+      if (Number(v.cols) > 1) src.classList.add(`fs-cols-${v.cols}`);
+    }
+    if ('card' in v) src.classList.toggle('fs-card', v.card);
     if (!src.className) src.removeAttribute('class');
     ensureLayout();
   }
 }
+
+/* ---------- source: whatever the dialogs do not know ---------- */
+
+const srcDlg = $('#srcDlg');
+let sourceJob = null; // {el, text}: what the source editor was opened with; el is null for the whole page
+
+/** browsers write < and > in attribute values as entities; in the editor an expression reads as it is typed */
+const readable = html => html.replace(/<[a-zA-Z][^<>]*>/g, tag => tag.replace(/&gt;/g, '>').replace(/&lt;/g, '<'));
+
+/** the markup of an element as it is saved, moved to the left margin */
+function elementSource(node) {
+  const c = node.cloneNode(true);
+  const holder = state.doc.createElement('div');
+  holder.append(c);
+  for (const t of [...elements(holder)].filter(isPartTemplate)) t.remove();
+  for (const e of elements(holder)) e.removeAttribute('data-fs');
+  const html = readable(holder.innerHTML);
+  if (/<(pre|textarea)\b/i.test(html)) return html;
+  const indents = html.split('\n').slice(1).filter(l => l.trim()).map(l => l.match(/^[ \t]*/)[0].length);
+  return indents.length ? html.replace(new RegExp(`\n[ \\t]{${Math.min(...indents)}}`, 'g'), '\n') : html;
+}
+
+async function openSource(node) {
+  await import('../fore-codemirror/dist/fore-codemirror-bundle.js');
+  const text = node ? elementSource(node) : readable(serialize(true));
+  sourceJob = { el: node, text };
+  $('#srcTitle').textContent = node ? `Source of <${node.localName}>` : `Source of ${state.name}`;
+  $('#srcErr').textContent = '';
+  srcDlg.showModal();
+  const editor = $('#srcDlg fore-codemirror');
+  editor.content = text;
+  editor.focus();
+}
+
+/** includes keep the parts that were loaded and edited, as they are saved in files of their own */
+function keepParts(root) {
+  const parts = new Map([...elements(root)].filter(isPartTemplate).map(t => [t.getAttribute('data-fs-part'), t.innerHTML]));
+  return newRoot => {
+    for (const inc of [...elements(newRoot)].filter(e => e.localName === 'fx-include' && e.hasAttribute('src'))) {
+      if (!parts.has(inc.getAttribute('src')) || [...inc.children].some(isPartTemplate)) continue;
+      const t = inc.ownerDocument.createElement('template');
+      t.setAttribute('data-fs-part', inc.getAttribute('src'));
+      t.innerHTML = parts.get(inc.getAttribute('src'));
+      inc.append(t);
+    }
+  };
+}
+
+/** replaces an element, or the whole page, by what was typed. Returns what is wrong with it, if anything. */
+function applySource({ el: node, text }, typed) {
+  if (typed === text) return '';
+  if (node) {
+    const t = state.doc.createElement('template');
+    t.innerHTML = typed.trim();
+    const first = t.content.firstElementChild;
+    if (!first) return 'There is no element here. To delete it, use 🗑.';
+    for (const e of elements(t.content)) e.removeAttribute('data-fs');
+    first.setAttribute('data-fs', node.getAttribute('data-fs'));
+    commit(() => {
+      const restoreParts = keepParts(node);
+      const holder = state.doc.createElement('div');
+      holder.append(...t.content.childNodes);
+      restoreParts(holder);
+      node.replaceWith(...holder.childNodes);
+      assignIds();
+    });
+  } else {
+    const doc = new DOMParser().parseFromString(typed.trimEnd(), 'text/html');
+    if (rootFore() && !doc.querySelector('fx-fore')) return 'The page has to keep its <fx-fore> element.';
+    commit(() => {
+      const restoreParts = keepParts(state.doc.documentElement);
+      state.doc = doc;
+      restoreParts(doc.documentElement);
+      for (const e of elements(doc.documentElement)) e.removeAttribute('data-fs');
+      assignIds();
+      state.cursor = null;
+    }, null);
+  }
+  return '';
+}
+
+$('#srcCancel').onclick = () => srcDlg.close();
+$('#srcApply').onclick = () => {
+  const problem = applySource(sourceJob, $('#srcDlg fore-codemirror').content);
+  $('#srcErr').textContent = problem;
+  if (!problem) srcDlg.close();
+};
 
 /* ---------- adding things ---------- */
 
@@ -1658,7 +1992,7 @@ function addAtCursor(kind) {
 }
 
 const PALETTE = [
-  ['Fields', [['text', 'Aa', 'Text'], ['number', '12', 'Number'], ['date', '📅', 'Date'], ['textarea', '¶', 'Long text'], ['checkbox', '☑', 'Checkbox'], ['select', '▾', 'Choice'], ['output', '＝', 'Output']]],
+  ['Fields', [['text', 'Aa', 'Text'], ['number', '12', 'Number'], ['date', '📅', 'Date'], ['textarea', '¶', 'Long text'], ['checkbox', '☑', 'Checkbox'], ['select', '▾', 'Choice'], ['output', '＝', 'Output'], ['button', '⏺', 'Button']]],
   ['Container', [['group', '▭', 'Group'], ['cols2', '▥', '2 columns'], ['cols3', '▦', '3 columns'], ['repeat', '☰', 'Repeat'], ['switch', '⇄', 'Switch']]],
   ['Content', [['heading', 'H', 'Heading'], ['paragraph', 'P', 'Paragraph'], ['section', '§', 'Section'], ['details', '▸', 'Details']]],
 ];
@@ -1704,10 +2038,9 @@ document.addEventListener('keydown', e => {
 
 tools.querySelector('#up').onclick = () => nudge(state.selected, -1);
 tools.querySelector('#down').onclick = () => nudge(state.selected, 1);
-tools.querySelector('#editprops').onclick = () => {
-  const src = findById(state.selected);
-  if (src && editable(src)) openProps(src, false);
-};
+tools.querySelector('#editprops').onclick = editSelected;
+tools.querySelector('#elsource').onclick = () => openSource(findById(state.selected));
+$('#source').onclick = () => openSource(null);
 tools.querySelector('#del').onclick = () => remove(state.selected);
 $('#grip').addEventListener('dragstart', e => {
   dragging = { type: 'move', id: state.selected };
@@ -1721,6 +2054,7 @@ $('#grip').addEventListener('dragend', () => {
 });
 
 function onKey(e) {
+  if (document.querySelector('dialog[open]')) return; // keys belong to the dialog, and its editor
   const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
   if ((e.metaKey || e.ctrlKey) && e.key === 'z') {
     e.preventDefault();
@@ -1782,12 +2116,15 @@ function askExternalForm(src, base) {
 function load(html, name, base = null, snippet = null, fresh = false) {
   const doc = new DOMParser().parseFromString(html, 'text/html');
   state.snippets = 0;
-  if (!doc.querySelector('fx-fore')) {
-    const list = snippetsOf(doc);
-    if (!list.length) return alert('This file has no <fx-fore> element.');
+  // a page with an address but no form of its own (a script builds what it shows) is opened for editing its source
+  const list = doc.querySelector('fx-fore') ? [] : snippetsOf(doc);
+  if (!doc.querySelector('fx-fore') && !list.length && !base) return alert('This file has no <fx-fore> element.');
+  if (list.length) {
     if (list.length > 1 && snippet == null) return pickSnippet(list, html, name, base);
     const n = Math.min(Math.max(snippet ?? 1, 1), list.length);
-    doc.body.replaceChildren(...[...list[n - 1].content.childNodes].map(c => doc.importNode(c, true)));
+    // the page's scripts stay (they load Fore and the widgets), except what only wires up the documentation page
+    const scripts = [...doc.body.querySelectorAll('script')].filter(x => x.hasAttribute('src') || !x.textContent.includes('demo-snippet'));
+    doc.body.replaceChildren(...[...list[n - 1].content.childNodes].map(c => doc.importNode(c, true)), ...scripts.flatMap(x => [x, '\n']));
     name = `${name.replace(/\.html?$/, '')}-example-${n}.html`;
     state.snippets = list.length;
   }
@@ -1809,6 +2146,7 @@ function load(html, name, base = null, snippet = null, fresh = false) {
     }
     assignIds();
     if (fresh) setTheme(true);
+    state.saved = savedText();
     const section = fresh && rootFore().querySelector(':scope > fx-group');
     if (section) {
       // start inside the section: the first things added go into it
@@ -1840,7 +2178,21 @@ function download(name, text) {
   a.download = name;
   a.click();
 }
+/** everything Save writes: the page, and the parts that differ from their files */
+const savedText = () => [serialize(true), ...(state.base ? partFiles().filter(p => p.changed).map(p => p.text) : [])].join('\0');
+
+/** is there work that leaving the studio would lose? Also what is typed in the source editor but not applied. */
+const unsaved = () =>
+  !!state.doc && (savedText() !== state.saved || (srcDlg.open && $('#srcDlg fore-codemirror').content !== sourceJob.text));
+
+window.addEventListener('beforeunload', e => {
+  if (!unsaved()) return;
+  e.preventDefault();
+  e.returnValue = '';
+});
+
 $('#save').onclick = () => {
+  state.saved = savedText();
   download(state.name, serialize(true));
   // the parts pulled in through includes go to their own files, but only the ones that were changed
   partFiles()
@@ -1908,7 +2260,8 @@ function openTemplate() {
   fetchText(url)
     .then(t => {
       if (t == null) throw new Error('not found');
-      load(t, 'untitled.html', url.href, null, true);
+      // a page opened meanwhile (the form in another file, asked about at start) is not to be replaced
+      if (!state.doc) load(t, 'untitled.html', url.href, null, true);
     })
     .catch(() => {
       alert(`The template page ${url.pathname.split('/').pop()} was not found: starting with a bare page.`);

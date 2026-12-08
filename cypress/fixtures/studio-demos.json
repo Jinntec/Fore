@@ -1,5 +1,5 @@
 {
- "_comment": "The demos linked from doc/demos.html. \"open\" ones must open in the studio (example 1 of a documentation page); \"known\" ones are listed with the reason they do not.",
+ "_comment": "The demos linked from doc/demos.html. \"open\" ones must open in the studio (example 1 of a documentation page); \"known\" ones have a form that does not run, and are covered by source.cy.ts.",
  "open": [
   "playground/index.html",
   "getstarted.html",
@@ -139,8 +139,8 @@
   "authoring-check.html"
  ],
  "known": {
-  "submission-credentials.html": "the demo itself loads a URL that does not exist (404), which stops its form",
-  "submission-replace-blank.html": "fails in its original page too: \"start.matches is not a function\" (a Fore or demo problem)",
-  "fore-codemirror/index.html": "no static form: there is no fx-fore in the page markup"
+  "submission-credentials.html": "opens for editing its source; the form does not run, as the demo itself loads a URL that does not exist (404)",
+  "submission-replace-blank.html": "opens for editing; the form does not run, as in its original page: \"start.matches is not a function\" (a Fore or demo problem)",
+  "fore-codemirror/index.html": "opens for editing its source only: there is no fx-fore in the page markup"
  }
 }

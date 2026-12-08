@@ -1,6 +1,6 @@
 import * as openDemos from '../../fixtures/studio-demos.json';
 import * as demos from '../../fixtures/studio-demo-examples.json';
-import { openContents, ready, snippetCount, source, STUDIO } from '../../support/studio';
+import { openContents, q, ready, snippetCount, source, STUDIO } from '../../support/studio';
 
 /**
  * The demos linked from doc/demos.html (cypress/fixtures/studio-demos.json), opened in the studio the way a
@@ -23,6 +23,12 @@ describe('studio: every example of the curated demos opens', () => {
             return;
           }
           cy.get('#name').should('not.have.text', 'untitled.html');
+          // ready is not enough: a page can run and still show nothing
+          cy.wrap(null).should(() => {
+            const fore = q('fx-fore')!; // it may have no box of its own (display: contents)
+            const seen = [fore, ...fore.querySelectorAll('*')].some(e => e.getBoundingClientRect().height > 0);
+            expect(seen, 'the form can be seen').to.be.true;
+          });
           snippetCount().should('equal', count);
           source().then(doc => {
             expect(doc.querySelectorAll('fx-fore').length, 'a form').to.be.greaterThan(0);

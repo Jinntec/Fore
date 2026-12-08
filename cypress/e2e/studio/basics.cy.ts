@@ -65,6 +65,7 @@ describe('studio: basics', () => {
         'checkbox',
         'select',
         'output',
+        'button',
         'group',
         'cols2',
         'cols3',
@@ -510,7 +511,9 @@ describe('studio: the dialog calls things what the markup calls them', () => {
     add('repeat', { name: 'orders' });
     clickAt('fx-repeatitem fx-trigger');
     cy.get('#editprops').click();
-    labels().should('deep.equal', ['button']);
+    // and what it does, with the attribute of that action
+    labels().should('deep.equal', ['button', 'ref']);
+    cy.get('#propsForm [data-card="action:0"] code').should('have.text', '<fx-delete>');
     cy.get('#cancelProps').click();
   });
 

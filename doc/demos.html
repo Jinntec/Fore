@@ -807,6 +807,14 @@
     </footer>
 
     <script type="module" src="../demo/demo.js"></script>
+    <script type="module">
+        // demos.html?studio: the demos open in the Fore studio, to be edited (needs the dev server)
+        if (new URLSearchParams(location.search).has('studio')) {
+            for (const a of document.querySelectorAll('a[href^="../demo/"]:not([href*="/studio/"]), a[href="reference.html"]')) {
+                a.href = `../demo/studio/index.html?open=${encodeURIComponent(a.href)}`;
+            }
+        }
+    </script>
 
 </body>
 </html>

@@ -10,6 +10,7 @@ import {
   open,
   q,
   qa,
+  ready,
   refs,
   select,
   source,
@@ -22,6 +23,18 @@ function editField() {
   cy.get('#tools').should('be.visible');
   cy.get('#editprops').click();
 }
+
+const EXPRESSIONS = `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Rules</title></head>
+<body>
+<fx-fore>
+  <fx-model>
+    <fx-instance type="html"><data><kind></kind><name></name></data></fx-instance>
+    <fx-bind ref="name" required="../kind = 'a'" readonly="../kind = 'b'"></fx-bind>
+  </fx-model>
+  <fx-group><fx-control ref="name"><label>Name</label></fx-control></fx-group>
+</fx-fore>
+</body></html>`;
 
 describe('studio: rules on fields', () => {
   beforeEach(() => open(EMPTY_PAGE));
@@ -126,6 +139,46 @@ describe('studio: rules on fields', () => {
     fill({ required: false });
     apply();
     binds().should('deep.equal', []);
+  });
+
+  describe('required and readonly given as an expression', () => {
+    const bind = (rules: string) => [`<fx-bind ref="name" ${rules}></fx-bind>`];
+    const original = bind(`required="../kind = 'a'" readonly="../kind = 'b'"`);
+
+    beforeEach(() => {
+      cy.window().then(win => {
+        const loads = (win as any).__studio.loads();
+        cy.get('#file').selectFile(
+          { contents: Cypress.Buffer.from(EXPRESSIONS), fileName: 'rules.html', mimeType: 'text/html' },
+          { force: true },
+        );
+        cy.window().should(w => expect((w as any).__studio.loads()).to.be.greaterThan(loads));
+        ready();
+      });
+      editField();
+    });
+
+    it('shows the expressions', () => {
+      cy.get('#propsForm [name="required"]').should('have.value', "../kind = 'a'");
+      cy.get('#propsForm [name="readonly"]').should('have.value', "../kind = 'b'");
+      cy.get('#cancelProps').click();
+    });
+
+    it('keeps them when something else is changed', () => {
+      fill({ label: 'Full name' });
+      apply();
+      binds().should('deep.equal', original);
+    });
+
+    it('changes and clears them', () => {
+      fill({ required: "../kind = 'c'", readonly: '' });
+      apply();
+      binds().should('deep.equal', bind(`required="../kind = 'c'"`));
+      editField();
+      fill({ required: '' });
+      apply();
+      binds().should('deep.equal', []);
+    });
   });
 
   it('removes the message together with its text', () => {

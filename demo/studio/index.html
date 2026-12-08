@@ -16,6 +16,7 @@
     <button id="redo" title="Redo">↷</button>
     <button id="data" title="Show the data of the page, live" aria-pressed="false">Data</button>
     <button id="gear" class="gear" title="Settings of this form">Settings<i hidden></i></button>
+    <button id="source" title="Edit the markup of the page">Source</button>
     <button id="save">Save</button>
     <label class="mode" title="Soft look for the page"><input id="theme" type="checkbox"> <span>Theme</span></label>
     <label class="mode"><input id="edit" type="checkbox" checked> <span>Edit</span></label>
@@ -30,14 +31,23 @@
             <button id="up" title="Move up">↑</button>
             <button id="down" title="Move down">↓</button>
             <button id="editprops" title="Edit properties (double-click)">✎</button>
+            <button id="elsource" title="Edit the markup of this element">&lt;/&gt;</button>
             <button id="del" title="Delete">🗑</button>
             <span id="partTag" class="part-tag" hidden></span>
         </div>
         <div id="pop" class="pop" hidden></div>
+        <div id="notice" class="notice" role="status" hidden><span id="noticeText"></span><button id="noticeClose" title="Close">✕</button></div>
     </section>
 </main>
 
 <dialog id="props"><form id="propsForm" onsubmit="return false"></form></dialog>
+
+<dialog id="srcDlg">
+    <h3 id="srcTitle">Source</h3>
+    <fore-codemirror></fore-codemirror>
+    <small id="srcErr" class="err"></small>
+    <div class="actions"><button type="button" id="srcCancel">Cancel</button><button type="button" id="srcApply" class="primary">Apply</button></div>
+</dialog>
 
 <dialog id="extDlg"><form id="extForm" onsubmit="return false"></form></dialog>
 
