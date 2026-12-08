@@ -686,7 +686,7 @@ function insertNew(kind, target, mode) {
     node.setAttribute('appearance', 'tabs');
   } else if (kind === 'upload') node = el('<fx-upload><label>Upload</label></fx-upload>');
   else if (kind === 'dialog') {
-    const id = `dialog${++state.counter}`;
+    const id = freeId('dialog');
     node = el(`<dialog id="${id}"><h3>Dialog</h3><fx-trigger><button>Close</button><fx-hide dialog="${id}"></fx-hide></fx-trigger></dialog>`);
     place(node, target, mode);
     place(el(`<fx-trigger><button>Open dialog</button><fx-show dialog="${id}"></fx-show></fx-trigger>`), node, 'before');
@@ -1501,8 +1501,17 @@ const bindRows = () =>
 const BIND_KEYS = ['ref', ...BIND_ATTRS.map(([a]) => a)];
 const bindValues = n => Object.fromEntries(BIND_KEYS.map(k => [k, form.elements[`b${n}-${k}`].value]));
 
-const blankInstance = () => ({ el: null, id: '', type: 'html', src: '' });
-const blankSubmission = () => ({ el: null, id: '', url: '', method: 'post', ref: '', replace: 'all', instance: '', done: '', error: '' });
+/** an id nothing has yet: not on the page, and not in a card of the open dialog */
+function freeId(prefix) {
+  const used = new Set([...elements(state.doc.documentElement)].map(e => e.getAttribute('id')));
+  for (const input of form.querySelectorAll('.card [name$="-id"]')) used.add(input.value.trim());
+  let n = 1;
+  while (used.has(`${prefix}${n}`)) n++;
+  return `${prefix}${n}`;
+}
+
+const blankInstance = () => ({ el: null, id: freeId('instance'), type: 'html', src: '' });
+const blankSubmission = () => ({ el: null, id: freeId('submission'), url: '', method: 'post', ref: '', replace: 'all', instance: '', done: '', error: '' });
 
 /** what a submission says when it is done or went wrong: an fx-message for that event */
 const messageOf = (sub, event) => [...sub.children].find(c => c.localName === 'fx-message' && c.getAttribute('event') === event);
@@ -1855,11 +1864,11 @@ const ACTION_FIELDS = {
   ],
   'fx-insert': [{ key: 'ref', pick: 'node', required: true, placeholder: 'the rows to add to, like items/item' }],
   'fx-delete': [{ key: 'ref', pick: 'node', required: true, placeholder: 'the data to remove (. inside a repeat: this row)' }],
-  'fx-send': [{ key: 'submission', required: true, choices: () => kidsOf('fx-submission').map(x => x.id) }],
+  'fx-send': [{ key: 'submission', required: true, choices: () => kidsOf('fx-submission').map(x => x.id), none: 'add one in Settings, tab fx-submission' }],
   'fx-message': [{ key: 'text', required: true, placeholder: 'what to say' }],
-  'fx-toggle': [{ key: 'case', required: true, choices: () => idsOf('fx-case') }],
-  'fx-show': [{ key: 'dialog', required: true, choices: () => idsOf('dialog') }],
-  'fx-hide': [{ key: 'dialog', required: true, choices: () => idsOf('dialog') }],
+  'fx-toggle': [{ key: 'case', required: true, choices: () => idsOf('fx-case'), none: 'add a Switch or Tabs first' }],
+  'fx-show': [{ key: 'dialog', required: true, choices: () => idsOf('dialog'), none: 'add a Dialog first' }],
+  'fx-hide': [{ key: 'dialog', required: true, choices: () => idsOf('dialog'), none: 'add a Dialog first' }],
 };
 
 /** the children of a trigger that happen when it is activated: everything of Fore's but its messages about itself */
@@ -1884,11 +1893,13 @@ function actionCard(r, n) {
     : `<label class="f">action<select name="a${n}-tag">${options(Object.keys(ACTION_FIELDS), r.tag)}</select></label>`;
   const body = (fields ?? []).map(f => {
     const name = `a${n}-${f.key}`;
-    const value = actionValue(r, f.key);
+    const choices = f.choices?.().filter(Boolean);
+    // a new action starts with the first thing it could mean; what the page has stays as it is, even when empty
+    const preset = !r.el && choices?.length;
+    const value = preset ? choices[0] : actionValue(r, f.key);
     const locked = f.key === 'text' && r.el?.children.length > 0;
-    const choices = f.choices?.();
     const input = choices
-      ? `<select name="${name}">${options(['', ...choices.filter(Boolean)], value)}</select>${choices.length ? '' : '<small>There is none in this form yet.</small>'}`
+      ? `<select name="${name}">${options(preset ? choices : ['', ...choices], value)}</select>${choices.length ? '' : `<small>There is none in this form yet: ${f.none}.</small>`}`
       : `<input type="text" name="${name}" value="${esc(value)}" ${locked ? 'readonly' : ''} placeholder="${esc(f.placeholder ?? '')}" autocomplete="off">`;
     // a ref of an action counts from where its button stands
     const picker = f.pick ? pickerHtml(name, f.pick, [...refChain(up(pending.src)), pending.src.getAttribute('ref') ?? '']) : '';
@@ -2023,7 +2034,9 @@ form.addEventListener('click', e => {
     pending.rows[kind].push(row);
     const n = pending.rows[kind].length - 1;
     form.querySelector(`[data-list="${kind}"]`).insertAdjacentHTML('beforeend', card(row, n));
-    form.querySelector(`[name="${first.replace('#', n)}"]`).focus();
+    const input = form.querySelector(`[name="${first.replace('#', n)}"]`);
+    input.focus();
+    if (first.endsWith('-id')) input.select(); // typing replaces the suggested id
     if (pending.settings) syncSettings();
     checkProps();
   }

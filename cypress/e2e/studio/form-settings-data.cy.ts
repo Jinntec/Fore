@@ -91,6 +91,7 @@ describe('studio: instances and submissions in the settings of the form', () => 
     it('wants an id, a plain one, and one that is not taken', () => {
       tab('fx-instance');
       addRow('instance');
+      fill({ 'i1-id': '' });
       cy.get('#applyProps').should('be.disabled');
       cy.get('#propsForm [data-err="i1-id"]').should('contain.text', 'needs an id');
       fill({ 'i1-id': 'a b' });
@@ -206,7 +207,8 @@ describe('studio: instances and submissions in the settings of the form', () => 
     it('wants an id and a url', () => {
       tab('fx-submission');
       addRow('submission');
-      cy.get('#applyProps').should('be.disabled');
+      cy.get('#applyProps').should('be.disabled'); // the url is still missing
+      fill({ 's0-id': '' });
       cy.get('#propsForm [data-err="s0-id"]').should('contain.text', 'needs an id');
       fill({ 's0-id': 'save' });
       cy.get('#propsForm [data-err="s0-url"]').should('contain.text', 'Where');
