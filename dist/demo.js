@@ -1,6 +1,6 @@
 var db = Object.defineProperty;
 var pb = (oe, ee, ne) => ee in oe ? db(oe, ee, { enumerable: true, configurable: true, writable: true, value: ne }) : oe[ee] = ne;
-var Vt = (oe, ee, ne) => pb(oe, typeof ee != "symbol" ? ee + "" : ee, ne);
+var zt = (oe, ee, ne) => pb(oe, typeof ee != "symbol" ? ee + "" : ee, ne);
 const nativeShadow = !(window.ShadyDOM && window.ShadyDOM.inUse);
 let nativeCssVariables_;
 function calcCssVariables(oe) {
@@ -242,8 +242,8 @@ class ApplyShim {
     for (; ie = MIXIN_MATCH.exec(ee); ) {
       let se = ie[0], ce = ie[1], he = ie.index, de = he + se.indexOf("@apply"), fe = he + se.length, ge = ee.slice(0, de), we = ee.slice(fe), be = ne ? this._fallbacksFromPreviousRules(ne) : {};
       Object.assign(be, this._cssTextToMap(ge));
-      let Ne = this._atApplyToCssProperties(ce, be);
-      ee = `${ge}${Ne}${we}`, MIXIN_MATCH.lastIndex = he + Ne.length;
+      let Te = this._atApplyToCssProperties(ce, be);
+      ee = `${ge}${Te}${we}`, MIXIN_MATCH.lastIndex = he + Te.length;
     }
     return ee;
   }
@@ -271,14 +271,14 @@ class ApplyShim {
     if (invalidCallback) for (let ne in ee.dependants) ne !== this._currentElement && invalidCallback(ne);
   }
   _produceCssProperties(ee, ne, ie, se, ce) {
-    if (ie && processVariableAndFallback(ie, (Le, $e) => {
-      $e && this._map.get($e) && (se = `@apply ${$e};`);
+    if (ie && processVariableAndFallback(ie, (Le, He) => {
+      He && this._map.get(He) && (se = `@apply ${He};`);
     }), !se) return ee;
     let he = this._consumeCssProperties("" + se, ce), de = ee.slice(0, ee.indexOf("--")), fe = this._cssTextToMap(he, true), ge = fe, we = this._map.get(ne), be = we && we.properties;
     be ? ge = Object.assign(Object.create(be), fe) : this._map.set(ne, ge);
-    let Ne = [], Ee, Se, Pe = false;
-    for (Ee in ge) Se = fe[Ee], Se === void 0 && (Se = "initial"), be && !(Ee in be) && (Pe = true), Ne.push(`${ne}${MIXIN_VAR_SEP}${Ee}: ${Se}`);
-    return Pe && this._invalidateMixinEntry(we), we && (we.properties = ge), ie && (de = `${ee};${de}`), `${de}${Ne.join("; ")};`;
+    let Te = [], Ee, Se, Fe = false;
+    for (Ee in ge) Se = fe[Ee], Se === void 0 && (Se = "initial"), be && !(Ee in be) && (Fe = true), Te.push(`${ne}${MIXIN_VAR_SEP}${Ee}: ${Se}`);
+    return Fe && this._invalidateMixinEntry(we), we && (we.properties = ge), ie && (de = `${ee};${de}`), `${de}${Te.join("; ")};`;
   }
 }
 ApplyShim.prototype.detectMixin = ApplyShim.prototype.detectMixin, ApplyShim.prototype.transformStyle = ApplyShim.prototype.transformStyle, ApplyShim.prototype.transformCustomStyle = ApplyShim.prototype.transformCustomStyle, ApplyShim.prototype.transformRules = ApplyShim.prototype.transformRules, ApplyShim.prototype.transformRule = ApplyShim.prototype.transformRule, ApplyShim.prototype.transformTemplate = ApplyShim.prototype.transformTemplate, ApplyShim.prototype._separator = MIXIN_VAR_SEP, Object.defineProperty(ApplyShim.prototype, "invalidCallback", { get() {
@@ -1000,8 +1000,8 @@ const TemplateStamp = dedupingMixin((oe) => {
       let fe = de.nodeList = new Array(ce.length);
       de.$ = {};
       for (let ge = 0, we = ce.length, be; ge < we && (be = ce[ge]); ge++) {
-        let Ne = fe[ge] = findTemplateNode(de, be);
-        applyIdToMap(this, de.$, Ne, be), applyTemplateInfo(this, Ne, be, se), applyEventListener(this, Ne, be);
+        let Te = fe[ge] = findTemplateNode(de, be);
+        applyIdToMap(this, de.$, Te, be), applyTemplateInfo(this, Te, be, se), applyEventListener(this, Te, be);
       }
       return de = de, de;
     }
@@ -1036,7 +1036,7 @@ function runEffects(oe, ee, ne, ie, se, ce) {
     const de = dedupeId++;
     for (let fe in ne) {
       let ge = se ? root(fe) : fe, we = ee[ge];
-      if (we) for (let be = 0, Ne = we.length, Ee; be < Ne && (Ee = we[be]); be++) (!Ee.info || Ee.info.lastRun !== de) && (!se || pathMatchesTrigger(fe, Ee.trigger)) && (Ee.info && (Ee.info.lastRun = de), Ee.fn(oe, fe, ne, ie, Ee.info, se, ce), he = true);
+      if (we) for (let be = 0, Te = we.length, Ee; be < Te && (Ee = we[be]); be++) (!Ee.info || Ee.info.lastRun !== de) && (!se || pathMatchesTrigger(fe, Ee.trigger)) && (Ee.info && (Ee.info.lastRun = de), Ee.fn(oe, fe, ne, ie, Ee.info, se, ce), he = true);
     }
     return he;
   }
@@ -1044,7 +1044,7 @@ function runEffects(oe, ee, ne, ie, se, ce) {
 }
 function runEffectsForProperty(oe, ee, ne, ie, se, ce, he, de) {
   let fe = false, ge = he ? root(ie) : ie, we = ee[ge];
-  if (we) for (let be = 0, Ne = we.length, Ee; be < Ne && (Ee = we[be]); be++) (!Ee.info || Ee.info.lastRun !== ne) && (!he || pathMatchesTrigger(ie, Ee.trigger)) && (Ee.info && (Ee.info.lastRun = ne), Ee.fn(oe, ie, se, ce, Ee.info, he, de), fe = true);
+  if (we) for (let be = 0, Te = we.length, Ee; be < Te && (Ee = we[be]); be++) (!Ee.info || Ee.info.lastRun !== ne) && (!he || pathMatchesTrigger(ie, Ee.trigger)) && (Ee.info && (Ee.info.lastRun = ne), Ee.fn(oe, ie, se, ce, Ee.info, he, de), fe = true);
   return fe;
 }
 function pathMatchesTrigger(oe, ee) {
@@ -1501,11 +1501,11 @@ const PropertyEffects = dedupingMixin((oe) => {
     _marshalArgs(se, ce, he) {
       const de = this.__data, fe = [];
       for (let ge = 0, we = se.length; ge < we; ge++) {
-        let { name: be, structured: Ne, wildcard: Ee, value: Se, literal: Pe } = se[ge];
-        if (!Pe) if (Ee) {
-          const Le = isDescendant(be, ce), $e = getArgValue(de, he, Le ? ce : be);
-          Se = { path: Le ? ce : be, value: $e, base: Le ? get(de, be) : $e };
-        } else Se = Ne ? getArgValue(de, he, be) : de[be];
+        let { name: be, structured: Te, wildcard: Ee, value: Se, literal: Fe } = se[ge];
+        if (!Fe) if (Ee) {
+          const Le = isDescendant(be, ce), He = getArgValue(de, he, Le ? ce : be);
+          Se = { path: Le ? ce : be, value: He, base: Le ? get(de, be) : He };
+        } else Se = Te ? getArgValue(de, he, be) : de[be];
         if (legacyUndefined && !this._overrideLegacyUndefined && Se === void 0 && se.length > 1) return NOOP;
         fe[ge] = Se;
       }
@@ -1583,21 +1583,21 @@ const PropertyEffects = dedupingMixin((oe) => {
       if (ge) {
         let we = de, be = "property";
         capitalAttributeRegex.test(de) ? be = "attribute" : de[de.length - 1] == "$" && (de = de.slice(0, -1), be = "attribute");
-        let Ne = literalFromParts(ge);
-        return Ne && be == "attribute" && (de == "class" && se.hasAttribute("class") && (Ne += " " + se.getAttribute(de)), se.setAttribute(de, Ne)), be == "attribute" && we == "disable-upgrade$" && se.setAttribute(de, ""), se.localName === "input" && we === "value" && se.setAttribute(we, ""), se.removeAttribute(we), be === "property" && (de = dashToCamelCase(de)), addBinding(this, ce, he, be, de, ge, Ne), true;
+        let Te = literalFromParts(ge);
+        return Te && be == "attribute" && (de == "class" && se.hasAttribute("class") && (Te += " " + se.getAttribute(de)), se.setAttribute(de, Te)), be == "attribute" && we == "disable-upgrade$" && se.setAttribute(de, ""), se.localName === "input" && we === "value" && se.setAttribute(we, ""), se.removeAttribute(we), be === "property" && (de = dashToCamelCase(de)), addBinding(this, ce, he, be, de, ge, Te), true;
       } else return ee._parseTemplateNodeAttribute.call(this, se, ce, he, de, fe);
     }
     static _parseTemplateNestedTemplate(se, ce, he) {
       let de = ee._parseTemplateNestedTemplate.call(this, se, ce, he);
       const fe = se.parentNode, ge = he.templateInfo, we = fe.localName === "dom-if", be = fe.localName === "dom-repeat";
       removeNestedTemplates && (we || be) && (fe.removeChild(se), he = he.parentInfo, he.templateInfo = ge, he.noted = true, de = false);
-      let Ne = ge.hostProps;
-      if (fastDomIf && we) Ne && (ce.hostProps = Object.assign(ce.hostProps || {}, Ne), removeNestedTemplates || (he.parentInfo.noted = true));
+      let Te = ge.hostProps;
+      if (fastDomIf && we) Te && (ce.hostProps = Object.assign(ce.hostProps || {}, Te), removeNestedTemplates || (he.parentInfo.noted = true));
       else {
         let Ee = "{";
-        for (let Se in Ne) {
-          let Pe = [{ mode: Ee, source: Se, dependencies: [Se], hostProp: true }];
-          addBinding(this, ce, he, "property", "_host_" + Se, Pe);
+        for (let Se in Te) {
+          let Fe = [{ mode: Ee, source: Se, dependencies: [Se], hostProp: true }];
+          addBinding(this, ce, he, "property", "_host_" + Se, Fe);
         }
       }
       return de;
@@ -1606,19 +1606,19 @@ const PropertyEffects = dedupingMixin((oe) => {
       let he = [], de = 0, fe;
       for (; (fe = bindingRegex.exec(se)) !== null; ) {
         fe.index > de && he.push({ literal: se.slice(de, fe.index) });
-        let ge = fe[1][0], we = !!fe[2], be = fe[3].trim(), Ne = false, Ee = "", Se = -1;
-        ge == "{" && (Se = be.indexOf("::")) > 0 && (Ee = be.substring(Se + 2), be = be.substring(0, Se), Ne = true);
-        let Pe = parseMethod(be), Le = [];
-        if (Pe) {
-          let { args: $e, methodName: Ue } = Pe;
-          for (let et = 0; et < $e.length; et++) {
-            let Ke = $e[et];
-            Ke.literal || Le.push(Ke);
+        let ge = fe[1][0], we = !!fe[2], be = fe[3].trim(), Te = false, Ee = "", Se = -1;
+        ge == "{" && (Se = be.indexOf("::")) > 0 && (Ee = be.substring(Se + 2), be = be.substring(0, Se), Te = true);
+        let Fe = parseMethod(be), Le = [];
+        if (Fe) {
+          let { args: He, methodName: $e } = Fe;
+          for (let nt = 0; nt < He.length; nt++) {
+            let it = He[nt];
+            it.literal || Le.push(it);
           }
-          let Ge = ce.dynamicFns;
-          (Ge && Ge[Ue] || Pe.static) && (Le.push(Ue), Pe.dynamicFn = true);
+          let Qe = ce.dynamicFns;
+          (Qe && Qe[$e] || Fe.static) && (Le.push($e), Fe.dynamicFn = true);
         } else Le.push(be);
-        he.push({ source: be, mode: ge, negate: we, customEvent: Ne, signature: Pe, dependencies: Le, event: Ee }), de = bindingRegex.lastIndex;
+        he.push({ source: be, mode: ge, negate: we, customEvent: Te, signature: Fe, dependencies: Le, event: Ee }), de = bindingRegex.lastIndex;
       }
       if (de && de < se.length) {
         let ge = se.substring(de);
@@ -1723,22 +1723,22 @@ const version = "3.4.1", builtCSS = window.ShadyCSS && window.ShadyCSS.cssBuild,
   }
   function ce(fe, ge, we, be) {
     if (!builtCSS) {
-      const Ne = ge.content.querySelectorAll("style"), Ee = stylesFromTemplate(ge), Se = stylesFromModuleImports(we), Pe = ge.content.firstElementChild;
-      for (let $e = 0; $e < Se.length; $e++) {
-        let Ue = Se[$e];
-        Ue.textContent = fe._processStyleText(Ue.textContent, be), ge.content.insertBefore(Ue, Pe);
+      const Te = ge.content.querySelectorAll("style"), Ee = stylesFromTemplate(ge), Se = stylesFromModuleImports(we), Fe = ge.content.firstElementChild;
+      for (let He = 0; He < Se.length; He++) {
+        let $e = Se[He];
+        $e.textContent = fe._processStyleText($e.textContent, be), ge.content.insertBefore($e, Fe);
       }
       let Le = 0;
-      for (let $e = 0; $e < Ee.length; $e++) {
-        let Ue = Ee[$e], Ge = Ne[Le];
-        Ge !== Ue ? (Ue = Ue.cloneNode(true), Ge.parentNode.insertBefore(Ue, Ge)) : Le++, Ue.textContent = fe._processStyleText(Ue.textContent, be);
+      for (let He = 0; He < Ee.length; He++) {
+        let $e = Ee[He], Qe = Te[Le];
+        Qe !== $e ? ($e = $e.cloneNode(true), Qe.parentNode.insertBefore($e, Qe)) : Le++, $e.textContent = fe._processStyleText($e.textContent, be);
       }
     }
     if (window.ShadyCSS && window.ShadyCSS.prepareTemplate(ge, we), useAdoptedStyleSheetsWithBuiltCSS && builtCSS && supportsAdoptingStyleSheets) {
-      const Ne = ge.content.querySelectorAll("style");
-      if (Ne) {
+      const Te = ge.content.querySelectorAll("style");
+      if (Te) {
         let Ee = "";
-        Array.from(Ne).forEach((Se) => {
+        Array.from(Te).forEach((Se) => {
           Ee += Se.textContent, Se.parentNode.removeChild(Se);
         }), fe._styleSheet = new CSSStyleSheet(), fe._styleSheet.replaceSync(Ee);
       }
@@ -1767,7 +1767,7 @@ const version = "3.4.1", builtCSS = window.ShadyCSS && window.ShadyCSS.cssBuild,
     }
     static createObservers(ge, we) {
       const be = this.prototype;
-      for (let Ne = 0; Ne < ge.length; Ne++) be._createMethodObserver(ge[Ne], we);
+      for (let Te = 0; Te < ge.length; Te++) be._createMethodObserver(ge[Te], we);
     }
     static get template() {
       if (!this.hasOwnProperty(JSCompiler_renameProperty("_template", this))) {
@@ -1799,8 +1799,8 @@ const version = "3.4.1", builtCSS = window.ShadyCSS && window.ShadyCSS.cssBuild,
       if (ge) for (let we in ge) {
         let be = ge[we];
         if (this._canApplyPropertyDefault(we)) {
-          let Ne = typeof be.value == "function" ? be.value.call(this) : be.value;
-          this._hasAccessor(we) ? this._setPendingProperty(we, Ne, true) : this[we] = Ne;
+          let Te = typeof be.value == "function" ? be.value.call(this) : be.value;
+          this._hasAccessor(we) ? this._setPendingProperty(we, Te, true) : this[we] = Te;
         }
       }
     }
@@ -1814,8 +1814,8 @@ const version = "3.4.1", builtCSS = window.ShadyCSS && window.ShadyCSS.cssBuild,
       const we = this.prototype._template;
       if (we && !we.__polymerFinalized) {
         we.__polymerFinalized = true;
-        const be = this.importPath, Ne = be ? resolveUrl(be) : "";
-        ce(this, we, ge, Ne), this.prototype._bindTemplate(we);
+        const be = this.importPath, Te = be ? resolveUrl(be) : "";
+        ce(this, we, ge, Te), this.prototype._bindTemplate(we);
       }
     }
     connectedCallback() {
@@ -2243,8 +2243,8 @@ function calcEditDistances(oe, ee, ne, ie, se, ce) {
   for (let ge = 0; ge < de; ge++) fe[0][ge] = ge;
   for (let ge = 1; ge < he; ge++) for (let we = 1; we < de; we++) if (equals(oe[ee + we - 1], ie[se + ge - 1])) fe[ge][we] = fe[ge - 1][we - 1];
   else {
-    let be = fe[ge - 1][we] + 1, Ne = fe[ge][we - 1] + 1;
-    fe[ge][we] = be < Ne ? be : Ne;
+    let be = fe[ge - 1][we] + 1, Te = fe[ge][we - 1] + 1;
+    fe[ge][we] = be < Te ? be : Te;
   }
   return fe;
 }
@@ -2273,19 +2273,19 @@ function calcSplices(oe, ee, ne, ie, se, ce) {
   } else if (se == ce) return [newSplice(ee, [], ne - ee)];
   let we = spliceOperationsFromEditDistances(calcEditDistances(oe, ee, ne, ie, se, ce));
   fe = void 0;
-  let be = [], Ne = ee, Ee = se;
+  let be = [], Te = ee, Ee = se;
   for (let Se = 0; Se < we.length; Se++) switch (we[Se]) {
     case EDIT_LEAVE:
-      fe && (be.push(fe), fe = void 0), Ne++, Ee++;
+      fe && (be.push(fe), fe = void 0), Te++, Ee++;
       break;
     case EDIT_UPDATE:
-      fe || (fe = newSplice(Ne, [], 0)), fe.addedCount++, Ne++, fe.removed.push(ie[Ee]), Ee++;
+      fe || (fe = newSplice(Te, [], 0)), fe.addedCount++, Te++, fe.removed.push(ie[Ee]), Ee++;
       break;
     case EDIT_ADD:
-      fe || (fe = newSplice(Ne, [], 0)), fe.addedCount++, Ne++;
+      fe || (fe = newSplice(Te, [], 0)), fe.addedCount++, Te++;
       break;
     case EDIT_DELETE:
-      fe || (fe = newSplice(Ne, [], 0)), fe.removed.push(ie[Ee]), Ee++;
+      fe || (fe = newSplice(Te, [], 0)), fe.removed.push(ie[Ee]), Ee++;
       break;
   }
   return fe && be.push(fe), be;
@@ -2642,8 +2642,8 @@ const LegacyElementMixin = dedupingMixin((oe) => {
       if (!(de && fe)) return de || fe;
       let ge = Object.getOwnPropertyNames(fe);
       for (let we = 0, be; we < ge.length && (be = ge[we]); we++) {
-        let Ne = Object.getOwnPropertyDescriptor(fe, be);
-        Ne && Object.defineProperty(de, be, Ne);
+        let Te = Object.getOwnPropertyDescriptor(fe, be);
+        Te && Object.defineProperty(de, be, Te);
       }
       return de;
     }
@@ -2669,13 +2669,13 @@ const LegacyElementMixin = dedupingMixin((oe) => {
       de = de || this;
       let we = this.__boundListeners || (this.__boundListeners = /* @__PURE__ */ new WeakMap()), be = we.get(de);
       be || (be = {}, we.set(de, be));
-      let Ne = fe + ge;
-      be[Ne] || (be[Ne] = this._addMethodEventListenerToNode(de, fe, ge, this));
+      let Te = fe + ge;
+      be[Te] || (be[Te] = this._addMethodEventListenerToNode(de, fe, ge, this));
     }
     unlisten(de, fe, ge) {
       de = de || this;
-      let we = this.__boundListeners && this.__boundListeners.get(de), be = fe + ge, Ne = we && we[be];
-      Ne && (this._removeEventListenerFromNode(de, fe, Ne), we[be] = null);
+      let we = this.__boundListeners && this.__boundListeners.get(de), be = fe + ge, Te = we && we[be];
+      Te && (this._removeEventListenerFromNode(de, fe, Te), we[be] = null);
     }
     setScrollDirection(de, fe) {
       setTouchAction(fe || this, se[de] || "auto");
@@ -2916,7 +2916,7 @@ function GenerateClassFromInfo(oe, ee, ne) {
     attributeChanged(fe, ge, we) {
       super.attributeChanged();
       let be = se.attributeChanged;
-      if (be) for (let Ne = 0; Ne < be.length; Ne++) be[Ne].call(this, fe, ge, we);
+      if (be) for (let Te = 0; Te < be.length; Te++) be[Te].call(this, fe, ge, we);
     }
   }
   if (ne) {
@@ -6477,8 +6477,8 @@ let u$2 = class {
     let de = false;
     return ie.forEach(ne, (fe) => {
       const ge = this.trace(fe, se, ce, he);
-      var we, be, Ne;
-      be = ge, Ne = de, ee = (we = ee) === null ? be : be === null ? we : Array.isArray(be) ? be.reduce((Ee, Se) => l$2(Ee, Se, Ee === be), we) : l$2(we, be, Ne), de = ee === ge;
+      var we, be, Te;
+      be = ge, Te = de, ee = (we = ee) === null ? be : be === null ? we : Array.isArray(be) ? be.reduce((Ee, Se) => l$2(Ee, Se, Ee === be), we) : l$2(we, be, Te), de = ee === ge;
     }), ee;
   }
   trace(ee, ne, ie, se) {
@@ -6629,7 +6629,7 @@ let u$2 = class {
               ie.fail(fe);
               break;
             }
-            for (let Ne = 0; Ne < be; ++Ne) ie.step(fe, we[Ne], 0);
+            for (let Te = 0; Te < be; ++Te) ie.step(fe, we[Te], 0);
             break;
           }
           case 4: {
@@ -6867,76 +6867,76 @@ function w$1(oe) {
 }
 const Y = { s: L$1, S: b$1(L$1), i: X, I: b$1(X), c: Z, C: b$1(Z), d: O, D: k$1, w: N$1, W: v$1 }, U = C$1("*"), j$1 = C$1("\\"), R = C$1("{"), V = C$1("}"), W = C$1("["), q$1 = C$1("]"), z$1 = C$1("^"), $$1 = C$1("$"), _ = C$1(","), AA = C$1("-"), BA = C$1("("), aA = C$1(")"), nA = C$1("."), eA = C$1("|"), tA = C$1("+"), GA = C$1("?"), iA = C$1("-["), rA = S$1("0");
 function oA(oe) {
-  function ee(Ze) {
-    return new Set(Ze.split("").map((ut) => S$1(ut)));
+  function ee(Ke) {
+    return new Set(Ke.split("").map((ct) => S$1(ct)));
   }
-  function ne(Ze, ut) {
-    const ft = Ze.codePointAt(ut);
-    return ft === void 0 ? H$1(ut, ["any character"]) : o$1(ut + String.fromCodePoint(ft).length, ft);
+  function ne(Ke, ct) {
+    const ft = Ke.codePointAt(ct);
+    return ft === void 0 ? H$1(ct, ["any character"]) : o$1(ct + String.fromCodePoint(ft).length, ft);
   }
-  const ie = oe.language === "xpath" ? T(j$1, c$1([u$1(C$1("n"), () => 10), u$1(C$1("r"), () => 13), u$1(C$1("t"), () => 9), u$1(c$1([j$1, eA, nA, AA, z$1, GA, U, tA, R, V, $$1, BA, aA, W, q$1]), (Ze) => S$1(Ze))])) : T(j$1, c$1([u$1(C$1("n"), () => 10), u$1(C$1("r"), () => 13), u$1(C$1("t"), () => 9), u$1(c$1([j$1, eA, nA, AA, z$1, GA, U, tA, R, V, BA, aA, W, q$1]), (Ze) => S$1(Ze))]));
-  function se(Ze, ut) {
-    const ft = ee(ut);
-    return I$1(C$1(Ze), D$1(s$1(ne, (Gt) => ft.has(Gt), ut.split(""))), (Gt, Cr) => (function(Mn) {
-      const Te = x$1.get(Mn);
-      if (Te == null) throw new Error(Mn + " is not a valid unicode category");
-      return Te;
-    })(Cr === null ? Gt : Gt + String.fromCodePoint(Cr)));
+  const ie = oe.language === "xpath" ? T(j$1, c$1([u$1(C$1("n"), () => 10), u$1(C$1("r"), () => 13), u$1(C$1("t"), () => 9), u$1(c$1([j$1, eA, nA, AA, z$1, GA, U, tA, R, V, $$1, BA, aA, W, q$1]), (Ke) => S$1(Ke))])) : T(j$1, c$1([u$1(C$1("n"), () => 10), u$1(C$1("r"), () => 13), u$1(C$1("t"), () => 9), u$1(c$1([j$1, eA, nA, AA, z$1, GA, U, tA, R, V, BA, aA, W, q$1]), (Ke) => S$1(Ke))]));
+  function se(Ke, ct) {
+    const ft = ee(ct);
+    return I$1(C$1(Ke), D$1(s$1(ne, (Ht) => ft.has(Ht), ct.split(""))), (Ht, Cr) => (function(Mn) {
+      const Ne = x$1.get(Mn);
+      if (Ne == null) throw new Error(Mn + " is not a valid unicode category");
+      return Ne;
+    })(Cr === null ? Ht : Ht + String.fromCodePoint(Cr)));
   }
-  const ce = c$1([se("L", "ultmo"), se("M", "nce"), se("N", "dlo"), se("P", "cdseifo"), se("Z", "slp"), se("S", "mcko"), se("C", "cfon")]), he = [a$1(S$1("a"), S$1("z")), a$1(S$1("A"), S$1("Z")), a$1(S$1("0"), S$1("9")), B$1(45)].reduce(t$1), de = c$1([ce, u$1(T(C$1("Is"), /* @__PURE__ */ (function(Ze) {
-    return (ut, ft) => {
-      const Gt = Ze(ut, ft);
-      return Gt.success ? o$1(Gt.offset, ut.slice(ft, Gt.offset)) : Gt;
+  const ce = c$1([se("L", "ultmo"), se("M", "nce"), se("N", "dlo"), se("P", "cdseifo"), se("Z", "slp"), se("S", "mcko"), se("C", "cfon")]), he = [a$1(S$1("a"), S$1("z")), a$1(S$1("A"), S$1("Z")), a$1(S$1("0"), S$1("9")), B$1(45)].reduce(t$1), de = c$1([ce, u$1(T(C$1("Is"), /* @__PURE__ */ (function(Ke) {
+    return (ct, ft) => {
+      const Ht = Ke(ct, ft);
+      return Ht.success ? o$1(Ht.offset, ct.slice(ft, Ht.offset)) : Ht;
     };
-  })(d$1(s$1(ne, he, ["block identifier"])))), (Ze) => (function(ut, ft) {
-    const Gt = Q.get(ut);
-    if (Gt === void 0) {
+  })(d$1(s$1(ne, he, ["block identifier"])))), (Ke) => (function(ct, ft) {
+    const Ht = Q.get(ct);
+    if (Ht === void 0) {
       if (ft) return n$1;
-      throw new Error(`The unicode block identifier "${ut}" is not known.`);
+      throw new Error(`The unicode block identifier "${ct}" is not known.`);
     }
-    return Gt;
-  })(Ze, oe.language !== "xpath"))]), fe = E$1(C$1("\\p{"), de, V, true), ge = u$1(E$1(C$1("\\P{"), de, V, true), b$1), we = T(j$1, u$1(c$1("sSiIcCdDwW".split("").map((Ze) => C$1(Ze))), (Ze) => Y[Ze])), be = u$1(nA, () => w$1), Ne = c$1([we, fe, ge]), Ee = ee("\\[]"), Se = c$1([ie, s$1(ne, (Ze) => !Ee.has(Ze), ["unescaped character"])]), Pe = c$1([u$1(AA, () => null), Se]), Le = I$1(Pe, T(AA, Pe), a$1);
-  function $e(Ze, ut) {
-    return [Ze].concat(ut || []);
+    return Ht;
+  })(Ke, oe.language !== "xpath"))]), fe = E$1(C$1("\\p{"), de, V, true), ge = u$1(E$1(C$1("\\P{"), de, V, true), b$1), we = T(j$1, u$1(c$1("sSiIcCdDwW".split("").map((Ke) => C$1(Ke))), (Ke) => Y[Ke])), be = u$1(nA, () => w$1), Te = c$1([we, fe, ge]), Ee = ee("\\[]"), Se = c$1([ie, s$1(ne, (Ke) => !Ee.has(Ke), ["unescaped character"])]), Fe = c$1([u$1(AA, () => null), Se]), Le = I$1(Fe, T(AA, Fe), a$1);
+  function He(Ke, ct) {
+    return [Ke].concat(ct || []);
   }
-  const Ue = u$1(/* @__PURE__ */ (function(Ze) {
-    return (ut, ft) => {
-      const Gt = Ze(ut, ft);
-      return Gt.success ? o$1(ft, Gt.value) : Gt;
+  const $e = u$1(/* @__PURE__ */ (function(Ke) {
+    return (ct, ft) => {
+      const Ht = Ke(ct, ft);
+      return Ht.success ? o$1(ft, Ht.value) : Ht;
     };
-  })(c$1([q$1, iA])), () => null), Ge = S$1("-"), et = c$1([u$1(F$1(F$1(AA, g$1(W, ["not ["])), Ue), () => Ge), T(g$1(AA, ["not -"]), Se)]), Ke = c$1([I$1(u$1(et, B$1), c$1([function(Ze, ut) {
-    return Ke(Ze, ut);
-  }, Ue]), $e), I$1(c$1([Le, Ne]), c$1([at, Ue]), $e)]), Fe = c$1([I$1(u$1(Se, B$1), c$1([Ke, Ue]), $e), I$1(c$1([Le, Ne]), c$1([at, Ue]), $e)]);
-  function at(Ze, ut) {
-    return Fe(Ze, ut);
+  })(c$1([q$1, iA])), () => null), Qe = S$1("-"), nt = c$1([u$1(F$1(F$1(AA, g$1(W, ["not ["])), $e), () => Qe), T(g$1(AA, ["not -"]), Se)]), it = c$1([I$1(u$1(nt, B$1), c$1([function(Ke, ct) {
+    return it(Ke, ct);
+  }, $e]), He), I$1(c$1([Le, Te]), c$1([ut, $e]), He)]), Be = c$1([I$1(u$1(Se, B$1), c$1([it, $e]), He), I$1(c$1([Le, Te]), c$1([ut, $e]), He)]);
+  function ut(Ke, ct) {
+    return Be(Ke, ct);
   }
-  const Ct = u$1(Fe, (Ze) => Ze.reduce(t$1)), St = u$1(T(z$1, Ct), b$1), rn = I$1(c$1([T(g$1(z$1, ["not ^"]), Ct), St]), D$1(T(AA, (function(Ze, ut) {
-    return Ye(Ze, ut);
-  }))), y$1), Ye = E$1(W, rn, q$1, true), Qe = oe.language === "xpath" ? c$1([u$1(ie, B$1), Ne, Ye, be, u$1(z$1, () => (Ze) => Ze === -1), u$1($$1, () => (Ze) => Ze === -2)]) : c$1([u$1(ie, B$1), Ne, Ye, be]), Mr = oe.language === "xpath" ? ee(".\\?*+{}()|^$[]") : ee(".\\?*+{}()|[]"), Ie = s$1(ne, (Ze) => !Mr.has(Ze), ["NormalChar"]), Tr = u$1(T(j$1, I$1(u$1(s$1(ne, a$1(S$1("1"), S$1("9")), ["digit"]), (Ze) => Ze - rA), m$1(u$1(s$1(ne, a$1(rA, S$1("9")), ["digit"]), (Ze) => Ze - rA)), (Ze, ut) => {
-    ut.reduce((ft, Gt) => 10 * ft + Gt, Ze);
-  })), (Ze) => {
+  const Ct = u$1(Be, (Ke) => Ke.reduce(t$1)), St = u$1(T(z$1, Ct), b$1), rn = I$1(c$1([T(g$1(z$1, ["not ^"]), Ct), St]), D$1(T(AA, (function(Ke, ct) {
+    return Je(Ke, ct);
+  }))), y$1), Je = E$1(W, rn, q$1, true), Ye = oe.language === "xpath" ? c$1([u$1(ie, B$1), Te, Je, be, u$1(z$1, () => (Ke) => Ke === -1), u$1($$1, () => (Ke) => Ke === -2)]) : c$1([u$1(ie, B$1), Te, Je, be]), Mr = oe.language === "xpath" ? ee(".\\?*+{}()|^$[]") : ee(".\\?*+{}()|[]"), Ie = s$1(ne, (Ke) => !Mr.has(Ke), ["NormalChar"]), Tr = u$1(T(j$1, I$1(u$1(s$1(ne, a$1(S$1("1"), S$1("9")), ["digit"]), (Ke) => Ke - rA), m$1(u$1(s$1(ne, a$1(rA, S$1("9")), ["digit"]), (Ke) => Ke - rA)), (Ke, ct) => {
+    ct.reduce((ft, Ht) => 10 * ft + Ht, Ke);
+  })), (Ke) => {
     throw new Error("Backreferences in XPath patterns are not yet implemented.");
-  }), Nr = oe.language === "xpath" ? c$1([u$1(Ie, (Ze) => ({ kind: "predicate", value: B$1(Ze) })), u$1(Qe, (Ze) => ({ kind: "predicate", value: Ze })), u$1(E$1(BA, T(D$1(C$1("?:")), sr), aA, true), (Ze) => ({ kind: "regexp", value: Ze })), Tr]) : c$1([u$1(Ie, (Ze) => ({ kind: "predicate", value: B$1(Ze) })), u$1(Qe, (Ze) => ({ kind: "predicate", value: Ze })), u$1(E$1(BA, sr, aA, true), (Ze) => ({ kind: "regexp", value: Ze }))]), Dn = u$1(d$1(u$1(s$1(ne, a$1(rA, S$1("9")), ["digit"]), (Ze) => Ze - rA)), (Ze) => Ze.reduce((ut, ft) => 10 * ut + ft)), Dt = c$1([I$1(Dn, T(_, Dn), (Ze, ut) => {
-    if (ut < Ze) throw new Error("quantifier range is in the wrong order");
-    return { min: Ze, max: ut };
-  }), I$1(Dn, _, (Ze) => ({ min: Ze, max: null })), u$1(Dn, (Ze) => ({ min: Ze, max: Ze }))]), hs = oe.language === "xpath" ? I$1(c$1([u$1(GA, () => ({ min: 0, max: 1 })), u$1(U, () => ({ min: 0, max: null })), u$1(tA, () => ({ min: 1, max: null })), E$1(R, Dt, V, true)]), D$1(GA), (Ze, ut) => Ze) : c$1([u$1(GA, () => ({ min: 0, max: 1 })), u$1(U, () => ({ min: 0, max: null })), u$1(tA, () => ({ min: 1, max: null })), E$1(R, Dt, V, true)]), wn = m$1(I$1(Nr, u$1(D$1(hs), (Ze) => Ze === null ? { min: 1, max: 1 } : Ze), (Ze, ut) => [Ze, ut])), gn = I$1(wn, m$1(T(eA, f$1(wn))), (Ze, ut) => [Ze].concat(ut));
-  function sr(Ze, ut) {
-    return gn(Ze, ut);
+  }), Nr = oe.language === "xpath" ? c$1([u$1(Ie, (Ke) => ({ kind: "predicate", value: B$1(Ke) })), u$1(Ye, (Ke) => ({ kind: "predicate", value: Ke })), u$1(E$1(BA, T(D$1(C$1("?:")), sr), aA, true), (Ke) => ({ kind: "regexp", value: Ke })), Tr]) : c$1([u$1(Ie, (Ke) => ({ kind: "predicate", value: B$1(Ke) })), u$1(Ye, (Ke) => ({ kind: "predicate", value: Ke })), u$1(E$1(BA, sr, aA, true), (Ke) => ({ kind: "regexp", value: Ke }))]), Dn = u$1(d$1(u$1(s$1(ne, a$1(rA, S$1("9")), ["digit"]), (Ke) => Ke - rA)), (Ke) => Ke.reduce((ct, ft) => 10 * ct + ft)), Dt = c$1([I$1(Dn, T(_, Dn), (Ke, ct) => {
+    if (ct < Ke) throw new Error("quantifier range is in the wrong order");
+    return { min: Ke, max: ct };
+  }), I$1(Dn, _, (Ke) => ({ min: Ke, max: null })), u$1(Dn, (Ke) => ({ min: Ke, max: Ke }))]), hs = oe.language === "xpath" ? I$1(c$1([u$1(GA, () => ({ min: 0, max: 1 })), u$1(U, () => ({ min: 0, max: null })), u$1(tA, () => ({ min: 1, max: null })), E$1(R, Dt, V, true)]), D$1(GA), (Ke, ct) => Ke) : c$1([u$1(GA, () => ({ min: 0, max: 1 })), u$1(U, () => ({ min: 0, max: null })), u$1(tA, () => ({ min: 1, max: null })), E$1(R, Dt, V, true)]), wn = m$1(I$1(Nr, u$1(D$1(hs), (Ke) => Ke === null ? { min: 1, max: 1 } : Ke), (Ke, ct) => [Ke, ct])), gn = I$1(wn, m$1(T(eA, f$1(wn))), (Ke, ct) => [Ke].concat(ct));
+  function sr(Ke, ct) {
+    return gn(Ke, ct);
   }
-  const ds = (function(Ze) {
-    return I$1(Ze, P$1, h$1);
+  const ds = (function(Ke) {
+    return I$1(Ke, P$1, h$1);
   })(gn);
-  return function(Ze) {
-    let ut;
+  return function(Ke) {
+    let ct;
     try {
-      ut = ds(Ze, 0);
+      ct = ds(Ke, 0);
     } catch (ft) {
-      throw new Error(`Error parsing pattern "${Ze}": ${ft instanceof Error ? ft.message : ft}`);
+      throw new Error(`Error parsing pattern "${Ke}": ${ft instanceof Error ? ft.message : ft}`);
     }
-    return ut.success ? ut.value : (function(ft, Gt, Cr) {
-      const Mn = Cr.map((Te) => `"${Te}"`);
-      throw new Error(`Error parsing pattern "${ft}" at offset ${Gt}: expected ${Mn.length > 1 ? "one of " + Mn.join(", ") : Mn[0]} but found "${ft.slice(Gt, Gt + 1)}"`);
-    })(Ze, ut.offset, ut.expected);
+    return ct.success ? ct.value : (function(ft, Ht, Cr) {
+      const Mn = Cr.map((Ne) => `"${Ne}"`);
+      throw new Error(`Error parsing pattern "${ft}" at offset ${Ht}: expected ${Mn.length > 1 ? "one of " + Mn.join(", ") : Mn[0]} but found "${ft.slice(Ht, Ht + 1)}"`);
+    })(Ke, ct.offset, ct.expected);
   };
 }
 function lA(oe) {
@@ -7276,26 +7276,26 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
         return null;
     }
   }
-  var Ne = {}, Ee = {};
+  var Te = {}, Ee = {};
   function Se(te) {
     return /^([+-]?(\d*(\.\d*)?([eE][+-]?\d*)?|INF)|NaN)$/.test(te);
   }
-  function Pe(te) {
+  function Fe(te) {
     return /^[_:A-Za-z][-._:A-Za-z0-9]*$/.test(te);
   }
   function Le(te) {
-    return Pe(te) && /^[_A-Za-z]([-._A-Za-z0-9])*$/.test(te);
+    return Fe(te) && /^[_A-Za-z]([-._A-Za-z0-9])*$/.test(te);
   }
-  function $e(te) {
+  function He(te) {
     return te = te.split(":"), te.length === 1 ? Le(te[0]) : te.length !== 2 ? false : Le(te[0]) && Le(te[1]);
   }
-  function Ue(te) {
+  function $e(te) {
     return !/[\u0009\u000A\u000D]/.test(te);
   }
-  function Ge(te) {
+  function Qe(te) {
     return Le(te);
   }
-  const et = /* @__PURE__ */ new Map([[45, function() {
+  const nt = /* @__PURE__ */ new Map([[45, function() {
     return true;
   }], [46, function() {
     return true;
@@ -7331,13 +7331,13 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     return new RegExp(/^((([A-Za-z0-9+/] ?){4})*((([A-Za-z0-9+/] ?){3}[A-Za-z0-9+/])|(([A-Za-z0-9+/] ?){2}[AEIMQUYcgkosw048] ?=)|(([A-Za-z0-9+/] ?)[AQgw] ?= ?=)))?$/).test(te);
   }], [20, function() {
     return true;
-  }], [44, $e], [48, Ue], [52, function(te) {
-    return Ue(te) && !/^ | {2,}| $/.test(te);
+  }], [44, He], [48, $e], [52, function(te) {
+    return $e(te) && !/^ | {2,}| $/.test(te);
   }], [51, function(te) {
     return /^[a-zA-Z]{1,8}(-[a-zA-Z0-9]{1,8})*$/.test(te);
   }], [50, function(te) {
     return /^[-._:A-Za-z0-9]+$/.test(te);
-  }], [25, Pe], [23, $e], [24, Le], [42, Ge], [41, Ge], [26, function(te) {
+  }], [25, Fe], [23, He], [24, Le], [42, Qe], [41, Qe], [26, function(te) {
     return Le(te);
   }], [5, function(te) {
     return /^[+-]?\d+$/.test(te);
@@ -7346,35 +7346,35 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
   }], [17, function(te) {
     return /^-?P([0-9]+D)?(T([0-9]+H)?([0-9]+M)?([0-9]+(\.[0-9]+)?S)?)?$/.test(te);
   }]]);
-  var Ke = /* @__PURE__ */ Object.create(null);
+  var it = /* @__PURE__ */ Object.create(null);
   [{ C: 0, name: 59 }, { C: 0, name: 46, parent: 59, J: { whiteSpace: "preserve" } }, { C: 0, name: 19, parent: 46 }, { C: 0, name: 1, parent: 46 }, { C: 0, name: 0, parent: 46, J: { whiteSpace: "collapse" } }, { C: 0, name: 4, parent: 46, J: { whiteSpace: "collapse" } }, { C: 0, name: 6, parent: 46, J: { whiteSpace: "collapse" } }, { C: 0, name: 3, parent: 46, J: { whiteSpace: "collapse" } }, { C: 0, name: 18, parent: 46, J: { whiteSpace: "collapse" } }, { C: 0, name: 9, parent: 46, J: { Ca: "optional", whiteSpace: "collapse" } }, { C: 0, name: 8, parent: 46, J: { Ca: "optional", whiteSpace: "collapse" } }, { C: 0, name: 7, parent: 46, J: { Ca: "optional", whiteSpace: "collapse" } }, { C: 0, name: 11, parent: 46, J: { Ca: "optional", whiteSpace: "collapse" } }, { C: 0, name: 12, parent: 46, J: { Ca: "optional", whiteSpace: "collapse" } }, { C: 0, name: 13, parent: 46, J: { Ca: "optional", whiteSpace: "collapse" } }, { C: 0, name: 15, parent: 46, J: { Ca: "optional", whiteSpace: "collapse" } }, { C: 0, name: 14, parent: 46, J: { Ca: "optional", whiteSpace: "collapse" } }, { C: 0, name: 22, parent: 46, J: { whiteSpace: "collapse" } }, { C: 0, name: 21, parent: 46, J: { whiteSpace: "collapse" } }, { C: 0, name: 20, parent: 46, J: { whiteSpace: "collapse" } }, { C: 0, name: 23, parent: 46, J: { whiteSpace: "collapse" } }, { C: 0, name: 44, parent: 46, J: { whiteSpace: "collapse" } }, { C: 1, name: 10, R: 9, J: { whiteSpace: "collapse", Ca: "required" } }, { C: 1, name: 48, R: 1, J: { whiteSpace: "replace" } }, { C: 1, name: 52, R: 48, J: { whiteSpace: "collapse" } }, { C: 1, name: 51, R: 52, J: { whiteSpace: "collapse" } }, { C: 1, name: 50, R: 52, J: { whiteSpace: "collapse" } }, { C: 2, name: 49, type: 50, J: { minLength: 1, whiteSpace: "collapse" } }, { C: 1, name: 25, R: 52, J: { whiteSpace: "collapse" } }, { C: 1, name: 24, R: 25, J: { whiteSpace: "collapse" } }, { C: 1, name: 42, R: 24, J: { whiteSpace: "collapse" } }, { C: 1, name: 41, R: 24, J: { whiteSpace: "collapse" } }, { C: 2, name: 43, type: 41, J: { minLength: 1, whiteSpace: "collapse" } }, { C: 1, name: 26, R: 24, J: { whiteSpace: "collapse" } }, { C: 2, name: 40, type: 26, J: { minLength: 1, whiteSpace: "collapse" } }, { C: 0, name: 5, parent: 4, J: { ja: 0, whiteSpace: "collapse" } }, { C: 1, name: 27, R: 5, J: { ja: 0, va: "0", whiteSpace: "collapse" } }, { C: 1, name: 28, R: 27, J: { ja: 0, va: "-1", whiteSpace: "collapse" } }, { C: 1, name: 31, R: 5, J: { ja: 0, va: "9223372036854775807", wa: "-9223372036854775808", whiteSpace: "collapse" } }, { C: 1, name: 32, R: 31, J: { ja: 0, va: "2147483647", wa: "-2147483648", whiteSpace: "collapse" } }, { C: 1, name: 33, R: 32, J: { ja: 0, va: "32767", wa: "-32768", whiteSpace: "collapse" } }, { C: 1, name: 34, R: 33, J: { ja: 0, va: "127", wa: "-128", whiteSpace: "collapse" } }, { C: 1, name: 30, R: 5, J: { ja: 0, wa: "0", whiteSpace: "collapse" } }, { C: 1, name: 36, R: 30, J: { ja: 0, va: "18446744073709551615", wa: "0", whiteSpace: "collapse" } }, { C: 1, name: 35, R: 36, J: { ja: 0, va: "4294967295", wa: "0", whiteSpace: "collapse" } }, { C: 1, name: 38, R: 35, J: { ja: 0, va: "65535", wa: "0", whiteSpace: "collapse" } }, { C: 1, name: 37, R: 38, J: { ja: 0, va: "255", wa: "0", whiteSpace: "collapse" } }, { C: 1, name: 29, R: 30, J: { ja: 0, wa: "1", whiteSpace: "collapse" } }, { C: 1, name: 16, R: 18, J: { whiteSpace: "collapse" } }, { C: 1, name: 17, R: 18, J: { whiteSpace: "collapse" } }, { C: 1, name: 60, R: 59 }, { C: 3, name: 39, Da: [] }, { C: 1, name: 61, R: 60 }, { C: 1, name: 62, R: 60 }, { C: 0, name: 53, parent: 59 }, { C: 1, name: 54, R: 53 }, { C: 1, name: 58, R: 53 }, { C: 1, name: 47, R: 53 }, { C: 1, name: 56, R: 53 }, { C: 1, name: 57, R: 53 }, { C: 1, name: 55, R: 53 }, { C: 3, name: 2, Da: [4, 5, 6, 3] }, { C: 3, name: 63, Da: [] }].forEach((te) => {
     const re = te.name, ae = te.J || {};
     switch (te.C) {
       case 0:
-        te = te.parent ? Ke[te.parent] : null;
-        var le = et.get(re) || null;
-        Ke[re] = { C: 0, type: re, La: ae, parent: te, gb: le, Qa: be(re), Da: [] };
+        te = te.parent ? it[te.parent] : null;
+        var le = nt.get(re) || null;
+        it[re] = { C: 0, type: re, La: ae, parent: te, gb: le, Qa: be(re), Da: [] };
         break;
       case 1:
-        te = Ke[te.R], le = et.get(re) || null, Ke[re] = { C: 1, type: re, La: ae, parent: te, gb: le, Qa: te.Qa, Da: [] };
+        te = it[te.R], le = nt.get(re) || null, it[re] = { C: 1, type: re, La: ae, parent: te, gb: le, Qa: te.Qa, Da: [] };
         break;
       case 2:
-        Ke[re] = { C: 2, type: re, La: ae, parent: Ke[te.type], gb: null, Qa: Ne, Da: [] };
+        it[re] = { C: 2, type: re, La: ae, parent: it[te.type], gb: null, Qa: Te, Da: [] };
         break;
       case 3:
-        te = te.Da.map((ue) => Ke[ue]), Ke[re] = { C: 3, type: re, La: ae, parent: null, gb: null, Qa: Ee, Da: te };
+        te = te.Da.map((ue) => it[ue]), it[re] = { C: 3, type: re, La: ae, parent: null, gb: null, Qa: Ee, Da: te };
     }
   });
-  function Fe(te, re) {
-    if (!Ke[re]) throw Error("Unknown type");
+  function Be(te, re) {
+    if (!it[re]) throw Error("Unknown type");
     return { type: re, value: te };
   }
-  var at = Fe(true, 0), Ct = Fe(false, 0), St = (te = "A wrong argument type was specified in a function call.") => Error(`FORG0006: ${te}`), rn = class {
+  var ut = Be(true, 0), Ct = Be(false, 0), St = (te = "A wrong argument type was specified in a function call.") => Error(`FORG0006: ${te}`), rn = class {
     constructor(te, re) {
       this.done = te, this.value = re;
     }
-  }, Ye = new rn(true);
-  function Qe(te) {
+  }, Je = new rn(true);
+  function Ye(te) {
     return new rn(false, te);
   }
   function Mr(te, re) {
@@ -7387,13 +7387,13 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     return false;
   }
   function Ie(te, re) {
-    return te === re ? true : Mr(Ke[te], Ke[re]);
+    return te === re ? true : Mr(it[te], it[re]);
   }
   var Tr = class {
     constructor(te) {
-      this.o = Te, this.h = te;
+      this.o = Ne, this.h = te;
       let re = -1;
-      this.value = { next: () => (re++, re >= te.length ? Ye : Qe(te[re])) };
+      this.value = { next: () => (re++, re >= te.length ? Je : Ye(te[re])) };
     }
     hb() {
       return this;
@@ -7402,7 +7402,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
       let re = -1;
       return this.o.create({ next: () => {
         for (re++; re < this.h.length && !te(this.h[re], re, this); ) re++;
-        return re >= this.h.length ? Ye : Qe(this.h[re]);
+        return re >= this.h.length ? Je : Ye(this.h[re]);
       } });
     }
     first() {
@@ -7426,7 +7426,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     }
     map(te) {
       let re = -1;
-      return this.o.create({ next: () => ++re >= this.h.length ? Ye : Qe(te(this.h[re], re, this)) }, this.h.length);
+      return this.o.create({ next: () => ++re >= this.h.length ? Je : Ye(te(this.h[re], re, this)) }, this.h.length);
     }
     M(te) {
       return te(this.h);
@@ -7436,7 +7436,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     }
   }, Nr = class {
     constructor() {
-      this.value = { next: () => Ye };
+      this.value = { next: () => Je };
     }
     hb() {
       return this;
@@ -7511,7 +7511,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
         return 3;
     }
   }
-  function Ze(te) {
+  function Ke(te) {
     const re = te.value;
     if (Ie(te.type, 53)) return true;
     if (Ie(te.type, 0)) return re;
@@ -7519,12 +7519,12 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     if (Ie(te.type, 2)) return !isNaN(re) && re !== 0;
     throw St(`Cannot determine the effective boolean value of a value with the type ${Dt[te.type]}`);
   }
-  function ut(te, re = 0) {
+  function ct(te, re = 0) {
     te.h = re;
   }
   var ft = class {
     constructor(te, re = null) {
-      this.D = Te, this.value = { next: (ae) => this.o !== null && this.h >= this.o ? Ye : this.v[this.h] !== void 0 ? Qe(this.v[this.h++]) : (ae = te.next(ae), ae.done ? (this.o = this.h, ae) : ((this.l || 2 > this.h) && (this.v[this.h] = ae.value), this.h++, ae)) }, this.l = false, this.v = [], this.h = 0, this.o = re;
+      this.D = Ne, this.value = { next: (ae) => this.o !== null && this.h >= this.o ? Je : this.v[this.h] !== void 0 ? Ye(this.v[this.h++]) : (ae = te.next(ae), ae.done ? (this.o = this.h, ae) : ((this.l || 2 > this.h) && (this.v[this.h] = ae.value), this.h++, ae)) }, this.l = false, this.v = [], this.h = 0, this.o = re;
     }
     hb() {
       return this.D.create(this.N());
@@ -7540,7 +7540,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     first() {
       if (this.v[0] !== void 0) return this.v[0];
       const te = this.value.next(0);
-      return ut(this), te.done ? null : te.value;
+      return ct(this), te.done ? null : te.value;
     }
     N() {
       if (this.h > this.v.length && this.o !== this.v.length) throw Error("Implementation error: Sequence Iterator has progressed.");
@@ -7552,19 +7552,19 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     }
     ea() {
       const te = this.value, re = this.h;
-      ut(this);
+      ct(this);
       var ae = te.next(0);
-      if (ae.done) return ut(this, re), false;
-      if (ae = ae.value, Ie(ae.type, 53)) return ut(this, re), true;
+      if (ae.done) return ct(this, re), false;
+      if (ae = ae.value, Ie(ae.type, 53)) return ct(this, re), true;
       if (!te.next(0).done) throw St("Cannot determine the effective boolean value of a sequence with a length higher than one.");
-      return ut(this, re), Ze(ae);
+      return ct(this, re), Ke(ae);
     }
     Ra(te = false) {
       if (this.o !== null) return this.o;
       if (te) return -1;
       te = this.h;
       const re = this.N().length;
-      return ut(this, te), re;
+      return ct(this, te), re;
     }
     isEmpty() {
       return this.o === 0 ? true : this.first() === null;
@@ -7573,12 +7573,12 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
       if (this.o !== null) return this.o === 1;
       var te = this.value;
       const re = this.h;
-      return ut(this), te.next(0).done ? (ut(this, re), false) : (te = te.next(0), ut(this, re), te.done);
+      return ct(this), te.next(0).done ? (ct(this, re), false) : (te = te.next(0), ct(this, re), te.done);
     }
     map(te) {
       let re = 0;
       const ae = this.value;
-      return this.D.create({ next: (le) => (le = ae.next(le), le.done ? Ye : Qe(te(le.value, re++, this))) }, this.o);
+      return this.D.create({ next: (le) => (le = ae.next(le), le.done ? Je : Ye(te(le.value, re++, this))) }, this.o);
     }
     M(te, re) {
       const ae = this.value;
@@ -7597,11 +7597,11 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
       };
       return this.D.create({ next: (le) => re ? re.next(le) : this.isEmpty() ? (ae(te.empty ? te.empty(this) : te.default(this)), re.next(le)) : this.oa() ? (ae(te.m ? te.m(this) : te.default(this)), re.next(le)) : (ae(te.multiple ? te.multiple(this) : te.default(this)), re.next(le)) });
     }
-  }, Gt = class {
+  }, Ht = class {
     constructor(te) {
-      this.v = Te, this.h = te;
+      this.v = Ne, this.h = te;
       let re = false;
-      this.value = { next: () => re ? Ye : (re = true, Qe(te)) }, this.o = null;
+      this.value = { next: () => re ? Je : (re = true, Ye(te)) }, this.o = null;
     }
     hb() {
       return this;
@@ -7616,7 +7616,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
       return [this.h];
     }
     ea() {
-      return this.o === null && (this.o = Ze(this.h)), this.o;
+      return this.o === null && (this.o = Ke(this.h)), this.o;
     }
     Ra() {
       return 1;
@@ -7644,18 +7644,18 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
       case 0:
         return Cr;
       case 1:
-        return new Gt(te[0]);
+        return new Ht(te[0]);
       default:
         return new Tr(te);
     }
-    return te.next ? new ft(te, re) : new Gt(te);
+    return te.next ? new ft(te, re) : new Ht(te);
   }
-  var Te = { create: Mn, m: (te) => new Gt(te), empty: () => Mn(), $: () => Mn(at), S: () => Mn(Ct) };
-  function Xt(te) {
+  var Ne = { create: Mn, m: (te) => new Ht(te), empty: () => Mn(), $: () => Mn(ut), S: () => Mn(Ct) };
+  function jt(te) {
     const re = [], ae = te.value;
     return () => {
       let le = 0;
-      return Te.create({ next: () => {
+      return Ne.create({ next: () => {
         if (re[le] !== void 0) return re[le++];
         const ue = ae.next(0);
         return ue.done ? ue : re[le++] = ue;
@@ -7671,11 +7671,11 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     }
   };
   function Ws(te, re) {
-    const ae = te.value, le = re.map((ue) => ue === null ? null : Xt(ue));
+    const ae = te.value, le = re.map((ue) => ue === null ? null : jt(ue));
     return re = re.reduce((ue, pe, ye) => (pe === null && ue.push(te.o[ye]), ue), []), re = new or({ j: re, arity: re.length, bb: true, H: te.H, localName: "boundFunction", namespaceURI: te.l, i: te.s, value: function(ue, pe, ye) {
       const _e = Array.from(arguments).slice(3), ve = le.map((Ae) => Ae === null ? _e.shift() : Ae());
       return ae.apply(void 0, [ue, pe, ye].concat(ve));
-    } }), Te.m(re);
+    } }), Ne.m(re);
   }
   var or = class extends Dn {
     constructor({ j: te, arity: re, bb: ae = false, H: le = false, localName: ue, namespaceURI: pe, i: ye, value: _e }) {
@@ -7690,7 +7690,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     const ae = [];
     return te !== 2 && te !== 1 || ae.push("type-1-or-type-2"), ae.push(`type-${te}`), re && ae.push(`name-${re}`), ae;
   }
-  function qt(te) {
+  function Xt(te) {
     const re = te.node.nodeType;
     let ae;
     return (re === 2 || re === 1) && (ae = te.node.localName), ps(re, ae);
@@ -7751,7 +7751,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
       re.data = ae;
     }
   }
-  var Fn = new fs();
+  var Bn = new fs();
   class Lr {
     constructor(re) {
       this.h = re;
@@ -7791,7 +7791,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
   function en(te, re) {
     return te.getData(re.node);
   }
-  function Bn(te, re, ae = null) {
+  function Fn(te, re, ae = null) {
     const le = re.node;
     return cn(le) ? te = le.childNodes[0] : ((ae = te.h.getFirstChild(le, ae)) && ae.nodeType === 10 && (ae = te.h.getNextSibling(ae)), te = ae), te ? An(te, re, 0) : null;
   }
@@ -7855,7 +7855,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     return ye.members[_e - 1]();
   })), tn = class extends or {
     constructor(te) {
-      super({ value: (re, ae, le, ue) => ei(re, ae, le, Te.m(this), ue), localName: "get", namespaceURI: "http://www.w3.org/2005/xpath-functions/array", j: [{ type: 5, g: 3 }], arity: 1, i: { type: 59, g: 2 } }), this.type = 62, this.members = te;
+      super({ value: (re, ae, le, ue) => ei(re, ae, le, Ne.m(this), ue), localName: "get", namespaceURI: "http://www.w3.org/2005/xpath-functions/array", j: [{ type: 5, g: 3 }], arity: 1, i: { type: 59, g: 2 } }), this.type = 62, this.members = te;
     }
   };
   function xi(te) {
@@ -7877,7 +7877,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
         return 53;
     }
   }
-  function Ft(te) {
+  function Bt(te) {
     return { type: xi(te), value: te };
   }
   function It(te, re) {
@@ -7887,9 +7887,9 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     var ae = Ie(te.type, 1) || Ie(te.type, 20) || Ie(te.type, 19), le = Ie(re.type, 1) || Ie(re.type, 20) || Ie(re.type, 19);
     return ae && le ? te.value === re.value : (ae = Ie(te.type, 4) || Ie(te.type, 3) || Ie(te.type, 6), le = Ie(re.type, 4) || Ie(re.type, 3) || Ie(re.type, 6), ae && le ? isNaN(te.value) && isNaN(re.value) ? true : te.value === re.value : (ae = Ie(te.type, 0) || Ie(te.type, 22) || Ie(te.type, 18) || Ie(te.type, 23) || Ie(te.type, 44), le = Ie(re.type, 0) || Ie(re.type, 22) || Ie(re.type, 18) || Ie(re.type, 23) || Ie(re.type, 44), ae && le ? te.value === re.value : false));
   }
-  var Ai = (te, re, ae, le, ue) => It([le, ue], ([pe, ye]) => (pe = pe.h.find((_e) => Or(_e.key, ye))) ? pe.value() : Te.empty()), Un = class extends or {
+  var Ai = (te, re, ae, le, ue) => It([le, ue], ([pe, ye]) => (pe = pe.h.find((_e) => Or(_e.key, ye))) ? pe.value() : Ne.empty()), Un = class extends or {
     constructor(te) {
-      super({ j: [{ type: 59, g: 3 }], arity: 1, localName: "get", namespaceURI: "http://www.w3.org/2005/xpath-functions/map", value: (re, ae, le, ue) => Ai(re, ae, le, Te.m(this), ue), i: { type: 59, g: 2 } }), this.type = 61, this.h = te;
+      super({ j: [{ type: 59, g: 3 }], arity: 1, localName: "get", namespaceURI: "http://www.w3.org/2005/xpath-functions/map", value: (re, ae, le, ue) => Ai(re, ae, le, Ne.m(this), ue), i: { type: 59, g: 2 } }), this.type = 61, this.h = te;
     }
   }, ti = class {
     equals(te) {
@@ -8069,18 +8069,18 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     return te = (Dr(te, ae).getTime() - Dr(re, ae).getTime()) / 1e3, new Rn(te);
   }
   function Ti(te, re) {
-    function ae(He, rt) {
-      return rt === 2 ? He % 4 === 0 && He % 100 !== 0 || He % 400 === 0 ? 29 : 28 : [4, 6, 9, 11].includes(rt) ? 30 : 31;
+    function ae(Ue, tt) {
+      return tt === 2 ? Ue % 4 === 0 && Ue % 100 !== 0 || Ue % 400 === 0 ? 29 : 28 : [4, 6, 9, 11].includes(tt) ? 30 : 31;
     }
     const le = te.W;
     let ue = te.getYear(), pe = te.getMonth(), ye = te.getDay(), _e = te.getHours(), ve = te.getMinutes(), Ae = te.getSeconds();
     const De = te.ma;
     for (ue += re.ab(), pe += re.$a(); 12 < pe; ) pe -= 12, ue += 1;
     for (; 1 > pe; ) pe += 12, --ue;
-    var Be = ae(te.getYear(), te.getMonth());
-    Be = te.getDay() === Be;
-    const je = ae(ue, pe);
-    for (Be && (ye = je), ye += re.Za(), _e += re.getHours(), ve += re.getMinutes(), Ae += re.getSeconds(), 60 <= Ae ? (ve += Math.floor(Ae / 60), Ae %= 60) : 0 > Ae && (ve -= Math.ceil(Math.abs(Ae) / 60), Ae = (Ae % 60 + 60) % 60), 60 <= ve ? (_e += Math.floor(ve / 60), ve %= 60) : 0 > ve && (_e -= Math.ceil(Math.abs(ve) / 60), ve = (ve % 60 + 60) % 60), 24 <= _e ? (ye += Math.floor(_e / 24), _e %= 24) : 0 > _e && (ye -= Math.ceil(Math.abs(_e) / 24), _e = (_e % 24 + 24) % 24); ye > ae(ue, pe); ) ye -= ae(ue, pe), pe += 1;
+    var Re = ae(te.getYear(), te.getMonth());
+    Re = te.getDay() === Re;
+    const Ge = ae(ue, pe);
+    for (Re && (ye = Ge), ye += re.Za(), _e += re.getHours(), ve += re.getMinutes(), Ae += re.getSeconds(), 60 <= Ae ? (ve += Math.floor(Ae / 60), Ae %= 60) : 0 > Ae && (ve -= Math.ceil(Math.abs(Ae) / 60), Ae = (Ae % 60 + 60) % 60), 60 <= ve ? (_e += Math.floor(ve / 60), ve %= 60) : 0 > ve && (_e -= Math.ceil(Math.abs(ve) / 60), ve = (ve % 60 + 60) % 60), 24 <= _e ? (ye += Math.floor(_e / 24), _e %= 24) : 0 > _e && (ye -= Math.ceil(Math.abs(_e) / 24), _e = (_e % 24 + 24) % 24); ye > ae(ue, pe); ) ye -= ae(ue, pe), pe += 1;
     for (; 1 > ye; ) --pe, ye += ae(ue, pe);
     for (; 12 < pe; ) pe -= 12, ue += 1;
     for (; 1 > pe; ) pe += 12, --ue;
@@ -8096,44 +8096,44 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     if (te === null) return null;
     switch (typeof te) {
       case "boolean":
-        return te ? at : Ct;
+        return te ? ut : Ct;
       case "number":
-        return Fe(te, 3);
+        return Be(te, 3);
       case "string":
-        return Fe(te, 1);
+        return Be(te, 1);
       case "object":
-        if ("nodeType" in te) return Ft({ node: te, F: null });
-        if (Array.isArray(te)) return new tn(te.map((ae) => ae === void 0 ? () => Te.empty() : (ae = Ni(ae), ae = ae === null ? Te.empty() : Te.m(ae), Xt(ae))));
+        if ("nodeType" in te) return Bt({ node: te, F: null });
+        if (Array.isArray(te)) return new tn(te.map((ae) => ae === void 0 ? () => Ne.empty() : (ae = Ni(ae), ae = ae === null ? Ne.empty() : Ne.m(ae), jt(ae))));
         if (te instanceof Date) {
           const ae = hn(te.toISOString());
-          return Fe(ae, ae.type);
+          return Be(ae, ae.type);
         }
         return new Un(Object.keys(te).filter((ae) => te[ae] !== void 0).map((ae) => {
           var le = Ni(te[ae]);
-          return le = le === null ? Te.empty() : Te.m(le), { key: Fe(ae, 1), value: Xt(le) };
+          return le = le === null ? Ne.empty() : Ne.m(le), { key: Be(ae, 1), value: jt(le) };
         }));
     }
     throw Error(`Value ${String(te)} of type "${typeof te}" is not adaptable to an XPath value.`);
   }
   function Ci(te, re) {
-    if (typeof te != "number" && (typeof te != "string" || !et.get(re)(te))) throw Error(`Cannot convert JavaScript value '${te}' to the XPath type ${Dt[re]} since it is not valid.`);
+    if (typeof te != "number" && (typeof te != "string" || !nt.get(re)(te))) throw Error(`Cannot convert JavaScript value '${te}' to the XPath type ${Dt[re]} since it is not valid.`);
   }
-  function Kt(te, re, ae) {
+  function Yt(te, re, ae) {
     if (re === null) return null;
     switch (te) {
       case 0:
-        return re ? at : Ct;
+        return re ? ut : Ct;
       case 1:
-        return Fe(re + "", 1);
+        return Be(re + "", 1);
       case 3:
       case 2:
-        return Ci(re, 3), Fe(+re, 3);
+        return Ci(re, 3), Be(+re, 3);
       case 4:
-        return Ci(re, te), Fe(+re, 4);
+        return Ci(re, te), Be(+re, 4);
       case 5:
-        return Ci(re, te), Fe(re | 0, 5);
+        return Ci(re, te), Be(re | 0, 5);
       case 6:
-        return Ci(re, te), Fe(+re, 6);
+        return Ci(re, te), Be(+re, 6);
       case 7:
       case 8:
       case 9:
@@ -8143,7 +8143,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
       case 14:
       case 15:
         if (!(re instanceof Date)) throw Error(`The JavaScript value ${re} with type ${typeof re} is not a valid type to be converted to an XPath ${Dt[te]}.`);
-        return Fe(En(hn(re.toISOString()), te), te);
+        return Be(En(hn(re.toISOString()), te), te);
       case 53:
       case 47:
       case 55:
@@ -8152,7 +8152,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
       case 57:
       case 58:
         if (typeof re != "object" || !("nodeType" in re)) throw Error(`The JavaScript value ${re} with type ${typeof re} is not a valid type to be converted to an XPath ${Dt[te]}.`);
-        return Ft({ node: re, F: null });
+        return Bt({ node: re, F: null });
       case 59:
         return Ni(re);
       case 61:
@@ -8161,18 +8161,18 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
         throw Error(`Values of the type "${Dt[te]}" can not be adapted from JavaScript to equivalent XPath values.`);
     }
   }
-  function Fr(te, re, ae) {
-    if (ae.g === 0) return re = Kt(ae.type, re), re === null ? [] : [re];
+  function Br(te, re, ae) {
+    if (ae.g === 0) return re = Yt(ae.type, re), re === null ? [] : [re];
     if (ae.g === 2 || ae.g === 1) {
       if (!Array.isArray(re)) throw Error(`The JavaScript value ${re} should be an array if it is to be converted to ${wn(ae)}.`);
-      return re.map((ue) => Kt(ae.type, ue)).filter((ue) => ue !== null);
+      return re.map((ue) => Yt(ae.type, ue)).filter((ue) => ue !== null);
     }
-    const le = Kt(ae.type, re);
+    const le = Yt(ae.type, re);
     if (le === null) throw Error(`The JavaScript value ${re} should be a single entry if it is to be converted to ${wn(ae)}.`);
     return [le];
   }
   function Si(te, re, ae = { type: 59, g: 0 }) {
-    return Te.create(Fr(te, re, ae));
+    return Ne.create(Br(te, re, ae));
   }
   var Js = class {
     constructor() {
@@ -8185,7 +8185,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
   function ys(te, re) {
     let ae = 0;
     const le = re.value;
-    return { next: (ue) => (ue = le.next(ue), ue.done ? Ye : Qe(Wn(te, ae++, ue.value, re))) };
+    return { next: (ue) => (ue = le.next(ue), ue.done ? Je : Ye(Wn(te, ae++, ue.value, re))) };
   }
   function _s(te) {
     return te.h.ib || (te.h.ib = true, te.h.qb = hn((/* @__PURE__ */ new Date()).toISOString()), te.h.vb = $r("PT0S")), te.h.qb;
@@ -8210,24 +8210,24 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
   };
   function Nn(te) {
     let re = 0, ae = null, le = true;
-    return Te.create({ next: (ue) => {
+    return Ne.create({ next: (ue) => {
       for (; re < te.length; ) {
         ae || (ae = te[re].value, le = true);
         const pe = ae.next(le ? 0 : ue);
         if (le = false, pe.done) re++, ae = null;
         else return pe;
       }
-      return Ye;
+      return Je;
     } });
   }
-  var Gn = (te, re, ae) => Error(`FORG0001: Cannot cast ${te} to ${Dt[re]}${ae ? `, ${ae}` : ""}`), Pn = (te) => Error(`XPDY0002: ${te}`), bn = (te) => Error(`XPTY0004: ${te}`), Ii = (te) => Error(`FOTY0013: Atomization is not supported for ${Dt[te]}.`), Oi = (te) => Error(`XPST0081: The prefix ${te} could not be resolved.`);
+  var Gn = (te, re, ae) => Error(`FORG0001: Cannot cast ${te} to ${Dt[re]}${ae ? `, ${ae}` : ""}`), kn = (te) => Error(`XPDY0002: ${te}`), bn = (te) => Error(`XPTY0004: ${te}`), Ii = (te) => Error(`FOTY0013: Atomization is not supported for ${Dt[te]}.`), Oi = (te) => Error(`XPST0081: The prefix ${te} could not be resolved.`);
   function er(te, re) {
-    if (Ie(te.type, 46) || Ie(te.type, 19) || Ie(te.type, 0) || Ie(te.type, 4) || Ie(te.type, 3) || Ie(te.type, 6) || Ie(te.type, 5) || Ie(te.type, 2) || Ie(te.type, 23) || Ie(te.type, 1)) return Te.create(te);
+    if (Ie(te.type, 46) || Ie(te.type, 19) || Ie(te.type, 0) || Ie(te.type, 4) || Ie(te.type, 3) || Ie(te.type, 6) || Ie(te.type, 5) || Ie(te.type, 2) || Ie(te.type, 23) || Ie(te.type, 1)) return Ne.create(te);
     const ae = re.h;
     if (Ie(te.type, 53)) {
       const le = te.value;
-      if (le.node.nodeType === 2 || le.node.nodeType === 3) return Te.create(Fe(en(ae, le), 19));
-      if (le.node.nodeType === 8 || le.node.nodeType === 7) return Te.create(Fe(en(ae, le), 1));
+      if (le.node.nodeType === 2 || le.node.nodeType === 3) return Ne.create(Be(en(ae, le), 19));
+      if (le.node.nodeType === 8 || le.node.nodeType === 7) return Ne.create(Be(en(ae, le), 1));
       const ue = [];
       return (function pe(ye) {
         if (le.node.nodeType !== 8 && le.node.nodeType !== 7) {
@@ -8236,17 +8236,17 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
             pe(ve);
           });
         }
-      })(le.node), Te.create(Fe(ue.join(""), 19));
+      })(le.node), Ne.create(Be(ue.join(""), 19));
     }
     if (Ie(te.type, 60) && !Ie(te.type, 62)) throw Ii(te.type);
-    if (Ie(te.type, 62)) return Nn(te.members.map((le) => jt(le(), re)));
+    if (Ie(te.type, 62)) return Nn(te.members.map((le) => Gt(le(), re)));
     throw Error(`Atomizing ${te.type} is not implemented.`);
   }
-  function jt(te, re) {
+  function Gt(te, re) {
     let ae = false;
     const le = te.value;
     let ue = null;
-    return Te.create({ next: () => {
+    return Ne.create({ next: () => {
       for (; !ae; ) {
         if (!ue) {
           var pe = le.next(0);
@@ -8259,15 +8259,15 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
         if (pe = ue.next(0), pe.done) ue = null;
         else return pe;
       }
-      return Ye;
+      return Je;
     } });
   }
   function Di(te) {
-    for (te = Ke[te]; te && te.C !== 0; ) te = te.parent;
+    for (te = it[te]; te && te.C !== 0; ) te = te.parent;
     return te ? te.type : null;
   }
   function vs(te, re) {
-    re = Ke[re];
+    re = it[re];
     const ae = re.La;
     if (!ae || !ae.whiteSpace) return re.parent ? vs(te, re.parent.type) : te;
     switch (re.La.whiteSpace) {
@@ -8278,8 +8278,8 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     }
     return te;
   }
-  function Fi(te, re) {
-    for (re = Ke[re]; re && re.gb === null; ) {
+  function Bi(te, re) {
+    for (re = it[re]; re && re.gb === null; ) {
       if (re.C === 2 || re.C === 3) return true;
       re = re.parent;
     }
@@ -8292,8 +8292,8 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     }
     return () => true;
   }
-  function Ks(te, re) {
-    let ae = Ke[re];
+  function Ys(te, re) {
+    let ae = it[re];
     for (; ae; ) {
       if (ae.La && !Object.keys(ae.La).every((le) => {
         if (le === "whiteSpace") return true;
@@ -8304,25 +8304,25 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     }
     return true;
   }
-  function Br(te) {
+  function Fr(te) {
     return te ? te.g === 2 || te.g === 0 : true;
   }
-  function Ys(te) {
-    return te(1) || te(19) ? (re) => ({ u: true, value: Fe(re, 20) }) : () => ({ u: false, error: Error("XPTY0004: Casting not supported from given type to xs:anyURI or any of its derived types.") });
+  function Ks(te) {
+    return te(1) || te(19) ? (re) => ({ u: true, value: Be(re, 20) }) : () => ({ u: false, error: Error("XPTY0004: Casting not supported from given type to xs:anyURI or any of its derived types.") });
   }
   function bs(te) {
     return te(22) ? (re) => {
       let ae = "";
       for (let le = 0; le < re.length; le += 2) ae += String.fromCharCode(parseInt(re.substr(le, 2), 16));
-      return { u: true, value: Fe(btoa(ae), 21) };
-    } : te(1) || te(19) ? (re) => ({ u: true, value: Fe(re, 21) }) : () => ({ error: Error("XPTY0004: Casting not supported from given type to xs:base64Binary or any of its derived types."), u: false });
+      return { u: true, value: Be(btoa(ae), 21) };
+    } : te(1) || te(19) ? (re) => ({ u: true, value: Be(re, 21) }) : () => ({ error: Error("XPTY0004: Casting not supported from given type to xs:base64Binary or any of its derived types."), u: false });
   }
-  function Bi(te) {
-    return te(2) ? (re) => ({ u: true, value: re === 0 || isNaN(re) ? Ct : at }) : te(1) || te(19) ? (re) => {
+  function Fi(te) {
+    return te(2) ? (re) => ({ u: true, value: re === 0 || isNaN(re) ? Ct : ut }) : te(1) || te(19) ? (re) => {
       switch (re) {
         case "true":
         case "1":
-          return { u: true, value: at };
+          return { u: true, value: ut };
         case "false":
         case "0":
           return { u: true, value: Ct };
@@ -8332,21 +8332,21 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     } : () => ({ u: false, error: Error("XPTY0004: Casting not supported from given type to xs:boolean or any of its derived types.") });
   }
   function xs(te) {
-    return te(9) ? (re) => ({ u: true, value: Fe(En(re, 7), 7) }) : te(19) || te(1) ? (re) => ({ u: true, value: Fe(hn(re), 7) }) : () => ({ u: false, error: Error("XPTY0004: Casting not supported from given type to xs:date or any of its derived types.") });
+    return te(9) ? (re) => ({ u: true, value: Be(En(re, 7), 7) }) : te(19) || te(1) ? (re) => ({ u: true, value: Be(hn(re), 7) }) : () => ({ u: false, error: Error("XPTY0004: Casting not supported from given type to xs:date or any of its derived types.") });
   }
   function Qs(te) {
-    return te(7) ? (re) => ({ u: true, value: Fe(En(re, 9), 9) }) : te(19) || te(1) ? (re) => ({ u: true, value: Fe(hn(re), 9) }) : () => ({ u: false, error: Error("XPTY0004: Casting not supported from given type to xs:dateTime or any of its derived types.") });
+    return te(7) ? (re) => ({ u: true, value: Be(En(re, 9), 9) }) : te(19) || te(1) ? (re) => ({ u: true, value: Be(hn(re), 9) }) : () => ({ u: false, error: Error("XPTY0004: Casting not supported from given type to xs:dateTime or any of its derived types.") });
   }
   function Ri(te) {
-    return te(18) && !te(16) ? (re) => ({ u: true, value: Fe(re.za, 17) }) : te(16) ? () => ({ u: true, value: Fe($r("PT0.0S"), 17) }) : te(19) || te(1) ? (re) => {
+    return te(18) && !te(16) ? (re) => ({ u: true, value: Be(re.za, 17) }) : te(16) ? () => ({ u: true, value: Be($r("PT0.0S"), 17) }) : te(19) || te(1) ? (re) => {
       const ae = $r(re);
-      return ae ? { u: true, value: Fe(ae, 17) } : { u: false, error: Error(`FORG0001: Can not cast ${re} to xs:dayTimeDuration`) };
+      return ae ? { u: true, value: Be(ae, 17) } : { u: false, error: Error(`FORG0001: Can not cast ${re} to xs:dayTimeDuration`) };
     } : () => ({ u: false, error: Error("XPTY0004: Casting not supported from given type to xs:dayTimeDuration or any of its derived types.") });
   }
   function hr(te) {
-    return te(5) ? (re) => ({ u: true, value: Fe(re, 4) }) : te(6) || te(3) ? (re) => isNaN(re) || !isFinite(re) ? { u: false, error: Error(`FOCA0002: Can not cast ${re} to xs:decimal`) } : Math.abs(re) > Number.MAX_VALUE ? { u: false, error: Error(`FOAR0002: Can not cast ${re} to xs:decimal, it is out of bounds for JavaScript numbers`) } : { u: true, value: Fe(re, 4) } : te(0) ? (re) => ({ u: true, value: Fe(re ? 1 : 0, 4) }) : te(1) || te(19) ? (re) => {
+    return te(5) ? (re) => ({ u: true, value: Be(re, 4) }) : te(6) || te(3) ? (re) => isNaN(re) || !isFinite(re) ? { u: false, error: Error(`FOCA0002: Can not cast ${re} to xs:decimal`) } : Math.abs(re) > Number.MAX_VALUE ? { u: false, error: Error(`FOAR0002: Can not cast ${re} to xs:decimal, it is out of bounds for JavaScript numbers`) } : { u: true, value: Be(re, 4) } : te(0) ? (re) => ({ u: true, value: Be(re ? 1 : 0, 4) }) : te(1) || te(19) ? (re) => {
       const ae = parseFloat(re);
-      return !isNaN(ae) || isFinite(ae) ? { u: true, value: Fe(ae, 4) } : { u: false, error: Error(`FORG0001: Can not cast ${re} to xs:decimal`) };
+      return !isNaN(ae) || isFinite(ae) ? { u: true, value: Be(ae, 4) } : { u: false, error: Error(`FORG0001: Can not cast ${re} to xs:decimal`) };
     } : () => ({ u: false, error: Error("XPTY0004: Casting not supported from given type to xs:decimal or any of its derived types.") });
   }
   function jr(te, re) {
@@ -8371,7 +8371,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
   }
   function jn(te) {
     const re = jr(te, 3);
-    return (ae) => (ae = re(ae), ae.u ? { u: true, value: Fe(ae.value, 3) } : ae);
+    return (ae) => (ae = re(ae), ae.u ? { u: true, value: Be(ae.value, 3) } : ae);
   }
   function Zs(te) {
     const re = Math.abs(te.ab());
@@ -8454,49 +8454,49 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     }
   };
   function Ts(te) {
-    return te(16) ? (re) => ({ u: true, value: Fe(new dr(re, new Rn(re.na() ? 0 : -0)), 18) }) : te(17) ? (re) => (re = new dr(new tr(re.na() ? 0 : -0), re), { u: true, value: Fe(re, 18) }) : te(18) ? (re) => ({ u: true, value: Fe(re, 18) }) : te(19) || te(1) ? (re) => {
+    return te(16) ? (re) => ({ u: true, value: Be(new dr(re, new Rn(re.na() ? 0 : -0)), 18) }) : te(17) ? (re) => (re = new dr(new tr(re.na() ? 0 : -0), re), { u: true, value: Be(re, 18) }) : te(18) ? (re) => ({ u: true, value: Be(re, 18) }) : te(19) || te(1) ? (re) => {
       var ae;
-      return ae = new dr(As(re), $r(re)), { u: true, value: Fe(ae, 18) };
+      return ae = new dr(As(re), $r(re)), { u: true, value: Be(ae, 18) };
     } : () => ({ u: false, error: Error("XPTY0004: Casting not supported from given type to xs:duration or any of its derived types.") });
   }
   function eo(te) {
     const re = jr(te, 6);
-    return (ae) => (ae = re(ae), ae.u ? { u: true, value: Fe(ae.value, 6) } : ae);
+    return (ae) => (ae = re(ae), ae.u ? { u: true, value: Be(ae.value, 6) } : ae);
   }
   function Ho(te) {
-    return te(7) || te(9) ? (re) => ({ u: true, value: Fe(En(re, 15), 15) }) : te(19) || te(1) ? (re) => ({ u: true, value: Fe(hn(re), 15) }) : () => ({ u: false, error: Error("XPTY0004: Casting not supported from given type to xs:gDay or any of its derived types.") });
+    return te(7) || te(9) ? (re) => ({ u: true, value: Be(En(re, 15), 15) }) : te(19) || te(1) ? (re) => ({ u: true, value: Be(hn(re), 15) }) : () => ({ u: false, error: Error("XPTY0004: Casting not supported from given type to xs:gDay or any of its derived types.") });
   }
   function to(te) {
-    return te(7) || te(9) ? (re) => ({ u: true, value: Fe(En(re, 14), 14) }) : te(19) || te(1) ? (re) => ({ u: true, value: Fe(hn(re), 14) }) : () => ({ u: false, error: Error("XPTY0004: Casting not supported from given type to xs:gMonth or any of its derived types.") });
+    return te(7) || te(9) ? (re) => ({ u: true, value: Be(En(re, 14), 14) }) : te(19) || te(1) ? (re) => ({ u: true, value: Be(hn(re), 14) }) : () => ({ u: false, error: Error("XPTY0004: Casting not supported from given type to xs:gMonth or any of its derived types.") });
   }
   function Go(te) {
-    return te(7) || te(9) ? (re) => ({ u: true, value: Fe(En(re, 13), 13) }) : te(19) || te(1) ? (re) => ({ u: true, value: Fe(hn(re), 13) }) : () => ({ u: false, error: Error("XPTY0004: Casting not supported from given type to xs:gMonthDay or any of its derived types.") });
+    return te(7) || te(9) ? (re) => ({ u: true, value: Be(En(re, 13), 13) }) : te(19) || te(1) ? (re) => ({ u: true, value: Be(hn(re), 13) }) : () => ({ u: false, error: Error("XPTY0004: Casting not supported from given type to xs:gMonthDay or any of its derived types.") });
   }
   function jo(te) {
-    return te(7) || te(9) ? (re) => ({ u: true, value: Fe(En(re, 12), 12) }) : te(19) || te(1) ? (re) => ({ u: true, value: Fe(hn(re), 12) }) : () => ({ u: false, error: Error("XPTY0004: Casting not supported from given type to xs:gYear or any of its derived types.") });
+    return te(7) || te(9) ? (re) => ({ u: true, value: Be(En(re, 12), 12) }) : te(19) || te(1) ? (re) => ({ u: true, value: Be(hn(re), 12) }) : () => ({ u: false, error: Error("XPTY0004: Casting not supported from given type to xs:gYear or any of its derived types.") });
   }
   function no(te) {
-    return te(7) || te(9) ? (re) => ({ u: true, value: Fe(En(re, 11), 11) }) : te(19) || te(1) ? (re) => ({ u: true, value: Fe(hn(re), 11) }) : () => ({ u: false, error: Error("XPTY0004: Casting not supported from given type to xs:gYearMonth or any of its derived types.") });
+    return te(7) || te(9) ? (re) => ({ u: true, value: Be(En(re, 11), 11) }) : te(19) || te(1) ? (re) => ({ u: true, value: Be(hn(re), 11) }) : () => ({ u: false, error: Error("XPTY0004: Casting not supported from given type to xs:gYearMonth or any of its derived types.") });
   }
   function Ns(te) {
     return te(21) ? (re) => {
       re = atob(re);
       let ae = "";
       for (let le = 0, ue = re.length; le < ue; le++) ae += Number(re.charCodeAt(le)).toString(16);
-      return { u: true, value: Fe(ae.toUpperCase(), 22) };
-    } : te(1) || te(19) ? (re) => ({ u: true, value: Fe(re, 22) }) : () => ({ u: false, error: Error("XPTY0004: Casting not supported from given type to xs:hexBinary or any of its derived types.") });
+      return { u: true, value: Be(ae.toUpperCase(), 22) };
+    } : te(1) || te(19) ? (re) => ({ u: true, value: Be(re, 22) }) : () => ({ u: false, error: Error("XPTY0004: Casting not supported from given type to xs:hexBinary or any of its derived types.") });
   }
   function si(te) {
-    return te(0) ? (re) => ({ u: true, value: Fe(re ? 1 : 0, 5) }) : te(2) ? (re) => {
+    return te(0) ? (re) => ({ u: true, value: Be(re ? 1 : 0, 5) }) : te(2) ? (re) => {
       const ae = Math.trunc(re);
-      return !isFinite(ae) || isNaN(ae) ? { u: false, error: Error(`FOCA0002: can not cast ${re} to xs:integer`) } : Number.isSafeInteger(ae) ? { u: true, value: Fe(ae, 5) } : { u: false, error: Error(`FOAR0002: can not cast ${re} to xs:integer, it is out of bounds for JavaScript numbers.`) };
+      return !isFinite(ae) || isNaN(ae) ? { u: false, error: Error(`FOCA0002: can not cast ${re} to xs:integer`) } : Number.isSafeInteger(ae) ? { u: true, value: Be(ae, 5) } : { u: false, error: Error(`FOAR0002: can not cast ${re} to xs:integer, it is out of bounds for JavaScript numbers.`) };
     } : te(1) || te(19) ? (re) => {
       const ae = parseInt(re, 10);
-      return isNaN(ae) ? { u: false, error: Gn(re, 5) } : Number.isSafeInteger(ae) ? { u: true, value: Fe(ae, 5) } : { u: false, error: Error(`FOCA0003: can not cast ${re} to xs:integer, it is out of bounds for JavaScript numbers.`) };
+      return isNaN(ae) ? { u: false, error: Gn(re, 5) } : Number.isSafeInteger(ae) ? { u: true, value: Be(ae, 5) } : { u: false, error: Error(`FOCA0003: can not cast ${re} to xs:integer, it is out of bounds for JavaScript numbers.`) };
     } : () => ({ u: false, error: Error("XPTY0004: Casting not supported from given type to xs:integer or any of its derived types.") });
   }
   const Cs = [3, 6, 4, 5];
-  function Je(te) {
+  function We(te) {
     var re = Ot;
     return (ae) => {
       for (const le of Cs) {
@@ -8519,19 +8519,19 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
   }
   function Me(te) {
     const re = Ce(te);
-    return (ae) => (ae = re(ae), ae.u ? { u: true, value: Fe(ae.value, 1) } : ae);
+    return (ae) => (ae = re(ae), ae.u ? { u: true, value: Be(ae.value, 1) } : ae);
+  }
+  function je(te) {
+    return te(9) ? (re) => ({ u: true, value: Be(En(re, 8), 8) }) : te(19) || te(1) ? (re) => ({ u: true, value: Be(hn(re), 8) }) : () => ({ u: false, error: Error("XPTY0004: Casting not supported from given type to xs:time or any of its derived types.") });
   }
   function Xe(te) {
-    return te(9) ? (re) => ({ u: true, value: Fe(En(re, 8), 8) }) : te(19) || te(1) ? (re) => ({ u: true, value: Fe(hn(re), 8) }) : () => ({ u: false, error: Error("XPTY0004: Casting not supported from given type to xs:time or any of its derived types.") });
-  }
-  function qe(te) {
     const re = Ce(te);
-    return (ae) => (ae = re(ae), ae.u ? { u: true, value: Fe(ae.value, 19) } : ae);
+    return (ae) => (ae = re(ae), ae.u ? { u: true, value: Be(ae.value, 19) } : ae);
   }
-  function lt(te) {
-    return te(18) && !te(17) ? (re) => ({ u: true, value: Fe(re.Na, 16) }) : te(17) ? () => ({ u: true, value: Fe(As("P0M"), 16) }) : te(19) || te(1) ? (re) => {
+  function at(te) {
+    return te(18) && !te(17) ? (re) => ({ u: true, value: Be(re.Na, 16) }) : te(17) ? () => ({ u: true, value: Be(As("P0M"), 16) }) : te(19) || te(1) ? (re) => {
       const ae = As(re);
-      return ae ? { u: true, value: Fe(ae, 16) } : { u: false, error: Gn(re, 16) };
+      return ae ? { u: true, value: Be(ae, 16) } : { u: false, error: Gn(re, 16) };
     } : () => ({ u: false, error: Error("XPTY0004: Casting not supported from given type to xs:yearMonthDuration or any of its derived types.") });
   }
   const mt = [2, 5, 17, 16];
@@ -8540,7 +8540,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     if (re === 39) return () => ({ u: false, error: Error("FORG0001: Casting to xs:error is always invalid.") });
     switch (re) {
       case 19:
-        return qe(ae);
+        return Xe(ae);
       case 1:
         return Me(ae);
       case 6:
@@ -8552,17 +8552,17 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
       case 5:
         return si(ae);
       case 2:
-        return Je(te);
+        return We(te);
       case 18:
         return Ts(ae);
       case 16:
-        return lt(ae);
+        return at(ae);
       case 17:
         return Ri(ae);
       case 9:
         return Qs(ae);
       case 8:
-        return Xe(ae);
+        return je(ae);
       case 7:
         return xs(ae);
       case 11:
@@ -8576,13 +8576,13 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
       case 14:
         return to(ae);
       case 0:
-        return Bi(ae);
+        return Fi(ae);
       case 21:
         return bs(ae);
       case 22:
         return Ns(ae);
       case 20:
-        return Ys(ae);
+        return Ks(ae);
       case 23:
         throw Error("Casting to xs:QName is not implemented.");
     }
@@ -8590,7 +8590,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
   }
   const nn = /* @__PURE__ */ Object.create(null);
   function Jn(te, re) {
-    if (te === 19 && re === 1) return (pe) => ({ u: true, value: Fe(pe, 1) });
+    if (te === 19 && re === 1) return (pe) => ({ u: true, value: Be(pe, 1) });
     if (re === 44) return () => ({ u: false, error: Error("XPST0080: Casting to xs:NOTATION is not permitted.") });
     if (re === 39) return () => ({ u: false, error: Error("FORG0001: Casting to xs:error is not permitted.") });
     if (te === 45 || re === 45) return () => ({ u: false, error: Error("XPST0080: Casting from or to xs:anySimpleType is not permitted.") });
@@ -8602,8 +8602,8 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     const ue = [];
     return ae !== 1 && ae !== 19 || ue.push((pe) => {
       const ye = vs(pe, re);
-      return Fi(ye, re) ? { u: true, value: ye } : { u: false, error: Gn(pe, re, "pattern validation failed.") };
-    }), ae !== le && (ue.push(Ot(ae, le)), ue.push((pe) => ({ u: true, value: pe.value }))), le !== 19 && le !== 1 || ue.push((pe) => Fi(pe, re) ? { u: true, value: pe } : { u: false, error: Gn(pe, re, "pattern validation failed.") }), ue.push((pe) => Ks(pe, re) ? { u: true, value: pe } : { u: false, error: Gn(pe, re, "pattern validation failed.") }), ue.push((pe) => ({ u: true, value: { type: re, value: pe } })), (pe) => {
+      return Bi(ye, re) ? { u: true, value: ye } : { u: false, error: Gn(pe, re, "pattern validation failed.") };
+    }), ae !== le && (ue.push(Ot(ae, le)), ue.push((pe) => ({ u: true, value: pe.value }))), le !== 19 && le !== 1 || ue.push((pe) => Bi(pe, re) ? { u: true, value: pe } : { u: false, error: Gn(pe, re, "pattern validation failed.") }), ue.push((pe) => Ys(pe, re) ? { u: true, value: pe } : { u: false, error: Gn(pe, re, "pattern validation failed.") }), ue.push((pe) => ({ u: true, value: { type: re, value: pe } })), (pe) => {
       pe = { u: true, value: pe };
       for (let ye = 0, _e = ue.length; ye < _e && (pe = ue[ye](pe.value), pe.u !== false); ++ye) ;
       return pe;
@@ -8620,7 +8620,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
   }
   function xn(te) {
     let re = false;
-    return { next: () => re ? Ye : (re = true, Qe(te)) };
+    return { next: () => re ? Je : (re = true, Ye(te)) };
   }
   function yn(te, re) {
     return te === re ? true : te && re && te.offset === re.offset && te.parent === re.parent ? yn(te.F, re.F) : false;
@@ -8698,14 +8698,14 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
   }
   function dd(te, re) {
     if (Ie(te.type, 2)) {
-      if (Ie(te.type, 6)) return re === 3 ? Fe(te.value, 3) : null;
+      if (Ie(te.type, 6)) return re === 3 ? Be(te.value, 3) : null;
       if (Ie(te.type, 4)) {
-        if (re === 6) return Fe(te.value, 6);
-        if (re === 3) return Fe(te.value, 3);
+        if (re === 6) return Be(te.value, 6);
+        if (re === 3) return Be(te.value, 3);
       }
       return null;
     }
-    return Ie(te.type, 20) && re === 1 ? Fe(te.value, 1) : null;
+    return Ie(te.type, 20) && re === 1 ? Be(te.value, 1) : null;
   }
   function ro(te, re, ae, le, ue) {
     if (Ie(te.type, re.type) || (Ie(re.type, 46) && Ie(te.type, 53) && (te = er(te, ae).first()), Ie(te.type, re.type) || re.type === 46)) return te;
@@ -8735,16 +8735,16 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
   }, default: () => re.map((pe) => ro(pe, te, ae, le, ue)) }) : te.g === 2 ? re.map((pe) => ro(pe, te, ae, le, ue)) : re.X({ m: () => re.map((pe) => ro(pe, te, ae, le, ue)), default: () => {
     throw Error(`XPTY0004: Multiplicity of ${ue ? "function return value" : "function argument"} of type ${Dt[te.type]}${qo(te.g)} for ${le} is incorrect. Expected exactly one`);
   } });
-  function Kn(te, re, ae) {
+  function Yn(te, re, ae) {
     return (le, ue, pe) => {
-      if (le.L === null) throw Pn(`The function ${te} depends on dynamic context, which is absent.`);
-      const ye = pr({ type: re, g: 3 }, Te.m(le.L), ue, te, false);
+      if (le.L === null) throw kn(`The function ${te} depends on dynamic context, which is absent.`);
+      const ye = pr({ type: re, g: 3 }, Ne.m(le.L), ue, te, false);
       return ae(le, ue, pe, ye);
     };
   }
   var pd = oe;
   function zo(te, re) {
-    return Ie(te, 5) ? Fe(re, 5) : Ie(te, 6) ? Fe(re, 6) : Ie(te, 3) ? Fe(re, 3) : Fe(re, 4);
+    return Ie(te, 5) ? Be(re, 5) : Ie(te, 6) ? Be(re, 6) : Ie(te, 3) ? Be(re, 3) : Be(re, 4);
   }
   const fd = [{ ka: "M", ia: 1e3 }, { ka: "CM", ia: 900 }, { ka: "D", ia: 500 }, { ka: "CD", ia: 400 }, { ka: "C", ia: 100 }, { ka: "XC", ia: 90 }, { ka: "L", ia: 50 }, { ka: "XL", ia: 40 }, { ka: "X", ia: 10 }, { ka: "IX", ia: 9 }, { ka: "V", ia: 5 }, { ka: "IV", ia: 4 }, { ka: "I", ia: 1 }];
   function gl(te, re) {
@@ -8767,7 +8767,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
   function _l(te, re, ae = []) {
     return Array.from({ length: re }, (le, ue) => ue + te).filter((le) => !ae.includes(le));
   }
-  const Wo = _l(1488, 27, [1498, 1501, 1503, 1507, 1509]), Jo = _l(1575, 36, [1577, 1595, 1596, 1597, 1598, 1599, 1600, 1609]), Ko = "أبجدهوزحطيكلمنسعفصقرشتثخذضظغ".split(""), io = [[1e3, "غ"], [900, "ظ"], [800, "ض"], [700, "ذ"], [600, "خ"], [500, "ث"], [400, "ت"], [300, "ش"], [200, "ر"], [100, "ق"], [90, "ص"], [80, "ف"], [70, "ع"], [60, "س"], [50, "ن"], [40, "م"], [30, "ل"], [20, "ك"], [10, "ي"], [9, "ط"], [8, "ح"], [7, "ز"], [6, "و"], [5, "ه"], [4, "د"], [3, "ج"], [2, "ب"], [1, "أ"]], md = [[400, "ת"], [300, "ש"], [200, "ר"], [100, "ק"], [90, "צ"], [80, "פ"], [70, "ע"], [60, "ס"], [50, "נ"], [40, "מ"], [30, "ל"], [20, "כ"], [10, "י"], [9, "ט"], [8, "ח"], [7, "ז"], [6, "ו"], [5, "ה"], [4, "ד"], [3, "ג"], [2, "ב"], [1, "א"]];
+  const Wo = _l(1488, 27, [1498, 1501, 1503, 1507, 1509]), Jo = _l(1575, 36, [1577, 1595, 1596, 1597, 1598, 1599, 1600, 1609]), Yo = "أبجدهوزحطيكلمنسعفصقرشتثخذضظغ".split(""), io = [[1e3, "غ"], [900, "ظ"], [800, "ض"], [700, "ذ"], [600, "خ"], [500, "ث"], [400, "ت"], [300, "ش"], [200, "ر"], [100, "ق"], [90, "ص"], [80, "ف"], [70, "ع"], [60, "س"], [50, "ن"], [40, "م"], [30, "ل"], [20, "ك"], [10, "ي"], [9, "ط"], [8, "ح"], [7, "ز"], [6, "و"], [5, "ه"], [4, "د"], [3, "ج"], [2, "ب"], [1, "أ"]], md = [[400, "ת"], [300, "ש"], [200, "ר"], [100, "ק"], [90, "צ"], [80, "פ"], [70, "ע"], [60, "ס"], [50, "נ"], [40, "מ"], [30, "ל"], [20, "כ"], [10, "י"], [9, "ט"], [8, "ח"], [7, "ז"], [6, "ו"], [5, "ה"], [4, "ד"], [3, "ג"], [2, "ב"], [1, "א"]];
   function wl(te, re = []) {
     var ae = 25;
     return re.sort((le, ue) => le - ue), ae -= re.length, function(le) {
@@ -8800,7 +8800,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     return gl(te, true);
   }], ["lowerGreek", vl], ["α", vl], ["upperGreek", bl], ["Α", bl], ["arabicAbjadi", function(te) {
     const re = 0 > te;
-    return te = Math.abs(te), te ? (te = Array(Math.floor((te - 1) / Ko.length) + 1).fill(Ko[(te - 1) % Ko.length]).join(String.fromCodePoint(8204)), re && (te = `-${te}`), te) : "-";
+    return te = Math.abs(te), te ? (te = Array(Math.floor((te - 1) / Yo.length) + 1).fill(Yo[(te - 1) % Yo.length]).join(String.fromCodePoint(8204)), re && (te = `-${te}`), te) : "-";
   }], ["arabicAbjadNumeral", function(te) {
     const re = 0 > te;
     if (te = Math.abs(te), !te) return "-";
@@ -8843,31 +8843,31 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
   function _d(te, re, ae) {
     return re && te * ae % 1 % 0.5 === 0 ? Math.floor(te * ae) % 2 === 0 ? Math.floor(te * ae) / ae : Math.ceil(te * ae) / ae : Math.round(te * ae) / ae;
   }
-  function Pi(te, re, ae, le, ue, pe) {
+  function ki(te, re, ae, le, ue, pe) {
     let ye = false;
-    return Te.create({ next: () => {
-      if (ye) return Ye;
+    return Ne.create({ next: () => {
+      if (ye) return Je;
       const _e = ue.first();
-      if (!_e) return ye = true, Ye;
-      if ((Ie(_e.type, 6) || Ie(_e.type, 3)) && (_e.value === 0 || isNaN(_e.value) || _e.value === 1 / 0 || _e.value === -1 / 0)) return ye = true, Qe(_e);
+      if (!_e) return ye = true, Je;
+      if ((Ie(_e.type, 6) || Ie(_e.type, 3)) && (_e.value === 0 || isNaN(_e.value) || _e.value === 1 / 0 || _e.value === -1 / 0)) return ye = true, Ye(_e);
       var ve;
-      if (pe ? ve = pe.first().value : ve = 0, ye = true, yd(_e.value) < ve) return Qe(_e);
-      const Ae = [5, 4, 3, 6].find((Be) => Ie(_e.type, Be)), De = gt(_e, 4);
+      if (pe ? ve = pe.first().value : ve = 0, ye = true, yd(_e.value) < ve) return Ye(_e);
+      const Ae = [5, 4, 3, 6].find((Re) => Ie(_e.type, Re)), De = gt(_e, 4);
       switch (ve = _d(De.value, te, Math.pow(10, ve)), Ae) {
         case 4:
-          return Qe(Fe(ve, 4));
+          return Ye(Be(ve, 4));
         case 3:
-          return Qe(Fe(ve, 3));
+          return Ye(Be(ve, 3));
         case 6:
-          return Qe(Fe(ve, 6));
+          return Ye(Be(ve, 6));
         case 5:
-          return Qe(Fe(ve, 5));
+          return Ye(Be(ve, 5));
       }
     } });
   }
-  const xl = (te, re, ae, le) => jt(le, re).X({ empty: () => Te.m(Fe(NaN, 3)), m: () => {
+  const xl = (te, re, ae, le) => Gt(le, re).X({ empty: () => Ne.m(Be(NaN, 3)), m: () => {
     const ue = dn(le.first(), 3);
-    return ue.u ? Te.m(ue.value) : Te.m(Fe(NaN, 3));
+    return ue.u ? Ne.m(ue.value) : Ne.m(Be(NaN, 3));
   }, multiple: () => {
     throw Error("fn:number may only be called with zero or one values");
   } });
@@ -8876,44 +8876,44 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     for (let ae = 0; ae < te.length; ++ae) re = 33 * re + te.charCodeAt(ae), re %= Number.MAX_SAFE_INTEGER;
     return re;
   }
-  const Al = (te, re, ae, le = Te.empty()) => {
+  const Al = (te, re, ae, le = Ne.empty()) => {
     function ue(pe) {
       const ye = (_e, ve, Ae, De) => {
         if (De.isEmpty() || De.oa()) return De;
         for (_e = De.N(), ve = pe, Ae = _e.length - 1; 1 < Ae; Ae--) {
           ve = ii(te, ve).rb, De = ve % Ae;
-          const Be = _e[De];
-          _e[De] = _e[Ae], _e[Ae] = Be;
+          const Re = _e[De];
+          _e[De] = _e[Ae], _e[Ae] = Re;
         }
-        return Te.create(_e);
+        return Ne.create(_e);
       };
-      return Te.m(new Un([{ key: Fe("number", 1), value: () => Te.m(Fe(ii(te, pe).bc, 3)) }, { key: Fe("next", 1), value: () => Te.m(new or({ value: () => ue(ii(te, pe).rb), bb: true, localName: "", namespaceURI: "", j: [], arity: 0, i: { type: 61, g: 3 } })) }, { key: Fe("permute", 1), value: () => Te.m(new or({ value: ye, bb: true, localName: "", namespaceURI: "", j: [{ type: 59, g: 2 }], arity: 1, i: { type: 59, g: 2 } })) }]));
+      return Ne.m(new Un([{ key: Be("number", 1), value: () => Ne.m(Be(ii(te, pe).bc, 3)) }, { key: Be("next", 1), value: () => Ne.m(new or({ value: () => ue(ii(te, pe).rb), bb: true, localName: "", namespaceURI: "", j: [], arity: 0, i: { type: 61, g: 3 } })) }, { key: Be("permute", 1), value: () => Ne.m(new or({ value: ye, bb: true, localName: "", namespaceURI: "", j: [{ type: 59, g: 2 }], arity: 1, i: { type: 59, g: 2 } })) }]));
     }
     return re = le.isEmpty() ? ii(te) : ii(te, wd(gt(le.first(), 1).value)), ue(re.rb);
   };
-  var vd = [{ namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "abs", j: [{ type: 2, g: 0 }], i: { type: 2, g: 0 }, callFunction: (te, re, ae, le) => le.map((ue) => zo(ue.type, Math.abs(ue.value))) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "format-integer", j: [{ type: 5, g: 0 }, { type: 1, g: 3 }], i: { type: 1, g: 3 }, callFunction: (te, re, ae, le, ue) => (te = le.first(), ue = ue.first(), le.isEmpty() ? Te.m(Fe("", 1)) : (le = gd.get(ue.value), ue = te.value, le ? (le = le(ue), Te.m(Fe(le, 1))) : Te.m(Fe(ue.toString(), 1)))) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "ceiling", j: [{ type: 2, g: 0 }], i: { type: 2, g: 0 }, callFunction: (te, re, ae, le) => le.map((ue) => zo(ue.type, Math.ceil(ue.value))) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "floor", j: [{ type: 2, g: 0 }], i: { type: 2, g: 0 }, callFunction: (te, re, ae, le) => le.map((ue) => zo(ue.type, Math.floor(ue.value))) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "round", j: [{ type: 2, g: 0 }], i: { type: 2, g: 0 }, callFunction: Pi.bind(null, false) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "round", j: [{ type: 2, g: 0 }, { type: 5, g: 3 }], i: { type: 2, g: 0 }, callFunction: Pi.bind(null, false) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "round-half-to-even", j: [{ type: 2, g: 0 }], i: { type: 2, g: 0 }, callFunction: Pi.bind(null, true) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "round-half-to-even", j: [{ type: 2, g: 0 }, { type: 5, g: 3 }], i: { type: 2, g: 0 }, callFunction: Pi.bind(null, true) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "number", j: [{ type: 46, g: 0 }], i: { type: 3, g: 3 }, callFunction: xl }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "number", j: [], i: { type: 3, g: 3 }, callFunction: (te, re, ae) => {
-    const le = te.L && pr({ type: 46, g: 0 }, Te.m(te.L), re, "fn:number", false);
-    if (!le) throw Pn("fn:number needs an atomizable context item.");
+  var vd = [{ namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "abs", j: [{ type: 2, g: 0 }], i: { type: 2, g: 0 }, callFunction: (te, re, ae, le) => le.map((ue) => zo(ue.type, Math.abs(ue.value))) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "format-integer", j: [{ type: 5, g: 0 }, { type: 1, g: 3 }], i: { type: 1, g: 3 }, callFunction: (te, re, ae, le, ue) => (te = le.first(), ue = ue.first(), le.isEmpty() ? Ne.m(Be("", 1)) : (le = gd.get(ue.value), ue = te.value, le ? (le = le(ue), Ne.m(Be(le, 1))) : Ne.m(Be(ue.toString(), 1)))) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "ceiling", j: [{ type: 2, g: 0 }], i: { type: 2, g: 0 }, callFunction: (te, re, ae, le) => le.map((ue) => zo(ue.type, Math.ceil(ue.value))) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "floor", j: [{ type: 2, g: 0 }], i: { type: 2, g: 0 }, callFunction: (te, re, ae, le) => le.map((ue) => zo(ue.type, Math.floor(ue.value))) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "round", j: [{ type: 2, g: 0 }], i: { type: 2, g: 0 }, callFunction: ki.bind(null, false) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "round", j: [{ type: 2, g: 0 }, { type: 5, g: 3 }], i: { type: 2, g: 0 }, callFunction: ki.bind(null, false) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "round-half-to-even", j: [{ type: 2, g: 0 }], i: { type: 2, g: 0 }, callFunction: ki.bind(null, true) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "round-half-to-even", j: [{ type: 2, g: 0 }, { type: 5, g: 3 }], i: { type: 2, g: 0 }, callFunction: ki.bind(null, true) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "number", j: [{ type: 46, g: 0 }], i: { type: 3, g: 3 }, callFunction: xl }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "number", j: [], i: { type: 3, g: 3 }, callFunction: (te, re, ae) => {
+    const le = te.L && pr({ type: 46, g: 0 }, Ne.m(te.L), re, "fn:number", false);
+    if (!le) throw kn("fn:number needs an atomizable context item.");
     return xl(te, re, ae, le);
   } }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "random-number-generator", j: [], i: { type: 61, g: 3 }, callFunction: Al }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "random-number-generator", j: [{ type: 46, g: 0 }], i: { type: 61, g: 3 }, callFunction: Al }];
   function so() {
     throw Error("FOCH0002: No collations are supported");
   }
-  const Os = (te, re, ae, le) => le.X({ empty: () => Te.m(Fe("", 1)), default: () => le.map((ue) => {
+  const Os = (te, re, ae, le) => le.X({ empty: () => Ne.m(Be("", 1)), default: () => le.map((ue) => {
     if (Ie(ue.type, 53)) {
       const pe = er(ue, re).first();
       return Ie(ue.type, 47) ? gt(pe, 1) : pe;
     }
     return gt(ue, 1);
-  }) }), El = (te, re, ae, le, ue) => It([ue], ([pe]) => jt(le, re).M((ye) => (ye = ye.map((_e) => gt(_e, 1).value).join(pe.value), Te.m(Fe(ye, 1))))), Tl = (te, re, ae, le) => le.isEmpty() ? Te.m(Fe(0, 5)) : (te = le.first().value, Te.m(Fe(Array.from(te).length, 5))), Nl = (te, re, ae, le, ue, pe) => {
-    const ye = Pi(false, te, re, ae, ue, null), _e = pe !== null ? Pi(false, te, re, ae, pe, null) : null;
-    let ve = false, Ae = null, De = null, Be = null;
-    return Te.create({ next: () => ve ? Ye : !Ae && (Ae = le.first(), Ae === null) ? (ve = true, Qe(Fe("", 1))) : (De || (De = ye.first()), !Be && pe && (Be = null, Be = _e.first()), ve = true, Qe(Fe(Array.from(Ae.value).slice(Math.max(De.value - 1, 0), pe ? De.value + Be.value - 1 : void 0).join(""), 1))) });
+  }) }), El = (te, re, ae, le, ue) => It([ue], ([pe]) => Gt(le, re).M((ye) => (ye = ye.map((_e) => gt(_e, 1).value).join(pe.value), Ne.m(Be(ye, 1))))), Tl = (te, re, ae, le) => le.isEmpty() ? Ne.m(Be(0, 5)) : (te = le.first().value, Ne.m(Be(Array.from(te).length, 5))), Nl = (te, re, ae, le, ue, pe) => {
+    const ye = ki(false, te, re, ae, ue, null), _e = pe !== null ? ki(false, te, re, ae, pe, null) : null;
+    let ve = false, Ae = null, De = null, Re = null;
+    return Ne.create({ next: () => ve ? Je : !Ae && (Ae = le.first(), Ae === null) ? (ve = true, Ye(Be("", 1))) : (De || (De = ye.first()), !Re && pe && (Re = null, Re = _e.first()), ve = true, Ye(Be(Array.from(Ae.value).slice(Math.max(De.value - 1, 0), pe ? De.value + Re.value - 1 : void 0).join(""), 1))) });
   }, Cl = (te, re, ae, le, ue) => {
-    if (le.isEmpty() || le.first().value.length === 0) return Te.empty();
+    if (le.isEmpty() || le.first().value.length === 0) return Ne.empty();
     for (te = le.first().value, ue = ue.first().value, ue = Il(ue), ue.lastIndex = 0, re = [], ae = ue.exec(te), le = 0; ae; ) re.push(te.slice(le, ae.index)), le = ue.lastIndex, ae = ue.exec(te);
-    return re.push(te.slice(le)), Te.create(re.map((pe) => Fe(pe, 1)));
-  }, Yo = (te, re, ae, le) => le.isEmpty() ? Te.m(Fe("", 1)) : (te = le.first().value.trim(), Te.m(Fe(te.replace(/\s+/g, " "), 1))), Sl = /* @__PURE__ */ new Map(), Qo = /* @__PURE__ */ new Map();
+    return re.push(te.slice(le)), Ne.create(re.map((pe) => Be(pe, 1)));
+  }, Ko = (te, re, ae, le) => le.isEmpty() ? Ne.m(Be("", 1)) : (te = le.first().value.trim(), Ne.m(Be(te.replace(/\s+/g, " "), 1))), Sl = /* @__PURE__ */ new Map(), Qo = /* @__PURE__ */ new Map();
   function Il(te) {
     if (Qo.has(te)) return Qo.get(te);
     let re;
@@ -8925,30 +8925,30 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     if (re.test("")) throw Error(`FORX0003: the pattern ${te} matches the zero length string`);
     return Qo.set(te, re), re;
   }
-  var bd = [{ namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "compare", j: [{ type: 1, g: 0 }, { type: 1, g: 0 }], i: { type: 5, g: 0 }, callFunction: (te, re, ae, le, ue) => le.isEmpty() || ue.isEmpty() ? Te.empty() : (te = le.first().value, ue = ue.first().value, te > ue ? Te.m(Fe(1, 5)) : te < ue ? Te.m(Fe(-1, 5)) : Te.m(Fe(0, 5))) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "compare", j: [{ type: 1, g: 0 }, { type: 1, g: 0 }, { type: 1, g: 3 }], i: { type: 5, g: 0 }, callFunction: so }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "concat", j: [{ type: 46, g: 0 }, { type: 46, g: 0 }, 4], i: { type: 1, g: 3 }, callFunction: (te, re, ae, ...le) => (le = le.map((ue) => jt(ue, re).M((pe) => Te.m(Fe(pe.map((ye) => ye === null ? "" : gt(ye, 1).value).join(""), 1)))), It(le, (ue) => Te.m(Fe(ue.map((pe) => pe.value).join(""), 1)))) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "contains", j: [{ type: 1, g: 0 }, { type: 1, g: 0 }, { type: 1, g: 0 }], i: { type: 0, g: 3 }, callFunction: so }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "contains", j: [{ type: 1, g: 0 }, { type: 1, g: 0 }], i: { type: 0, g: 3 }, callFunction: (te, re, ae, le, ue) => (te = le.isEmpty() ? "" : le.first().value, ue = ue.isEmpty() ? "" : ue.first().value, ue.length === 0 ? Te.$() : te.length === 0 ? Te.S() : te.includes(ue) ? Te.$() : Te.S()) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "ends-with", j: [{ type: 1, g: 0 }, { type: 1, g: 0 }], i: { type: 0, g: 3 }, callFunction: (te, re, ae, le, ue) => (te = ue.isEmpty() ? "" : ue.first().value, te.length === 0 ? Te.$() : (le = le.isEmpty() ? "" : le.first().value, le.length === 0 ? Te.S() : le.endsWith(te) ? Te.$() : Te.S())) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "ends-with", j: [{ type: 1, g: 0 }, { type: 1, g: 0 }, { type: 1, g: 3 }], i: { type: 0, g: 3 }, callFunction: so }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "normalize-space", j: [{ type: 1, g: 0 }], i: { type: 1, g: 3 }, callFunction: Yo }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "normalize-space", j: [], i: { type: 1, g: 3 }, callFunction: Kn("normalize-space", 1, (te, re, ae, le) => Yo(te, re, ae, Os(te, re, ae, le))) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "starts-with", j: [{ type: 1, g: 0 }, { type: 1, g: 0 }], i: { type: 0, g: 3 }, callFunction: (te, re, ae, le, ue) => (te = ue.isEmpty() ? "" : ue.first().value, te.length === 0 ? Te.$() : (le = le.isEmpty() ? "" : le.first().value, le.length === 0 ? Te.S() : le.startsWith(te) ? Te.$() : Te.S())) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "starts-with", j: [{ type: 1, g: 0 }, { type: 1, g: 0 }, { type: 1, g: 3 }], i: { type: 0, g: 3 }, callFunction: so }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "string", j: [{ type: 59, g: 0 }], i: { type: 1, g: 3 }, callFunction: Os }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "string", j: [], i: { type: 1, g: 3 }, callFunction: Kn("string", 59, Os) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "substring-before", j: [{ type: 1, g: 0 }, { type: 1, g: 0 }], i: { type: 1, g: 3 }, callFunction: (te, re, ae, le, ue) => (te = le.isEmpty() ? "" : le.first().value, ue = ue.isEmpty() ? "" : ue.first().value, ue === "" ? Te.m(Fe("", 1)) : (ue = te.indexOf(ue), ue === -1 ? Te.m(Fe("", 1)) : Te.m(Fe(te.substring(0, ue), 1)))) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "substring-after", j: [{ type: 1, g: 0 }, { type: 1, g: 0 }], i: { type: 1, g: 3 }, callFunction: (te, re, ae, le, ue) => (te = le.isEmpty() ? "" : le.first().value, ue = ue.isEmpty() ? "" : ue.first().value, ue === "" ? Te.m(Fe(te, 1)) : (re = te.indexOf(ue), re === -1 ? Te.m(Fe("", 1)) : Te.m(Fe(te.substring(re + ue.length), 1)))) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "substring", j: [{ type: 1, g: 0 }, { type: 3, g: 3 }], i: { type: 1, g: 3 }, callFunction: Nl }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "substring", j: [{ type: 1, g: 0 }, { type: 3, g: 3 }, { type: 3, g: 3 }], i: { type: 1, g: 3 }, callFunction: Nl }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "upper-case", j: [{ type: 1, g: 0 }], i: { type: 1, g: 3 }, callFunction: (te, re, ae, le) => le.isEmpty() ? Te.m(Fe("", 1)) : le.map((ue) => Fe(ue.value.toUpperCase(), 1)) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "lower-case", j: [{ type: 1, g: 0 }], i: { type: 1, g: 3 }, callFunction: (te, re, ae, le) => le.isEmpty() ? Te.m(Fe("", 1)) : le.map((ue) => Fe(ue.value.toLowerCase(), 1)) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "string-join", j: [{ type: 46, g: 2 }, { type: 1, g: 3 }], i: { type: 1, g: 3 }, callFunction: El }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "string-join", j: [{ type: 46, g: 2 }], i: { type: 1, g: 3 }, callFunction(te, re, ae, le) {
-    return El(te, re, ae, le, Te.m(Fe("", 1)));
-  } }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "string-length", j: [{ type: 1, g: 0 }], i: { type: 5, g: 3 }, callFunction: Tl }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "string-length", j: [], i: { type: 5, g: 3 }, callFunction: Kn("string-length", 46, (te, re, ae, le) => Tl(te, re, ae, Os(te, re, ae, le))) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "tokenize", j: [{ type: 1, g: 0 }, { type: 1, g: 3 }, { type: 1, g: 3 }], i: { type: 1, g: 2 }, callFunction() {
+  var bd = [{ namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "compare", j: [{ type: 1, g: 0 }, { type: 1, g: 0 }], i: { type: 5, g: 0 }, callFunction: (te, re, ae, le, ue) => le.isEmpty() || ue.isEmpty() ? Ne.empty() : (te = le.first().value, ue = ue.first().value, te > ue ? Ne.m(Be(1, 5)) : te < ue ? Ne.m(Be(-1, 5)) : Ne.m(Be(0, 5))) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "compare", j: [{ type: 1, g: 0 }, { type: 1, g: 0 }, { type: 1, g: 3 }], i: { type: 5, g: 0 }, callFunction: so }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "concat", j: [{ type: 46, g: 0 }, { type: 46, g: 0 }, 4], i: { type: 1, g: 3 }, callFunction: (te, re, ae, ...le) => (le = le.map((ue) => Gt(ue, re).M((pe) => Ne.m(Be(pe.map((ye) => ye === null ? "" : gt(ye, 1).value).join(""), 1)))), It(le, (ue) => Ne.m(Be(ue.map((pe) => pe.value).join(""), 1)))) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "contains", j: [{ type: 1, g: 0 }, { type: 1, g: 0 }, { type: 1, g: 0 }], i: { type: 0, g: 3 }, callFunction: so }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "contains", j: [{ type: 1, g: 0 }, { type: 1, g: 0 }], i: { type: 0, g: 3 }, callFunction: (te, re, ae, le, ue) => (te = le.isEmpty() ? "" : le.first().value, ue = ue.isEmpty() ? "" : ue.first().value, ue.length === 0 ? Ne.$() : te.length === 0 ? Ne.S() : te.includes(ue) ? Ne.$() : Ne.S()) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "ends-with", j: [{ type: 1, g: 0 }, { type: 1, g: 0 }], i: { type: 0, g: 3 }, callFunction: (te, re, ae, le, ue) => (te = ue.isEmpty() ? "" : ue.first().value, te.length === 0 ? Ne.$() : (le = le.isEmpty() ? "" : le.first().value, le.length === 0 ? Ne.S() : le.endsWith(te) ? Ne.$() : Ne.S())) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "ends-with", j: [{ type: 1, g: 0 }, { type: 1, g: 0 }, { type: 1, g: 3 }], i: { type: 0, g: 3 }, callFunction: so }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "normalize-space", j: [{ type: 1, g: 0 }], i: { type: 1, g: 3 }, callFunction: Ko }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "normalize-space", j: [], i: { type: 1, g: 3 }, callFunction: Yn("normalize-space", 1, (te, re, ae, le) => Ko(te, re, ae, Os(te, re, ae, le))) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "starts-with", j: [{ type: 1, g: 0 }, { type: 1, g: 0 }], i: { type: 0, g: 3 }, callFunction: (te, re, ae, le, ue) => (te = ue.isEmpty() ? "" : ue.first().value, te.length === 0 ? Ne.$() : (le = le.isEmpty() ? "" : le.first().value, le.length === 0 ? Ne.S() : le.startsWith(te) ? Ne.$() : Ne.S())) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "starts-with", j: [{ type: 1, g: 0 }, { type: 1, g: 0 }, { type: 1, g: 3 }], i: { type: 0, g: 3 }, callFunction: so }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "string", j: [{ type: 59, g: 0 }], i: { type: 1, g: 3 }, callFunction: Os }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "string", j: [], i: { type: 1, g: 3 }, callFunction: Yn("string", 59, Os) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "substring-before", j: [{ type: 1, g: 0 }, { type: 1, g: 0 }], i: { type: 1, g: 3 }, callFunction: (te, re, ae, le, ue) => (te = le.isEmpty() ? "" : le.first().value, ue = ue.isEmpty() ? "" : ue.first().value, ue === "" ? Ne.m(Be("", 1)) : (ue = te.indexOf(ue), ue === -1 ? Ne.m(Be("", 1)) : Ne.m(Be(te.substring(0, ue), 1)))) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "substring-after", j: [{ type: 1, g: 0 }, { type: 1, g: 0 }], i: { type: 1, g: 3 }, callFunction: (te, re, ae, le, ue) => (te = le.isEmpty() ? "" : le.first().value, ue = ue.isEmpty() ? "" : ue.first().value, ue === "" ? Ne.m(Be(te, 1)) : (re = te.indexOf(ue), re === -1 ? Ne.m(Be("", 1)) : Ne.m(Be(te.substring(re + ue.length), 1)))) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "substring", j: [{ type: 1, g: 0 }, { type: 3, g: 3 }], i: { type: 1, g: 3 }, callFunction: Nl }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "substring", j: [{ type: 1, g: 0 }, { type: 3, g: 3 }, { type: 3, g: 3 }], i: { type: 1, g: 3 }, callFunction: Nl }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "upper-case", j: [{ type: 1, g: 0 }], i: { type: 1, g: 3 }, callFunction: (te, re, ae, le) => le.isEmpty() ? Ne.m(Be("", 1)) : le.map((ue) => Be(ue.value.toUpperCase(), 1)) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "lower-case", j: [{ type: 1, g: 0 }], i: { type: 1, g: 3 }, callFunction: (te, re, ae, le) => le.isEmpty() ? Ne.m(Be("", 1)) : le.map((ue) => Be(ue.value.toLowerCase(), 1)) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "string-join", j: [{ type: 46, g: 2 }, { type: 1, g: 3 }], i: { type: 1, g: 3 }, callFunction: El }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "string-join", j: [{ type: 46, g: 2 }], i: { type: 1, g: 3 }, callFunction(te, re, ae, le) {
+    return El(te, re, ae, le, Ne.m(Be("", 1)));
+  } }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "string-length", j: [{ type: 1, g: 0 }], i: { type: 5, g: 3 }, callFunction: Tl }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "string-length", j: [], i: { type: 5, g: 3 }, callFunction: Yn("string-length", 46, (te, re, ae, le) => Tl(te, re, ae, Os(te, re, ae, le))) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "tokenize", j: [{ type: 1, g: 0 }, { type: 1, g: 3 }, { type: 1, g: 3 }], i: { type: 1, g: 2 }, callFunction() {
     throw Error("Not implemented: Using flags in tokenize is not supported");
   } }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "tokenize", j: [{ type: 1, g: 0 }, { type: 1, g: 3 }], i: { type: 1, g: 2 }, callFunction: Cl }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "tokenize", j: [{ type: 1, g: 0 }], i: { type: 1, g: 2 }, callFunction(te, re, ae, le) {
-    return Cl(te, re, ae, Yo(te, re, ae, le), Te.m(Fe(" ", 1)));
+    return Cl(te, re, ae, Ko(te, re, ae, le), Ne.m(Be(" ", 1)));
   } }, { j: [{ type: 1, g: 0 }, { type: 1, g: 3 }, { type: 1, g: 3 }], callFunction: (te, re, ae, le, ue, pe) => It([le, ue, pe], ([ye, _e, ve]) => {
     ye = Array.from(ye ? ye.value : "");
     const Ae = Array.from(_e.value), De = Array.from(ve.value);
-    return _e = ye.map((Be) => {
-      if (Ae.includes(Be)) {
-        if (Be = Ae.indexOf(Be), Be <= De.length) return De[Be];
-      } else return Be;
-    }), Te.m(Fe(_e.join(""), 1));
+    return _e = ye.map((Re) => {
+      if (Ae.includes(Re)) {
+        if (Re = Ae.indexOf(Re), Re <= De.length) return De[Re];
+      } else return Re;
+    }), Ne.m(Be(_e.join(""), 1));
   }), localName: "translate", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 1, g: 3 } }, { j: [{ type: 5, g: 2 }], callFunction: (te, re, ae, le) => le.M((ue) => (ue = ue.map((pe) => {
     if (pe = pe.value, pe === 9 || pe === 10 || pe === 13 || 32 <= pe && 55295 >= pe || 57344 <= pe && 65533 >= pe || 65536 <= pe && 1114111 >= pe) return String.fromCodePoint(pe);
     throw Error("FOCH0001");
-  }).join(""), Te.m(Fe(ue, 1)))), localName: "codepoints-to-string", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 1, g: 3 } }, { j: [{ type: 1, g: 0 }], callFunction: (te, re, ae, le) => It([le], ([ue]) => (ue = ue ? ue.value.split("") : [], ue.length === 0 ? Te.empty() : Te.create(ue.map((pe) => Fe(pe.codePointAt(0), 5))))), localName: "string-to-codepoints", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 5, g: 2 } }, { j: [{ type: 1, g: 0 }], callFunction: (te, re, ae, le) => It([le], ([ue]) => ue === null || ue.value.length === 0 ? Te.create(Fe("", 1)) : Te.create(Fe(encodeURIComponent(ue.value).replace(/[!'()*]/g, (pe) => "%" + pe.charCodeAt(0).toString(16).toUpperCase()), 1))), localName: "encode-for-uri", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 1, g: 3 } }, { j: [{ type: 1, g: 0 }], callFunction: (te, re, ae, le) => It([le], ([ue]) => ue === null || ue.value.length === 0 ? Te.create(Fe("", 1)) : Te.create(Fe(ue.value.replace(/([\u00A0-\uD7FF\uE000-\uFDCF\uFDF0-\uFFEF "<>{}|\\^`/\n\u007f\u0080-\u009f]|[\uD800-\uDBFF][\uDC00-\uDFFF])/g, (pe) => encodeURI(pe)), 1))), localName: "iri-to-uri", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 1, g: 3 } }, { j: [{ type: 1, g: 0 }, { type: 1, g: 0 }], callFunction: (te, re, ae, le, ue) => It([le, ue], ([pe, ye]) => {
-    if (pe === null || ye === null) return Te.empty();
+  }).join(""), Ne.m(Be(ue, 1)))), localName: "codepoints-to-string", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 1, g: 3 } }, { j: [{ type: 1, g: 0 }], callFunction: (te, re, ae, le) => It([le], ([ue]) => (ue = ue ? ue.value.split("") : [], ue.length === 0 ? Ne.empty() : Ne.create(ue.map((pe) => Be(pe.codePointAt(0), 5))))), localName: "string-to-codepoints", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 5, g: 2 } }, { j: [{ type: 1, g: 0 }], callFunction: (te, re, ae, le) => It([le], ([ue]) => ue === null || ue.value.length === 0 ? Ne.create(Be("", 1)) : Ne.create(Be(encodeURIComponent(ue.value).replace(/[!'()*]/g, (pe) => "%" + pe.charCodeAt(0).toString(16).toUpperCase()), 1))), localName: "encode-for-uri", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 1, g: 3 } }, { j: [{ type: 1, g: 0 }], callFunction: (te, re, ae, le) => It([le], ([ue]) => ue === null || ue.value.length === 0 ? Ne.create(Be("", 1)) : Ne.create(Be(ue.value.replace(/([\u00A0-\uD7FF\uE000-\uFDCF\uFDF0-\uFFEF "<>{}|\\^`/\n\u007f\u0080-\u009f]|[\uD800-\uDBFF][\uDC00-\uDFFF])/g, (pe) => encodeURI(pe)), 1))), localName: "iri-to-uri", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 1, g: 3 } }, { j: [{ type: 1, g: 0 }, { type: 1, g: 0 }], callFunction: (te, re, ae, le, ue) => It([le, ue], ([pe, ye]) => {
+    if (pe === null || ye === null) return Ne.empty();
     pe = pe.value;
     var _e = ye.value;
-    if (pe.length !== _e.length) return Te.S();
-    for (ye = pe.split(""), pe = _e.split(""), _e = 0; _e < ye.length; _e++) if (ye[_e].codePointAt(0) !== pe[_e].codePointAt(0)) return Te.S();
-    return Te.$();
+    if (pe.length !== _e.length) return Ne.S();
+    for (ye = pe.split(""), pe = _e.split(""), _e = 0; _e < ye.length; _e++) if (ye[_e].codePointAt(0) !== pe[_e].codePointAt(0)) return Ne.S();
+    return Ne.$();
   }), localName: "codepoint-equal", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 0, g: 0 } }, { j: [{ type: 1, g: 0 }, { type: 1, g: 3 }], callFunction: (te, re, ae, le, ue) => It([le, ue], ([pe, ye]) => {
     pe = pe ? pe.value : "", ye = ye.value;
     let _e = Sl.get(ye);
@@ -8960,7 +8960,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
       }
       Sl.set(ye, _e);
     }
-    return _e(pe) ? Te.$() : Te.S();
+    return _e(pe) ? Ne.$() : Ne.S();
   }), localName: "matches", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 0, g: 3 } }, { j: [{ type: 1, g: 0 }, { type: 1, g: 3 }, { type: 1, g: 3 }], callFunction: (te, re, ae, le, ue, pe) => It([le, ue, pe], ([ye, _e, ve]) => {
     if (ye = ye ? ye.value : "", _e = _e.value, ve = ve.value, ve.includes("$0")) throw Error("Using $0 in fn:replace to replace substrings with full matches is not supported.");
     return ve = ve.split(/((?:\$\$)|(?:\\\$)|(?:\\\\))/).map((Ae) => {
@@ -8974,38 +8974,38 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
         default:
           return Ae;
       }
-    }).join(""), _e = Il(_e), ye = ye.replace(_e, ve), Te.m(Fe(ye, 1));
+    }).join(""), _e = Il(_e), ye = ye.replace(_e, ve), Ne.m(Be(ye, 1));
   }), localName: "replace", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 1, g: 3 } }, { j: [{ type: 1, g: 0 }, { type: 1, g: 3 }, { type: 1, g: 3 }, { type: 1, g: 3 }], localName: "replace", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 1, g: 3 }, callFunction() {
     throw Error("Not implemented: Using flags in replace is not supported");
   } }];
   const Zo = /* @__PURE__ */ new WeakMap();
   let xd = 0;
   const oi = (te, re, ae, le) => It([le], ([ue]) => {
-    if (ue === null) return Te.empty();
+    if (ue === null) return Ne.empty();
     switch (ue = ue.value, ue.node.nodeType) {
       case 1:
       case 2:
-        return Te.m(Fe(new mn(ue.node.prefix, ue.node.namespaceURI, ue.node.localName), 23));
+        return Ne.m(Be(new mn(ue.node.prefix, ue.node.namespaceURI, ue.node.localName), 23));
       case 7:
-        return Te.m(Fe(new mn("", "", ue.node.target), 23));
+        return Ne.m(Be(new mn("", "", ue.node.target), 23));
       default:
-        return Te.empty();
+        return Ne.empty();
     }
-  }), Ol = (te, re, ae, le) => le.X({ default: () => Os(te, re, ae, oi(te, re, ae, le)), empty: () => Te.m(Fe("", 1)) }), Dl = (te, re, ae, le) => jt(le, re), Fl = (te, re, ae, le) => {
-    if (le.isEmpty()) return Te.m(Fe("", 1));
+  }), Ol = (te, re, ae, le) => le.X({ default: () => Os(te, re, ae, oi(te, re, ae, le)), empty: () => Ne.m(Be("", 1)) }), Dl = (te, re, ae, le) => Gt(le, re), Bl = (te, re, ae, le) => {
+    if (le.isEmpty()) return Ne.m(Be("", 1));
     if (!Ie(le.first().type, 53)) throw Error("XPTY0004: The context item must be a node.");
-    return ae = le.first().value, te = Te, re = te.m, ae = ae.node, Zo.has(ae) || Zo.set(ae, `id${++xd}`), ae = Zo.get(ae), re.call(te, Fe(ae, 1));
-  }, Bl = (te, re, ae, le) => It([le], ([ue]) => (ue = ue ? ue.value : null, ue !== null && Bn(re.h, ue, null) ? Te.$() : Te.S()));
+    return ae = le.first().value, te = Ne, re = te.m, ae = ae.node, Zo.has(ae) || Zo.set(ae, `id${++xd}`), ae = Zo.get(ae), re.call(te, Be(ae, 1));
+  }, Fl = (te, re, ae, le) => It([le], ([ue]) => (ue = ue ? ue.value : null, ue !== null && Fn(re.h, ue, null) ? Ne.$() : Ne.S()));
   function Rl(te, re) {
     return te = te.toLowerCase(), re = re.toLowerCase(), te === re ? true : 5 > te.length || !te.startsWith(re) ? false : Rl(te.replace(/-[a-z0-9]+$/, ""), re);
   }
-  const Pl = (te, re, ae, le, ue) => {
+  const kl = (te, re, ae, le, ue) => {
     if (re = re.h, le.isEmpty()) le = "";
     else if (Ie(le.first().type, 1)) le = le.first().value;
     else throw Error("XPTY0004: The first argument of lang must be a string.");
     if (ue) ue = ue.first().value;
     else {
-      if (!te || !te.L) throw Pn("The function lang depends on dynamic context if a node is not passed as the second argument.");
+      if (!te || !te.L) throw kn("The function lang depends on dynamic context if a node is not passed as the second argument.");
       if (!Ie(te.L.type, 53)) throw Error("XPTY0004: The context item must be a node.");
       ue = te.L.value;
     }
@@ -9013,21 +9013,21 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
       for (te = le; ue; ) if (ue.node.nodeType !== 1) ue = yt(re, ue);
       else if (ue.node.nodeType === 1) {
         if (le = Zr(re, ue, "xml:lang")) {
-          re = Rl(le, te) ? Te.$() : Te.S();
+          re = Rl(le, te) ? Ne.$() : Ne.S();
           break e;
         }
         ue = yt(re, ue);
       }
-      re = Te.S();
+      re = Ne.S();
     }
     return re;
-  }, kl = (te, re, ae, le) => It([le], ([ue]) => {
+  }, Pl = (te, re, ae, le) => It([le], ([ue]) => {
     function pe(Ae) {
-      let De = 0, Be = Ae;
-      for (; Be !== null; ) Ae.node.nodeType === Be.node.nodeType && (Be.node.nodeType === 1 ? Be.node.localName === Ae.node.localName && Be.node.namespaceURI === Ae.node.namespaceURI : Be.node.nodeType !== 7 || Be.node.target === Ae.node.target) && De++, Be = lr(ye, Be, null);
+      let De = 0, Re = Ae;
+      for (; Re !== null; ) Ae.node.nodeType === Re.node.nodeType && (Re.node.nodeType === 1 ? Re.node.localName === Ae.node.localName && Re.node.namespaceURI === Ae.node.namespaceURI : Re.node.nodeType !== 7 || Re.node.target === Ae.node.target) && De++, Re = lr(ye, Re, null);
       return De;
     }
-    if (ue === null) return Te.empty();
+    if (ue === null) return Ne.empty();
     const ye = re.h;
     let _e = "";
     for (ue = ue.value; yt(re.h, ue, null) !== null; ue = yt(re.h, ue, null)) switch (ue.node.nodeType) {
@@ -9047,8 +9047,8 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
       case 8:
         _e = `/comment()[${pe(ue)}]${_e}`;
     }
-    return ue.node.nodeType === 9 ? Te.create(Fe(_e || "/", 1)) : Te.create(Fe("Q{http://www.w3.org/2005/xpath-functions}root()" + _e, 1));
-  }), Ml = (te, re, ae, le) => le.map((ue) => Fe(ue.value.node.namespaceURI || "", 20)), Ll = (te, re, ae, le) => le.X({ default: () => le.map((ue) => ue.value.node.nodeType === 7 ? Fe(ue.value.node.target, 1) : Fe(ue.value.node.localName || "", 1)), empty: () => Te.m(Fe("", 1)) });
+    return ue.node.nodeType === 9 ? Ne.create(Be(_e || "/", 1)) : Ne.create(Be("Q{http://www.w3.org/2005/xpath-functions}root()" + _e, 1));
+  }), Ml = (te, re, ae, le) => le.map((ue) => Be(ue.value.node.namespaceURI || "", 20)), Ll = (te, re, ae, le) => le.X({ default: () => le.map((ue) => ue.value.node.nodeType === 7 ? Be(ue.value.node.target, 1) : Be(ue.value.node.localName || "", 1)), empty: () => Ne.m(Be("", 1)) });
   function $l(te, re, ae) {
     if (re.node.nodeType === 2) return Wt(re, ae);
     for (; ae; ) {
@@ -9062,9 +9062,9 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     if (!Ie(ue.type, 53)) throw Error("XPTY0004 Argument passed to fn:root() should be of the type node()");
     let pe;
     for (ue = ue.value; ue; ) pe = ue, ue = yt(re.h, pe, null);
-    return Ft(pe);
+    return Bt(pe);
   });
-  var Ad = [{ j: [{ type: 53, g: 0 }], callFunction: Ol, localName: "name", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 1, g: 3 } }, { j: [], callFunction: Kn("name", 53, Ol), localName: "name", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 1, g: 3 } }, { j: [{ type: 53, g: 3 }], callFunction: Ml, localName: "namespace-uri", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 20, g: 3 } }, { j: [], callFunction: Kn("namespace-uri", 53, Ml), localName: "namespace-uri", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 20, g: 3 } }, { j: [{ type: 53, g: 2 }], callFunction: (te, re, ae, le) => le.M((ue) => ue.length ? (ue = Is(re.h, ue).reduceRight((pe, ye, _e, ve) => _e === ve.length - 1 ? (pe.push(ye), pe) : ($l(re.h, ye.value, pe[0].value) || pe.unshift(ye), pe), []), Te.create(ue)) : Te.empty()), localName: "innermost", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 53, g: 2 } }, { j: [{ type: 53, g: 2 }], callFunction: (te, re, ae, le) => le.M((ue) => ue.length ? (ue = Is(re.h, ue).reduce((pe, ye, _e) => _e === 0 ? (pe.push(ye), pe) : ($l(re.h, pe[pe.length - 1].value, ye.value) || pe.push(ye), pe), []), Te.create(ue)) : Te.empty(), 1), localName: "outermost", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 53, g: 2 } }, { j: [{ type: 53, g: 0 }], callFunction: Bl, localName: "has-children", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 0, g: 3 } }, { j: [], callFunction: Kn("has-children", 53, Bl), localName: "has-children", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 0, g: 3 } }, { j: [{ type: 53, g: 0 }], callFunction: kl, localName: "path", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 1, g: 0 } }, { j: [], callFunction: Kn("path", 53, kl), localName: "path", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 1, g: 0 } }, { j: [{ type: 53, g: 0 }], callFunction: oi, localName: "node-name", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 23, g: 0 } }, { j: [], callFunction: Kn("node-name", 53, oi), localName: "node-name", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 23, g: 0 } }, { j: [{ type: 53, g: 0 }], callFunction: Ll, localName: "local-name", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 1, g: 3 } }, { j: [], callFunction: Kn("local-name", 53, Ll), localName: "local-name", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 1, g: 3 } }, { j: [{ type: 53, g: 0 }], callFunction: Ul, localName: "root", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 53, g: 0 } }, { j: [], callFunction: Kn("root", 53, Ul), localName: "root", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 53, g: 0 } }, { j: [], callFunction: Kn("data", 59, Dl), localName: "data", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 46, g: 2 } }, { j: [{ type: 59, g: 2 }], callFunction: Dl, localName: "data", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 46, g: 2 } }, { j: [{ type: 1, g: 0 }], callFunction: Pl, localName: "lang", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 0, g: 3 } }, { j: [{ type: 1, g: 0 }, { type: 53, g: 3 }], callFunction: Pl, localName: "lang", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 0, g: 3 } }, { j: [], callFunction: Kn("generate-id", 53, Fl), localName: "generate-id", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 1, g: 3 } }, { j: [{ type: 53, g: 0 }], callFunction: Fl, localName: "generate-id", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 1, g: 3 } }];
+  var Ad = [{ j: [{ type: 53, g: 0 }], callFunction: Ol, localName: "name", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 1, g: 3 } }, { j: [], callFunction: Yn("name", 53, Ol), localName: "name", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 1, g: 3 } }, { j: [{ type: 53, g: 3 }], callFunction: Ml, localName: "namespace-uri", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 20, g: 3 } }, { j: [], callFunction: Yn("namespace-uri", 53, Ml), localName: "namespace-uri", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 20, g: 3 } }, { j: [{ type: 53, g: 2 }], callFunction: (te, re, ae, le) => le.M((ue) => ue.length ? (ue = Is(re.h, ue).reduceRight((pe, ye, _e, ve) => _e === ve.length - 1 ? (pe.push(ye), pe) : ($l(re.h, ye.value, pe[0].value) || pe.unshift(ye), pe), []), Ne.create(ue)) : Ne.empty()), localName: "innermost", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 53, g: 2 } }, { j: [{ type: 53, g: 2 }], callFunction: (te, re, ae, le) => le.M((ue) => ue.length ? (ue = Is(re.h, ue).reduce((pe, ye, _e) => _e === 0 ? (pe.push(ye), pe) : ($l(re.h, pe[pe.length - 1].value, ye.value) || pe.push(ye), pe), []), Ne.create(ue)) : Ne.empty(), 1), localName: "outermost", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 53, g: 2 } }, { j: [{ type: 53, g: 0 }], callFunction: Fl, localName: "has-children", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 0, g: 3 } }, { j: [], callFunction: Yn("has-children", 53, Fl), localName: "has-children", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 0, g: 3 } }, { j: [{ type: 53, g: 0 }], callFunction: Pl, localName: "path", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 1, g: 0 } }, { j: [], callFunction: Yn("path", 53, Pl), localName: "path", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 1, g: 0 } }, { j: [{ type: 53, g: 0 }], callFunction: oi, localName: "node-name", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 23, g: 0 } }, { j: [], callFunction: Yn("node-name", 53, oi), localName: "node-name", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 23, g: 0 } }, { j: [{ type: 53, g: 0 }], callFunction: Ll, localName: "local-name", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 1, g: 3 } }, { j: [], callFunction: Yn("local-name", 53, Ll), localName: "local-name", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 1, g: 3 } }, { j: [{ type: 53, g: 0 }], callFunction: Ul, localName: "root", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 53, g: 0 } }, { j: [], callFunction: Yn("root", 53, Ul), localName: "root", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 53, g: 0 } }, { j: [], callFunction: Yn("data", 59, Dl), localName: "data", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 46, g: 2 } }, { j: [{ type: 59, g: 2 }], callFunction: Dl, localName: "data", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 46, g: 2 } }, { j: [{ type: 1, g: 0 }], callFunction: kl, localName: "lang", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 0, g: 3 } }, { j: [{ type: 1, g: 0 }, { type: 53, g: 3 }], callFunction: kl, localName: "lang", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 0, g: 3 } }, { j: [], callFunction: Yn("generate-id", 53, Bl), localName: "generate-id", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 1, g: 3 } }, { j: [{ type: 53, g: 0 }], callFunction: Bl, localName: "generate-id", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 1, g: 3 } }];
   function Hl(te, re) {
     let ae = 0;
     const le = te.length;
@@ -9075,11 +9075,11 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
           pe || (pe = re(te[ae], ae, te));
           const ye = pe.next(0);
           if (pe = null, ye.value) ae++;
-          else return Qe(false);
+          else return Ye(false);
         }
-        return ue = true, Qe(true);
+        return ue = true, Ye(true);
       }
-      return Ye;
+      return Je;
     } };
   }
   function Gl(te) {
@@ -9094,7 +9094,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
   }
   function Ed(te, re, ae) {
     const [le, ue] = [re, ae].map((pe) => ({ type: 1, value: pe.reduce((ye, _e) => ye += er(_e, te).first().value, "") }));
-    return Qe(Ds(le, ue));
+    return Ye(Ds(le, ue));
   }
   function jl(te, re, ae, le) {
     for (; te.value && Ie(te.value.type, 56); ) {
@@ -9106,18 +9106,18 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
   }
   function Xr(te, re, ae, le, ue) {
     const pe = re.h, ye = le.value, _e = ue.value;
-    let ve = null, Ae = null, De = null, Be;
-    const je = [], He = [];
+    let ve = null, Ae = null, De = null, Re;
+    const Ge = [], Ue = [];
     return { next: () => {
-      for (; !Be; ) if (ve || (ve = ye.next(0)), ve = jl(ve, je, ye, pe), Ae || (Ae = _e.next(0)), Ae = jl(Ae, He, _e, pe), je.length || He.length) {
-        var rt = Ed(re, je, He);
-        if (je.length = 0, He.length = 0, rt.value === false) return Be = true, rt;
+      for (; !Re; ) if (ve || (ve = ye.next(0)), ve = jl(ve, Ge, ye, pe), Ae || (Ae = _e.next(0)), Ae = jl(Ae, Ue, _e, pe), Ge.length || Ue.length) {
+        var tt = Ed(re, Ge, Ue);
+        if (Ge.length = 0, Ue.length = 0, tt.value === false) return Re = true, tt;
       } else {
-        if (ve.done || Ae.done) return Be = true, Qe(ve.done === Ae.done);
-        if (De || (De = ea(te, re, ae, ve.value, Ae.value)), rt = De.next(0), De = null, rt.value === false) return Be = true, rt;
+        if (ve.done || Ae.done) return Re = true, Ye(ve.done === Ae.done);
+        if (De || (De = ea(te, re, ae, ve.value, Ae.value)), tt = De.next(0), De = null, tt.value === false) return Re = true, tt;
         Ae = ve = null;
       }
-      return Ye;
+      return Je;
     } };
   }
   function Td(te, re, ae, le, ue) {
@@ -9130,26 +9130,26 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     return le.members.length !== ue.members.length ? xn(false) : Hl(le.members, (pe, ye) => (ye = ue.members[ye], Xr(te, re, ae, pe(), ye())));
   }
   function Xl(te, re, ae, le, ue) {
-    return le = $n(re.h, le.value), ue = $n(re.h, ue.value), le = le.filter((pe) => Gl(pe)), ue = ue.filter((pe) => Gl(pe)), le = Te.create(le.map((pe) => Ft(pe))), ue = Te.create(ue.map((pe) => Ft(pe))), Xr(te, re, ae, le, ue);
+    return le = $n(re.h, le.value), ue = $n(re.h, ue.value), le = le.filter((pe) => Gl(pe)), ue = ue.filter((pe) => Gl(pe)), le = Ne.create(le.map((pe) => Bt(pe))), ue = Ne.create(ue.map((pe) => Bt(pe))), Xr(te, re, ae, le, ue);
   }
   function Cd(te, re, ae, le, ue) {
-    const pe = Xr(te, re, ae, oi(te, re, ae, Te.m(le)), oi(te, re, ae, Te.m(ue))), ye = Xl(te, re, ae, le, ue);
-    le = Sr(re.h, le.value).filter((Ae) => Ae.node.namespaceURI !== "http://www.w3.org/2000/xmlns/").sort((Ae, De) => Ae.node.nodeName > De.node.nodeName ? 1 : -1).map((Ae) => Ft(Ae)), ue = Sr(re.h, ue.value).filter((Ae) => Ae.node.namespaceURI !== "http://www.w3.org/2000/xmlns/").sort((Ae, De) => Ae.node.nodeName > De.node.nodeName ? 1 : -1).map((Ae) => Ft(Ae));
-    const _e = Xr(te, re, ae, Te.create(le), Te.create(ue));
+    const pe = Xr(te, re, ae, oi(te, re, ae, Ne.m(le)), oi(te, re, ae, Ne.m(ue))), ye = Xl(te, re, ae, le, ue);
+    le = Sr(re.h, le.value).filter((Ae) => Ae.node.namespaceURI !== "http://www.w3.org/2000/xmlns/").sort((Ae, De) => Ae.node.nodeName > De.node.nodeName ? 1 : -1).map((Ae) => Bt(Ae)), ue = Sr(re.h, ue.value).filter((Ae) => Ae.node.namespaceURI !== "http://www.w3.org/2000/xmlns/").sort((Ae, De) => Ae.node.nodeName > De.node.nodeName ? 1 : -1).map((Ae) => Bt(Ae));
+    const _e = Xr(te, re, ae, Ne.create(le), Ne.create(ue));
     let ve = false;
     return { next: () => {
-      if (ve) return Ye;
+      if (ve) return Je;
       var Ae = pe.next(0);
       return !Ae.done && Ae.value === false || (Ae = _e.next(0), !Ae.done && Ae.value === false) ? (ve = true, Ae) : (Ae = ye.next(0), ve = true, Ae);
     } };
   }
   function Sd(te, re, ae, le, ue) {
-    const pe = Xr(te, re, ae, oi(te, re, ae, Te.m(le)), oi(te, re, ae, Te.m(ue)));
+    const pe = Xr(te, re, ae, oi(te, re, ae, Ne.m(le)), oi(te, re, ae, Ne.m(ue)));
     let ye = false;
     return { next: () => {
-      if (ye) return Ye;
+      if (ye) return Je;
       const _e = pe.next(0);
-      return _e.done || _e.value !== false ? Qe(Ds(er(le, re).first(), er(ue, re).first())) : (ye = true, _e);
+      return _e.done || _e.value !== false ? Ye(Ds(er(le, re).first(), er(ue, re).first())) : (ye = true, _e);
     } };
   }
   function ea(te, re, ae, le, ue) {
@@ -9165,11 +9165,11 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
   }
   var Id = class extends Tn {
     constructor() {
-      super({ L: null, Ba: -1, sa: Te.empty(), qa: {} });
+      super({ L: null, Ba: -1, sa: Ne.empty(), qa: {} });
     }
   }, Rr = (te = "Can not execute an updating expression in a non-updating context.") => Error(`XUST0001: ${te}`), Od = (te) => Error(`XUTY0004: The attribute ${te.name}="${te.value}" follows a node that is not an attribute node.`), ql = () => Error("XUTY0005: The target of a insert expression with into must be a single element or document node."), zl = () => Error("XUTY0006: The target of a insert expression with before or after must be a single element, text, comment, or processing instruction node."), oo = () => Error("XUTY0008: The target of a replace expression must be a single element, attribute, text, comment, or processing instruction node."), Vl = () => Error("XUTY0012: The target of a rename expression must be a single element, attribute, or processing instruction node."), Wl = (te) => Error(`XUDY0017: The target ${te.outerHTML} is used in more than one replace value of expression.`), Jl = (te) => Error(`XUDY0021: Applying the updates will result in the XDM instance violating constraint: '${te}'`), ao = (te) => Error(`XUDY0023: The namespace binding ${te} is conflicting.`), lo = (te) => Error(`XUDY0024: The namespace binding ${te} is conflicting.`), co = () => Error("XUDY0027: The target for an insert, replace, or rename expression expression should not be empty.");
   function ht(te, re, ae) {
-    return re && re.L !== null && te.B ? (te.ob === null && (te.ob = Xt(te.h(new Id(), ae).hb())), te = te.ob()) : te = te.h(re, ae), te;
+    return re && re.L !== null && te.B ? (te.ob === null && (te.ob = jt(te.h(new Id(), ae).hb())), te = te.ob()) : te = te.h(re, ae), te;
   }
   var xt = class {
     constructor(te, re, ae = { B: false, V: false, P: "unsorted", subtree: false }, le = false, ue) {
@@ -9181,11 +9181,11 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     v(te) {
       if (this.Ga.forEach((re) => re.v(te)), !this.Sb && this.Ga.some((re) => re.H)) throw Rr();
     }
-  }, Kl = class {
+  }, Yl = class {
     constructor(te, re) {
       this.I = te, this.ca = re;
     }
-  }, Yl = class {
+  }, Kl = class {
     constructor(te) {
       te && typeof te == "object" && "nodeType" in te && (te = te.ownerDocument || te, typeof te.createElementNS == "function" && typeof te.createProcessingInstruction == "function" && typeof te.createTextNode == "function" && typeof te.createComment == "function" && (this.h = te)), this.h || (this.h = null);
     }
@@ -9226,13 +9226,13 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     re.forEach((ye) => {
       le.insertBefore(ue, ye.node, pe);
     });
-  }, Fd = (te, re, ae, le) => {
+  }, Bd = (te, re, ae, le) => {
     const ue = yt(ae, te).node;
     re.forEach((pe) => {
       le.insertBefore(ue, pe.node, te.node);
     });
-  }, Bd = (te, re, ae, le) => {
-    const ue = (ae = Bn(ae, te)) ? ae.node : null;
+  }, Fd = (te, re, ae, le) => {
+    const ue = (ae = Fn(ae, te)) ? ae.node : null;
     re.forEach((pe) => {
       le.insertBefore(te.node, pe.node, ue);
     });
@@ -9246,8 +9246,8 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
       if (Ql(te, pe, ye, ae)) throw Jl(`An attribute ${ye ? `Q{${ye}}${pe}` : pe} already exists.`);
       le.setAttributeNS(te.node, ye, pe, en(ae, ue));
     });
-  }, Pd = (te, re, ae, le, ue) => {
-    le || (le = new Yl(te ? te.node : null));
+  }, kd = (te, re, ae, le, ue) => {
+    le || (le = new Kl(te ? te.node : null));
     let pe;
     switch (te.node.nodeType) {
       case 1:
@@ -9266,7 +9266,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     }
     if (!yt(ae, te)) throw Error("Not supported: renaming detached nodes.");
     ec(te, [pe], ae, ue);
-  }, kd = (te, re, ae, le) => {
+  }, Pd = (te, re, ae, le) => {
     ae.getChildNodes(te.node).forEach((ue) => le.removeChild(te.node, ue)), re && le.insertBefore(te.node, re.node, null);
   }, ec = (te, re, ae, le) => {
     const ue = yt(ae, te);
@@ -9296,7 +9296,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
           Rd(ue.target, ue.content, re, le);
           break;
         case "rename":
-          Pd(ue.target, ue.o, re, ae, le);
+          kd(ue.target, ue.o, re, ae, le);
           break;
         case "replaceValue":
           var pe = ue.target;
@@ -9311,10 +9311,10 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
           Dd(ue.target, ue.content, re, le);
           break;
         case "insertBefore":
-          Fd(ue.target, ue.content, re, le);
+          Bd(ue.target, ue.content, re, le);
           break;
         case "insertIntoAsFirst":
-          Bd(ue.target, ue.content, re, le);
+          Fd(ue.target, ue.content, re, le);
           break;
         case "insertIntoAsLast":
           Zl(ue.target, ue.content, le);
@@ -9322,7 +9322,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     }), te.filter((ue) => ue.type === "replaceNode").forEach((ue) => {
       ec(ue.target, ue.o, re, le);
     }), te.filter((ue) => ue.type === "replaceElementContent").forEach((ue) => {
-      kd(ue.target, ue.text, re, le);
+      Pd(ue.target, ue.text, re, le);
     }), te.filter((ue) => ue.type === "delete").forEach((ue) => {
       ue = ue.target;
       var pe = yt(re, ue);
@@ -9371,11 +9371,11 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
       const le = te.h(re, ae);
       return { next: () => {
         const ue = le.N();
-        return Qe({ ca: [], I: ue });
+        return Ye({ ca: [], I: ue });
       } };
     };
   }
-  var ki = class extends xt {
+  var Pi = class extends xt {
     constructor(te, re, ae, le) {
       super(te, re, ae, true, le), this.H = true;
     }
@@ -9384,12 +9384,12 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     }
   };
   function Mi(te, re) {
-    return te = te.next(0), re(te.value.ca), Te.create(te.value.I);
+    return te = te.next(0), re(te.value.ca), Ne.create(te.value.I);
   }
   function Ld(te) {
     te.Ga.some((re) => re.H) && (te.H = true);
   }
-  var ai = class extends ki {
+  var ai = class extends Pi {
     constructor(te, re, ae, le) {
       super(te, re, ae, le), this.H = this.Ga.some((ue) => ue.H);
     }
@@ -9401,9 +9401,9 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
       const le = this.A(te, re, this.Ga.map((pe) => pe.H ? (ye) => (ye = pe.s(ye, re), Mi(ye, (_e) => ae = nr(ae, _e))) : (ye) => pe.h(ye, re)));
       let ue = false;
       return { next: () => {
-        if (ue) return Ye;
+        if (ue) return Je;
         const pe = le.N();
-        return ue = true, Qe(new Kl(pe, ae));
+        return ue = true, Ye(new Yl(pe, ae));
       } };
     }
     v(te) {
@@ -9418,13 +9418,13 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     }
     return 0;
   }
-  var Bt = class {
+  var Ft = class {
     constructor(te) {
       if (this.h = uo.map((re) => te[re] || 0), Object.keys(te).some((re) => !uo.includes(re))) throw Error("Invalid specificity kind passed");
     }
     add(te) {
       const re = uo.reduce((ae, le, ue) => (ae[le] = this.h[ue] + te.h[ue], ae), /* @__PURE__ */ Object.create(null));
-      return new Bt(re);
+      return new Ft(re);
     }
   };
   const ta = () => bn("Expected base expression of a function call to evaluate to a sequence of single function item");
@@ -9449,9 +9449,9 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     let _e = 0;
     return ue = ue.map((ve) => ve ? null : pe[_e++](ae)), ue = $i(te.o, ue, le, te.D), 0 <= ue.indexOf(null) ? Ws(te, ue) : (re = re.apply(void 0, [ae, le, ye, ...ue]), pr(te.s, re, le, te.D, true));
   }
-  var Fs = class extends ai {
+  var Bs = class extends ai {
     constructor(te, re, ae) {
-      super(new Bt({ external: 1 }), [te].concat(re.filter((le) => !!le)), { P: "unsorted", V: false, subtree: false, B: false }, ae), this.la = re.length, this.O = re.map((le) => le === null), this.K = null, this.ya = te, this.Ma = re;
+      super(new Ft({ external: 1 }), [te].concat(re.filter((le) => !!le)), { P: "unsorted", V: false, subtree: false, B: false }, ae), this.la = re.length, this.O = re.map((le) => le === null), this.K = null, this.ya = te, this.Ma = re;
     }
     s(te, re) {
       if (!this.l || !this.l.H) return super.s(te, re);
@@ -9463,9 +9463,9 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
       }) : ht(pe, te, re)), this.K);
       let ue = false;
       return { next: () => {
-        if (ue) return Ye;
+        if (ue) return Je;
         const pe = le.N();
-        return ue = true, Qe({ ca: ae, I: pe });
+        return ue = true, Ye({ ca: ae, I: pe });
       } };
     }
     A(te, re, [ae, ...le]) {
@@ -9489,7 +9489,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     if (_e = _e.value, ve = ve.value, _e > ye.members.length || 0 >= _e) throw Error("FOAY0001: subarray start out of bounds.");
     if (0 > ve) throw Error("FOAY0002: subarray length out of bounds.");
     if (_e + ve > ye.members.length + 1) throw Error("FOAY0001: subarray start + length out of bounds.");
-    return Te.m(new tn(ye.members.slice(_e - 1, ve + _e - 1)));
+    return Ne.m(new tn(ye.members.slice(_e - 1, ve + _e - 1)));
   }), ic = (te, re, ae, le, ue) => It([le], ([pe]) => ue.M((ye) => {
     ye = ye.map((ve) => ve.value).sort((ve, Ae) => Ae - ve).filter((ve, Ae, De) => De[Ae - 1] !== ve);
     const _e = pe.members.concat();
@@ -9498,42 +9498,42 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
       if (De > pe.members.length || 0 >= De) throw Error("FOAY0001: subarray position out of bounds.");
       _e.splice(De - 1, 1);
     }
-    return Te.m(new tn(_e));
-  })), sc = (te) => Ie(te, 1) || Ie(te, 20) || Ie(te, 19), oc = (te, re, ae, le, ue) => le.length === 0 ? ue.length !== 0 : ue.length !== 0 && ea(te, re, ae, le[0], ue[0]).next(0).value ? oc(te, re, ae, le.slice(1), ue.slice(1)) : le[0].value !== le[0].value ? true : sc(le[0].type) && ue.length !== 0 && sc(ue[0].type) ? le[0].value < ue[0].value : ue.length === 0 ? false : le[0].value < ue[0].value, Ud = (te, re, ae, le) => (le.sort((ue, pe) => Xr(te, re, ae, Te.create(ue), Te.create(pe)).next(0).value ? 0 : oc(te, re, ae, ue, pe) ? -1 : 1), Te.m(new tn(le.map((ue) => () => Te.create(ue)))));
+    return Ne.m(new tn(_e));
+  })), sc = (te) => Ie(te, 1) || Ie(te, 20) || Ie(te, 19), oc = (te, re, ae, le, ue) => le.length === 0 ? ue.length !== 0 : ue.length !== 0 && ea(te, re, ae, le[0], ue[0]).next(0).value ? oc(te, re, ae, le.slice(1), ue.slice(1)) : le[0].value !== le[0].value ? true : sc(le[0].type) && ue.length !== 0 && sc(ue[0].type) ? le[0].value < ue[0].value : ue.length === 0 ? false : le[0].value < ue[0].value, Ud = (te, re, ae, le) => (le.sort((ue, pe) => Xr(te, re, ae, Ne.create(ue), Ne.create(pe)).next(0).value ? 0 : oc(te, re, ae, ue, pe) ? -1 : 1), Ne.m(new tn(le.map((ue) => () => Ne.create(ue)))));
   function ac(te) {
-    return Ie(te.type, 62) ? Nn(te.members.map((re) => re().M((ae) => Nn(ae.map(ac))))) : Te.m(te);
+    return Ie(te.type, 62) ? Nn(te.members.map((re) => re().M((ae) => Nn(ae.map(ac))))) : Ne.m(te);
   }
-  var Hd = [{ namespaceURI: "http://www.w3.org/2005/xpath-functions/array", localName: "size", j: [{ type: 62, g: 3 }], i: { type: 5, g: 3 }, callFunction: (te, re, ae, le) => It([le], ([ue]) => Te.m(Fe(ue.members.length, 5))) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/array", localName: "get", j: [{ type: 62, g: 3 }, { type: 5, g: 3 }], i: { type: 59, g: 2 }, callFunction: ei }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/array", localName: "put", j: [{ type: 62, g: 3 }, { type: 5, g: 3 }, { type: 59, g: 2 }], i: { type: 62, g: 3 }, callFunction: (te, re, ae, le, ue, pe) => It([ue, le], ([ye, _e]) => {
+  var Hd = [{ namespaceURI: "http://www.w3.org/2005/xpath-functions/array", localName: "size", j: [{ type: 62, g: 3 }], i: { type: 5, g: 3 }, callFunction: (te, re, ae, le) => It([le], ([ue]) => Ne.m(Be(ue.members.length, 5))) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/array", localName: "get", j: [{ type: 62, g: 3 }, { type: 5, g: 3 }], i: { type: 59, g: 2 }, callFunction: ei }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/array", localName: "put", j: [{ type: 62, g: 3 }, { type: 5, g: 3 }, { type: 59, g: 2 }], i: { type: 62, g: 3 }, callFunction: (te, re, ae, le, ue, pe) => It([ue, le], ([ye, _e]) => {
     if (ye = ye.value, 0 >= ye || ye > _e.members.length) throw Error("FOAY0001: array position out of bounds.");
-    return _e = _e.members.concat(), _e.splice(ye - 1, 1, Xt(pe)), Te.m(new tn(_e));
-  }) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/array", localName: "append", j: [{ type: 62, g: 3 }, { type: 59, g: 2 }], i: { type: 62, g: 3 }, callFunction: (te, re, ae, le, ue) => It([le], ([pe]) => Te.m(new tn(pe.members.concat([Xt(ue)])))) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/array", localName: "subarray", j: [{ type: 62, g: 3 }, { type: 5, g: 3 }, { type: 5, g: 3 }], i: { type: 62, g: 3 }, callFunction: rc }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/array", localName: "subarray", j: [{ type: 62, g: 3 }, { type: 5, g: 3 }], i: { type: 62, g: 3 }, callFunction(te, re, ae, le, ue) {
-    const pe = Te.m(Fe(le.first().value.length - ue.first().value + 1, 5));
+    return _e = _e.members.concat(), _e.splice(ye - 1, 1, jt(pe)), Ne.m(new tn(_e));
+  }) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/array", localName: "append", j: [{ type: 62, g: 3 }, { type: 59, g: 2 }], i: { type: 62, g: 3 }, callFunction: (te, re, ae, le, ue) => It([le], ([pe]) => Ne.m(new tn(pe.members.concat([jt(ue)])))) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/array", localName: "subarray", j: [{ type: 62, g: 3 }, { type: 5, g: 3 }, { type: 5, g: 3 }], i: { type: 62, g: 3 }, callFunction: rc }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/array", localName: "subarray", j: [{ type: 62, g: 3 }, { type: 5, g: 3 }], i: { type: 62, g: 3 }, callFunction(te, re, ae, le, ue) {
+    const pe = Ne.m(Be(le.first().value.length - ue.first().value + 1, 5));
     return rc(te, re, ae, le, ue, pe);
   } }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/array", localName: "remove", j: [{ type: 62, g: 3 }, { type: 5, g: 2 }], i: { type: 62, g: 3 }, callFunction: ic }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/array", localName: "insert-before", j: [{ type: 62, g: 3 }, { type: 5, g: 3 }, { type: 59, g: 2 }], i: { type: 62, g: 3 }, callFunction: (te, re, ae, le, ue, pe) => It([le, ue], ([ye, _e]) => {
     if (_e = _e.value, _e > ye.members.length + 1 || 0 >= _e) throw Error("FOAY0001: subarray position out of bounds.");
-    return ye = ye.members.concat(), ye.splice(_e - 1, 0, Xt(pe)), Te.m(new tn(ye));
+    return ye = ye.members.concat(), ye.splice(_e - 1, 0, jt(pe)), Ne.m(new tn(ye));
   }) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/array", localName: "head", j: [{ type: 62, g: 3 }], i: { type: 59, g: 2 }, callFunction(te, re, ae, le) {
-    return ei(te, re, ae, le, Te.m(Fe(1, 5)));
+    return ei(te, re, ae, le, Ne.m(Be(1, 5)));
   } }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/array", localName: "tail", j: [{ type: 62, g: 3 }], i: { type: 59, g: 2 }, callFunction(te, re, ae, le) {
-    return ic(te, re, ae, le, Te.m(Fe(1, 5)));
-  } }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/array", localName: "reverse", j: [{ type: 62, g: 3 }], i: { type: 62, g: 3 }, callFunction: (te, re, ae, le) => It([le], ([ue]) => Te.m(new tn(ue.members.concat().reverse()))) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/array", localName: "join", j: [{ type: 62, g: 2 }], i: { type: 62, g: 3 }, callFunction: (te, re, ae, le) => le.M((ue) => (ue = ue.reduce((pe, ye) => pe.concat(ye.members), []), Te.m(new tn(ue)))) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/array", localName: "for-each", j: [{ type: 62, g: 3 }, { type: 60, g: 3 }], i: { type: 62, g: 3 }, callFunction: (te, re, ae, le, ue) => It([le, ue], ([pe, ye]) => {
+    return ic(te, re, ae, le, Ne.m(Be(1, 5)));
+  } }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/array", localName: "reverse", j: [{ type: 62, g: 3 }], i: { type: 62, g: 3 }, callFunction: (te, re, ae, le) => It([le], ([ue]) => Ne.m(new tn(ue.members.concat().reverse()))) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/array", localName: "join", j: [{ type: 62, g: 2 }], i: { type: 62, g: 3 }, callFunction: (te, re, ae, le) => le.M((ue) => (ue = ue.reduce((pe, ye) => pe.concat(ye.members), []), Ne.m(new tn(ue)))) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/array", localName: "for-each", j: [{ type: 62, g: 3 }, { type: 60, g: 3 }], i: { type: 62, g: 3 }, callFunction: (te, re, ae, le, ue) => It([le, ue], ([pe, ye]) => {
     if (ye.v !== 1) throw bn("The callback passed into array:for-each has a wrong arity.");
-    return pe = pe.members.map((_e) => Xt(ye.value.call(void 0, te, re, ae, $i(ye.o, [_e()], re, "array:for-each")[0]))), Te.m(new tn(pe));
+    return pe = pe.members.map((_e) => jt(ye.value.call(void 0, te, re, ae, $i(ye.o, [_e()], re, "array:for-each")[0]))), Ne.m(new tn(pe));
   }) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/array", localName: "filter", j: [{ type: 62, g: 3 }, { type: 60, g: 3 }], i: { type: 62, g: 3 }, callFunction: (te, re, ae, le, ue) => It([le, ue], ([pe, ye]) => {
     if (ye.v !== 1) throw bn("The callback passed into array:filter has a wrong arity.");
     const _e = pe.members.map((De) => {
       De = $i(ye.o, [De()], re, "array:filter")[0];
-      const Be = ye.value;
-      return Be(te, re, ae, De);
+      const Re = ye.value;
+      return Re(te, re, ae, De);
     }), ve = [];
     let Ae = false;
-    return Te.create({ next: () => {
-      if (Ae) return Ye;
-      for (let Be = 0, je = pe.members.length; Be < je; ++Be) {
-        var De = _e[Be].ea();
-        ve[Be] = De;
+    return Ne.create({ next: () => {
+      if (Ae) return Je;
+      for (let Re = 0, Ge = pe.members.length; Re < Ge; ++Re) {
+        var De = _e[Re].ea();
+        ve[Re] = De;
       }
-      return De = pe.members.filter((Be, je) => ve[je]), Ae = true, Qe(new tn(De));
+      return De = pe.members.filter((Re, Ge) => ve[Ge]), Ae = true, Ye(new tn(De));
     } });
   }) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/array", localName: "fold-left", j: [{ type: 62, g: 3 }, { type: 59, g: 2 }, { type: 60, g: 3 }], i: { type: 59, g: 2 }, callFunction: (te, re, ae, le, ue, pe) => It([le, pe], ([ye, _e]) => {
     if (_e.v !== 2) throw bn("The callback passed into array:fold-left has a wrong arity.");
@@ -9544,25 +9544,25 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
   }) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/array", localName: "for-each-pair", j: [{ type: 62, g: 3 }, { type: 62, g: 3 }, { type: 60, g: 3 }], i: { type: 62, g: 3 }, callFunction: (te, re, ae, le, ue, pe) => It([le, ue, pe], ([ye, _e, ve]) => {
     if (ve.v !== 2) throw bn("The callback passed into array:for-each-pair has a wrong arity.");
     const Ae = [];
-    for (let De = 0, Be = Math.min(ye.members.length, _e.members.length); De < Be; ++De) {
-      const [je, He] = $i(ve.o, [ye.members[De](), _e.members[De]()], re, "array:for-each-pair");
-      Ae[De] = Xt(ve.value.call(void 0, te, re, ae, je, He));
+    for (let De = 0, Re = Math.min(ye.members.length, _e.members.length); De < Re; ++De) {
+      const [Ge, Ue] = $i(ve.o, [ye.members[De](), _e.members[De]()], re, "array:for-each-pair");
+      Ae[De] = jt(ve.value.call(void 0, te, re, ae, Ge, Ue));
     }
-    return Te.m(new tn(Ae));
+    return Ne.m(new tn(Ae));
   }) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/array", localName: "sort", j: [{ type: 62, g: 3 }], i: { type: 62, g: 3 }, callFunction: (te, re, ae, le) => It([le], ([ue]) => (ue = ue.members.map((pe) => pe().N()), Ud(te, re, ae, ue))) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/array", localName: "flatten", j: [{ type: 59, g: 2 }], i: { type: 59, g: 2 }, callFunction: (te, re, ae, le) => le.M((ue) => Nn(ue.map(ac))) }];
   function vt(te, re, ae, le, ue) {
-    return ue.isEmpty() ? ue : Te.m(gt(ue.first(), te));
+    return ue.isEmpty() ? ue : Ne.m(gt(ue.first(), te));
   }
   var Gd = [{ namespaceURI: "http://www.w3.org/2001/XMLSchema", localName: "untypedAtomic", j: [{ type: 46, g: 0 }], i: { type: 19, g: 0 }, callFunction: vt.bind(null, 19) }, { namespaceURI: "http://www.w3.org/2001/XMLSchema", localName: "error", j: [{ type: 46, g: 0 }], i: { type: 39, g: 0 }, callFunction: vt.bind(null, 39) }, { namespaceURI: "http://www.w3.org/2001/XMLSchema", localName: "string", j: [{ type: 46, g: 0 }], i: { type: 1, g: 0 }, callFunction: vt.bind(null, 1) }, { namespaceURI: "http://www.w3.org/2001/XMLSchema", localName: "boolean", j: [{ type: 46, g: 0 }], i: { type: 0, g: 0 }, callFunction: vt.bind(null, 0) }, { namespaceURI: "http://www.w3.org/2001/XMLSchema", localName: "decimal", j: [{ type: 46, g: 0 }], i: { type: 4, g: 0 }, callFunction: vt.bind(null, 4) }, { namespaceURI: "http://www.w3.org/2001/XMLSchema", localName: "float", j: [{ type: 46, g: 0 }], i: { type: 6, g: 0 }, callFunction: vt.bind(null, 6) }, { namespaceURI: "http://www.w3.org/2001/XMLSchema", localName: "double", j: [{ type: 46, g: 0 }], i: { type: 3, g: 0 }, callFunction: vt.bind(null, 3) }, { namespaceURI: "http://www.w3.org/2001/XMLSchema", localName: "duration", j: [{ type: 46, g: 0 }], i: { type: 18, g: 0 }, callFunction: vt.bind(null, 18) }, { namespaceURI: "http://www.w3.org/2001/XMLSchema", localName: "dateTime", j: [{ type: 46, g: 0 }], i: { type: 9, g: 0 }, callFunction: vt.bind(null, 9) }, { namespaceURI: "http://www.w3.org/2001/XMLSchema", localName: "dateTimeStamp", j: [{ type: 46, g: 0 }], i: { type: 10, g: 0 }, callFunction: vt.bind(null, 10) }, { namespaceURI: "http://www.w3.org/2001/XMLSchema", localName: "time", j: [{ type: 46, g: 0 }], i: { type: 8, g: 0 }, callFunction: vt.bind(null, 8) }, { namespaceURI: "http://www.w3.org/2001/XMLSchema", localName: "date", j: [{ type: 46, g: 0 }], i: { type: 7, g: 0 }, callFunction: vt.bind(null, 7) }, { namespaceURI: "http://www.w3.org/2001/XMLSchema", localName: "gYearMonth", j: [{ type: 46, g: 0 }], i: { type: 11, g: 0 }, callFunction: vt.bind(null, 11) }, { namespaceURI: "http://www.w3.org/2001/XMLSchema", localName: "gYear", j: [{ type: 46, g: 0 }], i: { type: 12, g: 0 }, callFunction: vt.bind(null, 12) }, { namespaceURI: "http://www.w3.org/2001/XMLSchema", localName: "gMonthDay", j: [{ type: 46, g: 0 }], i: { type: 13, g: 0 }, callFunction: vt.bind(null, 13) }, { namespaceURI: "http://www.w3.org/2001/XMLSchema", localName: "gDay", j: [{ type: 46, g: 0 }], i: { type: 15, g: 0 }, callFunction: vt.bind(null, 15) }, { namespaceURI: "http://www.w3.org/2001/XMLSchema", localName: "gMonth", j: [{ type: 46, g: 0 }], i: { type: 14, g: 0 }, callFunction: vt.bind(null, 14) }, { namespaceURI: "http://www.w3.org/2001/XMLSchema", localName: "hexBinary", j: [{ type: 46, g: 0 }], i: { type: 22, g: 0 }, callFunction: vt.bind(null, 22) }, { namespaceURI: "http://www.w3.org/2001/XMLSchema", localName: "base64Binary", j: [{ type: 46, g: 0 }], i: { type: 21, g: 0 }, callFunction: vt.bind(null, 21) }, { namespaceURI: "http://www.w3.org/2001/XMLSchema", localName: "QName", j: [{ type: 46, g: 0 }], i: { type: 23, g: 0 }, callFunction: (te, re, ae, le) => {
     if (le.isEmpty()) return le;
     if (te = le.first(), Ie(te.type, 2)) throw Error("XPTY0004: The provided QName is not a string-like value.");
-    if (te = gt(te, 1).value, te = vs(te, 23), !Fi(te, 23)) throw Error("FORG0001: The provided QName is invalid.");
-    if (!te.includes(":")) return ae = ae.Z(""), Te.m(Fe(new mn("", ae, te), 23));
+    if (te = gt(te, 1).value, te = vs(te, 23), !Bi(te, 23)) throw Error("FORG0001: The provided QName is invalid.");
+    if (!te.includes(":")) return ae = ae.Z(""), Ne.m(Be(new mn("", ae, te), 23));
     const [ue, pe] = te.split(":");
     if (ae = ae.Z(ue), !ae) throw Error(`FONS0004: The value ${te} can not be cast to a QName. Did you mean to use fn:QName?`);
-    return Te.m(Fe(new mn(ue, ae, pe), 23));
+    return Ne.m(Be(new mn(ue, ae, pe), 23));
   } }, { namespaceURI: "http://www.w3.org/2001/XMLSchema", localName: "anyURI", j: [{ type: 46, g: 0 }], i: { type: 20, g: 0 }, callFunction: vt.bind(null, 20) }, { namespaceURI: "http://www.w3.org/2001/XMLSchema", localName: "normalizedString", j: [{ type: 46, g: 0 }], i: { type: 48, g: 0 }, callFunction: vt.bind(null, 48) }, { namespaceURI: "http://www.w3.org/2001/XMLSchema", localName: "token", j: [{ type: 46, g: 0 }], i: { type: 52, g: 0 }, callFunction: vt.bind(null, 52) }, { namespaceURI: "http://www.w3.org/2001/XMLSchema", localName: "language", j: [{ type: 46, g: 0 }], i: { type: 51, g: 0 }, callFunction: vt.bind(null, 51) }, { namespaceURI: "http://www.w3.org/2001/XMLSchema", localName: "NMTOKEN", j: [{ type: 46, g: 0 }], i: { type: 50, g: 0 }, callFunction: vt.bind(null, 50) }, { namespaceURI: "http://www.w3.org/2001/XMLSchema", localName: "NMTOKENS", j: [{ type: 46, g: 0 }], i: { type: 49, g: 2 }, callFunction: vt.bind(null, 49) }, { namespaceURI: "http://www.w3.org/2001/XMLSchema", localName: "Name", j: [{ type: 46, g: 0 }], i: { type: 25, g: 0 }, callFunction: vt.bind(null, 25) }, { namespaceURI: "http://www.w3.org/2001/XMLSchema", localName: "NCName", j: [{ type: 46, g: 0 }], i: { type: 24, g: 0 }, callFunction: vt.bind(null, 24) }, { namespaceURI: "http://www.w3.org/2001/XMLSchema", localName: "ID", j: [{ type: 46, g: 0 }], i: { type: 42, g: 0 }, callFunction: vt.bind(null, 42) }, { namespaceURI: "http://www.w3.org/2001/XMLSchema", localName: "IDREF", j: [{ type: 46, g: 0 }], i: { type: 41, g: 0 }, callFunction: vt.bind(null, 41) }, { namespaceURI: "http://www.w3.org/2001/XMLSchema", localName: "IDREFS", j: [{ type: 46, g: 0 }], i: { type: 43, g: 2 }, callFunction: vt.bind(null, 43) }, { namespaceURI: "http://www.w3.org/2001/XMLSchema", localName: "ENTITY", j: [{ type: 46, g: 0 }], i: { type: 26, g: 0 }, callFunction: vt.bind(null, 26) }, { namespaceURI: "http://www.w3.org/2001/XMLSchema", localName: "ENTITIES", j: [{ type: 46, g: 0 }], i: { type: 40, g: 2 }, callFunction: vt.bind(null, 40) }, { namespaceURI: "http://www.w3.org/2001/XMLSchema", localName: "integer", j: [{ type: 46, g: 0 }], i: { type: 5, g: 0 }, callFunction: vt.bind(null, 5) }, { namespaceURI: "http://www.w3.org/2001/XMLSchema", localName: "nonPositiveInteger", j: [{ type: 46, g: 0 }], i: { type: 27, g: 0 }, callFunction: vt.bind(null, 27) }, { namespaceURI: "http://www.w3.org/2001/XMLSchema", localName: "negativeInteger", j: [{ type: 46, g: 0 }], i: { type: 28, g: 0 }, callFunction: vt.bind(null, 28) }, { namespaceURI: "http://www.w3.org/2001/XMLSchema", localName: "long", j: [{ type: 46, g: 0 }], i: { type: 31, g: 0 }, callFunction: vt.bind(null, 31) }, { namespaceURI: "http://www.w3.org/2001/XMLSchema", localName: "int", j: [{ type: 46, g: 0 }], i: { type: 32, g: 0 }, callFunction: vt.bind(null, 32) }, { namespaceURI: "http://www.w3.org/2001/XMLSchema", localName: "short", j: [{ type: 46, g: 0 }], i: { type: 33, g: 0 }, callFunction: vt.bind(null, 33) }, { namespaceURI: "http://www.w3.org/2001/XMLSchema", localName: "byte", j: [{ type: 46, g: 0 }], i: { type: 34, g: 0 }, callFunction: vt.bind(null, 34) }, { namespaceURI: "http://www.w3.org/2001/XMLSchema", localName: "nonNegativeInteger", j: [{ type: 46, g: 0 }], i: { type: 30, g: 0 }, callFunction: vt.bind(null, 30) }, { namespaceURI: "http://www.w3.org/2001/XMLSchema", localName: "unsignedLong", j: [{ type: 46, g: 0 }], i: { type: 36, g: 0 }, callFunction: vt.bind(null, 36) }, { namespaceURI: "http://www.w3.org/2001/XMLSchema", localName: "unsignedInt", j: [{ type: 46, g: 0 }], i: { type: 35, g: 0 }, callFunction: vt.bind(null, 35) }, { namespaceURI: "http://www.w3.org/2001/XMLSchema", localName: "unsignedShort", j: [{ type: 46, g: 0 }], i: { type: 38, g: 0 }, callFunction: vt.bind(null, 38) }, { namespaceURI: "http://www.w3.org/2001/XMLSchema", localName: "unsignedByte", j: [{ type: 46, g: 0 }], i: { type: 37, g: 0 }, callFunction: vt.bind(null, 37) }, { namespaceURI: "http://www.w3.org/2001/XMLSchema", localName: "positiveInteger", j: [{ type: 46, g: 0 }], i: { type: 29, g: 0 }, callFunction: vt.bind(null, 29) }, { namespaceURI: "http://www.w3.org/2001/XMLSchema", localName: "yearMonthDuration", j: [{ type: 46, g: 0 }], i: { type: 16, g: 0 }, callFunction: vt.bind(null, 16) }, { namespaceURI: "http://www.w3.org/2001/XMLSchema", localName: "dayTimeDuration", j: [{ type: 46, g: 0 }], i: { type: 17, g: 0 }, callFunction: vt.bind(null, 17) }, { namespaceURI: "http://www.w3.org/2001/XMLSchema", localName: "dateTimeStamp", j: [{ type: 46, g: 0 }], i: { type: 10, g: 0 }, callFunction: vt.bind(null, 10) }];
-  const lc = (te, re, ae, le) => le.isEmpty() ? le : Te.m(Fe(le.first().value.getYear(), 5)), cc = (te, re, ae, le) => le.isEmpty() ? le : Te.m(Fe(le.first().value.getMonth(), 5)), uc = (te, re, ae, le) => le.isEmpty() ? le : Te.m(Fe(le.first().value.getDay(), 5)), hc = (te, re, ae, le) => le.isEmpty() ? le : Te.m(Fe(le.first().value.getHours(), 5)), dc = (te, re, ae, le) => le.isEmpty() ? le : Te.m(Fe(le.first().value.getMinutes(), 5)), pc = (te, re, ae, le) => (le.isEmpty() || (te = Te, re = te.m, le = le.first().value, le = re.call(te, Fe(le.D + le.ma, 4))), le), ra = (te, re, ae, le) => le.isEmpty() ? le : (te = le.first().value.W) ? Te.m(Fe(te, 17)) : Te.empty();
+  const lc = (te, re, ae, le) => le.isEmpty() ? le : Ne.m(Be(le.first().value.getYear(), 5)), cc = (te, re, ae, le) => le.isEmpty() ? le : Ne.m(Be(le.first().value.getMonth(), 5)), uc = (te, re, ae, le) => le.isEmpty() ? le : Ne.m(Be(le.first().value.getDay(), 5)), hc = (te, re, ae, le) => le.isEmpty() ? le : Ne.m(Be(le.first().value.getHours(), 5)), dc = (te, re, ae, le) => le.isEmpty() ? le : Ne.m(Be(le.first().value.getMinutes(), 5)), pc = (te, re, ae, le) => (le.isEmpty() || (te = Ne, re = te.m, le = le.first().value, le = re.call(te, Be(le.D + le.ma, 4))), le), ra = (te, re, ae, le) => le.isEmpty() ? le : (te = le.first().value.W) ? Ne.m(Be(te, 17)) : Ne.empty();
   var jd = [{ namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "dateTime", j: [{ type: 7, g: 0 }, { type: 8, g: 0 }], i: { type: 9, g: 0 }, callFunction: (te, re, ae, le, ue) => {
     if (le.isEmpty()) return le;
     if (ue.isEmpty()) return ue;
@@ -9572,7 +9572,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
         else if (!re.equals(ae)) throw Error("FORG0008: fn:dateTime: got a date and time value with different timezones.");
       }
     } else re = null;
-    return ue = new ln(te.getYear(), te.getMonth(), te.getDay(), ue.getHours(), ue.getMinutes(), ue.getSeconds(), ue.ma, re), Te.m(Fe(ue, 9));
+    return ue = new ln(te.getYear(), te.getMonth(), te.getDay(), ue.getHours(), ue.getMinutes(), ue.getSeconds(), ue.ma, re), Ne.m(Be(ue, 9));
   } }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "year-from-dateTime", j: [{ type: 9, g: 0 }], i: { type: 5, g: 0 }, callFunction: lc }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "month-from-dateTime", j: [{ type: 9, g: 0 }], i: { type: 5, g: 0 }, callFunction: cc }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "day-from-dateTime", j: [{ type: 9, g: 0 }], i: { type: 5, g: 0 }, callFunction: uc }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "hours-from-dateTime", j: [{ type: 9, g: 0 }], i: { type: 5, g: 0 }, callFunction: hc }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "minutes-from-dateTime", j: [{ type: 9, g: 0 }], i: { type: 5, g: 0 }, callFunction: dc }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "seconds-from-dateTime", j: [{ type: 9, g: 0 }], i: { type: 4, g: 0 }, callFunction: pc }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "timezone-from-dateTime", j: [{ type: 9, g: 0 }], i: { type: 17, g: 0 }, callFunction: ra }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "year-from-date", j: [{ type: 7, g: 0 }], i: { type: 5, g: 0 }, callFunction: lc }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "month-from-date", j: [{ type: 7, g: 0 }], i: { type: 5, g: 0 }, callFunction: cc }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "day-from-date", j: [{ type: 7, g: 0 }], i: { type: 5, g: 0 }, callFunction: uc }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "timezone-from-date", j: [{ type: 7, g: 0 }], i: { type: 17, g: 0 }, callFunction: ra }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "hours-from-time", j: [{ type: 8, g: 0 }], i: { type: 5, g: 0 }, callFunction: hc }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "minutes-from-time", j: [{ type: 8, g: 0 }], i: { type: 5, g: 0 }, callFunction: dc }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "seconds-from-time", j: [{ type: 8, g: 0 }], i: { type: 4, g: 0 }, callFunction: pc }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "timezone-from-time", j: [{ type: 8, g: 0 }], i: { type: 17, g: 0 }, callFunction: ra }];
   function ho(te, re) {
     const ae = re.h, le = re.Ja, ue = re.Oa;
@@ -9651,11 +9651,11 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     var ye;
     let _e = "";
     for (let ve = 0; ve < pe.length; ve++) {
-      const Ae = pe[ve], De = re.Wa && Ie(Ae.type, 53) ? re.Wa.serializeToString(_n(Ae.value, re, false)) : (ye = jt(Te.m(Ae), re).map((Be) => gt(Be, 1)).first()) === null || ye === void 0 ? void 0 : ye.value;
+      const Ae = pe[ve], De = re.Wa && Ie(Ae.type, 53) ? re.Wa.serializeToString(_n(Ae.value, re, false)) : (ye = Gt(Ne.m(Ae), re).map((Re) => gt(Re, 1)).first()) === null || ye === void 0 ? void 0 : ye.value;
       De && (_e += `{type: ${Dt[Ae.type]}, value: ${De}}
 `);
     }
-    return ue !== void 0 && (_e += ue.first().value), re.jb.trace(_e), Te.create(pe);
+    return ue !== void 0 && (_e += ue.first().value), re.jb.trace(_e), Ne.create(pe);
   });
   var zd = [{ j: [{ type: 59, g: 2 }], callFunction: fc, localName: "trace", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 59, g: 2 } }, { j: [{ type: 59, g: 2 }, { type: 1, g: 3 }], callFunction: fc, localName: "trace", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 59, g: 2 } }];
   const sa = (te, re, ae, le, ue) => {
@@ -9672,7 +9672,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
       super(te), this.position = { end: { ga: re.end.ga, line: re.end.line, offset: re.end.offset }, start: { ga: re.start.ga, line: re.start.line, offset: re.start.offset } };
     }
   };
-  function kn(te, re) {
+  function Pn(te, re) {
     if (re instanceof Error) throw re;
     typeof te != "string" && (te = yr(te));
     const ae = Hc(re);
@@ -9716,7 +9716,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
   function gc(te, re, ae, le, ue) {
     qr[te + ":" + re] || (qr[te + ":" + re] = []), qr[te + ":" + re].push({ j: ae, arity: ae.length, callFunction: ue, H: false, localName: re, namespaceURI: te, i: le });
   }
-  var Bs = { xml: "http://www.w3.org/XML/1998/namespace", xs: "http://www.w3.org/2001/XMLSchema", fn: "http://www.w3.org/2005/xpath-functions", map: "http://www.w3.org/2005/xpath-functions/map", array: "http://www.w3.org/2005/xpath-functions/array", math: "http://www.w3.org/2005/xpath-functions/math", fontoxpath: "http://fontoxml.com/fontoxpath", local: "http://www.w3.org/2005/xquery-local-functions" }, po = class {
+  var Fs = { xml: "http://www.w3.org/XML/1998/namespace", xs: "http://www.w3.org/2001/XMLSchema", fn: "http://www.w3.org/2005/xpath-functions", map: "http://www.w3.org/2005/xpath-functions/map", array: "http://www.w3.org/2005/xpath-functions/array", math: "http://www.w3.org/2005/xpath-functions/math", fontoxpath: "http://fontoxml.com/fontoxpath", local: "http://www.w3.org/2005/xquery-local-functions" }, po = class {
     constructor(te, re, ae, le) {
       this.Ea = [/* @__PURE__ */ Object.create(null)], this.Fa = /* @__PURE__ */ Object.create(null), this.s = te, this.ha = Object.keys(re).reduce((ue, pe) => (re[pe] === void 0 || (ue[pe] = `Q{}${pe}[0]`), ue), /* @__PURE__ */ Object.create(null)), this.o = /* @__PURE__ */ Object.create(null), this.h = /* @__PURE__ */ Object.create(null), this.v = ae, this.l = le, this.D = [];
     }
@@ -9735,7 +9735,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
       return ae;
     }
     Z(te, re = true) {
-      return re ? Bs[te] ? Bs[te] : (re = this.s(te), this.h[te] || (this.h[te] = { namespaceURI: re, prefix: te }), re !== void 0 || te ? re : null) : null;
+      return re ? Fs[te] ? Fs[te] : (re = this.s(te), this.h[te] || (this.h[te] = { namespaceURI: re, prefix: te }), re !== void 0 || te ? re : null) : null;
     }
   }, Jd = (te, re) => (te = te.node.nodeType === 2 ? `${te.node.nodeName}="${en(re, te)}"` : te.node.outerHTML, Error(`XQTY0024: The node ${te} follows a node that is not an attribute node or a namespace node.`)), Rs = (te) => Error(`XQDY0044: The node name "${te.Aa()}" is invalid for a computed attribute constructor.`), yc = () => Error("XQST0045: Functions and variables may not be declared in one of the reserved namespace URIs."), _c = (te, re) => Error(`XQST0049: The function or variable "Q{${te}}${re}" is declared more than once.`), la = () => Error("XQST0060: Functions declared in a module or as an external function must reside in a namespace."), wc = () => Error("XQST0066: A Prolog may contain at most one default function namespace declaration."), ca = () => Error("XQST0070: The prefixes xml and xmlns may not be used in a namespace declaration or be bound to another namespaceURI."), vc = (te) => Error(`XQDY0074: The value "${te}" of a name expressions cannot be converted to an expanded QName.`), bc = (te) => Error(`XPST0081: The prefix "${te}" could not be resolved`);
   function Ui(te, re) {
@@ -9752,7 +9752,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
   function Hi(te) {
     te.s++, te.h++, te.D[te.h] = /* @__PURE__ */ Object.create(null), te.Ea[te.h] = /* @__PURE__ */ Object.create(null);
   }
-  function Kd(te, re, ae) {
+  function Yd(te, re, ae) {
     return (te = te.Fa[Ui(re, ae)]) ? te : null;
   }
   function ua(te, re, ae, le, ue) {
@@ -9793,7 +9793,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
       return ae === void 0 ? this.o === null ? void 0 : this.o.Z(te || "", re) : ae;
     }
   };
-  function Re(te, re) {
+  function ke(te, re) {
     re === "*" || Array.isArray(re) || (re = [re]);
     for (let ae = 1; ae < te.length; ++ae) {
       if (!Array.isArray(te[ae])) continue;
@@ -9808,8 +9808,8 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
   function ot(te, re) {
     return Array.isArray(te) ? (te = te[1], typeof te != "object" || Array.isArray(te) ? null : re in te ? te[re] : null) : null;
   }
-  function it(te, re) {
-    return re.reduce(Re, te);
+  function rt(te, re) {
+    return re.reduce(ke, te);
   }
   function st(te, re) {
     const ae = [];
@@ -9824,8 +9824,8 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     return { localName: Et(te), namespaceURI: ot(te, "URI"), prefix: ot(te, "prefix") };
   }
   function mo(te) {
-    const re = Re(te, "typeDeclaration");
-    if (!re || Re(re, "voidSequenceType")) return { type: 59, g: 2 };
+    const re = ke(te, "typeDeclaration");
+    if (!re || ke(re, "voidSequenceType")) return { type: 59, g: 2 };
     const ae = (pe) => {
       switch (pe[0]) {
         case "documentTest":
@@ -9857,14 +9857,14 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
         case "atomicType":
           return gn([ot(pe, "prefix"), Et(pe)].join(":"));
         case "parenthesizedItemType":
-          return ae(Re(pe, "*"));
+          return ae(ke(pe, "*"));
         default:
-          throw Error(`Type declaration "${Re(re, "*")[0]}" is not supported.`);
+          throw Error(`Type declaration "${ke(re, "*")[0]}" is not supported.`);
       }
     };
-    te = { type: ae(Re(re, "*")), g: 3 };
+    te = { type: ae(ke(re, "*")), g: 3 };
     let le = null;
-    const ue = Re(re, "occurrenceIndicator");
+    const ue = ke(re, "occurrenceIndicator");
     switch (ue && (le = Et(ue)), le) {
       case "*":
         return te.g = 2, te;
@@ -9883,44 +9883,44 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
       le[re] = ae, te.splice(1, 0, le);
     } else te[1][re] = ae;
   }
-  function Yd(te) {
+  function Kd(te) {
     const re = { type: 62, g: 3 };
     return _t(te, "type", re), re;
   }
   function Qd(te, re) {
     if (!re || !re.fa) return { type: 59, g: 2 };
-    var ae = Re(te, "EQName");
+    var ae = ke(te, "EQName");
     if (!ae) return { type: 59, g: 2 };
     var le = $t(ae);
     ae = le.localName;
     const ue = le.prefix;
-    return le = st(Re(te, "arguments"), "*"), ae = re.fa.Ua({ localName: ae, prefix: ue }, le.length), ae ? (re = re.fa.ua(ae.namespaceURI, ae.localName, le.length + 1), re ? (re.i.type !== 59 && _t(te, "type", re.i), re.i) : { type: 59, g: 2 }) : { type: 59, g: 2 };
+    return le = st(ke(te, "arguments"), "*"), ae = re.fa.Ua({ localName: ae, prefix: ue }, le.length), ae ? (re = re.fa.ua(ae.namespaceURI, ae.localName, le.length + 1), re ? (re.i.type !== 59 && _t(te, "type", re.i), re.i) : { type: 59, g: 2 }) : { type: 59, g: 2 };
   }
-  function tt(te, re, ae) {
+  function Ze(te, re, ae) {
     return (te << 20) + (re << 12) + (ae.charCodeAt(0) << 8) + ae.charCodeAt(1);
   }
-  var go = { [tt(2, 2, "idivOp")]: 5, [tt(16, 16, "addOp")]: 16, [tt(16, 16, "subtractOp")]: 16, [tt(16, 16, "divOp")]: 4, [tt(16, 2, "multiplyOp")]: 16, [tt(16, 2, "divOp")]: 16, [tt(2, 16, "multiplyOp")]: 16, [tt(17, 17, "addOp")]: 17, [tt(17, 17, "subtractOp")]: 17, [tt(17, 17, "divOp")]: 4, [tt(17, 2, "multiplyOp")]: 17, [tt(17, 2, "divOp")]: 17, [tt(2, 17, "multiplyOp")]: 17, [tt(9, 9, "subtractOp")]: 17, [tt(7, 7, "subtractOp")]: 17, [tt(8, 8, "subtractOp")]: 17, [tt(9, 16, "addOp")]: 9, [tt(9, 16, "subtractOp")]: 9, [tt(9, 17, "addOp")]: 9, [tt(9, 17, "subtractOp")]: 9, [tt(7, 16, "addOp")]: 7, [tt(7, 16, "subtractOp")]: 7, [tt(7, 17, "addOp")]: 7, [tt(7, 17, "subtractOp")]: 7, [tt(8, 17, "addOp")]: 8, [tt(8, 17, "subtractOp")]: 8, [tt(9, 16, "addOp")]: 9, [tt(9, 16, "subtractOp")]: 9, [tt(9, 17, "addOp")]: 9, [tt(9, 17, "subtractOp")]: 9, [tt(7, 17, "addOp")]: 7, [tt(7, 17, "subtractOp")]: 7, [tt(7, 16, "addOp")]: 7, [tt(7, 16, "subtractOp")]: 7, [tt(8, 17, "addOp")]: 8, [tt(8, 17, "subtractOp")]: 8 }, Ec = { [tt(2, 2, "addOp")]: (te, re) => te + re, [tt(2, 2, "subtractOp")]: (te, re) => te - re, [tt(2, 2, "multiplyOp")]: (te, re) => te * re, [tt(2, 2, "divOp")]: (te, re) => te / re, [tt(2, 2, "modOp")]: (te, re) => te % re, [tt(2, 2, "idivOp")]: (te, re) => Math.trunc(te / re), [tt(16, 16, "addOp")]: function(te, re) {
+  var go = { [Ze(2, 2, "idivOp")]: 5, [Ze(16, 16, "addOp")]: 16, [Ze(16, 16, "subtractOp")]: 16, [Ze(16, 16, "divOp")]: 4, [Ze(16, 2, "multiplyOp")]: 16, [Ze(16, 2, "divOp")]: 16, [Ze(2, 16, "multiplyOp")]: 16, [Ze(17, 17, "addOp")]: 17, [Ze(17, 17, "subtractOp")]: 17, [Ze(17, 17, "divOp")]: 4, [Ze(17, 2, "multiplyOp")]: 17, [Ze(17, 2, "divOp")]: 17, [Ze(2, 17, "multiplyOp")]: 17, [Ze(9, 9, "subtractOp")]: 17, [Ze(7, 7, "subtractOp")]: 17, [Ze(8, 8, "subtractOp")]: 17, [Ze(9, 16, "addOp")]: 9, [Ze(9, 16, "subtractOp")]: 9, [Ze(9, 17, "addOp")]: 9, [Ze(9, 17, "subtractOp")]: 9, [Ze(7, 16, "addOp")]: 7, [Ze(7, 16, "subtractOp")]: 7, [Ze(7, 17, "addOp")]: 7, [Ze(7, 17, "subtractOp")]: 7, [Ze(8, 17, "addOp")]: 8, [Ze(8, 17, "subtractOp")]: 8, [Ze(9, 16, "addOp")]: 9, [Ze(9, 16, "subtractOp")]: 9, [Ze(9, 17, "addOp")]: 9, [Ze(9, 17, "subtractOp")]: 9, [Ze(7, 17, "addOp")]: 7, [Ze(7, 17, "subtractOp")]: 7, [Ze(7, 16, "addOp")]: 7, [Ze(7, 16, "subtractOp")]: 7, [Ze(8, 17, "addOp")]: 8, [Ze(8, 17, "subtractOp")]: 8 }, Ec = { [Ze(2, 2, "addOp")]: (te, re) => te + re, [Ze(2, 2, "subtractOp")]: (te, re) => te - re, [Ze(2, 2, "multiplyOp")]: (te, re) => te * re, [Ze(2, 2, "divOp")]: (te, re) => te / re, [Ze(2, 2, "modOp")]: (te, re) => te % re, [Ze(2, 2, "idivOp")]: (te, re) => Math.trunc(te / re), [Ze(16, 16, "addOp")]: function(te, re) {
     return new tr(te.da + re.da);
-  }, [tt(16, 16, "subtractOp")]: function(te, re) {
+  }, [Ze(16, 16, "subtractOp")]: function(te, re) {
     return new tr(te.da - re.da);
-  }, [tt(16, 16, "divOp")]: function(te, re) {
+  }, [Ze(16, 16, "divOp")]: function(te, re) {
     return te.da / re.da;
-  }, [tt(16, 2, "multiplyOp")]: Es, [tt(16, 2, "divOp")]: function(te, re) {
+  }, [Ze(16, 2, "multiplyOp")]: Es, [Ze(16, 2, "divOp")]: function(te, re) {
     if (isNaN(re)) throw Error("FOCA0005: Cannot divide xs:yearMonthDuration by NaN");
     if (te = Math.round(te.da / re), te > Number.MAX_SAFE_INTEGER || !Number.isFinite(te)) throw Error("FODT0002: Value overflow while dividing xs:yearMonthDuration");
     return new tr(te < Number.MIN_SAFE_INTEGER || te === 0 ? 0 : te);
-  }, [tt(2, 16, "multiplyOp")]: (te, re) => Es(re, te), [tt(17, 17, "addOp")]: function(te, re) {
+  }, [Ze(2, 16, "multiplyOp")]: (te, re) => Es(re, te), [Ze(17, 17, "addOp")]: function(te, re) {
     return new Rn(te.ba + re.ba);
-  }, [tt(17, 17, "subtractOp")]: function(te, re) {
+  }, [Ze(17, 17, "subtractOp")]: function(te, re) {
     return new Rn(te.ba - re.ba);
-  }, [tt(17, 17, "divOp")]: function(te, re) {
+  }, [Ze(17, 17, "divOp")]: function(te, re) {
     if (re.ba === 0) throw Error("FOAR0001: Division by 0");
     return te.ba / re.ba;
-  }, [tt(17, 2, "multiplyOp")]: gs, [tt(17, 2, "divOp")]: function(te, re) {
+  }, [Ze(17, 2, "multiplyOp")]: gs, [Ze(17, 2, "divOp")]: function(te, re) {
     if (isNaN(re)) throw Error("FOCA0005: Cannot divide xs:dayTimeDuration by NaN");
     if (te = te.ba / re, te > Number.MAX_SAFE_INTEGER || !Number.isFinite(te)) throw Error("FODT0002: Value overflow while dividing xs:dayTimeDuration");
     return new Rn(te < Number.MIN_SAFE_INTEGER || Object.is(-0, te) ? 0 : te);
-  }, [tt(2, 17, "multiplyOp")]: (te, re) => gs(re, te), [tt(9, 9, "subtractOp")]: Ei, [tt(7, 7, "subtractOp")]: Ei, [tt(8, 8, "subtractOp")]: Ei, [tt(9, 16, "addOp")]: Vn, [tt(9, 16, "subtractOp")]: vn, [tt(9, 17, "addOp")]: Vn, [tt(9, 17, "subtractOp")]: vn, [tt(7, 16, "addOp")]: Vn, [tt(7, 16, "subtractOp")]: vn, [tt(7, 17, "addOp")]: Vn, [tt(7, 17, "subtractOp")]: vn, [tt(8, 17, "addOp")]: Vn, [tt(8, 17, "subtractOp")]: vn, [tt(9, 16, "addOp")]: Vn, [tt(9, 16, "subtractOp")]: vn, [tt(9, 17, "addOp")]: Vn, [tt(9, 17, "subtractOp")]: vn, [tt(7, 17, "addOp")]: Vn, [tt(7, 17, "subtractOp")]: vn, [tt(7, 16, "addOp")]: Vn, [tt(7, 16, "subtractOp")]: vn, [tt(8, 17, "addOp")]: Vn, [tt(8, 17, "subtractOp")]: vn };
+  }, [Ze(2, 17, "multiplyOp")]: (te, re) => gs(re, te), [Ze(9, 9, "subtractOp")]: Ei, [Ze(7, 7, "subtractOp")]: Ei, [Ze(8, 8, "subtractOp")]: Ei, [Ze(9, 16, "addOp")]: Vn, [Ze(9, 16, "subtractOp")]: vn, [Ze(9, 17, "addOp")]: Vn, [Ze(9, 17, "subtractOp")]: vn, [Ze(7, 16, "addOp")]: Vn, [Ze(7, 16, "subtractOp")]: vn, [Ze(7, 17, "addOp")]: Vn, [Ze(7, 17, "subtractOp")]: vn, [Ze(8, 17, "addOp")]: Vn, [Ze(8, 17, "subtractOp")]: vn, [Ze(9, 16, "addOp")]: Vn, [Ze(9, 16, "subtractOp")]: vn, [Ze(9, 17, "addOp")]: Vn, [Ze(9, 17, "subtractOp")]: vn, [Ze(7, 17, "addOp")]: Vn, [Ze(7, 17, "subtractOp")]: vn, [Ze(7, 16, "addOp")]: Vn, [Ze(7, 16, "subtractOp")]: vn, [Ze(8, 17, "addOp")]: Vn, [Ze(8, 17, "subtractOp")]: vn };
   function Tc(te, re) {
     return Ie(te, 5) && Ie(re, 5) ? 5 : Ie(te, 4) && Ie(re, 4) ? 4 : Ie(te, 6) && Ie(re, 6) ? 6 : 3;
   }
@@ -9933,18 +9933,18 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     Ie(re, 19) && (ue = (ve) => gt(ve, 3), re = 3), Ie(ae, 19) && (pe = (ve) => gt(ve, 3), ae = 3);
     const ye = yo.filter((ve) => Ie(re, ve)), _e = yo.filter((ve) => Ie(ae, ve));
     if (ye.includes(2) && _e.includes(2)) {
-      const ve = Ec[tt(2, 2, te)];
-      let Ae = go[tt(2, 2, te)];
-      return Ae || (Ae = Tc(re, ae)), te === "divOp" && Ae === 5 && (Ae = 4), te === "idivOp" ? Cc(le, ve)[0] : (De, Be) => {
-        const { T: je, U: He } = le(De, Be);
-        return Fe(ve(je.value, He.value), Ae);
+      const ve = Ec[Ze(2, 2, te)];
+      let Ae = go[Ze(2, 2, te)];
+      return Ae || (Ae = Tc(re, ae)), te === "divOp" && Ae === 5 && (Ae = 4), te === "idivOp" ? Cc(le, ve)[0] : (De, Re) => {
+        const { T: Ge, U: Ue } = le(De, Re);
+        return Be(ve(Ge.value, Ue.value), Ae);
       };
     }
     for (const ve of ye) for (const Ae of _e) {
-      const De = Ec[tt(ve, Ae, te)], Be = go[tt(ve, Ae, te)];
-      if (De && Be !== void 0) return (je, He) => {
-        const { T: rt, U: pt } = le(je, He);
-        return Fe(De(rt.value, pt.value), Be);
+      const De = Ec[Ze(ve, Ae, te)], Re = go[Ze(ve, Ae, te)];
+      if (De && Re !== void 0) return (Ge, Ue) => {
+        const { T: tt, U: pt } = le(Ge, Ue);
+        return Be(De(tt.value, pt.value), Re);
       };
     }
   }
@@ -9958,17 +9958,17 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     Ie(re, 19) && (pe = (Ae) => gt(Ae, 3), re = 3), Ie(ae, 19) && (ye = (Ae) => gt(Ae, 3), ae = 3);
     var _e = yo.filter((Ae) => Ie(re, Ae));
     if (ue = yo.filter((Ae) => Ie(ae, Ae)), _e.includes(2) && ue.includes(2)) {
-      var ve = go[tt(2, 2, te)];
+      var ve = go[Ze(2, 2, te)];
       return ve === void 0 && (ve = Tc(re, ae)), te === "divOp" && ve === 5 && (ve = 4), te === "idivOp" ? Cc(le, (Ae, De) => Math.trunc(Ae / De))[1] : ve;
     }
-    for (ve of _e) for (const Ae of ue) if (_e = go[tt(ve, Ae, te)], _e !== void 0) return _e;
+    for (ve of _e) for (const Ae of ue) if (_e = go[Ze(ve, Ae, te)], _e !== void 0) return _e;
   }
   function Cc(te, re) {
     return [(ae, le) => {
       const { T: ue, U: pe } = te(ae, le);
       if (pe.value === 0) throw Error("FOAR0001: Divisor of idiv operator cannot be (-)0");
       if (Number.isNaN(ue.value) || Number.isNaN(pe.value) || !Number.isFinite(ue.value)) throw Error("FOAR0002: One of the operands of idiv is NaN or the first operand is (-)INF");
-      return Number.isFinite(ue.value) && !Number.isFinite(pe.value) ? Fe(0, 5) : Fe(re(ue.value, pe.value), 5);
+      return Number.isFinite(ue.value) && !Number.isFinite(pe.value) ? Be(0, 5) : Be(re(ue.value, pe.value), 5);
     }, 5];
   }
   const Sc = /* @__PURE__ */ Object.create(null);
@@ -9977,16 +9977,16 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
       super(re.o.add(ae.o), [re, ae], { B: false }, false, le), this.A = re, this.K = ae, this.l = te, this.s = ue;
     }
     h(te, re) {
-      return jt(ht(this.A, te, re), re).M((ae) => ae.length === 0 ? Te.empty() : jt(ht(this.K, te, re), re).M((le) => {
-        if (le.length === 0) return Te.empty();
+      return Gt(ht(this.A, te, re), re).M((ae) => ae.length === 0 ? Ne.empty() : Gt(ht(this.K, te, re), re).M((le) => {
+        if (le.length === 0) return Ne.empty();
         if (1 < ae.length || 1 < le.length) throw Error('XPTY0004: the operands of the "' + this.l + '" operator should be empty or singleton.');
         const ue = ae[0];
-        if (le = le[0], this.s && this.type) return Te.m(this.s(ue, le));
+        if (le = le[0], this.s && this.type) return Ne.m(this.s(ue, le));
         var pe = ue.type, ye = le.type, _e = this.l;
         const ve = `${pe}~${ye}~${_e}`;
         let Ae = Sc[ve];
         if (Ae || (Ae = Sc[ve] = Nc(_e, pe, ye)), pe = Ae, !pe) throw Error(`XPTY0004: ${this.l} not available for types ${Dt[ue.type]} and ${Dt[le.type]}`);
-        return Te.m(pe(ue, le));
+        return Ne.m(pe(ue, le));
       }));
     }
   };
@@ -9996,8 +9996,8 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     for (var ue = 1; ue < te.length; ue++) switch (te[ue][0]) {
       case "letClause":
         _o(re);
-        var pe = te[ue], ye = re, _e = ae, ve = it(pe, ["letClauseItem", "typedVariableBinding", "varName"]);
-        ve = $t(ve), pe = it(pe, ["letClauseItem", "letExpr"]), _e = _e(pe[1], ye), Bc(ye, ve.localName, _e);
+        var pe = te[ue], ye = re, _e = ae, ve = rt(pe, ["letClauseItem", "typedVariableBinding", "varName"]);
+        ve = $t(ve), pe = rt(pe, ["letClauseItem", "letExpr"]), _e = _e(pe[1], ye), Fc(ye, ve.localName, _e);
         break;
       case "forClause":
         le = true, _o(re), np(te[ue], re, ae);
@@ -10009,7 +10009,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
         _o(re);
         break;
       case "returnClause":
-        return ue = te[ue], ye = ae, ae = it(ue, ["*"]), re = ye(ae, re), _t(ae, "type", re), _t(ue, "type", re), ae = re, ae ? (le && (ae = { type: ae.type, g: 2 }), ae.type !== 59 && _t(te, "type", ae), ae) : { type: 59, g: 2 };
+        return ue = te[ue], ye = ae, ae = rt(ue, ["*"]), re = ye(ae, re), _t(ae, "type", re), _t(ue, "type", re), ae = re, ae ? (le && (ae = { type: ae.type, g: 2 }), ae.type !== 59 && _t(te, "type", ae), ae) : { type: 59, g: 2 };
       default:
         return ae = ae(te[ue], re), ae ? (le && (ae = { type: ae.type, g: 2 }), ae.type !== 59 && _t(te, "type", ae), ae) : { type: 59, g: 2 };
     }
@@ -10017,20 +10017,20 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     else throw Error("Variable scope out of bound");
   }
   function np(te, re, ae) {
-    const le = $t(it(te, ["forClauseItem", "typedVariableBinding", "varName"]));
-    (te = it(te, ["forClauseItem", "forExpr", "sequenceExpr"])) && (te = st(te, "*").map((ue) => ae(ue, re)), te.includes(void 0) || te.includes(null) || (te = Ic(te), te.length === 1 && Bc(re, le.localName, te[0])));
+    const le = $t(rt(te, ["forClauseItem", "typedVariableBinding", "varName"]));
+    (te = rt(te, ["forClauseItem", "forExpr", "sequenceExpr"])) && (te = st(te, "*").map((ue) => ae(ue, re)), te.includes(void 0) || te.includes(null) || (te = Ic(te), te.length === 1 && Fc(re, le.localName, te[0])));
   }
   function Ic(te) {
     return te.filter((re, ae, le) => le.findIndex((ue) => ue.type === re.type && ue.g === re.g) === ae);
   }
   function rp(te, re) {
     if (!re || !re.fa) return { type: 59, g: 2 };
-    const ae = Re(te, "functionName");
+    const ae = ke(te, "functionName");
     var le = $t(ae);
     let ue = le.localName;
     var pe = le.prefix;
     let ye = le.namespaceURI;
-    if (le = st(Re(te, "arguments"), "*"), ye === null) {
+    if (le = st(ke(te, "arguments"), "*"), ye === null) {
       if (pe = re.fa.Ua({ localName: ue, prefix: pe }, le.length), !pe) return { type: 59, g: 2 };
       ue = pe.localName, ye = pe.namespaceURI, _t(ae, "URI", ye), ae[2] = ue;
     }
@@ -10042,12 +10042,12 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
   }
   function sp(te, re) {
     if (!re || !re.fa) return { type: 59, g: 2 };
-    const ae = Re(te, "functionName");
+    const ae = ke(te, "functionName");
     var le = $t(ae);
     let ue = le.localName;
     var pe = le.namespaceURI;
     const ye = le.prefix;
-    if (le = Number(it(te, ["integerConstantExpr", "value"])[1]), !pe) {
+    if (le = Number(rt(te, ["integerConstantExpr", "value"])[1]), !pe) {
       if (pe = re.fa.Ua({ localName: ue, prefix: ye }, le), !pe) return { type: 59, g: 2 };
       ue = pe.localName, pe = pe.namespaceURI, _t(ae, "URI", pe);
     }
@@ -10066,7 +10066,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
         let _e = "";
         for (const ve of ue) switch (ve[0]) {
           case "filterExpr":
-            ye = ot(it(ve, ["*"]), "type");
+            ye = ot(rt(ve, ["*"]), "type");
             break;
           case "xpathAxis":
             _e = ve[1];
@@ -10117,7 +10117,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     if (!re || ae.includes(void 0)) return { type: 59, g: 2 };
     var ue = st(te, "typeswitchExprCaseClause");
     for (let ye = 0; ye < ae.length; ye++) {
-      var pe = Re(ue[ye], "*");
+      var pe = ke(ue[ye], "*");
       switch (pe[0]) {
         case "sequenceType":
           if (pe = Oc(pe, re, ae[ye])) return pe.type !== 59 && _t(te, "type", pe), pe;
@@ -10131,12 +10131,12 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     return le.type !== 59 && _t(te, "type", le), le;
   }
   function Oc(te, re, ae) {
-    const le = st(te, "*"), ue = Re(te, "atomicType");
+    const le = st(te, "*"), ue = ke(te, "atomicType");
     if (!ue) return { type: 59, g: 2 };
     if (gn(ot(ue, "prefix") + ":" + ue[2]) === re.type) {
       if (le.length === 1) {
         if (re.g === 3) return ae;
-      } else if (te = Re(te, "occurrenceIndicator")[1], re.g === ds(te)) return ae;
+      } else if (te = ke(te, "occurrenceIndicator")[1], re.g === ds(te)) return ae;
     }
   }
   function Dc(te, re) {
@@ -10148,15 +10148,15 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     for (ae = 1; ae < te.length; ae++) te[ae] && bt(te[ae], re);
   }
   const ji = (te, re) => {
-    var ae = bt(Re(te, "firstOperand")[1], re);
-    const le = bt(Re(te, "secondOperand")[1], re);
+    var ae = bt(ke(te, "firstOperand")[1], re);
+    const le = bt(ke(te, "secondOperand")[1], re);
     var ue = te[0];
     if (ae && le) if (re = Zd(ue, ae.type, le.type)) ae = { type: re, g: ae.g }, re !== 2 && re !== 59 && _t(te, "type", ae), te = ae;
     else throw Error(`XPTY0004: ${ue} not available for types ${wn(ae)} and ${wn(le)}`);
     else te = { type: 2, g: 3 };
     return te;
-  }, Fc = (te, re) => {
-    bt(Re(te, "firstOperand")[1], re), bt(Re(te, "secondOperand")[1], re);
+  }, Bc = (te, re) => {
+    bt(ke(te, "firstOperand")[1], re), bt(ke(te, "secondOperand")[1], re);
     e: {
       switch (te[0]) {
         case "orOp":
@@ -10170,7 +10170,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     }
     return te;
   }, ha = (te, re) => {
-    bt(Re(te, "firstOperand")[1], re), bt(Re(te, "secondOperand")[1], re);
+    bt(ke(te, "firstOperand")[1], re), bt(ke(te, "secondOperand")[1], re);
     e: {
       switch (te[0]) {
         case "unionOp":
@@ -10186,25 +10186,25 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
       te = void 0;
     }
     return te;
-  }, Xi = (te, re) => (bt(Re(te, "firstOperand")[1], re), bt(Re(te, "secondOperand")[1], re), re = { type: 0, g: 3 }, _t(te, "type", re), re), qi = (te, re) => {
-    bt(Re(te, "firstOperand")[1], re), bt(Re(te, "secondOperand")[1], re), re = ot(it(te, ["firstOperand", "*"]), "type");
-    const ae = ot(it(te, ["secondOperand", "*"]), "type");
-    return re = { type: 0, g: Br(re) || Br(ae) ? 0 : 3 }, _t(te, "type", re), re;
+  }, Xi = (te, re) => (bt(ke(te, "firstOperand")[1], re), bt(ke(te, "secondOperand")[1], re), re = { type: 0, g: 3 }, _t(te, "type", re), re), qi = (te, re) => {
+    bt(ke(te, "firstOperand")[1], re), bt(ke(te, "secondOperand")[1], re), re = ot(rt(te, ["firstOperand", "*"]), "type");
+    const ae = ot(rt(te, ["secondOperand", "*"]), "type");
+    return re = { type: 0, g: Fr(re) || Fr(ae) ? 0 : 3 }, _t(te, "type", re), re;
   }, da = (te, re) => {
-    bt(Re(te, "firstOperand")[1], re), bt(Re(te, "secondOperand")[1], re), re = ot(it(te, ["firstOperand", "*"]), "type");
-    const ae = ot(it(te, ["secondOperand", "*"]), "type");
-    return re = { type: 0, g: Br(re) || Br(ae) ? 0 : 3 }, _t(te, "type", re), re;
-  }, up = /* @__PURE__ */ new Map([["unaryMinusOp", (te, re) => (re = bt(Re(te, "operand")[1], re), re ? Ie(re.type, 2) ? (re = { type: re.type, g: re.g }, _t(te, "type", re), te = re) : (re = { type: 3, g: 3 }, _t(te, "type", re), te = re) : (re = { type: 2, g: 2 }, _t(te, "type", re), te = re), te)], ["unaryPlusOp", (te, re) => (re = bt(Re(te, "operand")[1], re), re ? Ie(re.type, 2) ? (re = { type: re.type, g: re.g }, _t(te, "type", re), te = re) : (re = { type: 3, g: 3 }, _t(te, "type", re), te = re) : (re = { type: 2, g: 2 }, _t(te, "type", re), te = re), te)], ["addOp", ji], ["subtractOp", ji], ["divOp", ji], ["idivOp", ji], ["modOp", ji], ["multiplyOp", ji], ["andOp", Fc], ["orOp", Fc], ["sequenceExpr", (te, re) => {
+    bt(ke(te, "firstOperand")[1], re), bt(ke(te, "secondOperand")[1], re), re = ot(rt(te, ["firstOperand", "*"]), "type");
+    const ae = ot(rt(te, ["secondOperand", "*"]), "type");
+    return re = { type: 0, g: Fr(re) || Fr(ae) ? 0 : 3 }, _t(te, "type", re), re;
+  }, up = /* @__PURE__ */ new Map([["unaryMinusOp", (te, re) => (re = bt(ke(te, "operand")[1], re), re ? Ie(re.type, 2) ? (re = { type: re.type, g: re.g }, _t(te, "type", re), te = re) : (re = { type: 3, g: 3 }, _t(te, "type", re), te = re) : (re = { type: 2, g: 2 }, _t(te, "type", re), te = re), te)], ["unaryPlusOp", (te, re) => (re = bt(ke(te, "operand")[1], re), re ? Ie(re.type, 2) ? (re = { type: re.type, g: re.g }, _t(te, "type", re), te = re) : (re = { type: 3, g: 3 }, _t(te, "type", re), te = re) : (re = { type: 2, g: 2 }, _t(te, "type", re), te = re), te)], ["addOp", ji], ["subtractOp", ji], ["divOp", ji], ["idivOp", ji], ["modOp", ji], ["multiplyOp", ji], ["andOp", Bc], ["orOp", Bc], ["sequenceExpr", (te, re) => {
     const ae = st(te, "*"), le = ae.map((ue) => bt(ue, re));
     return lp(te, ae.length, le);
-  }], ["unionOp", ha], ["intersectOp", ha], ["exceptOp", ha], ["stringConcatenateOp", (te, re) => (bt(Re(te, "firstOperand")[1], re), bt(Re(te, "secondOperand")[1], re), re = { type: 1, g: 3 }, _t(te, "type", re), re)], ["rangeSequenceExpr", (te, re) => (bt(Re(te, "startExpr")[1], re), bt(Re(te, "endExpr")[1], re), re = { type: 5, g: 1 }, _t(te, "type", re), re)], ["equalOp", Xi], ["notEqualOp", Xi], ["lessThanOrEqualOp", Xi], ["lessThanOp", Xi], ["greaterThanOrEqualOp", Xi], ["greaterThanOp", Xi], ["eqOp", qi], ["neOp", qi], ["ltOp", qi], ["leOp", qi], ["gtOp", qi], ["geOp", qi], ["isOp", da], ["nodeBeforeOp", da], ["nodeAfterOp", da], ["pathExpr", (te, re) => {
-    const ae = Re(te, "rootExpr");
+  }], ["unionOp", ha], ["intersectOp", ha], ["exceptOp", ha], ["stringConcatenateOp", (te, re) => (bt(ke(te, "firstOperand")[1], re), bt(ke(te, "secondOperand")[1], re), re = { type: 1, g: 3 }, _t(te, "type", re), re)], ["rangeSequenceExpr", (te, re) => (bt(ke(te, "startExpr")[1], re), bt(ke(te, "endExpr")[1], re), re = { type: 5, g: 1 }, _t(te, "type", re), re)], ["equalOp", Xi], ["notEqualOp", Xi], ["lessThanOrEqualOp", Xi], ["lessThanOp", Xi], ["greaterThanOrEqualOp", Xi], ["greaterThanOp", Xi], ["eqOp", qi], ["neOp", qi], ["ltOp", qi], ["leOp", qi], ["gtOp", qi], ["geOp", qi], ["isOp", da], ["nodeBeforeOp", da], ["nodeAfterOp", da], ["pathExpr", (te, re) => {
+    const ae = ke(te, "rootExpr");
     return ae && ae[1] && bt(ae[1], re), st(te, "stepExpr").map((le) => bt(le, re)), op(te, re);
   }], ["contextItemExpr", () => ({ type: 59, g: 2 })], ["ifThenElseExpr", (te, re) => {
-    var ae = Re(te, "ifClause") || Re(st(te, "x:stackTrace")[0], "ifClause");
-    const le = Re(te, "thenClause") || Re(st(te, "x:stackTrace")[1], "thenClause"), ue = Re(te, "elseClause") || Re(st(te, "x:stackTrace")[2], "elseClause");
-    return bt(Re(ae, "*"), re), ae = bt(Re(le, "*"), re), re = bt(Re(ue, "*"), re), ae && re ? ae.type === re.type && ae.g === re.g ? (ae.type !== 59 && _t(te, "type", ae), te = ae) : te = { type: 59, g: 2 } : te = { type: 59, g: 2 }, te;
-  }], ["instanceOfExpr", (te, re) => (bt(Re(te, "argExpr"), re), bt(Re(te, "sequenceType"), re), re = { type: 0, g: 3 }, _t(te, "type", re), re)], ["integerConstantExpr", (te) => {
+    var ae = ke(te, "ifClause") || ke(st(te, "x:stackTrace")[0], "ifClause");
+    const le = ke(te, "thenClause") || ke(st(te, "x:stackTrace")[1], "thenClause"), ue = ke(te, "elseClause") || ke(st(te, "x:stackTrace")[2], "elseClause");
+    return bt(ke(ae, "*"), re), ae = bt(ke(le, "*"), re), re = bt(ke(ue, "*"), re), ae && re ? ae.type === re.type && ae.g === re.g ? (ae.type !== 59 && _t(te, "type", ae), te = ae) : te = { type: 59, g: 2 } : te = { type: 59, g: 2 }, te;
+  }], ["instanceOfExpr", (te, re) => (bt(ke(te, "argExpr"), re), bt(ke(te, "sequenceType"), re), re = { type: 0, g: 3 }, _t(te, "type", re), re)], ["integerConstantExpr", (te) => {
     const re = { type: 5, g: 3 };
     return _t(te, "type", re), re;
   }], ["doubleConstantExpr", (te) => {
@@ -10217,10 +10217,10 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     const re = { type: 1, g: 3 };
     return _t(te, "type", re), re;
   }], ["functionCallExpr", (te, re) => {
-    const ae = Re(te, "arguments");
+    const ae = ke(te, "arguments");
     return st(ae, "*").map((le) => bt(le, re)), rp(te, re);
-  }], ["arrowExpr", (te, re) => (bt(Re(te, "argExpr")[1], re), Qd(te, re))], ["dynamicFunctionInvocationExpr", (te, re) => (bt(it(te, ["functionItem", "*"]), re), (te = Re(te, "arguments")) && bt(te, re), { type: 59, g: 2 })], ["namedFunctionRef", (te, re) => sp(te, re)], ["inlineFunctionExpr", (te, re) => (bt(Re(te, "functionBody")[1], re), re = { type: 60, g: 3 }, _t(te, "type", re), re)], ["castExpr", (te) => {
-    var re = it(te, ["singleType", "atomicType"]);
+  }], ["arrowExpr", (te, re) => (bt(ke(te, "argExpr")[1], re), Qd(te, re))], ["dynamicFunctionInvocationExpr", (te, re) => (bt(rt(te, ["functionItem", "*"]), re), (te = ke(te, "arguments")) && bt(te, re), { type: 59, g: 2 })], ["namedFunctionRef", (te, re) => sp(te, re)], ["inlineFunctionExpr", (te, re) => (bt(ke(te, "functionBody")[1], re), re = { type: 60, g: 3 }, _t(te, "type", re), re)], ["castExpr", (te) => {
+    var re = rt(te, ["singleType", "atomicType"]);
     return re = ot(re, "prefix") + ":" + re[2], re = { type: gn(re), g: 3 }, re.type !== 59 && _t(te, "type", re), re;
   }], ["castableExpr", (te) => {
     const re = { type: 0, g: 3 };
@@ -10230,11 +10230,11 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     let le;
     for (let ue = 0; ue < ae.length; ue++) le = bt(ae[ue], re);
     return le != null ? (re = { type: le.type, g: 2 }, re.type !== 59 && _t(te, "type", re), te = re) : te = { type: 59, g: 2 }, te;
-  }], ["mapConstructor", (te, re) => (st(te, "mapConstructorEntry").map((ae) => ({ key: bt(it(ae, ["mapKeyExpr", "*"]), re), value: bt(it(ae, ["mapValueExpr", "*"]), re) })), ip(te))], ["arrayConstructor", (te, re) => (st(Re(te, "*"), "arrayElem").map((ae) => bt(ae, re)), Yd(te))], ["unaryLookup", (te) => (Re(te, "NCName"), { type: 59, g: 2 })], ["typeswitchExpr", (te, re) => {
-    const ae = bt(Re(te, "argExpr")[1], re), le = st(te, "typeswitchExprCaseClause").map((pe) => bt(it(pe, ["resultExpr"])[1], re)), ue = bt(it(te, ["typeswitchExprDefaultClause", "resultExpr"])[1], re);
+  }], ["mapConstructor", (te, re) => (st(te, "mapConstructorEntry").map((ae) => ({ key: bt(rt(ae, ["mapKeyExpr", "*"]), re), value: bt(rt(ae, ["mapValueExpr", "*"]), re) })), ip(te))], ["arrayConstructor", (te, re) => (st(ke(te, "*"), "arrayElem").map((ae) => bt(ae, re)), Kd(te))], ["unaryLookup", (te) => (ke(te, "NCName"), { type: 59, g: 2 })], ["typeswitchExpr", (te, re) => {
+    const ae = bt(ke(te, "argExpr")[1], re), le = st(te, "typeswitchExprCaseClause").map((pe) => bt(rt(pe, ["resultExpr"])[1], re)), ue = bt(rt(te, ["typeswitchExprDefaultClause", "resultExpr"])[1], re);
     return cp(te, ae, le, ue);
   }], ["quantifiedExpr", (te, re) => (st(te, "*").map((ae) => bt(ae, re)), ap(te))], ["x:stackTrace", (te, re) => (te = st(te, "*"), bt(te[0], re))], ["queryBody", (te, re) => bt(te[1], re)], ["flworExpr", (te, re) => tp(te, re)], ["varRef", (te, re) => {
-    const ae = $t(Re(te, "name"));
+    const ae = $t(ke(te, "name"));
     var le;
     e: {
       for (le = re.h; 0 <= le; le--) {
@@ -10251,7 +10251,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
   function _o(te) {
     te.h++, te.o.push({}), te.v.push({});
   }
-  function Bc(te, re, ae) {
+  function Fc(te, re, ae) {
     if (te.o[te.h][re]) throw Error(`Another variable of in the scope ${te.h} with the same name ${re} already exists`);
     te.o[te.h][re] = ae;
   }
@@ -10268,43 +10268,43 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     }
   }, hp = class extends ai {
     constructor(te, re) {
-      super(te.reduce((ae, le) => 0 < Li(ae, le.o) ? ae : le.o, new Bt({})), te, { B: te.every((ae) => ae.B) }, re);
+      super(te.reduce((ae, le) => 0 < Li(ae, le.o) ? ae : le.o, new Ft({})), te, { B: te.every((ae) => ae.B) }, re);
     }
     A(te, re, ae) {
       for (const le of ae) if (re = le(te), !re.isEmpty()) return re;
-      return Te.empty();
+      return Ne.empty();
     }
   };
-  const Rc = /* @__PURE__ */ new Map([["type-1-or-type-2", ["name", "type-1", "type-2"]], ["type-1", ["name"]], ["type-2", ["name"]]]), Pc = /* @__PURE__ */ new Map([["name", "type-1-or-type-2"], ["type-1", "type-1-or-type-2"], ["type-2", "type-1-or-type-2"]]);
+  const Rc = /* @__PURE__ */ new Map([["type-1-or-type-2", ["name", "type-1", "type-2"]], ["type-1", ["name"]], ["type-2", ["name"]]]), kc = /* @__PURE__ */ new Map([["name", "type-1-or-type-2"], ["type-1", "type-1-or-type-2"], ["type-2", "type-1-or-type-2"]]);
   function Xn(te, re) {
     if (te === null) return re;
     if (re === null || te === re) return te;
     const ae = te.startsWith("name-") ? "name" : te, le = re.startsWith("name-") ? "name" : re, ue = Rc.get(ae);
     return ue !== void 0 && ue.includes(le) ? re : (re = Rc.get(le), re !== void 0 && re.includes(ae) ? te : "empty");
   }
-  function kc(te, re) {
+  function Pc(te, re) {
     if (te === null || re === null) return null;
     if (te === "empty") return re;
     if (re === "empty" || te === re) return te;
     te = te.startsWith("name-") ? "name" : te;
     var ae = re.startsWith("name-") ? "name" : re;
-    return re = Pc.get(te), re !== void 0 && re === ae ? re : (ae = Pc.get(ae), ae !== void 0 && ae === te ? ae : re === ae ? re : null);
+    return re = kc.get(te), re !== void 0 && re === ae ? re : (ae = kc.get(ae), ae !== void 0 && ae === te ? ae : re === ae ? re : null);
   }
-  var Ps = class extends xt {
+  var ks = class extends xt {
     constructor(te) {
       super(te, [], { B: false });
     }
     h(te, re) {
-      return this.l(te, te.L, re) ? Te.$() : Te.S();
+      return this.l(te, te.L, re) ? Ne.$() : Ne.S();
     }
-  }, dp = class extends Ps {
+  }, dp = class extends ks {
     constructor(te) {
-      super(te.reduce((ae, le) => 0 < Li(ae, le.o) ? ae : le.o, new Bt({})));
+      super(te.reduce((ae, le) => 0 < Li(ae, le.o) ? ae : le.o, new Ft({})));
       let re;
       for (let ae = 0; ae < te.length; ++ae) {
         const le = te[ae].D();
         if (re === void 0 && (re = le), re === null) break;
-        re = kc(re, le);
+        re = Pc(re, le);
       }
       this.A = re, this.s = te;
     }
@@ -10319,30 +10319,30 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     }
   }, pp = class extends xt {
     constructor(te, re) {
-      super(new Bt({ external: 1 }), te, { B: te.every((ae) => ae.B) }, false, re), this.l = te;
+      super(new Ft({ external: 1 }), te, { B: te.every((ae) => ae.B) }, false, re), this.l = te;
     }
     h(te, re) {
-      return this.l.length === 0 ? Te.m(new tn([])) : ht(this.l[0], te, re).M((ae) => Te.m(new tn(ae.map((le) => Xt(Te.m(le))))));
+      return this.l.length === 0 ? Ne.m(new tn([])) : ht(this.l[0], te, re).M((ae) => Ne.m(new tn(ae.map((le) => jt(Ne.m(le))))));
     }
   }, fp = class extends xt {
     constructor(te, re) {
-      super(new Bt({ external: 1 }), te, { B: te.every((ae) => ae.B) }, false, re), this.l = te;
+      super(new Ft({ external: 1 }), te, { B: te.every((ae) => ae.B) }, false, re), this.l = te;
     }
     h(te, re) {
-      return Te.m(new tn(this.l.map((ae) => Xt(ht(ae, te, re)))));
+      return Ne.m(new tn(this.l.map((ae) => jt(ht(ae, te, re)))));
     }
   };
   function wr(te) {
-    if (te === null) throw Pn("context is absent, it needs to be present to use axes.");
+    if (te === null) throw kn("context is absent, it needs to be present to use axes.");
     if (!Ie(te.type, 53)) throw Error("XPTY0020: Axes can only be applied to nodes.");
     return te.value;
   }
   function mp(te, re, ae) {
     let le = re;
     return { next: () => {
-      if (!le) return Ye;
+      if (!le) return Je;
       const ue = le;
-      return le = yt(te, ue, ae), Qe(Ft(ue));
+      return le = yt(te, ue, ae), Ye(Bt(ue));
     } };
   }
   var Mc = class extends xt {
@@ -10352,16 +10352,16 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     h(te, re) {
       const ae = re.h, le = wr(te.L);
       var ue = this.l.D();
-      return ue = ue && (ue.startsWith("name-") || ue === "type-1") ? "type-1" : null, Te.create(mp(ae, this.s ? le : yt(ae, le, ue), ue)).filter((pe) => this.l.l(te, pe, re));
+      return ue = ue && (ue.startsWith("name-") || ue === "type-1") ? "type-1" : null, Ne.create(mp(ae, this.s ? le : yt(ae, le, ue), ue)).filter((pe) => this.l.l(te, pe, re));
     }
   }, gp = class extends xt {
     constructor(te, re) {
-      super(new Bt({ attribute: 1 }), [te], { P: "unsorted", subtree: true, V: true, B: false }), this.l = te, this.s = Xn(this.l.D(), re);
+      super(new Ft({ attribute: 1 }), [te], { P: "unsorted", subtree: true, V: true, B: false }), this.l = te, this.s = Xn(this.l.D(), re);
     }
     h(te, re) {
       var ae = re.h;
       const le = wr(te.L);
-      return le.node.nodeType !== 1 ? Te.empty() : (ae = Sr(ae, le, this.s).filter((ue) => ue.node.namespaceURI !== "http://www.w3.org/2000/xmlns/").map((ue) => Ft(ue)).filter((ue) => this.l.l(te, ue, re)), Te.create(ae));
+      return le.node.nodeType !== 1 ? Ne.empty() : (ae = Sr(ae, le, this.s).filter((ue) => ue.node.namespaceURI !== "http://www.w3.org/2000/xmlns/").map((ue) => Bt(ue)).filter((ue) => this.l.l(te, ue, re)), Ne.create(ae));
     }
     D() {
       return "type-1";
@@ -10372,43 +10372,43 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     }
     h(te, re) {
       const ae = re.h, le = wr(te.L), ue = le.node.nodeType;
-      if (ue !== 1 && ue !== 9) return Te.empty();
+      if (ue !== 1 && ue !== 9) return Ne.empty();
       let pe = null, ye = false;
-      return Te.create({ next: () => {
+      return Ne.create({ next: () => {
         for (; !ye; ) {
           if (!pe) {
-            if (pe = Bn(ae, le, this.l), !pe) {
+            if (pe = Fn(ae, le, this.l), !pe) {
               ye = true;
               continue;
             }
-            return Qe(Ft(pe));
+            return Ye(Bt(pe));
           }
-          if (pe = zn(ae, pe, this.l)) return Qe(Ft(pe));
+          if (pe = zn(ae, pe, this.l)) return Ye(Bt(pe));
           ye = true;
         }
-        return Ye;
+        return Je;
       } }).filter((_e) => this.s.l(te, _e, re));
     }
   };
   function pa(te, re, ae) {
     const le = re.node.nodeType;
-    if (le !== 1 && le !== 9) return { next: () => Ye };
-    let ue = Bn(te, re, ae);
+    if (le !== 1 && le !== 9) return { next: () => Je };
+    let ue = Fn(te, re, ae);
     return { next() {
-      if (!ue) return Ye;
+      if (!ue) return Je;
       const pe = ue;
-      return ue = zn(te, ue, ae), Qe(pe);
+      return ue = zn(te, ue, ae), Ye(pe);
     } };
   }
   function _p(te, re, ae) {
     const le = [xn(re)];
     return { next: (ue) => {
-      if (0 < le.length && (ue & 1) !== 0 && le.shift(), !le.length) return Ye;
+      if (0 < le.length && (ue & 1) !== 0 && le.shift(), !le.length) return Je;
       for (ue = le[0].next(0); ue.done; ) {
-        if (le.shift(), !le.length) return Ye;
+        if (le.shift(), !le.length) return Je;
         ue = le[0].next(0);
       }
-      return le.unshift(pa(te, ue.value, ae)), Qe(Ft(ue.value));
+      return le.unshift(pa(te, ue.value, ae)), Ye(Bt(ue.value));
     } };
   }
   var Lc = class extends xt {
@@ -10418,7 +10418,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     h(te, re) {
       var ae = re.h;
       const le = wr(te.L);
-      return ae = _p(ae, le, this.A), this.s || ae.next(0), Te.create(ae).filter((ue) => this.l.l(te, ue, re));
+      return ae = _p(ae, le, this.A), this.s || ae.next(0), Ne.create(ae).filter((ue) => this.l.l(te, ue, re));
     }
   };
   function $c(te, re, ae) {
@@ -10434,21 +10434,21 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     if (ae) {
       let pe = re, ye = false;
       return { next: () => {
-        if (ye) return Ye;
-        if (Wt(pe, re)) return pe = $c(re, te, le), Wt(pe, re) ? (ye = true, Ye) : Qe(Ft(pe));
+        if (ye) return Je;
+        if (Wt(pe, re)) return pe = $c(re, te, le), Wt(pe, re) ? (ye = true, Je) : Ye(Bt(pe));
         const _e = pe.node.nodeType, ve = _e === 9 || _e === 2 ? null : lr(te, pe, le);
-        return ve !== null ? (pe = $c(ve, te, le), Qe(Ft(pe))) : (pe = _e === 9 ? null : yt(te, pe, le), Wt(pe, re) ? (ye = true, Ye) : Qe(Ft(pe)));
+        return ve !== null ? (pe = $c(ve, te, le), Ye(Bt(pe))) : (pe = _e === 9 ? null : yt(te, pe, le), Wt(pe, re) ? (ye = true, Je) : Ye(Bt(pe)));
       } };
     }
     const ue = [pa(te, re, le)];
     return { next: () => {
-      if (!ue.length) return Ye;
+      if (!ue.length) return Je;
       let pe = ue[0].next(0);
       for (; pe.done; ) {
-        if (ue.shift(), !ue.length) return Ye;
+        if (ue.shift(), !ue.length) return Je;
         pe = ue[0].next(0);
       }
-      return ue.unshift(pa(te, pe.value, le)), Qe(Ft(pe.value));
+      return ue.unshift(pa(te, pe.value, le)), Ye(Bt(pe.value));
     } };
   }
   function wp(te, re, ae) {
@@ -10462,14 +10462,14 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
       for (; ue || le.length; ) {
         if (!ue) {
           ue = Uc(te, le[0], false, ae);
-          var pe = Qe(Ft(le[0]));
+          var pe = Ye(Bt(le[0]));
           const ye = zn(te, le[0], ae);
           return ye ? le[0] = ye : le.shift(), pe;
         }
         if (pe = ue.next(0), pe.done) ue = null;
         else return pe;
       }
-      return Ye;
+      return Je;
     } };
   }
   var vp = class extends xt {
@@ -10478,11 +10478,11 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     }
     h(te, re) {
       const ae = re.h, le = wr(te.L);
-      return Te.create(wp(ae, le, this.s)).filter((ue) => this.l.l(te, ue, re));
+      return Ne.create(wp(ae, le, this.s)).filter((ue) => this.l.l(te, ue, re));
     }
   };
   function bp(te, re, ae) {
-    return { next: () => (re = re && zn(te, re, ae)) ? Qe(Ft(re)) : Ye };
+    return { next: () => (re = re && zn(te, re, ae)) ? Ye(Bt(re)) : Je };
   }
   var xp = class extends xt {
     constructor(te, re) {
@@ -10490,7 +10490,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     }
     h(te, re) {
       const ae = re.h, le = wr(te.L);
-      return Te.create(bp(ae, le, this.s)).filter((ue) => this.l.l(te, ue, re));
+      return Ne.create(bp(ae, le, this.s)).filter((ue) => this.l.l(te, ue, re));
     }
   }, Ap = class extends xt {
     constructor(te, re) {
@@ -10499,7 +10499,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     h(te, re) {
       var ae = re.h;
       const le = wr(te.L);
-      return ae = yt(ae, le, this.s), ae ? (ae = Ft(ae), this.l.l(te, ae, re) ? Te.m(ae) : Te.empty()) : Te.empty();
+      return ae = yt(ae, le, this.s), ae ? (ae = Bt(ae), this.l.l(te, ae, re) ? Ne.m(ae) : Ne.empty()) : Ne.empty();
     }
   };
   function Ep(te, re, ae) {
@@ -10515,12 +10515,12 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
         var pe = ue.next(0);
         if (pe.done) {
           ue = null, pe = lr(te, le[0], ae);
-          const ye = Qe(Ft(le[0]));
+          const ye = Ye(Bt(le[0]));
           return pe === null ? le.shift() : le[0] = pe, ye;
         }
         return pe;
       }
-      return Ye;
+      return Je;
     } };
   }
   var Tp = class extends xt {
@@ -10529,11 +10529,11 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     }
     h(te, re) {
       const ae = re.h, le = wr(te.L);
-      return Te.create(Ep(ae, le, this.s)).filter((ue) => this.l.l(te, ue, re));
+      return Ne.create(Ep(ae, le, this.s)).filter((ue) => this.l.l(te, ue, re));
     }
   };
   function Np(te, re, ae) {
-    return { next: () => (re = re && lr(te, re, ae)) ? Qe(Ft(re)) : Ye };
+    return { next: () => (re = re && lr(te, re, ae)) ? Ye(Bt(re)) : Je };
   }
   var Cp = class extends xt {
     constructor(te, re) {
@@ -10541,14 +10541,14 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     }
     h(te, re) {
       const ae = re.h, le = wr(te.L);
-      return Te.create(Np(ae, le, this.s)).filter((ue) => this.l.l(te, ue, re));
+      return Ne.create(Np(ae, le, this.s)).filter((ue) => this.l.l(te, ue, re));
     }
   }, Sp = class extends xt {
     constructor(te, re) {
       super(te.o, [te], { P: "sorted", subtree: true, V: true, B: false }), this.l = te, this.s = Xn(this.l.D(), re);
     }
     h(te, re) {
-      return wr(te.L), this.l.l(te, te.L, re) ? Te.m(te.L) : Te.empty();
+      return wr(te.L), this.l.l(te, te.L, re) ? Ne.m(te.L) : Ne.empty();
     }
     D() {
       return this.s;
@@ -10560,7 +10560,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     A(te, re, ae) {
       let le = null;
       const ue = ae[0](te);
-      return Te.create({ next: (pe) => (le || (le = (ue.ea() ? ae[1](te) : ae[2](te)).value), le.next(pe)) });
+      return Ne.create({ next: (pe) => (le || (le = (ue.ea() ? ae[1](te) : ae[2](te)).value), le.next(pe)) });
     }
     v(te) {
       if (super.v(te), this.l.H) throw Rr();
@@ -10588,7 +10588,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
       } catch (ue) {
         throw new vo(this.O, this.K, this.l, ue);
       }
-      return Te.create({ next: (ue) => {
+      return Ne.create({ next: (ue) => {
         try {
           return le.value.next(ue);
         } catch (pe) {
@@ -10615,11 +10615,11 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
         return Mi(Ae, (De) => ue = De);
       }
       let ve = null;
-      return Te.create({ next: () => {
+      return Ne.create({ next: () => {
         for (; ; ) {
           if (!ve) {
             var Ae = _e.next(0);
-            if (Ae.done) return Ye;
+            if (Ae.done) return Je;
             Ae = te.l.s(Ae.value, le), ve = Mi(Ae, (De) => ue = nr(ue, De)).value;
           }
           if (Ae = ve.next(0), Ae.done) ve = null;
@@ -10629,20 +10629,20 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     });
     let ye = false;
     return { next: () => {
-      if (ye) return Ye;
+      if (ye) return Je;
       const _e = pe.N();
-      return ye = true, Qe(new Kl(_e, ue));
+      return ye = true, Ye(new Yl(_e, ue));
     } };
   }
   function Xc(te, re, ae, le) {
     return te.K(re, ae, le, (ue) => {
       if (te.l instanceof ui) return Xc(te.l, re, ue, le);
       let pe = null;
-      return Te.create({ next: () => {
+      return Ne.create({ next: () => {
         for (; ; ) {
           if (!pe) {
             var ye = ue.next(0);
-            if (ye.done) return Ye;
+            if (ye.done) return Je;
             pe = ht(te.l, ye.value, le).value;
           }
           if (ye = pe.next(0), ye.done) pe = null;
@@ -10659,11 +10659,11 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
       return this.K(te, xn(te), re, (ae) => {
         if (this.l instanceof ui) return Xc(this.l, te, ae, re);
         let le = null;
-        return Te.create({ next: (ue) => {
+        return Ne.create({ next: (ue) => {
           for (; ; ) {
             if (!le) {
               var pe = ae.next(0);
-              if (pe.done) return Ye;
+              if (pe.done) return Je;
               le = ht(this.l, pe.value, re).value;
             }
             if (pe = le.next(ue), pe.done) le = null;
@@ -10689,12 +10689,12 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
         for (; ; ) {
           if (!ue) {
             var _e = re.next(0);
-            if (_e.done) return Ye;
+            if (_e.done) return Je;
             pe = _e.value, ye = 0, ue = ht(this.ya, pe, ae).value;
           }
           const ve = ue.next(0);
           if (ve.done) ue = null;
-          else return ye++, _e = { [this.yb]: () => Te.m(ve.value) }, this.Ma && (_e[this.Ma] = () => Te.m(new Dn(5, ye))), Qe(ur(pe, _e));
+          else return ye++, _e = { [this.yb]: () => Ne.m(ve.value) }, this.Ma && (_e[this.Ma] = () => Ne.m(new Dn(5, ye))), Ye(ur(pe, _e));
         }
       } });
     }
@@ -10707,18 +10707,18 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
       if (this.l.v(te), Gi(te), this.ya.H) throw Rr();
       this.l.H && (this.H = true);
     }
-  }, Fp = class extends xt {
+  }, Bp = class extends xt {
     constructor(te, re, ae) {
-      super(new Bt({ external: 1 }), [ae], { B: false, P: "unsorted" }), this.O = te.map(({ name: le }) => le), this.A = te.map(({ type: le }) => le), this.s = null, this.K = re, this.l = ae;
+      super(new Ft({ external: 1 }), [ae], { B: false, P: "unsorted" }), this.O = te.map(({ name: le }) => le), this.A = te.map(({ type: le }) => le), this.s = null, this.K = re, this.l = ae;
     }
     h(te, re) {
-      const ae = new or({ j: this.A, arity: this.A.length, bb: true, H: this.l.H, localName: "dynamic-function", namespaceURI: "", i: this.K, value: (le, ue, pe, ...ye) => (le = ur(Wn(te, -1, null, Te.empty()), this.s.reduce((_e, ve, Ae) => (_e[ve] = Xt(ye[Ae]), _e), /* @__PURE__ */ Object.create(null))), ht(this.l, le, re)) });
-      return Te.m(ae);
+      const ae = new or({ j: this.A, arity: this.A.length, bb: true, H: this.l.H, localName: "dynamic-function", namespaceURI: "", i: this.K, value: (le, ue, pe, ...ye) => (le = ur(Wn(te, -1, null, Ne.empty()), this.s.reduce((_e, ve, Ae) => (_e[ve] = jt(ye[Ae]), _e), /* @__PURE__ */ Object.create(null))), ht(this.l, le, re)) });
+      return Ne.m(ae);
     }
     v(te) {
       if (Hi(te), this.s = this.O.map((re) => _r(te, re.namespaceURI, re.localName)), this.l.v(te), Gi(te), this.l.H) throw Error("Not implemented: inline functions can not yet be updating.");
     }
-  }, Bp = class extends ui {
+  }, Fp = class extends ui {
     constructor(te, re, ae) {
       if (super(re.o.add(ae.o), [re, ae], { B: false, V: ae.V, P: ae.ha, subtree: ae.subtree }, ae), te.prefix || te.namespaceURI) throw Error("Not implemented: let expressions with namespace usage.");
       this.A = te.prefix, this.O = te.namespaceURI, this.Ma = te.localName, this.la = re, this.ya = null;
@@ -10726,7 +10726,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     K(te, re, ae, le) {
       return le({ next: () => {
         var ue = re.next(0);
-        return ue.done ? Ye : (ue = ue.value, ue = ur(ue, { [this.ya]: Xt(ht(this.la, ue, ae)) }), Qe(ue));
+        return ue.done ? Je : (ue = ue.value, ue = ur(ue, { [this.ya]: jt(ht(this.la, ue, ae)) }), Ye(ue));
       } });
     }
     v(te) {
@@ -10735,44 +10735,44 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     }
   }, zi = class extends xt {
     constructor(te, re) {
-      super(new Bt({}), [], { B: true, P: "sorted" }, false, re);
+      super(new Ft({}), [], { B: true, P: "sorted" }, false, re);
       let ae;
       switch (re.type) {
         case 5:
-          ae = Fe(parseInt(te, 10), re.type);
+          ae = Be(parseInt(te, 10), re.type);
           break;
         case 1:
-          ae = Fe(te, re.type);
+          ae = Be(te, re.type);
           break;
         case 4:
         case 3:
-          ae = Fe(parseFloat(te), re.type);
+          ae = Be(parseFloat(te), re.type);
           break;
         default:
           throw new TypeError("Type " + re + " not expected in a literal");
       }
-      this.l = () => Te.m(ae);
+      this.l = () => Ne.m(ae);
     }
     h() {
       return this.l();
     }
   }, Rp = class extends xt {
     constructor(te, re) {
-      super(new Bt({ external: 1 }), te.reduce((ae, { key: le, value: ue }) => ae.concat(le, ue), []), { B: false }, false, re), this.l = te;
+      super(new Ft({ external: 1 }), te.reduce((ae, { key: le, value: ue }) => ae.concat(le, ue), []), { B: false }, false, re), this.l = te;
     }
     h(te, re) {
-      const ae = this.l.map((le) => jt(ht(le.key, te, re), re).X({ default: () => {
+      const ae = this.l.map((le) => Gt(ht(le.key, te, re), re).X({ default: () => {
         throw Error("XPTY0004: A key of a map should be a single atomizable value.");
       }, m: (ue) => ue }));
-      return It(ae, (le) => Te.m(new Un(le.map((ue, pe) => ({ key: ue, value: Xt(ht(this.l[pe].value, te, re)) })))));
+      return It(ae, (le) => Ne.m(new Un(le.map((ue, pe) => ({ key: ue, value: jt(ht(this.l[pe].value, te, re)) })))));
     }
-  }, ks = class extends xt {
+  }, Ps = class extends xt {
     constructor(te, re, ae) {
-      super(new Bt({ external: 1 }), [], { B: true }, false, ae), this.s = re, this.A = te, this.l = null;
+      super(new Ft({ external: 1 }), [], { B: true }, false, ae), this.s = re, this.A = te, this.l = null;
     }
     h() {
       const te = new or({ j: this.l.j, H: this.l.H, arity: this.s, localName: this.l.localName, namespaceURI: this.l.namespaceURI, i: this.l.i, value: this.l.callFunction });
-      return Te.m(te);
+      return Ne.m(te);
     }
     v(te) {
       let re = this.A.namespaceURI, ae = this.A.localName;
@@ -10786,44 +10786,44 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
       super.v(te);
     }
   };
-  const Pp = { 5: 5, 27: 5, 28: 5, 31: 5, 32: 5, 33: 5, 34: 5, 30: 5, 36: 5, 35: 5, 38: 5, 37: 5, 29: 5, 4: 4, 6: 6, 3: 3 };
+  const kp = { 5: 5, 27: 5, 28: 5, 31: 5, 32: 5, 33: 5, 34: 5, 30: 5, 36: 5, 35: 5, 38: 5, 37: 5, 29: 5, 4: 4, 6: 6, 3: 3 };
   var qc = class extends xt {
     constructor(te, re, ae) {
       super(re.o, [re], { B: false }, false, ae), this.s = re, this.l = te;
     }
     h(te, re) {
-      return jt(ht(this.s, te, re), re).M((ae) => {
-        if (ae.length === 0) return Te.empty();
+      return Gt(ht(this.s, te, re), re).M((ae) => {
+        if (ae.length === 0) return Ne.empty();
         var le = ae[0];
-        if (this.type) return ae = this.l === "+" ? +le.value : -le.value, le.type === 0 && (ae = Number.NaN), Te.m(Fe(ae, this.type.type));
+        if (this.type) return ae = this.l === "+" ? +le.value : -le.value, le.type === 0 && (ae = Number.NaN), Ne.m(Be(ae, this.type.type));
         if (1 < ae.length) throw Error("XPTY0004: The operand to a unary operator must be a sequence with a length less than one");
-        return Ie(le.type, 19) ? (le = gt(le, 3).value, Te.m(Fe(this.l === "+" ? le : -le, 3))) : Ie(le.type, 2) ? this.l === "+" ? Te.m(le) : Te.m(Fe(-1 * le.value, Pp[le.type])) : Te.m(Fe(Number.NaN, 3));
+        return Ie(le.type, 19) ? (le = gt(le, 3).value, Ne.m(Be(this.l === "+" ? le : -le, 3))) : Ie(le.type, 2) ? this.l === "+" ? Ne.m(le) : Ne.m(Be(-1 * le.value, kp[le.type])) : Ne.m(Be(Number.NaN, 3));
       });
     }
-  }, kp = class extends xt {
+  }, Pp = class extends xt {
     constructor(te, re) {
-      super(te.reduce((ae, le) => ae.add(le.o), new Bt({})), te, { B: te.every((ae) => ae.B) }, false, re), this.l = te, this.s = te.reduce((ae, le) => Xn(ae, le.D()), null);
+      super(te.reduce((ae, le) => ae.add(le.o), new Ft({})), te, { B: te.every((ae) => ae.B) }, false, re), this.l = te, this.s = te.reduce((ae, le) => Xn(ae, le.D()), null);
     }
     h(te, re) {
       let ae = 0, le = null, ue = false, pe = null;
       if (te !== null) {
         const ye = te.L;
-        ye !== null && Ie(ye.type, 53) && (pe = qt(ye.value));
+        ye !== null && Ie(ye.type, 53) && (pe = Xt(ye.value));
       }
-      return Te.create({ next: () => {
+      return Ne.create({ next: () => {
         if (!ue) {
           for (; ae < this.l.length; ) {
             if (!le) {
               const ye = this.l[ae];
-              if (pe !== null && ye.D() !== null && !pe.includes(ye.D())) return ae++, ue = true, Qe(Ct);
+              if (pe !== null && ye.D() !== null && !pe.includes(ye.D())) return ae++, ue = true, Ye(Ct);
               le = ht(ye, te, re);
             }
-            if (le.ea() === false) return ue = true, Qe(Ct);
+            if (le.ea() === false) return ue = true, Ye(Ct);
             le = null, ae++;
           }
-          return ue = true, Qe(at);
+          return ue = true, Ye(ut);
         }
-        return Ye;
+        return Je;
       } });
     }
     D() {
@@ -10831,12 +10831,12 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     }
   }, Mp = class extends xt {
     constructor(te, re) {
-      super(te.reduce((le, ue) => 0 < Li(le, ue.o) ? le : ue.o, new Bt({})), te, { B: te.every((le) => le.B) }, false, re);
+      super(te.reduce((le, ue) => 0 < Li(le, ue.o) ? le : ue.o, new Ft({})), te, { B: te.every((le) => le.B) }, false, re);
       let ae;
       for (re = 0; re < te.length; ++re) {
         const le = te[re].D();
         if (ae === void 0 && (ae = le), ae === null) break;
-        ae = kc(ae, le);
+        ae = Pc(ae, le);
       }
       this.s = ae, this.l = te;
     }
@@ -10844,9 +10844,9 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
       let ae = 0, le = null, ue = false, pe = null;
       if (te !== null) {
         const ye = te.L;
-        ye !== null && Ie(ye.type, 53) && (pe = qt(ye.value));
+        ye !== null && Ie(ye.type, 53) && (pe = Xt(ye.value));
       }
-      return Te.create({ next: () => {
+      return Ne.create({ next: () => {
         if (!ue) {
           for (; ae < this.l.length; ) {
             if (!le) {
@@ -10857,12 +10857,12 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
               }
               le = ht(ye, te, re);
             }
-            if (le.ea() === true) return ue = true, Qe(at);
+            if (le.ea() === true) return ue = true, Ye(ut);
             le = null, ae++;
           }
-          return ue = true, Qe(Ct);
+          return ue = true, Ye(Ct);
         }
-        return Ye;
+        return Je;
       } });
     }
     D() {
@@ -10871,11 +10871,11 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
   };
   function Vi(te, re) {
     let ae;
-    return Te.create({ next: (le) => {
+    return Ne.create({ next: (le) => {
       for (; ; ) {
         if (!ae) {
           var ue = te.value.next(le);
-          if (ue.done) return Ye;
+          if (ue.done) return Je;
           ae = er(ue.value, re);
         }
         if (ue = ae.value.next(le), ue.done) ae = null;
@@ -11074,9 +11074,9 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     }
     h(te, re) {
       const ae = ht(this.l, te, re), le = ht(this.A, te, re), ue = Vi(ae, re), pe = Vi(le, re);
-      return ue.X({ empty: () => Te.empty(), m: () => pe.X({ empty: () => Te.empty(), m: () => {
+      return ue.X({ empty: () => Ne.empty(), m: () => pe.X({ empty: () => Ne.empty(), m: () => {
         const ye = ue.first(), _e = pe.first();
-        return bo(this.s, ye.type, _e.type)(ye, _e, te) ? Te.$() : Te.S();
+        return bo(this.s, ye.type, _e.type)(ye, _e, te) ? Ne.$() : Ne.S();
       }, multiple: () => {
         throw Error("XPTY0004: Sequences to compare are not singleton.");
       } }), multiple: () => {
@@ -11088,14 +11088,14 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
   function Wp(te, re, ae, le) {
     return te = Vp[te], ae.M((ue) => re.filter((pe) => {
       for (let ve = 0, Ae = ue.length; ve < Ae; ++ve) {
-        let De = ue[ve], Be, je;
+        let De = ue[ve], Re, Ge;
         var ye = pe.type, _e = De.type;
-        (Ie(ye, 19) || Ie(_e, 19)) && (Ie(ye, 2) ? Be = 3 : Ie(_e, 2) ? je = 3 : Ie(ye, 17) ? Be = 17 : Ie(_e, 17) ? je = 17 : Ie(ye, 16) ? Be = 16 : Ie(_e, 16) ? je = 16 : Ie(ye, 19) ? je = _e : Ie(_e, 19) && (Be = ye));
-        const [He, rt] = [je, Be];
-        if (ye = He, _e = rt, ye ? pe = gt(pe, ye) : _e && (De = gt(De, _e)), bo(te, pe.type, De.type)(pe, De, le)) return true;
+        (Ie(ye, 19) || Ie(_e, 19)) && (Ie(ye, 2) ? Re = 3 : Ie(_e, 2) ? Ge = 3 : Ie(ye, 17) ? Re = 17 : Ie(_e, 17) ? Ge = 17 : Ie(ye, 16) ? Re = 16 : Ie(_e, 16) ? Ge = 16 : Ie(ye, 19) ? Ge = _e : Ie(_e, 19) && (Re = ye));
+        const [Ue, tt] = [Ge, Re];
+        if (ye = Ue, _e = tt, ye ? pe = gt(pe, ye) : _e && (De = gt(De, _e)), bo(te, pe.type, De.type)(pe, De, le)) return true;
       }
       return false;
-    }).X({ default: () => Te.$(), empty: () => Te.S() }));
+    }).X({ default: () => Ne.$(), empty: () => Ne.S() }));
   }
   var Jp = class extends xt {
     constructor(te, re, ae) {
@@ -11103,17 +11103,17 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     }
     h(te, re) {
       const ae = ht(this.l, te, re), le = ht(this.A, te, re);
-      return ae.X({ empty: () => Te.S(), default: () => le.X({ empty: () => Te.S(), default: () => {
+      return ae.X({ empty: () => Ne.S(), default: () => le.X({ empty: () => Ne.S(), default: () => {
         const ue = Vi(ae, re), pe = Vi(le, re);
         return Wp(this.s, ue, pe, te);
       } }) });
     }
   };
-  function Kp(te, re, ae, le) {
+  function Yp(te, re, ae, le) {
     if (!Ie(ae, 53) || !Ie(le, 53)) throw Error("XPTY0004: Sequences to compare are not nodes");
     switch (te) {
       case "isOp":
-        return Yp(ae, le);
+        return Kp(ae, le);
       case "nodeBeforeOp":
         return re ? (ue, pe) => 0 > Ss(re, ue.first(), pe.first()) : void 0;
       case "nodeAfterOp":
@@ -11122,7 +11122,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
         throw Error("Unexpected operator");
     }
   }
-  function Yp(te, re) {
+  function Kp(te, re) {
     return te !== re || te !== 47 && te !== 53 && te !== 54 && te !== 55 && te !== 56 && te !== 57 && te !== 58 ? () => false : (ae, le) => Wt(ae.first().value, le.first().value);
   }
   var Qp = class extends xt {
@@ -11131,20 +11131,20 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     }
     h(te, re) {
       const ae = ht(this.l, te, re), le = ht(this.A, te, re);
-      return ae.X({ empty: () => Te.empty(), multiple: () => {
+      return ae.X({ empty: () => Ne.empty(), multiple: () => {
         throw Error("XPTY0004: Sequences to compare are not singleton");
-      }, m: () => le.X({ empty: () => Te.empty(), multiple: () => {
+      }, m: () => le.X({ empty: () => Ne.empty(), multiple: () => {
         throw Error("XPTY0004: Sequences to compare are not singleton");
       }, m: () => {
         const ue = ae.first(), pe = le.first();
-        return Kp(this.s, re.h, ue.type, pe.type)(ae, le, te) ? Te.$() : Te.S();
+        return Yp(this.s, re.h, ue.type, pe.type)(ae, le, te) ? Ne.$() : Ne.S();
       } }) });
     }
   };
   function Vc(te, re, ae, le) {
     return ae.M((ue) => {
       if (ue.some((pe) => !Ie(pe.type, 53))) throw Error(`XPTY0004: Sequences given to ${te} should only contain nodes.`);
-      return le === "sorted" ? Te.create(ue) : le === "reverse-sorted" ? Te.create(ue.reverse()) : Te.create(Is(re, ue));
+      return le === "sorted" ? Ne.create(ue) : le === "reverse-sorted" ? Ne.create(ue.reverse()) : Ne.create(Is(re, ue));
     });
   }
   var Zp = class extends xt {
@@ -11156,12 +11156,12 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
       te = Vc(this.l, re.h, ht(this.A, te, re), this.A.ha);
       const le = ae.value, ue = te.value;
       let pe = null, ye = null, _e = false, ve = false;
-      return Te.create({ next: () => {
-        if (_e) return Ye;
+      return Ne.create({ next: () => {
+        if (_e) return Je;
         for (; !ve; ) {
           if (!pe) {
             var Ae = le.next(0);
-            if (Ae.done) return _e = true, Ye;
+            if (Ae.done) return _e = true, Je;
             pe = Ae.value;
           }
           if (!ye) {
@@ -11172,31 +11172,31 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
             ye = Ae.value;
           }
           if (Wt(pe.value, ye.value)) {
-            if (Ae = Qe(pe), ye = pe = null, this.l === "intersectOp") return Ae;
+            if (Ae = Ye(pe), ye = pe = null, this.l === "intersectOp") return Ae;
           } else if (0 > Ss(re.h, pe, ye)) {
-            if (Ae = Qe(pe), pe = null, this.l === "exceptOp") return Ae;
+            if (Ae = Ye(pe), pe = null, this.l === "exceptOp") return Ae;
           } else ye = null;
         }
-        return this.l === "exceptOp" ? pe !== null ? (Ae = Qe(pe), pe = null, Ae) : le.next(0) : (_e = true, Ye);
+        return this.l === "exceptOp" ? pe !== null ? (Ae = Ye(pe), pe = null, Ae) : le.next(0) : (_e = true, Je);
       } });
     }
   }, fa = class extends ai {
     constructor(te, re) {
-      super(te.reduce((ae, le) => ae.add(le.o), new Bt({})), te, { P: "unsorted", B: te.every((ae) => ae.B) }, re);
+      super(te.reduce((ae, le) => ae.add(le.o), new Ft({})), te, { P: "unsorted", B: te.every((ae) => ae.B) }, re);
     }
     A(te, re, ae) {
-      return ae.length ? Nn(ae.map((le) => le(te))) : Te.empty();
+      return ae.length ? Nn(ae.map((le) => le(te))) : Ne.empty();
     }
   }, ef = class extends xt {
     constructor(te, re, ae) {
-      super(new Bt({}).add(te.o), [te, re], { B: te.B && re.B }, false, ae), this.l = te, this.s = re;
+      super(new Ft({}).add(te.o), [te, re], { B: te.B && re.B }, false, ae), this.l = te, this.s = re;
     }
     h(te, re) {
       const ae = ht(this.l, te, re), le = ys(te, ae);
       let ue = null, pe = null, ye = false;
-      return Te.create({ next: (_e) => {
+      return Ne.create({ next: (_e) => {
         for (; !ye; ) {
-          if (!ue && (ue = le.next(_e), ue.done)) return ye = true, Ye;
+          if (!ue && (ue = le.next(_e), ue.done)) return ye = true, Je;
           pe || (pe = ht(this.s, ue.value, re));
           const ve = pe.value.next(_e);
           if (ve.done) ue = pe = null;
@@ -11211,8 +11211,8 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
       this.A = te, this.s = ae;
     }
     h(te, re) {
-      const ae = jt(ht(this.A, te, re), re);
-      return ae.X({ empty: () => this.s ? Te.$() : Te.S(), m: () => ae.map((le) => dn(le, this.l).u ? at : Ct), multiple: () => Te.S() });
+      const ae = Gt(ht(this.A, te, re), re);
+      return ae.X({ empty: () => this.s ? Ne.$() : Ne.S(), m: () => ae.map((le) => dn(le, this.l).u ? ut : Ct), multiple: () => Ne.S() });
     }
   }, nf = class extends xt {
     constructor(te, re, ae) {
@@ -11221,10 +11221,10 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
       this.A = te, this.s = ae;
     }
     h(te, re) {
-      const ae = jt(ht(this.A, te, re), re);
+      const ae = Gt(ht(this.A, te, re), re);
       return ae.X({ empty: () => {
         if (!this.s) throw Error("XPTY0004: Sequence to cast is empty while target type is singleton.");
-        return Te.empty();
+        return Ne.empty();
       }, m: () => ae.map((le) => gt(le, this.l)), multiple: () => {
         throw Error("XPTY0004: Sequence to cast is not singleton or empty.");
       } });
@@ -11233,16 +11233,16 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
   function Wc(te, re) {
     const ae = te.value;
     let le = null, ue = false;
-    return Te.create({ next: () => {
+    return Ne.create({ next: () => {
       for (; !ue; ) {
         if (!le) {
           var pe = ae.next(0);
-          if (pe.done) return ue = true, Qe(at);
+          if (pe.done) return ue = true, Ye(ut);
           le = re(pe.value);
         }
-        if (pe = le.ea(), le = null, pe === false) return ue = true, Qe(Ct);
+        if (pe = le.ea(), le = null, pe === false) return ue = true, Ye(Ct);
       }
-      return Ye;
+      return Je;
     } });
   }
   var rf = class extends xt {
@@ -11251,11 +11251,11 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     }
     h(te, re) {
       const ae = ht(this.A, te, re);
-      return ae.X({ empty: () => this.l === "?" || this.l === "*" ? Te.$() : Te.S(), multiple: () => this.l === "+" || this.l === "*" ? Wc(ae, (le) => {
-        const ue = Te.m(le);
+      return ae.X({ empty: () => this.l === "?" || this.l === "*" ? Ne.$() : Ne.S(), multiple: () => this.l === "+" || this.l === "*" ? Wc(ae, (le) => {
+        const ue = Ne.m(le);
         return le = Wn(te, 0, le, ue), ht(this.s, le, re);
-      }) : Te.S(), m: () => Wc(ae, (le) => {
-        const ue = Te.m(le);
+      }) : Ne.S(), m: () => Wc(ae, (le) => {
+        const ue = Ne.m(le);
         return le = Wn(te, 0, le, ue), ht(this.s, le, re);
       }) });
     }
@@ -11265,10 +11265,10 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
   }
   function ma(te) {
     let re = te.next(0);
-    if (re.done) return Te.empty();
+    if (re.done) return Ne.empty();
     let ae = null, le = null;
-    return Te.create({ next(ue) {
-      if (re.done) return Ye;
+    return Ne.create({ next(ue) {
+      if (re.done) return Je;
       ae || (ae = re.value.value);
       let pe;
       do
@@ -11280,7 +11280,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
       return le = pe.value, pe;
     } });
   }
-  function Kc(te, re) {
+  function Yc(te, re) {
     const ae = [];
     (function() {
       for (var pe = re.next(0); !pe.done; ) {
@@ -11289,13 +11289,13 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
       }
     })();
     let le = null, ue = false;
-    return Te.create({ [Symbol.iterator]() {
+    return Ne.create({ [Symbol.iterator]() {
       return this;
     }, next: () => {
       ue || (ue = true, ae.every((ye) => Ie(ye.current.value.type, 53)) && ae.sort((ye, _e) => Ss(te, ye.current.value, _e.current.value)));
       let pe;
       do {
-        if (!ae.length) return Ye;
+        if (!ae.length) return Je;
         const ye = ae.shift();
         if (pe = ye.current, ye.current = ye.next(0), !Ie(pe.value.type, 53)) return pe;
         if (!ye.current.done) {
@@ -11317,19 +11317,19 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
   }
   var sf = class extends xt {
     constructor(te, re) {
-      super(te.reduce((ae, le) => 0 < Li(ae, le.o) ? ae : le.o, new Bt({})), te, { B: te.every((ae) => ae.B) }, false, re), this.l = te;
+      super(te.reduce((ae, le) => 0 < Li(ae, le.o) ? ae : le.o, new Ft({})), te, { B: te.every((ae) => ae.B) }, false, re), this.l = te;
     }
     h(te, re) {
       if (this.l.every((ae) => ae.ha === "sorted")) {
         let ae = 0;
-        return Kc(re.h, { next: () => ae >= this.l.length ? Ye : Qe(ht(this.l[ae++], te, re)) }).map((le) => {
+        return Yc(re.h, { next: () => ae >= this.l.length ? Je : Ye(ht(this.l[ae++], te, re)) }).map((le) => {
           if (!Ie(le.type, 53)) throw Error("XPTY0004: The sequences to union are not of type node()*");
           return le;
         });
       }
       return Nn(this.l.map((ae) => ht(ae, te, re))).M((ae) => {
         if (ae.some((le) => !Ie(le.type, 53))) throw Error("XPTY0004: The sequences to union are not of type node()*");
-        return ae = Is(re.h, ae), Te.create(ae);
+        return ae = Is(re.h, ae), Ne.create(ae);
       });
     }
   };
@@ -11341,72 +11341,72 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
   }
   var af = class extends ui {
     constructor(te, re) {
-      super(new Bt({}), [re, ...te.map((ae) => ae.aa)], { B: false, V: false, P: "unsorted", subtree: false }, re), this.A = te;
+      super(new Ft({}), [re, ...te.map((ae) => ae.aa)], { B: false, V: false, P: "unsorted", subtree: false }, re), this.A = te;
     }
     K(te, re, ae, le) {
       if (this.A[1]) throw Error("More than one order spec is not supported for the order by clause.");
       const ue = [];
       let pe = false, ye, _e, ve = null;
       const Ae = this.A[0];
-      return Te.create({ next: () => {
+      return Ne.create({ next: () => {
         if (!pe) {
           for (var De = re.next(0); !De.done; ) ue.push(De.value), De = re.next(0);
-          if (De = ue.map((je) => Ae.aa.h(je, ae)).map((je) => jt(je, ae)), De.find((je) => !je.isEmpty() && !je.oa())) throw Error("XPTY0004: Order by only accepts empty or singleton sequences");
-          if (ye = De.map((je) => je.first()), ye = ye.map((je) => je === null ? je : Ie(19, je.type) ? gt(je, 1) : je), of(ye) && (ye = xo(ye), !ye)) throw Error("XPTY0004: Could not cast values");
-          De = ye.length, _e = ye.map((je, He) => He);
-          for (let je = 0; je < De; je++) if (je + 1 !== De) for (let He = je; 0 <= He; He--) {
-            const rt = He, pt = He + 1;
+          if (De = ue.map((Ge) => Ae.aa.h(Ge, ae)).map((Ge) => Gt(Ge, ae)), De.find((Ge) => !Ge.isEmpty() && !Ge.oa())) throw Error("XPTY0004: Order by only accepts empty or singleton sequences");
+          if (ye = De.map((Ge) => Ge.first()), ye = ye.map((Ge) => Ge === null ? Ge : Ie(19, Ge.type) ? gt(Ge, 1) : Ge), of(ye) && (ye = xo(ye), !ye)) throw Error("XPTY0004: Could not cast values");
+          De = ye.length, _e = ye.map((Ge, Ue) => Ue);
+          for (let Ge = 0; Ge < De; Ge++) if (Ge + 1 !== De) for (let Ue = Ge; 0 <= Ue; Ue--) {
+            const tt = Ue, pt = Ue + 1;
             if (pt === De) continue;
-            const At = ye[_e[rt]], kt = ye[_e[pt]];
-            if (kt !== null || At !== null) {
+            const At = ye[_e[tt]], Pt = ye[_e[pt]];
+            if (Pt !== null || At !== null) {
               if (Ae.ec) {
                 if (At === null) continue;
-                if (kt === null && At !== null) {
-                  [_e[rt], _e[pt]] = [_e[pt], _e[rt]];
+                if (Pt === null && At !== null) {
+                  [_e[tt], _e[pt]] = [_e[pt], _e[tt]];
                   continue;
                 }
-                if (isNaN(kt.value) && At !== null && !isNaN(At.value)) {
-                  [_e[rt], _e[pt]] = [_e[pt], _e[rt]];
+                if (isNaN(Pt.value) && At !== null && !isNaN(At.value)) {
+                  [_e[tt], _e[pt]] = [_e[pt], _e[tt]];
                   continue;
                 }
               } else {
-                if (kt === null) continue;
-                if (At === null && kt !== null) {
-                  [_e[rt], _e[pt]] = [_e[pt], _e[rt]];
+                if (Pt === null) continue;
+                if (At === null && Pt !== null) {
+                  [_e[tt], _e[pt]] = [_e[pt], _e[tt]];
                   continue;
                 }
-                if (isNaN(At.value) && kt !== null && !isNaN(kt.value)) {
-                  [_e[rt], _e[pt]] = [_e[pt], _e[rt]];
+                if (isNaN(At.value) && Pt !== null && !isNaN(Pt.value)) {
+                  [_e[tt], _e[pt]] = [_e[pt], _e[tt]];
                   continue;
                 }
               }
-              bo("gtOp", At.type, kt.type)(At, kt, te) && ([_e[rt], _e[pt]] = [_e[pt], _e[rt]]);
+              bo("gtOp", At.type, Pt.type)(At, Pt, te) && ([_e[tt], _e[pt]] = [_e[pt], _e[tt]]);
             }
           }
-          let Be = Ae.Cb ? 0 : ye.length - 1;
-          ve = le({ next: () => Ae.Cb ? Be >= ye.length ? Ye : Qe(ue[_e[Be++]]) : 0 > Be ? Ye : Qe(ue[_e[Be--]]) }).value, pe = true;
+          let Re = Ae.Cb ? 0 : ye.length - 1;
+          ve = le({ next: () => Ae.Cb ? Re >= ye.length ? Je : Ye(ue[_e[Re++]]) : 0 > Re ? Je : Ye(ue[_e[Re--]]) }).value, pe = true;
         }
         return ve.next(0);
       } });
     }
-  }, Yc = class extends xt {
+  }, Kc = class extends xt {
     constructor(te) {
-      super(te ? te.o : new Bt({}), te ? [te] : [], { P: "sorted", subtree: false, V: false, B: false }), this.l = te;
+      super(te ? te.o : new Ft({}), te ? [te] : [], { P: "sorted", subtree: false, V: false, B: false }), this.l = te;
     }
     h(te, re) {
-      if (te.L === null) throw Pn("context is absent, it needs to be present to use paths.");
+      if (te.L === null) throw kn("context is absent, it needs to be present to use paths.");
       var ae = re.h;
       let le = te.L.value;
       for (; le.node.nodeType !== 9; ) if (le = yt(ae, le), le === null) throw Error("XPDY0050: the root node of the context node is not a document node.");
-      return ae = Te.m(Ft(le)), this.l ? ht(this.l, Wn(te, 0, ae.first(), ae), re) : ae;
+      return ae = Ne.m(Bt(le)), this.l ? ht(this.l, Wn(te, 0, ae.first(), ae), re) : ae;
     }
   }, lf = class extends xt {
     constructor(te) {
-      super(new Bt({}), [], { P: "sorted" }, false, te);
+      super(new Ft({}), [], { P: "sorted" }, false, te);
     }
     h(te) {
-      if (te.L === null) throw Pn('context is absent, it needs to be present to use the "." operator');
-      return Te.m(te.L);
+      if (te.L === null) throw kn('context is absent, it needs to be present to use the "." operator');
+      return Ne.m(te.L);
     }
   };
   function cf(te, re) {
@@ -11419,31 +11419,31 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
   var uf = class extends xt {
     constructor(te, re) {
       const ae = te.every((ue) => ue.V), le = te.every((ue) => ue.subtree);
-      super(te.reduce((ue, pe) => ue.add(pe.o), new Bt({})), te, { B: false, V: ae, P: re ? "sorted" : "unsorted", subtree: le }), this.l = te, this.s = re;
+      super(te.reduce((ue, pe) => ue.add(pe.o), new Ft({})), te, { B: false, V: ae, P: re ? "sorted" : "unsorted", subtree: le }), this.l = te, this.s = re;
     }
     h(te, re) {
       let ae = true;
       return this.l.reduce((le, ue, pe) => {
         const ye = le === null ? xn(te) : ys(te, le);
         le = { next: (ve) => {
-          if (ve = ye.next(ve), ve.done) return Ye;
+          if (ve = ye.next(ve), ve.done) return Je;
           if (ve.value.L !== null && !Ie(ve.value.L.type, 53) && 0 < pe) throw Error("XPTY0019: The result of E1 in a path expression E1/E2 should not evaluate to a sequence of nodes.");
-          return Qe(ht(ue, ve.value, re));
+          return Ye(ht(ue, ve.value, re));
         } };
         let _e;
         if (this.s) switch (ue.ha) {
           case "reverse-sorted":
             const ve = le;
-            le = { next: (Ae) => (Ae = ve.next(Ae), Ae.done ? Ae : Qe(Ae.value.M((De) => Te.create(De.reverse())))) };
+            le = { next: (Ae) => (Ae = ve.next(Ae), Ae.done ? Ae : Ye(Ae.value.M((De) => Ne.create(De.reverse())))) };
           case "sorted":
             if (ue.subtree && ae) {
               _e = ma(le);
               break;
             }
-            _e = Kc(re.h, le);
+            _e = Yc(re.h, le);
             break;
           case "unsorted":
-            return ma(le).M((Ae) => Te.create(cf(re.h, Ae)));
+            return ma(le).M((Ae) => Ne.create(cf(re.h, Ae)));
         }
         else _e = ma(le);
         return ae = ae && ue.V, _e;
@@ -11464,29 +11464,29 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
         const ve = _e.first();
         if (Ie(ve.type, 2)) {
           let Ae = ve.value;
-          if (!Number.isInteger(Ae)) return Te.empty();
+          if (!Number.isInteger(Ae)) return Ne.empty();
           const De = ae.value;
-          let Be = false;
-          return Te.create({ next: () => {
-            if (!Be) {
-              for (let je = De.next(0); !je.done; je = De.next(0)) if (Ae-- === 1) return Be = true, je;
-              Be = true;
+          let Re = false;
+          return Ne.create({ next: () => {
+            if (!Re) {
+              for (let Ge = De.next(0); !Ge.done; Ge = De.next(0)) if (Ae-- === 1) return Re = true, Ge;
+              Re = true;
             }
-            return Ye;
+            return Je;
           } });
         }
-        return _e.ea() ? ae : Te.empty();
+        return _e.ea() ? ae : Ne.empty();
       }
       const le = ae.value;
       let ue = null, pe = 0, ye = null;
-      return Te.create({ next: (_e) => {
+      return Ne.create({ next: (_e) => {
         let ve = false;
         for (; (!ue || !ue.done) && (ue || (ue = le.next(ve ? 0 : _e), ve = true), !ue.done); ) {
           ye || (ye = ht(this.l, Wn(te, pe, ue.value, ae), re));
           var Ae = ye.first();
           Ae = Ae === null ? false : Ie(Ae.type, 2) ? Ae.value === pe + 1 : ye.ea(), ye = null;
           const De = ue.value;
-          if (ue = null, pe++, Ae) return Qe(De);
+          if (ue = null, pe++, Ae) return Ye(De);
         }
         return ue;
       } });
@@ -11507,7 +11507,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     return Nn(ae);
   }
   function Zc(te, re, ae, le, ue) {
-    return re === "*" ? Qc(te, re, ae) : (re = ht(re, le, ue), re = Xt(re)().M((pe) => pe.reduce((ye, _e) => Qc(te, _e, ye), new Nr())), Nn([ae, re]));
+    return re === "*" ? Qc(te, re, ae) : (re = ht(re, le, ue), re = jt(re)().M((pe) => pe.reduce((ye, _e) => Qc(te, _e, ye), new Nr())), Nn([ae, re]));
   }
   var df = class extends xt {
     constructor(te, re) {
@@ -11521,7 +11521,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     }
   }, pf = class extends xt {
     constructor(te, re) {
-      super(new Bt({ external: 1 }), te === "*" ? [] : [te], { B: false }, false, re), this.l = te;
+      super(new Ft({ external: 1 }), te === "*" ? [] : [te], { B: false }, false, re), this.l = te;
     }
     h(te, re) {
       return Zc(te.L, this.l, new Nr(), te, re);
@@ -11535,9 +11535,9 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
       let ae = te;
       const le = this.l.map((_e, ve) => {
         const Ae = ht(this.K[ve], ae, re).N();
-        return ae = ur(te, { [_e]: () => Te.create(Ae) }), Ae;
+        return ae = ur(te, { [_e]: () => Ne.create(Ae) }), Ae;
       });
-      if (le.some((_e) => _e.length === 0)) return this.s === "every" ? Te.$() : Te.S();
+      if (le.some((_e) => _e.length === 0)) return this.s === "every" ? Ne.$() : Ne.S();
       const ue = Array(le.length).fill(0);
       ue[0] = -1;
       for (var pe = true; pe; ) {
@@ -11548,16 +11548,16 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
           else {
             for (pe = /* @__PURE__ */ Object.create(null), ye = 0; ye < ue.length; ye++) {
               const Ae = le[ye][ue[ye]];
-              pe[this.l[ye]] = () => Te.m(Ae);
+              pe[this.l[ye]] = () => Ne.m(Ae);
             }
-            if (pe = ur(te, pe), pe = ht(this.O, pe, re), pe.ea() && this.s === "some") return Te.$();
-            if (!pe.ea() && this.s === "every") return Te.S();
+            if (pe = ur(te, pe), pe = ht(this.O, pe, re), pe.ea() && this.s === "some") return Ne.$();
+            if (!pe.ea() && this.s === "every") return Ne.S();
             pe = true;
             break;
           }
         }
       }
-      return this.s === "every" ? Te.$() : Te.S();
+      return this.s === "every" ? Ne.$() : Ne.S();
     }
     v(te) {
       this.l = [];
@@ -11570,9 +11570,9 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
       this.O.v(te);
       for (let ae = 0, le = this.A.length; ae < le; ++ae) Gi(te);
     }
-  }, Wi = class extends Ps {
+  }, Wi = class extends ks {
     constructor(te) {
-      super(new Bt({ nodeType: 1 })), this.s = te;
+      super(new Ft({ nodeType: 1 })), this.s = te;
     }
     l(te, re) {
       return Ie(re.type, 53) ? (te = re.value.node.nodeType, this.s === 3 && te === 4 ? true : this.s === te) : false;
@@ -11580,12 +11580,12 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     D() {
       return `type-${this.s}`;
     }
-  }, hi = class extends Ps {
+  }, hi = class extends ks {
     constructor(te, re = { kind: null }) {
       const ae = te.prefix, le = te.namespaceURI;
       te = te.localName;
       const ue = {};
-      te !== "*" && (ue.nodeName = 1), ue.nodeType = 1, super(new Bt(ue)), this.s = te, this.K = le, this.A = ae, this.O = re.kind;
+      te !== "*" && (ue.nodeName = 1), ue.nodeType = 1, super(new Ft(ue)), this.s = te, this.K = le, this.A = ae, this.O = re.kind;
     }
     l(te, re) {
       te = Ie(re.type, 54);
@@ -11598,9 +11598,9 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     v(te) {
       if (this.K === null && this.A !== "*" && (this.K = te.Z(this.A || "") || null, !this.K && this.A)) throw Error(`XPST0081: The prefix ${this.A} could not be resolved.`);
     }
-  }, mf = class extends Ps {
+  }, mf = class extends ks {
     constructor(te) {
-      super(new Bt({ nodeName: 1 })), this.s = te;
+      super(new Ft({ nodeName: 1 })), this.s = te;
     }
     l(te, re) {
       return Ie(re.type, 57) && re.value.node.target === this.s;
@@ -11608,16 +11608,16 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     D() {
       return "type-7";
     }
-  }, Ms = class extends Ps {
+  }, Ms = class extends ks {
     constructor(te) {
-      super(new Bt({})), this.s = te;
+      super(new Ft({})), this.s = te;
     }
     l(te, re) {
       return Ie(re.type, gn(this.s.prefix ? this.s.prefix + ":" + this.s.localName : this.s.localName));
     }
   }, gf = class extends xt {
     constructor(te, re, ae) {
-      super(new Bt({}), [], { B: false, P: "unsorted" }), this.A = ae, this.s = re, this.K = te, this.l = null;
+      super(new Ft({}), [], { B: false, P: "unsorted" }), this.A = ae, this.s = re, this.K = te, this.l = null;
     }
     h(te, re) {
       if (!te.qa[this.l]) {
@@ -11632,7 +11632,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     }
   }, yf = class extends ui {
     constructor(te, re) {
-      super(new Bt({}), [te, re], { B: false, V: false, P: "unsorted", subtree: false }, re), this.A = te;
+      super(new Ft({}), [te, re], { B: false, V: false, P: "unsorted", subtree: false }, re), this.A = te;
     }
     K(te, re, ae, le) {
       let ue = null, pe = null;
@@ -11640,12 +11640,12 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
         for (; ; ) {
           if (!pe) {
             var ye = re.next(0);
-            if (ye.done) return Ye;
+            if (ye.done) return Je;
             ue = ye.value, pe = ht(this.A, ue, ae);
           }
           ye = pe.ea();
           const _e = ue;
-          if (pe = ue = null, ye) return Qe(_e);
+          if (pe = ue = null, ye) return Ye(_e);
         }
       } });
     }
@@ -11722,9 +11722,9 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     h(te) {
       return { type: this.type, target: _n(this.target, te, false), "string-value": this.o };
     }
-  }, _f = (te, re) => new lu(te, re), wf = class extends ki {
+  }, _f = (te, re) => new lu(te, re), wf = class extends Pi {
     constructor(te) {
-      super(new Bt({}), [te], { B: false, P: "unsorted" }), this.l = te;
+      super(new Ft({}), [te], { B: false, P: "unsorted" }), this.l = te;
     }
     s(te, re) {
       const ae = gr(this.l)(te, re), le = re.h;
@@ -11735,14 +11735,14 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
           if (ye.value.I.some((_e) => !Ie(_e.type, 53))) throw Error("XUTY0007: The target of a delete expression must be a sequence of zero or more nodes.");
           ue = ye.value.I, pe = ye.value.ca;
         }
-        return ue = ue.filter((ye) => yt(le, ye.value)), Qe({ ca: nr(ue.map((ye) => new eu(ye.value)), pe), I: [] });
+        return ue = ue.filter((ye) => yt(le, ye.value)), Ye({ ca: nr(ue.map((ye) => new eu(ye.value)), pe), I: [] });
       } };
     }
   };
   function uu(te, re, ae, le, ue, pe) {
     const ye = re.h;
     return te.reduce(function _e(ve, Ae) {
-      return Ie(Ae.type, 62) ? (Ae.members.forEach((De) => De().N().forEach((Be) => _e(ve, Be))), ve) : (ve.push(Ae), ve);
+      return Ie(Ae.type, 62) ? (Ae.members.forEach((De) => De().N().forEach((Re) => _e(ve, Re))), ve) : (ve.push(Ae), ve);
     }, []).forEach((_e, ve, Ae) => {
       if (Ie(_e.type, 47)) {
         if (ue) throw pe(_e.value, ye);
@@ -11752,7 +11752,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
         ve !== 0 && Ie(Ae[ve - 1].type, 46) && Ie(_e.type, 46) ? (le.push({ data: " " + De, Ta: true, nodeType: 3 }), ue = true) : De && (le.push({ data: "" + De, Ta: true, nodeType: 3 }), ue = true);
       } else if (Ie(_e.type, 55)) {
         const De = [];
-        $n(ye, _e.value).forEach((Be) => De.push(Ft(Be))), ue = uu(De, re, ae, le, ue, pe);
+        $n(ye, _e.value).forEach((Re) => De.push(Bt(Re))), ue = uu(De, re, ae, le, ue, pe);
       } else if (Ie(_e.type, 53)) le.push(_e.value.node), ue = true;
       else throw Ie(_e.type, 60) ? Ii(_e.type) : Error(`Atomizing ${_e.type} is not implemented.`);
     }), ue;
@@ -11784,52 +11784,52 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     }
     return pe;
   }
-  var bf = class extends ki {
+  var bf = class extends Pi {
     constructor(te, re, ae) {
-      super(new Bt({}), [te, ae], { B: false, P: "unsorted" }), this.K = te, this.l = re, this.A = ae;
+      super(new Ft({}), [te, ae], { B: false, P: "unsorted" }), this.K = te, this.l = re, this.A = ae;
     }
     s(te, re) {
       const ae = gr(this.K)(te, re), le = gr(this.A)(te, re), ue = re.h;
       let pe, ye, _e, ve, Ae, De;
       return { next: () => {
         if (!pe) {
-          var Be = ae.next(0);
-          const je = ga([Be.value.I], re, Od);
-          pe = je.attributes.map((He) => ({ node: He, F: null })), ye = je.Ya.map((He) => ({ node: He, F: null })), _e = Be.value.ca;
+          var Re = ae.next(0);
+          const Ge = ga([Re.value.I], re, Od);
+          pe = Ge.attributes.map((Ue) => ({ node: Ue, F: null })), ye = Ge.Ya.map((Ue) => ({ node: Ue, F: null })), _e = Re.value.ca;
         }
         if (!ve) {
-          if (Be = le.next(0), Be.value.I.length === 0) throw co();
+          if (Re = le.next(0), Re.value.I.length === 0) throw co();
           if (3 <= this.l) {
-            if (Be.value.I.length !== 1 || !Ie(Be.value.I[0].type, 54) && !Ie(Be.value.I[0].type, 55)) throw ql();
+            if (Re.value.I.length !== 1 || !Ie(Re.value.I[0].type, 54) && !Ie(Re.value.I[0].type, 55)) throw ql();
           } else {
-            if (Be.value.I.length !== 1 || !(Ie(Be.value.I[0].type, 54) || Ie(Be.value.I[0].type, 56) || Ie(Be.value.I[0].type, 58) || Ie(Be.value.I[0].type, 57))) throw zl();
-            if (De = yt(ue, Be.value.I[0].value, null), De === null) throw Error(`XUDY0029: The target ${Be.value.I[0].value.outerHTML} for inserting a node before or after must have a parent.`);
+            if (Re.value.I.length !== 1 || !(Ie(Re.value.I[0].type, 54) || Ie(Re.value.I[0].type, 56) || Ie(Re.value.I[0].type, 58) || Ie(Re.value.I[0].type, 57))) throw zl();
+            if (De = yt(ue, Re.value.I[0].value, null), De === null) throw Error(`XUDY0029: The target ${Re.value.I[0].value.outerHTML} for inserting a node before or after must have a parent.`);
           }
-          ve = Be.value.I[0], Ae = Be.value.ca;
+          ve = Re.value.I[0], Ae = Re.value.ca;
         }
         if (pe.length) {
           if (3 <= this.l) {
             if (!Ie(ve.type, 54)) throw Error("XUTY0022: An insert expression specifies the insertion of an attribute node into a document node.");
           } else if (De.node.nodeType !== 1) throw Error("XUDY0030: An insert expression specifies the insertion of an attribute node before or after a child of a document node.");
-          pe.reduce((je, He) => {
-            const rt = He.node.prefix || "";
-            var pt = He.node.prefix || "";
-            const At = He.node.namespaceURI, kt = pt ? ve.value.node.lookupNamespaceURI(pt) : null;
-            if (kt && kt !== At) throw ao(At);
-            if ((pt = je[pt]) && At !== pt) throw lo(At);
-            return je[rt] = He.node.namespaceURI, je;
+          pe.reduce((Ge, Ue) => {
+            const tt = Ue.node.prefix || "";
+            var pt = Ue.node.prefix || "";
+            const At = Ue.node.namespaceURI, Pt = pt ? ve.value.node.lookupNamespaceURI(pt) : null;
+            if (Pt && Pt !== At) throw ao(At);
+            if ((pt = Ge[pt]) && At !== pt) throw lo(At);
+            return Ge[tt] = Ue.node.namespaceURI, Ge;
           }, {});
         }
-        return Qe({ I: [], ca: nr(vf(this.l, ve.value, De || null, pe, ye), _e, Ae) });
+        return Ye({ I: [], ca: nr(vf(this.l, ve.value, De || null, pe, ye), _e, Ae) });
       } };
     }
   };
   const Ao = () => bn("Casting not supported from given type to a single xs:string or xs:untypedAtomic or any of its derived types."), hu = /([A-Z_a-z\xC0-\xD6\xD8-\xF6\xF8-\u02FF\u0370-\u037D\u037F-\u1FFF\u200C\u200D\u2070-\u218F\u2C00-\u2FEF\u3001-\uD7FF\uF900-\uFDCF\uFDF0-\uFFFD]|[\uD800-\uDB7F][\uDC00-\uDFFF])/, xf = new RegExp(`${hu.source}${new RegExp(`(${hu.source}|[-.0-9·̀-ͯ‿⁀])`).source}*`, "g"), ya = (te) => (te = te.match(xf)) ? te.length === 1 : false;
   function du(te, re) {
-    return jt(re, te).X({ m: (ae) => {
+    return Gt(re, te).X({ m: (ae) => {
       if (ae = ae.first(), Ie(ae.type, 1) || Ie(ae.type, 19)) {
         if (!ya(ae.value)) throw Error(`XQDY0041: The value "${ae.value}" of a name expressions cannot be converted to a NCName.`);
-        return Te.m(ae);
+        return Ne.m(ae);
       }
       throw Ao();
     }, default: () => {
@@ -11837,22 +11837,22 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     } }).value;
   }
   function Eo(te, re, ae) {
-    return jt(ae, re).X({ m: (le) => {
-      if (le = le.first(), Ie(le.type, 23)) return Te.m(le);
+    return Gt(ae, re).X({ m: (le) => {
+      if (le = le.first(), Ie(le.type, 23)) return Ne.m(le);
       if (Ie(le.type, 1) || Ie(le.type, 19)) {
         let ue, pe;
         if (le = le.value.split(":"), le.length === 1 ? le = le[0] : (ue = le[0], pe = te.Z(ue), le = le[1]), !ya(le) || ue && !ya(ue)) throw vc(ue ? `${ue}:${le}` : le);
         if (ue && !pe) throw vc(`${ue}:${le}`);
-        return Te.m({ type: 23, value: new mn(ue, pe, le) });
+        return Ne.m({ type: 23, value: new mn(ue, pe, le) });
       }
       throw Ao();
     }, default: () => {
       throw Ao();
     } }).value;
   }
-  var Af = class extends ki {
+  var Af = class extends Pi {
     constructor(te, re) {
-      super(new Bt({}), [te, re], { B: false, P: "unsorted" }), this.A = te, this.K = re, this.l = void 0;
+      super(new Ft({}), [te, re], { B: false, P: "unsorted" }), this.A = te, this.K = re, this.l = void 0;
     }
     s(te, re) {
       const ae = gr(this.A)(te, re), le = gr(this.K)(te, re);
@@ -11864,7 +11864,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
         pe = pe[0];
         const ye = le.next(0);
         e: {
-          var _e = this.l, ve = Te.create(ye.value.I);
+          var _e = this.l, ve = Ne.create(ye.value.I);
           switch (pe.type) {
             case 54:
               if (_e = Eo(_e, re, ve).next(0).value.value, (ve = pe.value.node.lookupNamespaceURI(_e.prefix)) && ve !== _e.namespaceURI) throw ao(_e.namespaceURI);
@@ -11878,7 +11878,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
           }
           _e = void 0;
         }
-        return Qe({ I: [], ca: nr([new ou(pe.value, _e)], ue.value.ca, ye.value.ca) });
+        return Ye({ I: [], ca: nr([new ou(pe.value, _e)], ue.value.ca, ye.value.ca) });
       } };
     }
     v(te) {
@@ -11900,22 +11900,22 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
         le.attributes.reduce((ve, Ae) => {
           const De = Ae.node.prefix || "";
           Ae = Ae.node.namespaceURI;
-          var Be = pe.node.lookupNamespaceURI(De);
-          if (Be && Be !== Ae) throw ao(Ae);
-          if ((Be = ve[De]) && Ae !== Be) throw lo(Ae);
+          var Re = pe.node.lookupNamespaceURI(De);
+          if (Re && Re !== Ae) throw ao(Ae);
+          if ((Re = ve[De]) && Ae !== Re) throw lo(Ae);
           return ve[De] = Ae, ve;
         }, {});
       } else if (le.attributes.length) throw Error("XUTY0010: When replacing an an element, text, comment, or processing instruction node the new value must be a single node.");
-      return Qe({ I: [], ca: nr([_f(ye.value, [].concat(le.attributes, le.Ya))], ue, _e) });
+      return Ye({ I: [], ca: nr([_f(ye.value, [].concat(le.attributes, le.Ya))], ue, _e) });
     } };
   }
   function Tf(te, re, ae) {
     let le, ue, pe, ye, _e = false;
     return { next: () => {
-      if (_e) return Ye;
+      if (_e) return Je;
       if (!pe) {
         var ve = ae.next(0);
-        const Ae = jt(Te.create(ve.value.I), te).map((De) => gt(De, 1)).N().map((De) => De.value).join(" ");
+        const Ae = Gt(Ne.create(ve.value.I), te).map((De) => gt(De, 1)).N().map((De) => De.value).join(" ");
         pe = Ae.length === 0 ? null : { node: te.Ja.createTextNode(Ae), F: null }, ye = ve.value.ca;
       }
       if (!le) {
@@ -11923,17 +11923,17 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
         if (ve.value.I.length !== 1 || !(Ie(ve.value.I[0].type, 54) || Ie(ve.value.I[0].type, 47) || Ie(ve.value.I[0].type, 56) || Ie(ve.value.I[0].type, 58) || Ie(ve.value.I[0].type, 57))) throw oo();
         le = ve.value.I[0], ue = ve.value.ca;
       }
-      if (Ie(le.type, 54)) return _e = true, Qe({ I: [], ca: nr([new au(le.value, pe)], ye, ue) });
+      if (Ie(le.type, 54)) return _e = true, Ye({ I: [], ca: nr([new au(le.value, pe)], ye, ue) });
       if (Ie(le.type, 47) || Ie(le.type, 56) || Ie(le.type, 58) || Ie(le.type, 57)) {
         if (ve = pe ? en(te.h, pe) : "", Ie(le.type, 58) && (ve.includes("--") || ve.endsWith("-"))) throw Error(`XQDY0072: The content "${ve}" for a comment node contains two adjacent hyphens or ends with a hyphen.`);
         if (Ie(le.type, 57) && ve.includes("?>")) throw Error(`XQDY0026: The content "${ve}" for a processing instruction node contains "?>".`);
-        return _e = true, Qe({ I: [], ca: nr([new cu(le.value, ve)], ye, ue) });
+        return _e = true, Ye({ I: [], ca: nr([new cu(le.value, ve)], ye, ue) });
       }
     } };
   }
-  var Nf = class extends ki {
+  var Nf = class extends Pi {
     constructor(te, re, ae) {
-      super(new Bt({}), [re, ae], { B: false, P: "unsorted" }), this.K = te, this.l = re, this.A = ae;
+      super(new Ft({}), [re, ae], { B: false, P: "unsorted" }), this.K = te, this.l = re, this.A = ae;
     }
     s(te, re) {
       const ae = gr(this.l)(te, re);
@@ -11973,9 +11973,9 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     const le = yt(ae, te);
     return le ? fu(le, re, ae) : false;
   }
-  var Cf = class extends ki {
+  var Cf = class extends Pi {
     constructor(te, re, ae) {
-      super(new Bt({}), te.reduce((le, ue) => (le.push(ue.fb), le), [re, ae]), { B: false, P: "unsorted" }), this.l = te, this.K = re, this.A = ae, this.H = null;
+      super(new Ft({}), te.reduce((le, ue) => (le.push(ue.fb), le), [re, ae]), { B: false, P: "unsorted" }), this.l = te, this.K = re, this.A = ae, this.H = null;
     }
     h(te, re) {
       return te = this.s(te, re), Mi(te, () => {
@@ -11986,17 +11986,17 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
       let ye, _e, ve;
       const Ae = [], De = [];
       return { next: () => {
-        if (Ae.length !== this.l.length) for (var Be = Ae.length; Be < this.l.length; Be++) {
-          const He = this.l[Be];
-          var je = pe[Be];
-          if (je || (pe[Be] = je = gr(He.fb)(te, re)), je = je.next(0), je.value.I.length !== 1 || !Ie(je.value.I[0].type, 53)) throw Error("XUTY0013: The source expression of a copy modify expression must return a single node.");
-          const rt = Ft(ho(je.value.I[0].value, re));
-          Ae.push(rt.value), De.push(je.value.ca), te = ur(te, { [He.ic]: () => Te.m(rt) });
+        if (Ae.length !== this.l.length) for (var Re = Ae.length; Re < this.l.length; Re++) {
+          const Ue = this.l[Re];
+          var Ge = pe[Re];
+          if (Ge || (pe[Re] = Ge = gr(Ue.fb)(te, re)), Ge = Ge.next(0), Ge.value.I.length !== 1 || !Ie(Ge.value.I[0].type, 53)) throw Error("XUTY0013: The source expression of a copy modify expression must return a single node.");
+          const tt = Bt(ho(Ge.value.I[0].value, re));
+          Ae.push(tt.value), De.push(Ge.value.ca), te = ur(te, { [Ue.ic]: () => Ne.m(tt) });
         }
-        return ve || (ye || (ye = gr(this.K)(te, re)), ve = ye.next(0).value.ca), ve.forEach((He) => {
-          if (He.target && !fu(He.target, Ae, ae)) throw Error(`XUDY0014: The target ${He.target.node.outerHTML} must be a node created by the copy clause.`);
-          if (He.type === "put") throw Error("XUDY0037: The modify expression of a copy modify expression can not contain a fn:put.");
-        }), Be = ve.map((He) => (He = He.h(re), pu(He))), tc(Be, ae, le, ue), _e || (_e = gr(this.A)(te, re)), Be = _e.next(0), Qe({ I: Be.value.I, ca: nr(Be.value.ca, ...De) });
+        return ve || (ye || (ye = gr(this.K)(te, re)), ve = ye.next(0).value.ca), ve.forEach((Ue) => {
+          if (Ue.target && !fu(Ue.target, Ae, ae)) throw Error(`XUDY0014: The target ${Ue.target.node.outerHTML} must be a node created by the copy clause.`);
+          if (Ue.type === "put") throw Error("XUDY0037: The modify expression of a copy modify expression can not contain a fn:put.");
+        }), Re = ve.map((Ue) => (Ue = Ue.h(re), pu(Ue))), tc(Re, ae, le, ue), _e || (_e = gr(this.A)(te, re)), Re = _e.next(0), Ye({ I: Re.value.I, ca: nr(Re.value.ca, ...De) });
       } };
     }
     v(te) {
@@ -12009,12 +12009,12 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
   var gu = class extends xt {
     constructor(te, re) {
       let ae = re.nb || [];
-      ae = ae.concat(te.Pa || []), super(new Bt({}), ae, { B: false, P: "unsorted" }), te.Pa ? this.s = te.Pa : this.name = new mn(te.prefix, te.namespaceURI, te.localName), this.l = re, this.A = void 0;
+      ae = ae.concat(te.Pa || []), super(new Ft({}), ae, { B: false, P: "unsorted" }), te.Pa ? this.s = te.Pa : this.name = new mn(te.prefix, te.namespaceURI, te.localName), this.l = re, this.A = void 0;
     }
     h(te, re) {
       let ae, le, ue, pe = false;
-      return Te.create({ next: () => {
-        if (pe) return Ye;
+      return Ne.create({ next: () => {
+        if (pe) return Je;
         if (!le) {
           if (this.s) {
             if (!ae) {
@@ -12025,7 +12025,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
           } else le = this.name;
           if (le && (le.prefix === "xmlns" || le.prefix === "" && le.localName === "xmlns" || le.namespaceURI === "http://www.w3.org/2000/xmlns/" || le.prefix === "xml" && le.namespaceURI !== "http://www.w3.org/XML/1998/namespace" || le.prefix !== "" && le.prefix !== "xml" && le.namespaceURI === "http://www.w3.org/XML/1998/namespace")) throw Rs(le);
         }
-        return this.l.nb ? (ye = this.l.nb, ue || (ue = Nn(ye.map((_e) => jt(_e.h(te, re), re).M((ve) => Te.m(Fe(ve.map((Ae) => Ae.value).join(" "), 1))))).M((_e) => Te.m(Ft(mu(le, _e.map((ve) => ve.value).join(""))))).value), ue.next(0)) : (pe = true, Qe(Ft(mu(le, this.l.value))));
+        return this.l.nb ? (ye = this.l.nb, ue || (ue = Nn(ye.map((_e) => Gt(_e.h(te, re), re).M((ve) => Ne.m(Be(ve.map((Ae) => Ae.value).join(" "), 1))))).M((_e) => Ne.m(Bt(mu(le, _e.map((ve) => ve.value).join(""))))).value), ue.next(0)) : (pe = true, Ye(Bt(mu(le, this.l.value))));
       } });
     }
     v(te) {
@@ -12038,49 +12038,49 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     }
   }, Sf = class extends xt {
     constructor(te) {
-      super(te ? te.o : new Bt({}), te ? [te] : [], { B: false, P: "unsorted" }), this.l = te;
+      super(te ? te.o : new Ft({}), te ? [te] : [], { B: false, P: "unsorted" }), this.l = te;
     }
     h(te, re) {
       const ae = { data: "", Ta: true, nodeType: 8 }, le = { node: ae, F: null };
-      return this.l ? (te = ht(this.l, te, re), jt(te, re).M((ue) => {
+      return this.l ? (te = ht(this.l, te, re), Gt(te, re).M((ue) => {
         if (ue = ue.map((pe) => gt(pe, 1).value).join(" "), ue.indexOf("-->") !== -1) throw Error('XQDY0072: The contents of the data of a comment may not include "-->"');
-        return ae.data = ue, Te.m(Ft(le));
-      })) : Te.m(Ft(le));
+        return ae.data = ue, Ne.m(Bt(le));
+      })) : Ne.m(Bt(le));
     }
   }, yu = class extends xt {
     constructor(te, re, ae, le) {
-      super(new Bt({}), le.concat(re).concat(te.Pa || []), { B: false, P: "unsorted" }), te.Pa ? this.s = te.Pa : this.l = new mn(te.prefix, te.namespaceURI, te.localName), this.O = ae.reduce((ue, pe) => {
+      super(new Ft({}), le.concat(re).concat(te.Pa || []), { B: false, P: "unsorted" }), te.Pa ? this.s = te.Pa : this.l = new mn(te.prefix, te.namespaceURI, te.localName), this.O = ae.reduce((ue, pe) => {
         if (pe.prefix in ue) throw Error(`XQST0071: The namespace declaration with the prefix ${pe.prefix} has already been declared on the constructed element.`);
         return ue[pe.prefix || ""] = pe.uri, ue;
       }, {}), this.K = re, this.la = le, this.A = void 0;
     }
     h(te, re) {
       let ae = false, le, ue, pe = false, ye, _e, ve, Ae = false;
-      return Te.create({ next: () => {
-        if (Ae) return Ye;
-        if (ae || (le || (le = Nn(this.K.map((rt) => ht(rt, te, re)))), ue = le.N(), ae = true), !pe) {
-          ye || (ye = this.la.map((rt) => ht(rt, te, re)));
-          for (var De = [], Be = 0; Be < ye.length; Be++) {
-            var je = ye[Be].N();
-            De.push(je);
+      return Ne.create({ next: () => {
+        if (Ae) return Je;
+        if (ae || (le || (le = Nn(this.K.map((tt) => ht(tt, te, re)))), ue = le.N(), ae = true), !pe) {
+          ye || (ye = this.la.map((tt) => ht(tt, te, re)));
+          for (var De = [], Re = 0; Re < ye.length; Re++) {
+            var Ge = ye[Re].N();
+            De.push(Ge);
           }
           _e = De, pe = true;
         }
         if (this.s && (ve || (De = this.s.h(te, re), ve = Eo(this.A, re, De)), this.l = ve.next(0).value.value), this.l.prefix === "xmlns" || this.l.namespaceURI === "http://www.w3.org/2000/xmlns/" || this.l.prefix === "xml" && this.l.namespaceURI !== "http://www.w3.org/XML/1998/namespace" || this.l.prefix && this.l.prefix !== "xml" && this.l.namespaceURI === "http://www.w3.org/XML/1998/namespace") throw Error(`XQDY0096: The node name "${this.l.Aa()}" is invalid for a computed element constructor.`);
-        const He = { nodeType: 1, Ta: true, attributes: [], childNodes: [], nodeName: this.l.Aa(), namespaceURI: this.l.namespaceURI, prefix: this.l.prefix, localName: this.l.localName };
-        for (De = { node: He, F: null }, ue.forEach((rt) => {
-          He.attributes.push(rt.value.node);
-        }), Be = ga(_e, re, Jd), Be.attributes.forEach((rt) => {
-          if (He.attributes.find((pt) => pt.namespaceURI === rt.namespaceURI && pt.localName === rt.localName)) throw Error(`XQDY0025: The attribute ${rt.name} does not have an unique name in the constructed element.`);
-          He.attributes.push(rt);
-        }), Be.Ya.forEach((rt) => {
-          He.childNodes.push(rt);
-        }), Be = 0; Be < He.childNodes.length; Be++) {
-          if (je = He.childNodes[Be], !cn(je) || je.nodeType !== 3) continue;
-          const rt = He.childNodes[Be - 1];
-          rt && cn(rt) && rt.nodeType === 3 && (rt.data += je.data, He.childNodes.splice(Be, 1), Be--);
+        const Ue = { nodeType: 1, Ta: true, attributes: [], childNodes: [], nodeName: this.l.Aa(), namespaceURI: this.l.namespaceURI, prefix: this.l.prefix, localName: this.l.localName };
+        for (De = { node: Ue, F: null }, ue.forEach((tt) => {
+          Ue.attributes.push(tt.value.node);
+        }), Re = ga(_e, re, Jd), Re.attributes.forEach((tt) => {
+          if (Ue.attributes.find((pt) => pt.namespaceURI === tt.namespaceURI && pt.localName === tt.localName)) throw Error(`XQDY0025: The attribute ${tt.name} does not have an unique name in the constructed element.`);
+          Ue.attributes.push(tt);
+        }), Re.Ya.forEach((tt) => {
+          Ue.childNodes.push(tt);
+        }), Re = 0; Re < Ue.childNodes.length; Re++) {
+          if (Ge = Ue.childNodes[Re], !cn(Ge) || Ge.nodeType !== 3) continue;
+          const tt = Ue.childNodes[Re - 1];
+          tt && cn(tt) && tt.nodeType === 3 && (tt.data += Ge.data, Ue.childNodes.splice(Re, 1), Re--);
         }
-        return Ae = true, Qe(Ft(De));
+        return Ae = true, Ye(Bt(De));
       } });
     }
     v(te) {
@@ -12107,32 +12107,32 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
   var If = class extends xt {
     constructor(te, re) {
       const ae = te.xb ? [te.xb].concat(re) : [re];
-      super(ae.reduce((le, ue) => le.add(ue.o), new Bt({})), ae, { B: false, P: "unsorted" }), this.l = te, this.s = re;
+      super(ae.reduce((le, ue) => le.add(ue.o), new Ft({})), ae, { B: false, P: "unsorted" }), this.l = te, this.s = re;
     }
     h(te, re) {
       const ae = ht(this.s, te, re);
-      return jt(ae, re).M((le) => {
+      return Gt(ae, re).M((le) => {
         const ue = le.map((ye) => gt(ye, 1).value).join(" ");
         if (ue.indexOf("?>") !== -1) throw Error('XQDY0026: The contents of the data of a processing instruction may not include "?>"');
-        if (this.l.Gb !== null) return le = this.l.Gb, _u(le), Te.m(Ft(wu(le, ue)));
+        if (this.l.Gb !== null) return le = this.l.Gb, _u(le), Ne.m(Bt(wu(le, ue)));
         le = ht(this.l.xb, te, re);
         const pe = du(re, le);
-        return Te.create({ next: () => {
+        return Ne.create({ next: () => {
           var ye = pe.next(0);
-          return ye.done ? ye : (ye = ye.value.value, _u(ye), Qe(Ft(wu(ye, ue))));
+          return ye.done ? ye : (ye = ye.value.value, _u(ye), Ye(Bt(wu(ye, ue))));
         } });
       });
     }
   }, Of = class extends xt {
     constructor(te) {
-      super(te ? te.o : new Bt({}), te ? [te] : [], { B: false, P: "unsorted" }), this.l = te;
+      super(te ? te.o : new Ft({}), te ? [te] : [], { B: false, P: "unsorted" }), this.l = te;
     }
     h(te, re) {
-      return this.l ? (te = ht(this.l, te, re), jt(te, re).M((ae) => ae.length === 0 ? Te.empty() : (ae = { node: { data: ae.map((le) => gt(le, 1).value).join(" "), Ta: true, nodeType: 3 }, F: null }, Te.m(Ft(ae))))) : Te.empty();
+      return this.l ? (te = ht(this.l, te, re), Gt(te, re).M((ae) => ae.length === 0 ? Ne.empty() : (ae = { node: { data: ae.map((le) => gt(le, 1).value).join(" "), Ta: true, nodeType: 3 }, F: null }, Ne.m(Bt(ae))))) : Ne.empty();
     }
   }, Df = class extends ai {
     constructor(te, re, ae, le) {
-      super(new Bt({}), [te, ...re.map((ue) => ue.pb), ae].concat(...re.map((ue) => ue.Kb.map((pe) => pe.Jb))), { B: false, V: false, P: "unsorted", subtree: false }, le), this.K = te, this.l = re.length, this.O = re.map((ue) => ue.Kb);
+      super(new Ft({}), [te, ...re.map((ue) => ue.pb), ae].concat(...re.map((ue) => ue.Kb.map((pe) => pe.Jb))), { B: false, V: false, P: "unsorted", subtree: false }, le), this.K = te, this.l = re.length, this.O = re.map((ue) => ue.Kb);
     }
     A(te, re, ae) {
       return ae[0](te).M((le) => {
@@ -12149,7 +12149,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
             default:
               if (le.length !== 1) return false;
           }
-          const ye = Te.create(le);
+          const ye = Ne.create(le);
           return le.every((_e, ve) => (_e = Wn(te, ve, _e, ye), ht(pe.Jb, _e, re).ea()));
         })) return ae[ue + 1](te);
         return ae[this.l + 1](te);
@@ -12158,9 +12158,9 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     v(te) {
       if (super.v(te), this.K.H) throw Rr();
     }
-  }, Ff = class extends ai {
+  }, Bf = class extends ai {
     constructor(te, re, ae, le) {
-      super(new Bt({}), [te, ae, ...re.map((ue) => ue.pb)].concat(...re.map((ue) => ue.Hb.map((pe) => pe))), { B: false, V: false, P: "unsorted", subtree: false }, le), this.K = te, this.l = re.length, this.O = re.map((ue) => ue.Hb);
+      super(new Ft({}), [te, ae, ...re.map((ue) => ue.pb)].concat(...re.map((ue) => ue.Hb.map((pe) => pe))), { B: false, V: false, P: "unsorted", subtree: false }, le), this.K = te, this.l = re.length, this.O = re.map((ue) => ue.Hb);
     }
     A(te, re, ae) {
       const le = Vi(ae[0](te), re), [, ue, ...pe] = ae;
@@ -12183,44 +12183,44 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     v(te) {
       if (super.v(te), this.K.H) throw Rr();
     }
-  }, Bf = { Y: false, ra: false }, Rf = { Y: true, ra: false }, Pf = { Y: true, ra: true };
+  }, Ff = { Y: false, ra: false }, Rf = { Y: true, ra: false }, kf = { Y: true, ra: true };
   function Tt(te) {
-    return te.Y ? te.ra ? Pf : Rf : Bf;
+    return te.Y ? te.ra ? kf : Rf : Ff;
   }
-  function nt(te, re) {
+  function et(te, re) {
     switch (te[0]) {
       case "andOp":
         var ae = ot(te, "type");
-        return new kp(vu("andOp", te, Tt(re)), ae);
+        return new Pp(vu("andOp", te, Tt(re)), ae);
       case "orOp":
         return ae = ot(te, "type"), new Mp(vu("orOp", te, Tt(re)), ae);
       case "unaryPlusOp":
-        return ae = Re(Re(te, "operand"), "*"), te = ot(te, "type"), new qc("+", nt(ae, re), te);
+        return ae = ke(ke(te, "operand"), "*"), te = ot(te, "type"), new qc("+", et(ae, re), te);
       case "unaryMinusOp":
-        return ae = Re(Re(te, "operand"), "*"), te = ot(te, "type"), new qc("-", nt(ae, re), te);
+        return ae = ke(ke(te, "operand"), "*"), te = ot(te, "type"), new qc("-", et(ae, re), te);
       case "addOp":
       case "subtractOp":
       case "multiplyOp":
       case "divOp":
       case "idivOp":
       case "modOp":
-        var le = te[0], ue = nt(it(te, ["firstOperand", "*"]), Tt(re));
-        re = nt(it(te, ["secondOperand", "*"]), Tt(re));
-        const pe = ot(te, "type"), ye = ot(it(te, ["firstOperand", "*"]), "type"), _e = ot(it(te, ["secondOperand", "*"]), "type");
+        var le = te[0], ue = et(rt(te, ["firstOperand", "*"]), Tt(re));
+        re = et(rt(te, ["secondOperand", "*"]), Tt(re));
+        const pe = ot(te, "type"), ye = ot(rt(te, ["firstOperand", "*"]), "type"), _e = ot(rt(te, ["secondOperand", "*"]), "type");
         return ye && _e && ot(te, "type") && (ae = Nc(le, ye.type, _e.type)), new ep(le, ue, re, pe, ae);
       case "sequenceExpr":
         return Vf(te, re);
       case "unionOp":
-        return ae = ot(te, "type"), new sf([nt(it(te, ["firstOperand", "*"]), Tt(re)), nt(it(te, ["secondOperand", "*"]), Tt(re))], ae);
+        return ae = ot(te, "type"), new sf([et(rt(te, ["firstOperand", "*"]), Tt(re)), et(rt(te, ["secondOperand", "*"]), Tt(re))], ae);
       case "otherwiseOp":
-        return ae = ot(te, "type"), new hp([nt(it(te, ["firstOperand", "*"]), Tt(re)), nt(it(te, ["secondOperand", "*"]), Tt(re))], ae);
+        return ae = ot(te, "type"), new hp([et(rt(te, ["firstOperand", "*"]), Tt(re)), et(rt(te, ["secondOperand", "*"]), Tt(re))], ae);
       case "exceptOp":
       case "intersectOp":
-        return ae = ot(te, "type"), new Zp(te[0], nt(it(te, ["firstOperand", "*"]), Tt(re)), nt(it(te, ["secondOperand", "*"]), Tt(re)), ae);
+        return ae = ot(te, "type"), new Zp(te[0], et(rt(te, ["firstOperand", "*"]), Tt(re)), et(rt(te, ["secondOperand", "*"]), Tt(re)), ae);
       case "stringConcatenateOp":
         return Jf(te, re);
       case "rangeSequenceExpr":
-        return Kf(te, re);
+        return Yf(te, re);
       case "equalOp":
       case "notEqualOp":
       case "lessThanOrEqualOp":
@@ -12252,36 +12252,36 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
       case "dynamicFunctionInvocationExpr":
         return Gf(te, re);
       case "namedFunctionRef":
-        return re = Re(te, "functionName"), ae = ot(te, "type"), te = Et(it(te, ["integerConstantExpr", "value"])), new ks($t(re), parseInt(te, 10), ae);
+        return re = ke(te, "functionName"), ae = ot(te, "type"), te = Et(rt(te, ["integerConstantExpr", "value"])), new Ps($t(re), parseInt(te, 10), ae);
       case "integerConstantExpr":
-        return new zi(Et(Re(te, "value")), { type: 5, g: 3 });
+        return new zi(Et(ke(te, "value")), { type: 5, g: 3 });
       case "stringConstantExpr":
-        return new zi(Et(Re(te, "value")), { type: 1, g: 3 });
+        return new zi(Et(ke(te, "value")), { type: 1, g: 3 });
       case "decimalConstantExpr":
-        return new zi(Et(Re(te, "value")), { type: 4, g: 3 });
+        return new zi(Et(ke(te, "value")), { type: 4, g: 3 });
       case "doubleConstantExpr":
-        return new zi(Et(Re(te, "value")), { type: 3, g: 3 });
+        return new zi(Et(ke(te, "value")), { type: 3, g: 3 });
       case "varRef":
-        const { prefix: ve, namespaceURI: Ae, localName: De } = $t(Re(te, "name"));
+        const { prefix: ve, namespaceURI: Ae, localName: De } = $t(ke(te, "name"));
         return new gf(ve, Ae, De);
       case "flworExpr":
         return $f(te, re);
       case "quantifiedExpr":
         return zf(te, re);
       case "ifThenElseExpr":
-        return ae = ot(te, "type"), le = Re(te, "ifClause") || st(te, "x:stackTrace")[0], ue = Re(te, "thenClause") || st(te, "x:stackTrace")[1], te = Re(te, "elseClause") || st(te, "x:stackTrace")[2], new Ip(nt(le, Tt(re)), nt(ue, re), nt(te, re), ae);
+        return ae = ot(te, "type"), le = ke(te, "ifClause") || st(te, "x:stackTrace")[0], ue = ke(te, "thenClause") || st(te, "x:stackTrace")[1], te = ke(te, "elseClause") || st(te, "x:stackTrace")[2], new Ip(et(le, Tt(re)), et(ue, re), et(te, re), ae);
       case "instanceOfExpr":
-        return ae = nt(it(te, ["argExpr", "*"]), re), le = it(te, ["sequenceType", "*"]), ue = it(te, ["sequenceType", "occurrenceIndicator"]), te = ot(te, "type"), new rf(ae, nt(le, Tt(re)), ue ? Et(ue) : "", te);
+        return ae = et(rt(te, ["argExpr", "*"]), re), le = rt(te, ["sequenceType", "*"]), ue = rt(te, ["sequenceType", "occurrenceIndicator"]), te = ot(te, "type"), new rf(ae, et(le, Tt(re)), ue ? Et(ue) : "", te);
       case "castExpr":
-        return re = nt(Re(Re(te, "argExpr"), "*"), Tt(re)), ae = Re(te, "singleType"), te = $t(Re(ae, "atomicType")), ae = Re(ae, "optional") !== null, new nf(re, te, ae);
+        return re = et(ke(ke(te, "argExpr"), "*"), Tt(re)), ae = ke(te, "singleType"), te = $t(ke(ae, "atomicType")), ae = ke(ae, "optional") !== null, new nf(re, te, ae);
       case "castableExpr":
-        return re = nt(Re(Re(te, "argExpr"), "*"), Tt(re)), ae = Re(te, "singleType"), te = $t(Re(ae, "atomicType")), ae = Re(ae, "optional") !== null, new tf(re, te, ae);
+        return re = et(ke(ke(te, "argExpr"), "*"), Tt(re)), ae = ke(te, "singleType"), te = $t(ke(ae, "atomicType")), ae = ke(ae, "optional") !== null, new tf(re, te, ae);
       case "simpleMapExpr":
         return Wf(te, re);
       case "mapConstructor":
         return Mf(te, re);
       case "arrayConstructor":
-        return kf(te, re);
+        return Pf(te, re);
       case "unaryLookup":
         return ae = ot(te, "type"), new pf(bu(te, re), ae);
       case "typeswitchExpr":
@@ -12289,28 +12289,28 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
       case "switchExpr":
         return nm(te, re);
       case "elementConstructor":
-        return Yf(te, re);
+        return Kf(te, re);
       case "attributeConstructor":
         return Qf(te, re);
       case "computedAttributeConstructor":
-        return (ae = Re(te, "tagName")) ? ae = $t(ae) : (ae = Re(te, "tagNameExpr"), ae = { Pa: nt(Re(ae, "*"), Tt(re)) }), re = nt(Re(Re(te, "valueExpr"), "*"), Tt(re)), new gu(ae, { nb: [re] });
+        return (ae = ke(te, "tagName")) ? ae = $t(ae) : (ae = ke(te, "tagNameExpr"), ae = { Pa: et(ke(ae, "*"), Tt(re)) }), re = et(ke(ke(te, "valueExpr"), "*"), Tt(re)), new gu(ae, { nb: [re] });
       case "computedCommentConstructor":
         if (!re.Y) throw Error("XPST0003: Use of XQuery functionality is not allowed in XPath context");
-        return re = (te = Re(te, "argExpr")) ? nt(Re(te, "*"), Tt(re)) : null, new Sf(re);
+        return re = (te = ke(te, "argExpr")) ? et(ke(te, "*"), Tt(re)) : null, new Sf(re);
       case "computedTextConstructor":
         if (!re.Y) throw Error("XPST0003: Use of XQuery functionality is not allowed in XPath context");
-        return re = (te = Re(te, "argExpr")) ? nt(Re(te, "*"), Tt(re)) : null, new Of(re);
+        return re = (te = ke(te, "argExpr")) ? et(ke(te, "*"), Tt(re)) : null, new Of(re);
       case "computedElementConstructor":
         return Zf(te, re);
       case "computedPIConstructor":
         if (!re.Y) throw Error("XPST0003: Use of XQuery functionality is not allowed in XPath context");
-        return ae = Re(te, "piTargetExpr"), le = Re(te, "piTarget"), ue = Re(te, "piValueExpr"), te = ot(te, "type"), new If({ xb: ae ? nt(Re(ae, "*"), Tt(re)) : null, Gb: le ? Et(le) : null }, ue ? nt(Re(ue, "*"), Tt(re)) : new fa([], te));
+        return ae = ke(te, "piTargetExpr"), le = ke(te, "piTarget"), ue = ke(te, "piValueExpr"), te = ot(te, "type"), new If({ xb: ae ? et(ke(ae, "*"), Tt(re)) : null, Gb: le ? Et(le) : null }, ue ? et(ke(ue, "*"), Tt(re)) : new fa([], te));
       case "CDataSection":
         return new zi(Et(te), { type: 1, g: 3 });
       case "deleteExpr":
-        return re = nt(it(te, ["targetExpr", "*"]), re), new wf(re);
+        return re = et(rt(te, ["targetExpr", "*"]), re), new wf(re);
       case "insertExpr":
-        switch (ae = nt(it(te, ["sourceExpr", "*"]), re), ue = st(te, "*")[1], ue[0]) {
+        switch (ae = et(rt(te, ["sourceExpr", "*"]), re), ue = st(te, "*")[1], ue[0]) {
           case "insertAfter":
             le = 1;
             break;
@@ -12318,22 +12318,22 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
             le = 2;
             break;
           case "insertInto":
-            le = (le = Re(ue, "*")) ? le[0] === "insertAsFirst" ? 4 : 5 : 3;
+            le = (le = ke(ue, "*")) ? le[0] === "insertAsFirst" ? 4 : 5 : 3;
         }
-        return re = nt(it(te, ["targetExpr", "*"]), re), new bf(ae, le, re);
+        return re = et(rt(te, ["targetExpr", "*"]), re), new bf(ae, le, re);
       case "renameExpr":
-        return ae = nt(it(te, ["targetExpr", "*"]), re), re = nt(it(te, ["newNameExpr", "*"]), re), new Af(ae, re);
+        return ae = et(rt(te, ["targetExpr", "*"]), re), re = et(rt(te, ["newNameExpr", "*"]), re), new Af(ae, re);
       case "replaceExpr":
-        return ae = !!Re(te, "replaceValue"), le = nt(it(te, ["targetExpr", "*"]), re), re = nt(it(te, ["replacementExpr", "*"]), re), new Nf(ae, le, re);
+        return ae = !!ke(te, "replaceValue"), le = et(rt(te, ["targetExpr", "*"]), re), re = et(rt(te, ["replacementExpr", "*"]), re), new Nf(ae, le, re);
       case "transformExpr":
         return em(te, re);
       case "x:stackTrace":
         for (ae = te, te = ae[2]; te[0] === "x:stackTrace"; ) ae = te, te = te[2];
-        return ae = ae[1], new Op(ae, te[0], nt(te, re), ae.Xa);
+        return ae = ae[1], new Op(ae, te[0], et(te, re), ae.Xa);
       case "ifClause":
       case "thenClause":
       case "elseClause":
-        return nt(Re(te, "*"), re);
+        return et(ke(te, "*"), re);
       default:
         return _a(te, re);
     }
@@ -12343,7 +12343,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
       case "nameTest":
         return new hi($t(te));
       case "piTest":
-        return (te = Re(te, "piTarget")) ? new mf(Et(te)) : new Wi(7);
+        return (te = ke(te, "piTarget")) ? new mf(Et(te)) : new Wi(7);
       case "commentTest":
         return new Wi(8);
       case "textTest":
@@ -12351,9 +12351,9 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
       case "documentTest":
         return new Wi(9);
       case "attributeTest":
-        return re = (te = Re(te, "attributeName")) && Re(te, "star"), !te || re ? new Wi(2) : new hi($t(Re(te, "QName")), { kind: 2 });
+        return re = (te = ke(te, "attributeName")) && ke(te, "star"), !te || re ? new Wi(2) : new hi($t(ke(te, "QName")), { kind: 2 });
       case "elementTest":
-        return re = (te = Re(te, "elementName")) && Re(te, "star"), !te || re ? new Wi(1) : new hi($t(Re(te, "QName")), { kind: 1 });
+        return re = (te = ke(te, "elementName")) && ke(te, "star"), !te || re ? new Wi(1) : new hi($t(ke(te, "QName")), { kind: 1 });
       case "anyKindTest":
         return new Ms({ prefix: "", namespaceURI: null, localName: "node()" });
       case "anyMapTest":
@@ -12361,7 +12361,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
       case "anyArrayTest":
         return new Ms({ prefix: "", namespaceURI: null, localName: "array(*)" });
       case "Wildcard":
-        return Re(te, "star") ? (re = Re(te, "uri")) ? te = new hi({ localName: "*", namespaceURI: Et(re), prefix: "" }) : (re = Re(te, "NCName"), te = Re(te, "*")[0] === "star" ? new hi({ localName: Et(re), namespaceURI: null, prefix: "*" }) : new hi({ localName: "*", namespaceURI: null, prefix: Et(re) })) : te = new hi({ localName: "*", namespaceURI: null, prefix: "*" }), te;
+        return ke(te, "star") ? (re = ke(te, "uri")) ? te = new hi({ localName: "*", namespaceURI: Et(re), prefix: "" }) : (re = ke(te, "NCName"), te = ke(te, "*")[0] === "star" ? new hi({ localName: Et(re), namespaceURI: null, prefix: "*" }) : new hi({ localName: "*", namespaceURI: null, prefix: Et(re) })) : te = new hi({ localName: "*", namespaceURI: null, prefix: "*" }), te;
       case "atomicType":
         return te = $t(te), new Ms(te);
       case "anyItemType":
@@ -12372,10 +12372,10 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
         throw Error("No selector counterpart for: " + te[0] + ".");
     }
   }
-  function kf(te, re) {
+  function Pf(te, re) {
     const ae = ot(te, "type");
-    te = Re(te, "*");
-    const le = st(te, "arrayElem").map((ue) => nt(Re(ue, "*"), Tt(re)));
+    te = ke(te, "*");
+    const le = st(te, "arrayElem").map((ue) => et(ke(ue, "*"), Tt(re)));
     switch (te[0]) {
       case "curlyArray":
         return new pp(le, ae);
@@ -12387,30 +12387,30 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
   }
   function Mf(te, re) {
     const ae = ot(te, "type");
-    return new Rp(st(te, "mapConstructorEntry").map((le) => ({ key: nt(it(le, ["mapKeyExpr", "*"]), Tt(re)), value: nt(it(le, ["mapValueExpr", "*"]), Tt(re)) })), ae);
+    return new Rp(st(te, "mapConstructorEntry").map((le) => ({ key: et(rt(le, ["mapKeyExpr", "*"]), Tt(re)), value: et(rt(le, ["mapValueExpr", "*"]), Tt(re)) })), ae);
   }
   function vu(te, re, ae) {
     function le(pe) {
-      const ye = Re(Re(pe, "firstOperand"), "*");
-      pe = Re(Re(pe, "secondOperand"), "*"), ye[0] === te ? le(ye) : ue.push(nt(ye, ae)), pe[0] === te ? le(pe) : ue.push(nt(pe, ae));
+      const ye = ke(ke(pe, "firstOperand"), "*");
+      pe = ke(ke(pe, "secondOperand"), "*"), ye[0] === te ? le(ye) : ue.push(et(ye, ae)), pe[0] === te ? le(pe) : ue.push(et(pe, ae));
     }
     const ue = [];
     return le(re), ue;
   }
   function bu(te, re) {
-    switch (te = Re(te, "*"), te[0]) {
+    switch (te = ke(te, "*"), te[0]) {
       case "NCName":
         return new zi(Et(te), { type: 1, g: 3 });
       case "star":
         return "*";
       default:
-        return nt(te, Tt(re));
+        return et(te, Tt(re));
     }
   }
   function wa(te, re, ae) {
-    var le = it(re, ["firstOperand", "*"]);
-    const ue = it(re, ["secondOperand", "*"]);
-    switch (le = nt(le, Tt(ae)), ae = nt(ue, Tt(ae)), te) {
+    var le = rt(re, ["firstOperand", "*"]);
+    const ue = rt(re, ["secondOperand", "*"]);
+    switch (le = et(le, Tt(ae)), ae = et(ue, Tt(ae)), te) {
       case "valueCompare":
         return new zp(re[0], le, ae);
       case "nodeCompare":
@@ -12421,28 +12421,28 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
   }
   function Lf(te, re, ae) {
     return te = st(te, "*"), new af(te.filter((le) => le[0] !== "stable").map((le) => {
-      var ue = Re(le, "orderModifier"), pe = ue ? Re(ue, "orderingKind") : null;
-      return ue = ue ? Re(ue, "emptyOrderingMode") : null, pe = pe ? Et(pe) === "ascending" : true, ue = ue ? Et(ue) === "empty least" : true, { aa: nt(it(le, ["orderByExpr", "*"]), re), Cb: pe, ec: ue };
+      var ue = ke(le, "orderModifier"), pe = ue ? ke(ue, "orderingKind") : null;
+      return ue = ue ? ke(ue, "emptyOrderingMode") : null, pe = pe ? Et(pe) === "ascending" : true, ue = ue ? Et(ue) === "empty least" : true, { aa: et(rt(le, ["orderByExpr", "*"]), re), Cb: pe, ec: ue };
     }), ae);
   }
   function $f(te, re) {
     var ae = st(te, "*");
-    if (te = Re(ae[ae.length - 1], "*"), ae = ae.slice(0, -1), 1 < ae.length && !re.Y) throw Error("XPST0003: Use of XQuery FLWOR expressions in XPath is no allowed");
+    if (te = ke(ae[ae.length - 1], "*"), ae = ae.slice(0, -1), 1 < ae.length && !re.Y) throw Error("XPST0003: Use of XQuery FLWOR expressions in XPath is no allowed");
     return ae.reduceRight((le, ue) => {
       switch (ue[0]) {
         case "forClause":
           ue = st(ue, "*");
           for (var pe = ue.length - 1; 0 <= pe; --pe) {
-            var ye = ue[pe], _e = it(ye, ["forExpr", "*"]);
-            const ve = Re(ye, "positionalVariableBinding");
-            le = new Dp($t(it(ye, ["typedVariableBinding", "varName"])), nt(_e, Tt(re)), ve ? $t(ve) : null, le);
+            var ye = ue[pe], _e = rt(ye, ["forExpr", "*"]);
+            const ve = ke(ye, "positionalVariableBinding");
+            le = new Dp($t(rt(ye, ["typedVariableBinding", "varName"])), et(_e, Tt(re)), ve ? $t(ve) : null, le);
           }
           return le;
         case "letClause":
-          for (ue = st(ue, "*"), pe = ue.length - 1; 0 <= pe; --pe) ye = ue[pe], _e = it(ye, ["letExpr", "*"]), le = new Bp($t(it(ye, ["typedVariableBinding", "varName"])), nt(_e, Tt(re)), le);
+          for (ue = st(ue, "*"), pe = ue.length - 1; 0 <= pe; --pe) ye = ue[pe], _e = rt(ye, ["letExpr", "*"]), le = new Fp($t(rt(ye, ["typedVariableBinding", "varName"])), et(_e, Tt(re)), le);
           return le;
         case "whereClause":
-          for (ue = st(ue, "*"), pe = ue.length - 1; 0 <= pe; --pe) le = new yf(nt(ue[pe], re), le);
+          for (ue = st(ue, "*"), pe = ue.length - 1; 0 <= pe; --pe) le = new yf(et(ue[pe], re), le);
           return le;
         case "windowClause":
           throw Error(`Not implemented: ${ue[0]} is not implemented yet.`);
@@ -12455,34 +12455,34 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
         default:
           throw Error(`Not implemented: ${ue[0]} is not supported in a flwor expression`);
       }
-    }, nt(te, re));
+    }, et(te, re));
   }
   function Uf(te, re) {
-    const ae = Re(te, "functionName"), le = st(Re(te, "arguments"), "*");
-    return te = ot(te, "type"), new Fs(new ks($t(ae), le.length, te), le.map((ue) => ue[0] === "argumentPlaceholder" ? null : nt(ue, re)), te);
+    const ae = ke(te, "functionName"), le = st(ke(te, "arguments"), "*");
+    return te = ot(te, "type"), new Bs(new Ps($t(ae), le.length, te), le.map((ue) => ue[0] === "argumentPlaceholder" ? null : et(ue, re)), te);
   }
   function Hf(te, re) {
     const ae = ot(te, "type");
-    var le = it(te, ["argExpr", "*"]);
-    te = st(te, "*").slice(1), le = [nt(le, re)];
+    var le = rt(te, ["argExpr", "*"]);
+    te = st(te, "*").slice(1), le = [et(le, re)];
     for (let pe = 0; pe < te.length; pe++) if (te[pe][0] !== "arguments") {
       if (te[pe + 1][0] === "arguments") {
         var ue = st(te[pe + 1], "*");
-        le = le.concat(ue.map((ye) => ye[0] === "argumentPlaceholder" ? null : nt(ye, re)));
+        le = le.concat(ue.map((ye) => ye[0] === "argumentPlaceholder" ? null : et(ye, re)));
       }
-      ue = te[pe][0] === "EQName" ? new ks($t(te[pe]), le.length, ae) : nt(te[pe], Tt(re)), le = [new Fs(ue, le, ae)];
+      ue = te[pe][0] === "EQName" ? new Ps($t(te[pe]), le.length, ae) : et(te[pe], Tt(re)), le = [new Bs(ue, le, ae)];
     }
     return le[0];
   }
   function Gf(te, re) {
-    const ae = it(te, ["functionItem", "*"]), le = ot(te, "type");
-    te = Re(te, "arguments");
+    const ae = rt(te, ["functionItem", "*"]), le = ot(te, "type");
+    te = ke(te, "arguments");
     let ue = [];
-    return te && (ue = st(te, "*").map((pe) => pe[0] === "argumentPlaceholder" ? null : nt(pe, re))), new Fs(nt(ae, re), ue, le);
+    return te && (ue = st(te, "*").map((pe) => pe[0] === "argumentPlaceholder" ? null : et(pe, re))), new Bs(et(ae, re), ue, le);
   }
   function jf(te, re) {
-    const ae = st(Re(te, "paramList"), "*"), le = it(te, ["functionBody", "*"]), ue = ot(te, "type");
-    return new Fp(ae.map((pe) => ({ name: $t(Re(pe, "varName")), type: mo(pe) })), mo(te), le ? nt(le, re) : new fa([], ue));
+    const ae = st(ke(te, "paramList"), "*"), le = rt(te, ["functionBody", "*"]), ue = ot(te, "type");
+    return new Bp(ae.map((pe) => ({ name: $t(ke(pe, "varName")), type: mo(pe) })), mo(te), le ? et(le, re) : new fa([], ue));
   }
   function Xf(te, re) {
     return te = st(te, "*").map((ae) => _a(ae, re)), te.length === 1 ? te[1] : new dp(te);
@@ -12492,26 +12492,26 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     var le = st(te, "stepExpr");
     let ue = false;
     var pe = le.map((ye) => {
-      var _e = Re(ye, "xpathAxis");
+      var _e = ke(ye, "xpathAxis");
       let ve;
       var Ae = st(ye, "*");
       const De = [];
-      let Be = null, je = false;
-      for (const He of Ae) switch (He[0]) {
+      let Re = null, Ge = false;
+      for (const Ue of Ae) switch (Ue[0]) {
         case "lookup":
-          De.push(["lookup", bu(He, re)]);
+          De.push(["lookup", bu(Ue, re)]);
           break;
         case "predicate":
         case "predicates":
-          for (const rt of st(He, "*")) {
-            if (Ae = nt(rt, Tt(re)), !je) {
+          for (const tt of st(Ue, "*")) {
+            if (Ae = et(tt, Tt(re)), !Ge) {
               const pt = Ae.D();
-              pt === null ? je = true : Be = Xn(Be, pt);
+              pt === null ? Ge = true : Re = Xn(Re, pt);
             }
             De.push(["predicate", Ae]);
           }
       }
-      if (_e) switch (ue = true, ye = Re(ye, "attributeTest anyElementTest piTest documentTest elementTest commentTest namespaceTest anyKindTest textTest anyFunctionTest typedFunctionTest schemaAttributeTest atomicType anyItemType parenthesizedItemType typedMapTest typedArrayTest nameTest Wildcard unionNodeTest".split(" ")), ye = _a(ye, Tt(re)), Et(_e)) {
+      if (_e) switch (ue = true, ye = ke(ye, "attributeTest anyElementTest piTest documentTest elementTest commentTest namespaceTest anyKindTest textTest anyFunctionTest typedFunctionTest schemaAttributeTest atomicType anyItemType parenthesizedItemType typedMapTest typedArrayTest nameTest Wildcard unionNodeTest".split(" ")), ye = _a(ye, Tt(re)), Et(_e)) {
         case "ancestor":
           ve = new Mc(ye, { Sa: false });
           break;
@@ -12519,10 +12519,10 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
           ve = new Mc(ye, { Sa: true });
           break;
         case "attribute":
-          ve = new gp(ye, Be);
+          ve = new gp(ye, Re);
           break;
         case "child":
-          ve = new yp(ye, Be);
+          ve = new yp(ye, Re);
           break;
         case "descendant":
           ve = new Lc(ye, { Sa: false });
@@ -12531,13 +12531,13 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
           ve = new Lc(ye, { Sa: true });
           break;
         case "parent":
-          ve = new Ap(ye, Be);
+          ve = new Ap(ye, Re);
           break;
         case "following-sibling":
-          ve = new xp(ye, Be);
+          ve = new xp(ye, Re);
           break;
         case "preceding-sibling":
-          ve = new Cp(ye, Be);
+          ve = new Cp(ye, Re);
           break;
         case "following":
           ve = new vp(ye);
@@ -12546,93 +12546,93 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
           ve = new Tp(ye);
           break;
         case "self":
-          ve = new Sp(ye, Be);
+          ve = new Sp(ye, Re);
       }
-      else _e = it(ye, ["filterExpr", "*"]), ve = nt(_e, Tt(re));
-      for (const He of De) switch (He[0]) {
+      else _e = rt(ye, ["filterExpr", "*"]), ve = et(_e, Tt(re));
+      for (const Ue of De) switch (Ue[0]) {
         case "lookup":
-          ve = new df(ve, He[1]);
+          ve = new df(ve, Ue[1]);
           break;
         case "predicate":
-          ve = new hf(ve, He[1]);
+          ve = new hf(ve, Ue[1]);
       }
       return ve.type = ae, ve;
     });
-    return te = Re(te, "rootExpr"), le = ue || te !== null || 1 < le.length, !le && pe.length === 1 || !te && pe.length === 1 && pe[0].ha === "sorted" ? pe[0] : te && pe.length === 0 ? new Yc(null) : (pe = new uf(pe, le), te ? new Yc(pe) : pe);
+    return te = ke(te, "rootExpr"), le = ue || te !== null || 1 < le.length, !le && pe.length === 1 || !te && pe.length === 1 && pe[0].ha === "sorted" ? pe[0] : te && pe.length === 0 ? new Kc(null) : (pe = new uf(pe, le), te ? new Kc(pe) : pe);
   }
   function zf(te, re) {
-    const ae = ot(te, "type"), le = Et(Re(te, "quantifier")), ue = it(te, ["predicateExpr", "*"]);
+    const ae = ot(te, "type"), le = Et(ke(te, "quantifier")), ue = rt(te, ["predicateExpr", "*"]);
     return te = st(te, "quantifiedExprInClause").map((pe) => {
-      const ye = $t(it(pe, ["typedVariableBinding", "varName"]));
-      return pe = it(pe, ["sourceExpr", "*"]), { name: ye, fb: nt(pe, Tt(re)) };
-    }), new ff(le, te, nt(ue, Tt(re)), ae);
+      const ye = $t(rt(pe, ["typedVariableBinding", "varName"]));
+      return pe = rt(pe, ["sourceExpr", "*"]), { name: ye, fb: et(pe, Tt(re)) };
+    }), new ff(le, te, et(ue, Tt(re)), ae);
   }
   function Vf(te, re) {
-    var ae = st(te, "*").map((le) => nt(le, re));
-    return ae.length === 1 ? ae[0] : (ae = ot(te, "type"), new fa(st(te, "*").map((le) => nt(le, re)), ae));
+    var ae = st(te, "*").map((le) => et(le, re));
+    return ae.length === 1 ? ae[0] : (ae = ot(te, "type"), new fa(st(te, "*").map((le) => et(le, re)), ae));
   }
   function Wf(te, re) {
     const ae = ot(te, "type");
-    return st(te, "*").reduce((le, ue) => le === null ? nt(ue, Tt(re)) : new ef(le, nt(ue, Tt(re)), ae), null);
+    return st(te, "*").reduce((le, ue) => le === null ? et(ue, Tt(re)) : new ef(le, et(ue, Tt(re)), ae), null);
   }
   function Jf(te, re) {
     const ae = ot(te, "type");
-    return te = [it(te, ["firstOperand", "*"]), it(te, ["secondOperand", "*"])], new Fs(new ks({ localName: "concat", namespaceURI: "http://www.w3.org/2005/xpath-functions", prefix: "" }, te.length, ae), te.map((le) => nt(le, Tt(re))), ae);
-  }
-  function Kf(te, re) {
-    const ae = ot(te, "type");
-    te = [Re(Re(te, "startExpr"), "*"), Re(Re(te, "endExpr"), "*")];
-    const le = new ks({ localName: "to", namespaceURI: "http://fontoxpath/operators", prefix: "" }, te.length, ae);
-    return new Fs(le, te.map((ue) => nt(ue, Tt(re))), ae);
+    return te = [rt(te, ["firstOperand", "*"]), rt(te, ["secondOperand", "*"])], new Bs(new Ps({ localName: "concat", namespaceURI: "http://www.w3.org/2005/xpath-functions", prefix: "" }, te.length, ae), te.map((le) => et(le, Tt(re))), ae);
   }
   function Yf(te, re) {
+    const ae = ot(te, "type");
+    te = [ke(ke(te, "startExpr"), "*"), ke(ke(te, "endExpr"), "*")];
+    const le = new Ps({ localName: "to", namespaceURI: "http://fontoxpath/operators", prefix: "" }, te.length, ae);
+    return new Bs(le, te.map((ue) => et(ue, Tt(re))), ae);
+  }
+  function Kf(te, re) {
     if (!re.Y) throw Error("XPST0003: Use of XQuery functionality is not allowed in XPath context");
-    const ae = $t(Re(te, "tagName"));
-    var le = Re(te, "attributeList");
-    const ue = le ? st(le, "attributeConstructor").map((pe) => nt(pe, Tt(re))) : [];
+    const ae = $t(ke(te, "tagName"));
+    var le = ke(te, "attributeList");
+    const ue = le ? st(le, "attributeConstructor").map((pe) => et(pe, Tt(re))) : [];
     return le = le ? st(le, "namespaceDeclaration").map((pe) => {
-      const ye = Re(pe, "prefix");
-      return { prefix: ye ? Et(ye) : "", uri: Et(Re(pe, "uri")) };
-    }) : [], te = (te = Re(te, "elementContent")) ? st(te, "*").map((pe) => nt(pe, Tt(re))) : [], new yu(ae, ue, le, te);
+      const ye = ke(pe, "prefix");
+      return { prefix: ye ? Et(ye) : "", uri: Et(ke(pe, "uri")) };
+    }) : [], te = (te = ke(te, "elementContent")) ? st(te, "*").map((pe) => et(pe, Tt(re))) : [], new yu(ae, ue, le, te);
   }
   function Qf(te, re) {
     if (!re.Y) throw Error("XPST0003: Use of XQuery functionality is not allowed in XPath context");
-    const ae = $t(Re(te, "attributeName"));
-    var le = Re(te, "attributeValue");
-    return le = le ? Et(le) : null, te = (te = Re(te, "attributeValueExpr")) ? st(te, "*").map((ue) => nt(ue, Tt(re))) : null, new gu(ae, { value: le, nb: te });
+    const ae = $t(ke(te, "attributeName"));
+    var le = ke(te, "attributeValue");
+    return le = le ? Et(le) : null, te = (te = ke(te, "attributeValueExpr")) ? st(te, "*").map((ue) => et(ue, Tt(re))) : null, new gu(ae, { value: le, nb: te });
   }
   function Zf(te, re) {
-    var ae = Re(te, "tagName");
-    return ae ? ae = $t(ae) : (ae = Re(te, "tagNameExpr"), ae = { Pa: nt(Re(ae, "*"), Tt(re)) }), te = (te = Re(te, "contentExpr")) ? st(te, "*").map((le) => nt(le, Tt(re))) : [], new yu(ae, [], [], te);
+    var ae = ke(te, "tagName");
+    return ae ? ae = $t(ae) : (ae = ke(te, "tagNameExpr"), ae = { Pa: et(ke(ae, "*"), Tt(re)) }), te = (te = ke(te, "contentExpr")) ? st(te, "*").map((le) => et(le, Tt(re))) : [], new yu(ae, [], [], te);
   }
   function em(te, re) {
-    const ae = st(Re(te, "transformCopies"), "transformCopy").map((ue) => {
-      const pe = $t(Re(Re(ue, "varRef"), "name"));
-      return { fb: nt(Re(Re(ue, "copySource"), "*"), re), Lb: new mn(pe.prefix, pe.namespaceURI, pe.localName) };
-    }), le = nt(Re(Re(te, "modifyExpr"), "*"), re);
-    return te = nt(Re(Re(te, "returnExpr"), "*"), re), new Cf(ae, le, te);
+    const ae = st(ke(te, "transformCopies"), "transformCopy").map((ue) => {
+      const pe = $t(ke(ke(ue, "varRef"), "name"));
+      return { fb: et(ke(ke(ue, "copySource"), "*"), re), Lb: new mn(pe.prefix, pe.namespaceURI, pe.localName) };
+    }), le = et(ke(ke(te, "modifyExpr"), "*"), re);
+    return te = et(ke(ke(te, "returnExpr"), "*"), re), new Cf(ae, le, te);
   }
   function tm(te, re) {
     if (!re.Y) throw Error("XPST0003: Use of XQuery functionality is not allowed in XPath context");
-    const ae = ot(te, "type"), le = nt(Re(Re(te, "argExpr"), "*"), re), ue = st(te, "typeswitchExprCaseClause").map((pe) => {
-      const ye = st(pe, "sequenceTypeUnion").length === 0 ? [Re(pe, "sequenceType")] : st(Re(pe, "sequenceTypeUnion"), "sequenceType");
-      return { pb: nt(it(pe, ["resultExpr", "*"]), re), Kb: ye.map((_e) => {
-        const ve = Re(_e, "occurrenceIndicator");
-        return { hc: ve ? Et(ve) : "", Jb: nt(Re(_e, "*"), re) };
+    const ae = ot(te, "type"), le = et(ke(ke(te, "argExpr"), "*"), re), ue = st(te, "typeswitchExprCaseClause").map((pe) => {
+      const ye = st(pe, "sequenceTypeUnion").length === 0 ? [ke(pe, "sequenceType")] : st(ke(pe, "sequenceTypeUnion"), "sequenceType");
+      return { pb: et(rt(pe, ["resultExpr", "*"]), re), Kb: ye.map((_e) => {
+        const ve = ke(_e, "occurrenceIndicator");
+        return { hc: ve ? Et(ve) : "", Jb: et(ke(_e, "*"), re) };
       }) };
     });
-    return te = nt(it(te, ["typeswitchExprDefaultClause", "resultExpr", "*"]), re), new Df(le, ue, te, ae);
+    return te = et(rt(te, ["typeswitchExprDefaultClause", "resultExpr", "*"]), re), new Df(le, ue, te, ae);
   }
   function nm(te, re) {
     if (!re.Y) throw Error("XPST0003: Use of XQuery functionality is not allowed in XPath context");
-    const ae = ot(te, "type"), le = nt(Re(Re(te, "argExpr"), "*"), re), ue = st(te, "switchExprCaseClause").map((pe) => {
+    const ae = ot(te, "type"), le = et(ke(ke(te, "argExpr"), "*"), re), ue = st(te, "switchExprCaseClause").map((pe) => {
       const ye = st(pe, "switchCaseExpr");
-      return { pb: nt(it(pe, ["resultExpr", "*"]), re), Hb: ye.map((_e) => nt(Re(_e, "*"), re)) };
+      return { pb: et(rt(pe, ["resultExpr", "*"]), re), Hb: ye.map((_e) => et(ke(_e, "*"), re)) };
     });
-    return te = nt(it(te, ["switchExprDefaultClause", "resultExpr", "*"]), re), new Ff(le, ue, te, ae);
+    return te = et(rt(te, ["switchExprDefaultClause", "resultExpr", "*"]), re), new Bf(le, ue, te, ae);
   }
   function va(te, re) {
-    return nt(te, re);
+    return et(te, re);
   }
   const To = /* @__PURE__ */ new Map();
   class rm {
@@ -12686,7 +12686,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
       if (te = $s[te], te.pa) try {
         te.pa(te);
       } catch (re) {
-        te.pa = null, kn(te.source, re);
+        te.pa = null, Pn(te.source, re);
       }
       te.pa = null;
     });
@@ -12702,7 +12702,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
   function dt(te, re) {
     return (0, me.delimited)(re, te, re);
   }
-  function ze(te, re) {
+  function qe(te, re) {
     return te.reverse().reduce((ae, le) => (0, me.preceded)(le, ae), re);
   }
   function sn(te, re, ae, le) {
@@ -12724,29 +12724,29 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     return (re, ae) => (re = te.exec(re.substring(ae))) && re.index === 0 ? (0, me.okWithValue)(ae + re[0].length, re[0]) : (0, me.error)(ae, [te.source], false);
   }
   var Eu = (0, me.or)([(0, me.token)(" "), (0, me.token)("	"), (0, me.token)("\r"), (0, me.token)(`
-`)]), Tu = (0, me.token)("(:"), Nu = (0, me.token)(":)"), om = (0, me.token)("(#"), Cu = (0, me.token)("#)"), Jt = (0, me.token)("("), zt = (0, me.token)(")"), Su = (0, me.token)("["), Iu = (0, me.token)("]"), Vr = (0, me.token)("{"), Wr = (0, me.token)("}"), am = (0, me.token)("{{"), lm = (0, me.token)("}}"), Co = (0, me.token)("'"), cm = (0, me.token)("''"), So = (0, me.token)('"'), um = (0, me.token)('""'), hm = (0, me.token)("<![CDATA["), Ou = (0, me.token)("]]>"), dm = (0, me.token)("/>"), pm = (0, me.token)("</"), fm = (0, me.token)("<!--"), mm = (0, me.token)("-->"), gm = (0, me.token)("<?"), Du = (0, me.token)("?>"), ym = (0, me.token)("&#x"), _m = (0, me.token)("&#"), wm = (0, me.token)(":*"), vm = (0, me.token)("*:"), pi = (0, me.token)(":="), bm = (0, me.token)("&"), Hs = (0, me.token)(":"), fi = (0, me.token)(";"), vr = (0, me.token)("*"), Fu = (0, me.token)("@"), br = (0, me.token)("$"), xm = (0, me.token)("#"), Bu = (0, me.token)("%"), Gs = (0, me.token)("?"), Jr = (0, me.token)("="), Am = (0, me.followed)((0, me.token)("!"), (0, me.not)((0, me.peek)(Jr), [])), Ta = (0, me.followed)((0, me.token)("|"), (0, me.not)((0, me.peek)((0, me.token)("|")), [])), Em = (0, me.token)("||"), Tm = (0, me.token)("!="), Ru = (0, me.token)("<"), Nm = (0, me.token)("<<"), Cm = (0, me.token)("<="), Na = (0, me.token)(">"), Sm = (0, me.token)(">>"), Im = (0, me.token)(">="), pn = (0, me.token)(","), Ki = (0, me.token)("."), Om = (0, me.token)(".."), Io = (0, me.token)("+"), Yi = (0, me.token)("-"), Oo = (0, me.token)("/"), Dm = (0, me.token)("//"), Fm = (0, me.token)("=>"), Bm = (0, me.token)("e"), Rm = (0, me.token)("E");
+`)]), Tu = (0, me.token)("(:"), Nu = (0, me.token)(":)"), om = (0, me.token)("(#"), Cu = (0, me.token)("#)"), Jt = (0, me.token)("("), qt = (0, me.token)(")"), Su = (0, me.token)("["), Iu = (0, me.token)("]"), Vr = (0, me.token)("{"), Wr = (0, me.token)("}"), am = (0, me.token)("{{"), lm = (0, me.token)("}}"), Co = (0, me.token)("'"), cm = (0, me.token)("''"), So = (0, me.token)('"'), um = (0, me.token)('""'), hm = (0, me.token)("<![CDATA["), Ou = (0, me.token)("]]>"), dm = (0, me.token)("/>"), pm = (0, me.token)("</"), fm = (0, me.token)("<!--"), mm = (0, me.token)("-->"), gm = (0, me.token)("<?"), Du = (0, me.token)("?>"), ym = (0, me.token)("&#x"), _m = (0, me.token)("&#"), wm = (0, me.token)(":*"), vm = (0, me.token)("*:"), pi = (0, me.token)(":="), bm = (0, me.token)("&"), Hs = (0, me.token)(":"), fi = (0, me.token)(";"), vr = (0, me.token)("*"), Bu = (0, me.token)("@"), br = (0, me.token)("$"), xm = (0, me.token)("#"), Fu = (0, me.token)("%"), Gs = (0, me.token)("?"), Jr = (0, me.token)("="), Am = (0, me.followed)((0, me.token)("!"), (0, me.not)((0, me.peek)(Jr), [])), Ta = (0, me.followed)((0, me.token)("|"), (0, me.not)((0, me.peek)((0, me.token)("|")), [])), Em = (0, me.token)("||"), Tm = (0, me.token)("!="), Ru = (0, me.token)("<"), Nm = (0, me.token)("<<"), Cm = (0, me.token)("<="), Na = (0, me.token)(">"), Sm = (0, me.token)(">>"), Im = (0, me.token)(">="), pn = (0, me.token)(","), Yi = (0, me.token)("."), Om = (0, me.token)(".."), Io = (0, me.token)("+"), Ki = (0, me.token)("-"), Oo = (0, me.token)("/"), Dm = (0, me.token)("//"), Bm = (0, me.token)("=>"), Fm = (0, me.token)("e"), Rm = (0, me.token)("E");
   (0, me.token)("l"), (0, me.token)("L"), (0, me.token)("m"), (0, me.token)("M");
-  var Pm = (0, me.token)("Q");
+  var km = (0, me.token)("Q");
   (0, me.token)("x"), (0, me.token)("X");
-  var rr = (0, me.token)("as"), km = (0, me.token)("cast"), Mm = (0, me.token)("castable"), Lm = (0, me.token)("treat"), $m = (0, me.token)("instance"), Pu = (0, me.token)("of"), js = (0, me.token)("node"), ku = (0, me.token)("nodes"), Um = (0, me.token)("delete"), Hm = (0, me.token)("value"), Qi = (0, me.token)("function"), Do = (0, me.token)("map"), mi = (0, me.token)("element"), Xs = (0, me.token)("attribute"), Mu = (0, me.token)("schema-element"), Gm = (0, me.token)("intersect"), jm = (0, me.token)("except"), Xm = (0, me.token)("union"), qm = (0, me.token)("otherwise"), zm = (0, me.token)("to"), Vm = (0, me.token)("is"), Wm = (0, me.token)("or"), Jm = (0, me.token)("and"), Km = (0, me.token)("div"), Ym = (0, me.token)("idiv"), Qm = (0, me.token)("mod"), Zm = (0, me.token)("eq"), eg = (0, me.token)("ne"), Lu = (0, me.token)("lt"), tg = (0, me.token)("le"), $u = (0, me.token)("gt"), ng = (0, me.token)("ge"), rg = (0, me.token)("amp"), ig = (0, me.token)("quot"), sg = (0, me.token)("apos"), Uu = (0, me.token)("if"), og = (0, me.token)("then"), ag = (0, me.token)("else"), lg = (0, me.token)("allowing"), Ca = (0, me.token)("empty"), Sa = (0, me.token)("at"), Hu = (0, me.token)("in"), cg = (0, me.token)("for"), ug = (0, me.token)("let"), hg = (0, me.token)("where"), Ia = (0, me.token)("collation"), dg = (0, me.token)("group"), Oa = (0, me.token)("by"), Da = (0, me.token)("order"), pg = (0, me.token)("stable"), Zi = (0, me.token)("return"), Fo = (0, me.token)("array"), fg = (0, me.token)("document"), gi = (0, me.token)("namespace"), Gu = (0, me.token)("text"), ju = (0, me.token)("comment"), Xu = (0, me.token)("processing-instruction"), mg = (0, me.token)("lax"), gg = (0, me.token)("strict"), yg = (0, me.token)("validate"), _g = (0, me.token)("type"), qn = (0, me.token)("declare"), yi = (0, me.token)("default"), wg = (0, me.token)("boundary-space"), qu = (0, me.token)("strip"), Fa = (0, me.token)("preserve"), vg = (0, me.token)("no-preserve"), bg = (0, me.token)("inherit"), xg = (0, me.token)("no-inherit"), zu = (0, me.token)("greatest"), Vu = (0, me.token)("least"), Ag = (0, me.token)("copy-namespaces"), Wu = (0, me.token)("decimal-format"), Ju = (0, me.token)("case"), Ku = (0, me.token)("typeswitch"), Eg = (0, me.token)("some"), Tg = (0, me.token)("every"), Ng = (0, me.token)("satisfies"), Cg = (0, me.token)("replace"), Sg = (0, me.token)("with"), Ig = (0, me.token)("copy"), Og = (0, me.token)("modify"), Dg = (0, me.token)("first"), Fg = (0, me.token)("last"), Bg = (0, me.token)("before"), Rg = (0, me.token)("after"), Pg = (0, me.token)("into"), kg = (0, me.token)("insert"), Mg = (0, me.token)("rename"), Yu = (0, me.token)("switch"), Lg = (0, me.token)("variable"), Ba = (0, me.token)("external"), $g = (0, me.token)("updating"), Qu = (0, me.token)("import"), Ug = (0, me.token)("schema"), Zu = (0, me.token)("module"), Hg = (0, me.token)("base-uri"), Gg = (0, me.token)("construction"), jg = (0, me.token)("ordering"), Xg = (0, me.token)("ordered"), qg = (0, me.token)("unordered"), zg = (0, me.token)("option"), Vg = (0, me.token)("context"), eh = (0, me.token)("item"), Wg = (0, me.token)("xquery"), Jg = (0, me.token)("version"), th = (0, me.token)("encoding"), Kg = (0, me.token)("document-node"), Yg = (0, me.token)("namespace-node"), Qg = (0, me.token)("schema-attribute"), Zg = (0, me.token)("ascending"), ey = (0, me.token)("descending"), ty = (0, me.token)("empty-sequence"), ny = (0, me.token)("child::"), ry = (0, me.token)("descendant::"), iy = (0, me.token)("attribute::"), sy = (0, me.token)("self::"), oy = (0, me.token)("descendant-or-self::"), ay = (0, me.token)("following-sibling::"), ly = (0, me.token)("following::"), cy = (0, me.token)("parent::"), uy = (0, me.token)("ancestor::"), hy = (0, me.token)("preceding-sibling::"), dy = (0, me.token)("preceding::"), py = (0, me.token)("ancestor-or-self::"), fy = (0, me.token)("decimal-separator"), my = (0, me.token)("grouping-separator"), gy = (0, me.token)("infinity"), yy = (0, me.token)("minus-sign"), _y = (0, me.token)("NaN"), wy = (0, me.token)("per-mille"), vy = (0, me.token)("zero-digit"), by = (0, me.token)("digit"), xy = (0, me.token)("pattern-separator"), Ay = (0, me.token)("exponent-separator"), Ey = (0, me.token)("schema-attribute("), Ty = (0, me.token)("document-node("), Ny = (0, me.token)("processing-instruction("), Cy = (0, me.token)("processing-instruction()"), Sy = (0, me.token)("comment()"), Iy = (0, me.token)("text()"), Oy = (0, me.token)("namespace-node()"), Dy = (0, me.token)("node()"), Fy = (0, me.token)("item()"), By = (0, me.token)("empty-sequence()");
+  var rr = (0, me.token)("as"), Pm = (0, me.token)("cast"), Mm = (0, me.token)("castable"), Lm = (0, me.token)("treat"), $m = (0, me.token)("instance"), ku = (0, me.token)("of"), js = (0, me.token)("node"), Pu = (0, me.token)("nodes"), Um = (0, me.token)("delete"), Hm = (0, me.token)("value"), Qi = (0, me.token)("function"), Do = (0, me.token)("map"), mi = (0, me.token)("element"), Xs = (0, me.token)("attribute"), Mu = (0, me.token)("schema-element"), Gm = (0, me.token)("intersect"), jm = (0, me.token)("except"), Xm = (0, me.token)("union"), qm = (0, me.token)("otherwise"), zm = (0, me.token)("to"), Vm = (0, me.token)("is"), Wm = (0, me.token)("or"), Jm = (0, me.token)("and"), Ym = (0, me.token)("div"), Km = (0, me.token)("idiv"), Qm = (0, me.token)("mod"), Zm = (0, me.token)("eq"), eg = (0, me.token)("ne"), Lu = (0, me.token)("lt"), tg = (0, me.token)("le"), $u = (0, me.token)("gt"), ng = (0, me.token)("ge"), rg = (0, me.token)("amp"), ig = (0, me.token)("quot"), sg = (0, me.token)("apos"), Uu = (0, me.token)("if"), og = (0, me.token)("then"), ag = (0, me.token)("else"), lg = (0, me.token)("allowing"), Ca = (0, me.token)("empty"), Sa = (0, me.token)("at"), Hu = (0, me.token)("in"), cg = (0, me.token)("for"), ug = (0, me.token)("let"), hg = (0, me.token)("where"), Ia = (0, me.token)("collation"), dg = (0, me.token)("group"), Oa = (0, me.token)("by"), Da = (0, me.token)("order"), pg = (0, me.token)("stable"), Zi = (0, me.token)("return"), Bo = (0, me.token)("array"), fg = (0, me.token)("document"), gi = (0, me.token)("namespace"), Gu = (0, me.token)("text"), ju = (0, me.token)("comment"), Xu = (0, me.token)("processing-instruction"), mg = (0, me.token)("lax"), gg = (0, me.token)("strict"), yg = (0, me.token)("validate"), _g = (0, me.token)("type"), qn = (0, me.token)("declare"), yi = (0, me.token)("default"), wg = (0, me.token)("boundary-space"), qu = (0, me.token)("strip"), Ba = (0, me.token)("preserve"), vg = (0, me.token)("no-preserve"), bg = (0, me.token)("inherit"), xg = (0, me.token)("no-inherit"), zu = (0, me.token)("greatest"), Vu = (0, me.token)("least"), Ag = (0, me.token)("copy-namespaces"), Wu = (0, me.token)("decimal-format"), Ju = (0, me.token)("case"), Yu = (0, me.token)("typeswitch"), Eg = (0, me.token)("some"), Tg = (0, me.token)("every"), Ng = (0, me.token)("satisfies"), Cg = (0, me.token)("replace"), Sg = (0, me.token)("with"), Ig = (0, me.token)("copy"), Og = (0, me.token)("modify"), Dg = (0, me.token)("first"), Bg = (0, me.token)("last"), Fg = (0, me.token)("before"), Rg = (0, me.token)("after"), kg = (0, me.token)("into"), Pg = (0, me.token)("insert"), Mg = (0, me.token)("rename"), Ku = (0, me.token)("switch"), Lg = (0, me.token)("variable"), Fa = (0, me.token)("external"), $g = (0, me.token)("updating"), Qu = (0, me.token)("import"), Ug = (0, me.token)("schema"), Zu = (0, me.token)("module"), Hg = (0, me.token)("base-uri"), Gg = (0, me.token)("construction"), jg = (0, me.token)("ordering"), Xg = (0, me.token)("ordered"), qg = (0, me.token)("unordered"), zg = (0, me.token)("option"), Vg = (0, me.token)("context"), eh = (0, me.token)("item"), Wg = (0, me.token)("xquery"), Jg = (0, me.token)("version"), th = (0, me.token)("encoding"), Yg = (0, me.token)("document-node"), Kg = (0, me.token)("namespace-node"), Qg = (0, me.token)("schema-attribute"), Zg = (0, me.token)("ascending"), ey = (0, me.token)("descending"), ty = (0, me.token)("empty-sequence"), ny = (0, me.token)("child::"), ry = (0, me.token)("descendant::"), iy = (0, me.token)("attribute::"), sy = (0, me.token)("self::"), oy = (0, me.token)("descendant-or-self::"), ay = (0, me.token)("following-sibling::"), ly = (0, me.token)("following::"), cy = (0, me.token)("parent::"), uy = (0, me.token)("ancestor::"), hy = (0, me.token)("preceding-sibling::"), dy = (0, me.token)("preceding::"), py = (0, me.token)("ancestor-or-self::"), fy = (0, me.token)("decimal-separator"), my = (0, me.token)("grouping-separator"), gy = (0, me.token)("infinity"), yy = (0, me.token)("minus-sign"), _y = (0, me.token)("NaN"), wy = (0, me.token)("per-mille"), vy = (0, me.token)("zero-digit"), by = (0, me.token)("digit"), xy = (0, me.token)("pattern-separator"), Ay = (0, me.token)("exponent-separator"), Ey = (0, me.token)("schema-attribute("), Ty = (0, me.token)("document-node("), Ny = (0, me.token)("processing-instruction("), Cy = (0, me.token)("processing-instruction()"), Sy = (0, me.token)("comment()"), Iy = (0, me.token)("text()"), Oy = (0, me.token)("namespace-node()"), Dy = (0, me.token)("node()"), By = (0, me.token)("item()"), Fy = (0, me.token)("empty-sequence()");
   (0, me.token)("`");
-  var Ry = (0, me.token)("``["), nh = (0, me.token)("]``"), rh = (0, me.token)("`{"), ih = (0, me.token)("}`"), sh = /* @__PURE__ */ new Map(), oh = /* @__PURE__ */ new Map(), xr = (0, me.or)([on(/[\t\n\r -\uD7FF\uE000\uFFFD]/), on(/[\uD800-\uDBFF][\uDC00-\uDFFF]/)]), Py = (0, me.preceded)((0, me.peek)((0, me.not)((0, me.or)([Tu, Nu]), ['comment contents cannot contain "(:" or ":)"'])), xr), ah = (0, me.map)((0, me.delimited)(Tu, (0, me.star)((0, me.or)([Py, function(te, re) {
+  var Ry = (0, me.token)("``["), nh = (0, me.token)("]``"), rh = (0, me.token)("`{"), ih = (0, me.token)("}`"), sh = /* @__PURE__ */ new Map(), oh = /* @__PURE__ */ new Map(), xr = (0, me.or)([on(/[\t\n\r -\uD7FF\uE000\uFFFD]/), on(/[\uD800-\uDBFF][\uDC00-\uDFFF]/)]), ky = (0, me.preceded)((0, me.peek)((0, me.not)((0, me.or)([Tu, Nu]), ['comment contents cannot contain "(:" or ":)"'])), xr), ah = (0, me.map)((0, me.delimited)(Tu, (0, me.star)((0, me.or)([ky, function(te, re) {
     return ah(te, re);
-  }])), Nu, true), (te) => te.join("")), Ra = (0, me.or)([Eu, ah]), Bo = (0, me.map)((0, me.plus)(Eu), (te) => te.join("")), ke = Aa((0, me.map)((0, me.star)(Ra), (te) => te.join("")), sh), We = Aa((0, me.map)((0, me.plus)(Ra), (te) => te.join("")), oh);
-  const Pa = (0, me.or)([on(/[A-Z_a-z\xC0-\xD6\xD8-\xF6\xF8-\u02FF\u0370-\u037D\u037F-\u1FFF\u200C\u200D\u2070-\u218F\u2C00-\u2FEF\u3001-\uD7FF\uF900-\uFDCF\uFDF0-\uFFFD]/), (0, me.then)(on(/[\uD800-\uDB7F]/), on(/[\uDC00-\uDFFF]/), (te, re) => te + re)]), lh = (0, me.or)([Pa, on(/[\-\.0-9\xB7\u0300-\u036F\u203F\u2040]/)]);
-  var Cn = (0, me.then)(Pa, (0, me.star)(lh), (te, re) => te + re.join("")), ky = (0, me.map)(Cn, (te) => ["prefix", te]);
-  const My = (0, me.or)([Pa, Hs]), Ly = (0, me.or)([lh, Hs]);
+  }])), Nu, true), (te) => te.join("")), Ra = (0, me.or)([Eu, ah]), Fo = (0, me.map)((0, me.plus)(Eu), (te) => te.join("")), Pe = Aa((0, me.map)((0, me.star)(Ra), (te) => te.join("")), sh), Ve = Aa((0, me.map)((0, me.plus)(Ra), (te) => te.join("")), oh);
+  const ka = (0, me.or)([on(/[A-Z_a-z\xC0-\xD6\xD8-\xF6\xF8-\u02FF\u0370-\u037D\u037F-\u1FFF\u200C\u200D\u2070-\u218F\u2C00-\u2FEF\u3001-\uD7FF\uF900-\uFDCF\uFDF0-\uFFFD]/), (0, me.then)(on(/[\uD800-\uDB7F]/), on(/[\uDC00-\uDFFF]/), (te, re) => te + re)]), lh = (0, me.or)([ka, on(/[\-\.0-9\xB7\u0300-\u036F\u203F\u2040]/)]);
+  var Cn = (0, me.then)(ka, (0, me.star)(lh), (te, re) => te + re.join("")), Py = (0, me.map)(Cn, (te) => ["prefix", te]);
+  const My = (0, me.or)([ka, Hs]), Ly = (0, me.or)([lh, Hs]);
   (0, me.then)(My, (0, me.star)(Ly), (te, re) => te + re.join(""));
   const $y = (0, me.map)(Cn, (te) => [{ prefix: "", URI: null }, te]), Uy = (0, me.then)(Cn, (0, me.preceded)(Hs, Cn), (te, re) => [{ prefix: te, URI: null }, re]);
-  var Ro = (0, me.or)([Uy, $y]), ch = (0, me.followed)(ze([Pm, ke, Vr], (0, me.map)((0, me.star)(on(/[^{}]/)), (te) => te.join("").replace(/\s+/g, " ").trim())), Wr);
+  var Ro = (0, me.or)([Uy, $y]), ch = (0, me.followed)(qe([km, Pe, Vr], (0, me.map)((0, me.star)(on(/[^{}]/)), (te) => te.join("").replace(/\s+/g, " ").trim())), Wr);
   const Hy = (0, me.then)(ch, Cn, (te, re) => [te, re]);
-  var Ut = (0, me.or)([(0, me.map)(Hy, (te) => [{ prefix: null, URI: te[0] }, te[1]]), Ro]), uh = (0, me.or)([(0, me.map)(Ut, (te) => ["QName", ...te]), (0, me.map)(vr, () => ["star"])]), ka = (0, me.map)((0, me.preceded)(br, Ut), (te) => ["varRef", ["name", ...te]]), fn = (0, me.peek)((0, me.or)([Jt, So, Co, Ra])), Gy = (0, me.map)((0, me.or)([ny, ry, iy, sy, oy, ay, ly]), (te) => te.substring(0, te.length - 2)), jy = (0, me.map)((0, me.or)([cy, uy, hy, dy, py]), (te) => te.substring(0, te.length - 2)), Ma = sn(bm, (0, me.or)([Lu, $u, rg, ig, sg]), fi, (te, re, ae) => te + re + ae), La = (0, me.or)([sn(ym, on(/[0-9a-fA-F]+/), fi, (te, re, ae) => te + re + ae), sn(_m, on(/[0-9]+/), fi, (te, re, ae) => te + re + ae)]), $a = Rt([um], '"'), Ua = Rt([cm], "'"), Xy = zr(Rt([Sy], "commentTest")), qy = zr(Rt([Iy], "textTest")), zy = zr(Rt([Oy], "namespaceTest")), Vy = zr(Rt([Dy], "anyKindTest"));
-  const _i = on(/[0-9]+/), Wy = (0, me.then)((0, me.or)([(0, me.then)(Ki, _i, (te, re) => te + re), (0, me.then)(_i, (0, me.optional)((0, me.preceded)(Ki, on(/[0-9]*/))), (te, re) => te + (re !== null ? "." + re : ""))]), sn((0, me.or)([Bm, Rm]), (0, me.optional)((0, me.or)([Io, Yi])), _i, (te, re, ae) => te + (re || "") + ae), (te, re) => ["doubleConstantExpr", ["value", te + re]]), Jy = (0, me.or)([(0, me.map)((0, me.preceded)(Ki, _i), (te) => ["decimalConstantExpr", ["value", "." + te]]), (0, me.then)((0, me.followed)(_i, Ki), (0, me.optional)(_i), (te, re) => ["decimalConstantExpr", ["value", te + "." + (re !== null ? re : "")]])]);
-  var Ha = (0, me.map)(_i, (te) => ["integerConstantExpr", ["value", te]]), Ky = (0, me.followed)((0, me.or)([Wy, Jy, Ha]), (0, me.peek)((0, me.not)(on(/[a-zA-Z]/), ["no alphabetical characters after numeric literal"]))), Yy = (0, me.map)((0, me.followed)(Ki, (0, me.peek)((0, me.not)(Ki, ["context item should not be followed by another ."]))), () => ["contextItemExpr"]), hh = (0, me.or)([Fo, Xs, ju, Kg, mi, ty, Qi, Uu, eh, Do, Yg, js, Xu, Qg, Mu, Yu, Gu, Ku]), Qy = zr(Rt([Gs], "argumentPlaceholder")), Zy = (0, me.or)([Gs, vr, Io]), e0 = (0, me.preceded)((0, me.peek)((0, me.not)(on(/[{}<&]/), ["elementContentChar cannot be {, }, <, or &"])), xr), t0 = (0, me.map)((0, me.delimited)(hm, (0, me.star)((0, me.preceded)((0, me.peek)((0, me.not)(Ou, ['CDataSection content may not contain "]]>"'])), xr)), Ou, true), (te) => ["CDataSection", te.join("")]), n0 = (0, me.preceded)((0, me.peek)((0, me.not)(on(/["{}<&]/), ['quotAttrValueContentChar cannot be ", {, }, <, or &'])), xr), r0 = (0, me.preceded)((0, me.peek)((0, me.not)(on(/['{}<&]/), ["aposAttrValueContentChar cannot be ', {, }, <, or &"])), xr), i0 = (0, me.map)((0, me.star)((0, me.or)([(0, me.preceded)((0, me.peek)((0, me.not)(Yi, [])), xr), (0, me.map)(ze([Yi, (0, me.peek)((0, me.not)(Yi, []))], xr), (te) => "-" + te)])), (te) => te.join("")), s0 = (0, me.map)((0, me.delimited)(fm, i0, mm, true), (te) => ["computedCommentConstructor", ["argExpr", ["stringConstantExpr", ["value", te]]]]);
+  var Ut = (0, me.or)([(0, me.map)(Hy, (te) => [{ prefix: null, URI: te[0] }, te[1]]), Ro]), uh = (0, me.or)([(0, me.map)(Ut, (te) => ["QName", ...te]), (0, me.map)(vr, () => ["star"])]), Pa = (0, me.map)((0, me.preceded)(br, Ut), (te) => ["varRef", ["name", ...te]]), fn = (0, me.peek)((0, me.or)([Jt, So, Co, Ra])), Gy = (0, me.map)((0, me.or)([ny, ry, iy, sy, oy, ay, ly]), (te) => te.substring(0, te.length - 2)), jy = (0, me.map)((0, me.or)([cy, uy, hy, dy, py]), (te) => te.substring(0, te.length - 2)), Ma = sn(bm, (0, me.or)([Lu, $u, rg, ig, sg]), fi, (te, re, ae) => te + re + ae), La = (0, me.or)([sn(ym, on(/[0-9a-fA-F]+/), fi, (te, re, ae) => te + re + ae), sn(_m, on(/[0-9]+/), fi, (te, re, ae) => te + re + ae)]), $a = Rt([um], '"'), Ua = Rt([cm], "'"), Xy = zr(Rt([Sy], "commentTest")), qy = zr(Rt([Iy], "textTest")), zy = zr(Rt([Oy], "namespaceTest")), Vy = zr(Rt([Dy], "anyKindTest"));
+  const _i = on(/[0-9]+/), Wy = (0, me.then)((0, me.or)([(0, me.then)(Yi, _i, (te, re) => te + re), (0, me.then)(_i, (0, me.optional)((0, me.preceded)(Yi, on(/[0-9]*/))), (te, re) => te + (re !== null ? "." + re : ""))]), sn((0, me.or)([Fm, Rm]), (0, me.optional)((0, me.or)([Io, Ki])), _i, (te, re, ae) => te + (re || "") + ae), (te, re) => ["doubleConstantExpr", ["value", te + re]]), Jy = (0, me.or)([(0, me.map)((0, me.preceded)(Yi, _i), (te) => ["decimalConstantExpr", ["value", "." + te]]), (0, me.then)((0, me.followed)(_i, Yi), (0, me.optional)(_i), (te, re) => ["decimalConstantExpr", ["value", te + "." + (re !== null ? re : "")]])]);
+  var Ha = (0, me.map)(_i, (te) => ["integerConstantExpr", ["value", te]]), Yy = (0, me.followed)((0, me.or)([Wy, Jy, Ha]), (0, me.peek)((0, me.not)(on(/[a-zA-Z]/), ["no alphabetical characters after numeric literal"]))), Ky = (0, me.map)((0, me.followed)(Yi, (0, me.peek)((0, me.not)(Yi, ["context item should not be followed by another ."]))), () => ["contextItemExpr"]), hh = (0, me.or)([Bo, Xs, ju, Yg, mi, ty, Qi, Uu, eh, Do, Kg, js, Xu, Qg, Mu, Ku, Gu, Yu]), Qy = zr(Rt([Gs], "argumentPlaceholder")), Zy = (0, me.or)([Gs, vr, Io]), e0 = (0, me.preceded)((0, me.peek)((0, me.not)(on(/[{}<&]/), ["elementContentChar cannot be {, }, <, or &"])), xr), t0 = (0, me.map)((0, me.delimited)(hm, (0, me.star)((0, me.preceded)((0, me.peek)((0, me.not)(Ou, ['CDataSection content may not contain "]]>"'])), xr)), Ou, true), (te) => ["CDataSection", te.join("")]), n0 = (0, me.preceded)((0, me.peek)((0, me.not)(on(/["{}<&]/), ['quotAttrValueContentChar cannot be ", {, }, <, or &'])), xr), r0 = (0, me.preceded)((0, me.peek)((0, me.not)(on(/['{}<&]/), ["aposAttrValueContentChar cannot be ', {, }, <, or &"])), xr), i0 = (0, me.map)((0, me.star)((0, me.or)([(0, me.preceded)((0, me.peek)((0, me.not)(Ki, [])), xr), (0, me.map)(qe([Ki, (0, me.peek)((0, me.not)(Ki, []))], xr), (te) => "-" + te)])), (te) => te.join("")), s0 = (0, me.map)((0, me.delimited)(fm, i0, mm, true), (te) => ["computedCommentConstructor", ["argExpr", ["stringConstantExpr", ["value", te]]]]);
   const o0 = (0, me.filter)(Cn, (te) => te.toLowerCase() !== "xml", ['A processing instruction target cannot be "xml"']), a0 = (0, me.map)((0, me.star)((0, me.preceded)((0, me.peek)((0, me.not)(Du, [])), xr)), (te) => te.join(""));
-  var l0 = (0, me.then)((0, me.preceded)(gm, (0, me.cut)(o0)), (0, me.cut)((0, me.followed)((0, me.optional)((0, me.preceded)(Bo, a0)), Du)), (te, re) => ["computedPIConstructor", ["piTarget", te], ["piValueExpr", ["stringConstantExpr", ["value", re]]]]), Ga = (0, me.map)(Dm, () => ["stepExpr", ["xpathAxis", "descendant-or-self"], ["anyKindTest"]]), c0 = (0, me.or)([mg, gg]), u0 = (0, me.map)((0, me.star)((0, me.followed)(xr, (0, me.peek)((0, me.not)(Cu, ["Pragma contents should not contain '#)'"])))), (te) => te.join("")), h0 = (0, me.map)((0, me.followed)((0, me.or)([Zm, eg, Lu, tg, $u, ng]), fn), (te) => te + "Op"), d0 = (0, me.or)([(0, me.followed)(Rt([Vm], "isOp"), fn), Rt([Nm], "nodeBeforeOp"), Rt([Sm], "nodeAfterOp")]), p0 = (0, me.or)([Rt([Jr], "equalOp"), Rt([Tm], "notEqualOp"), Rt([Cm], "lessThanOrEqualOp"), Rt([Ru], "lessThanOp"), Rt([Im], "greaterThanOrEqualOp"), Rt([Na], "greaterThanOp")]), f0 = (0, me.map)($g, () => ["annotation", ["annotationName", "updating"]]);
-  const m0 = (0, me.or)([Fa, vg]), g0 = (0, me.or)([bg, xg]);
-  var y0 = (0, me.or)([fy, my, gy, yy, _y, Bu, wy, vy, by, xy, Ay]), _0 = (0, me.map)(ze([qn, We, wg, We], (0, me.or)([Fa, qu])), (te) => ["boundarySpaceDecl", te]), w0 = (0, me.map)(ze([qn, We, Gg, We], (0, me.or)([Fa, qu])), (te) => ["constructionDecl", te]), v0 = (0, me.map)(ze([qn, We, jg, We], (0, me.or)([Xg, qg])), (te) => ["orderingModeDecl", te]), b0 = (0, me.map)(ze([qn, We, yi, We, Da, We, Ca, We], (0, me.or)([zu, Vu])), (te) => ["emptyOrderDecl", te]), x0 = (0, me.then)(ze([qn, We, Ag, We], m0), ze([ke, pn, ke], g0), (te, re) => ["copyNamespacesDecl", ["preserveMode", te], ["inheritMode", re]]);
+  var l0 = (0, me.then)((0, me.preceded)(gm, (0, me.cut)(o0)), (0, me.cut)((0, me.followed)((0, me.optional)((0, me.preceded)(Fo, a0)), Du)), (te, re) => ["computedPIConstructor", ["piTarget", te], ["piValueExpr", ["stringConstantExpr", ["value", re]]]]), Ga = (0, me.map)(Dm, () => ["stepExpr", ["xpathAxis", "descendant-or-self"], ["anyKindTest"]]), c0 = (0, me.or)([mg, gg]), u0 = (0, me.map)((0, me.star)((0, me.followed)(xr, (0, me.peek)((0, me.not)(Cu, ["Pragma contents should not contain '#)'"])))), (te) => te.join("")), h0 = (0, me.map)((0, me.followed)((0, me.or)([Zm, eg, Lu, tg, $u, ng]), fn), (te) => te + "Op"), d0 = (0, me.or)([(0, me.followed)(Rt([Vm], "isOp"), fn), Rt([Nm], "nodeBeforeOp"), Rt([Sm], "nodeAfterOp")]), p0 = (0, me.or)([Rt([Jr], "equalOp"), Rt([Tm], "notEqualOp"), Rt([Cm], "lessThanOrEqualOp"), Rt([Ru], "lessThanOp"), Rt([Im], "greaterThanOrEqualOp"), Rt([Na], "greaterThanOp")]), f0 = (0, me.map)($g, () => ["annotation", ["annotationName", "updating"]]);
+  const m0 = (0, me.or)([Ba, vg]), g0 = (0, me.or)([bg, xg]);
+  var y0 = (0, me.or)([fy, my, gy, yy, _y, Fu, wy, vy, by, xy, Ay]), _0 = (0, me.map)(qe([qn, Ve, wg, Ve], (0, me.or)([Ba, qu])), (te) => ["boundarySpaceDecl", te]), w0 = (0, me.map)(qe([qn, Ve, Gg, Ve], (0, me.or)([Ba, qu])), (te) => ["constructionDecl", te]), v0 = (0, me.map)(qe([qn, Ve, jg, Ve], (0, me.or)([Xg, qg])), (te) => ["orderingModeDecl", te]), b0 = (0, me.map)(qe([qn, Ve, yi, Ve, Da, Ve, Ca, Ve], (0, me.or)([zu, Vu])), (te) => ["emptyOrderDecl", te]), x0 = (0, me.then)(qe([qn, Ve, Ag, Ve], m0), qe([Pe, pn, Pe], g0), (te, re) => ["copyNamespacesDecl", ["preserveMode", te], ["inheritMode", re]]);
   function ja(te) {
     switch (te[0]) {
       case "constantExpr":
@@ -12778,7 +12778,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
   function dh(te) {
     if (!(1 <= te && 55295 >= te || 57344 <= te && 65533 >= te || 65536 <= te && 1114111 >= te)) throw Error("XQST0090: The character reference " + te + " (" + te.toString(16) + ") does not reference a valid codePoint.");
   }
-  function Po(te) {
+  function ko(te) {
     return te.replace(/(&[^;]+);/g, (re) => {
       if (/^&#x/.test(re)) return re = parseInt(re.slice(3, -1), 16), dh(re), String.fromCodePoint(re);
       if (/^&#/.test(re)) return re = parseInt(re.slice(2, -1), 10), dh(re), String.fromCodePoint(re);
@@ -12809,8 +12809,8 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
       if (typeof pe != "string") ue.push(pe);
       else if (ae && /^\s*$/.test(pe)) {
         const _e = le[ye + 1];
-        (_e && _e[0] === "CDataSection" || (ye = le[ye - 1]) && ye[0] === "CDataSection") && ue.push(Po(pe));
-      } else ue.push(Po(pe));
+        (_e && _e[0] === "CDataSection" || (ye = le[ye - 1]) && ye[0] === "CDataSection") && ue.push(ko(pe));
+      } else ue.push(ko(pe));
       return ue;
     }, []), !le.length) return le;
     if (1 < le.length || re) for (te = 0; te < le.length; te++) typeof le[te] == "string" && (le[te] = ["stringConstantExpr", ["value", le[te]]]);
@@ -12821,47 +12821,47 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
   }
   var mh = (0, me.then)(Ut, (0, me.optional)(Gs), (te, re) => re !== null ? ["singleType", ["atomicType", ...te], ["optional"]] : ["singleType", ["atomicType", ...te]]), gh = (0, me.map)(Ut, (te) => ["atomicType", ...te]);
   const yh = /* @__PURE__ */ new Map();
-  function Kr(te) {
+  function Yr(te) {
     function re(xe, Oe) {
-      return Oe.reduce((Ve, Nt) => [Nt[0], ["firstOperand", Ve], ["secondOperand", Nt[1]]], xe);
+      return Oe.reduce((ze, Nt) => [Nt[0], ["firstOperand", ze], ["secondOperand", Nt[1]]], xe);
     }
-    function ae(xe, Oe, Ve) {
-      return (0, me.then)(xe, (0, me.star)((0, me.then)(dt(Oe, ke), (0, me.cut)(xe), (Nt, Mt) => [Nt, Mt])), Ve);
+    function ae(xe, Oe, ze) {
+      return (0, me.then)(xe, (0, me.star)((0, me.then)(dt(Oe, Pe), (0, me.cut)(xe), (Nt, Mt) => [Nt, Mt])), ze);
     }
-    function le(xe, Oe, Ve = "firstOperand", Nt = "secondOperand") {
-      return (0, me.then)(xe, (0, me.optional)((0, me.then)(dt(Oe, ke), (0, me.cut)(xe), (Mt, On) => [Mt, On])), (Mt, On) => On === null ? Mt : [On[0], [Ve, Mt], [Nt, On[1]]]);
+    function le(xe, Oe, ze = "firstOperand", Nt = "secondOperand") {
+      return (0, me.then)(xe, (0, me.optional)((0, me.then)(dt(Oe, Pe), (0, me.cut)(xe), (Mt, On) => [Mt, On])), (Mt, On) => On === null ? Mt : [On[0], [ze, Mt], [Nt, On[1]]]);
     }
     function ue(xe) {
-      return te.Ka ? (Oe, Ve) => {
-        if (Oe = xe(Oe, Ve), !Oe.success) return Oe;
-        const Nt = Ae.has(Ve) ? Ae.get(Ve) : { offset: Ve, line: -1, ga: -1 }, Mt = Ae.has(Oe.offset) ? Ae.get(Oe.offset) : { offset: Oe.offset, line: -1, ga: -1 };
-        return Ae.set(Ve, Nt), Ae.set(Oe.offset, Mt), Ve = Oe.value.Xa, (0, me.okWithValue)(Oe.offset, ["x:stackTrace", Object.assign({ start: Nt, end: Mt }, Ve ? { Xa: Ve } : {}), Oe.value]);
+      return te.Ka ? (Oe, ze) => {
+        if (Oe = xe(Oe, ze), !Oe.success) return Oe;
+        const Nt = Ae.has(ze) ? Ae.get(ze) : { offset: ze, line: -1, ga: -1 }, Mt = Ae.has(Oe.offset) ? Ae.get(Oe.offset) : { offset: Oe.offset, line: -1, ga: -1 };
+        return Ae.set(ze, Nt), Ae.set(Oe.offset, Mt), ze = Oe.value.Xa, (0, me.okWithValue)(Oe.offset, ["x:stackTrace", Object.assign({ start: Nt, end: Mt }, ze ? { Xa: ze } : {}), Oe.value]);
       } : xe;
     }
     function pe(xe, Oe) {
-      return Yh(xe, Oe);
+      return Kh(xe, Oe);
     }
     function ye(xe, Oe) {
       return hl(xe, Oe);
     }
     function _e(xe, Oe) {
-      return ue((0, me.or)([Sv, Rv, jv, Dv, cv, Uv, Pv, Hv, kv, Lv, sv]))(xe, Oe);
+      return ue((0, me.or)([Sv, Rv, jv, Dv, cv, Uv, kv, Hv, Pv, Lv, sv]))(xe, Oe);
     }
     function ve(xe, Oe) {
-      return ae(_e, pn, (Ve, Nt) => Nt.length === 0 ? Ve : ["sequenceExpr", Ve, ...Nt.map((Mt) => Mt[1])])(xe, Oe);
+      return ae(_e, pn, (ze, Nt) => Nt.length === 0 ? ze : ["sequenceExpr", ze, ...Nt.map((Mt) => Mt[1])])(xe, Oe);
     }
-    const Ae = /* @__PURE__ */ new Map(), De = (0, me.preceded)(Su, (0, me.followed)(dt(ve, ke), Iu)), Be = (0, me.map)(te.xa ? (0, me.or)([dt((0, me.star)((0, me.or)([Ma, La, $a, on(/[^"&]/)])), So), dt((0, me.star)((0, me.or)([Ma, La, Ua, on(/[^'&]/)])), Co)]) : (0, me.or)([dt((0, me.star)((0, me.or)([$a, on(/[^"]/)])), So), dt((0, me.star)((0, me.or)([Ua, on(/[^']/)])), Co)]), (xe) => xe.join("")), je = (0, me.or)([(0, me.map)(ze([mi, ke], (0, me.delimited)((0, me.followed)(Jt, ke), (0, me.then)(uh, ze([ke, pn, ke], Ut), (xe, Oe) => [["elementName", xe], ["typeName", ...Oe]]), (0, me.preceded)(ke, zt))), ([xe, Oe]) => ["elementTest", xe, Oe]), (0, me.map)(ze([mi, ke], (0, me.delimited)(Jt, uh, zt)), (xe) => ["elementTest", ["elementName", xe]]), (0, me.map)(ze([mi, ke], (0, me.delimited)(Jt, ke, zt)), () => ["elementTest"])]), He = (0, me.or)([(0, me.map)(Ut, (xe) => ["QName", ...xe]), (0, me.map)(vr, () => ["star"])]), rt = (0, me.or)([(0, me.map)(ze([Xs, ke], (0, me.delimited)((0, me.followed)(Jt, ke), (0, me.then)(He, ze([ke, pn, ke], Ut), (xe, Oe) => [["attributeName", xe], ["typeName", ...Oe]]), (0, me.preceded)(ke, zt))), ([xe, Oe]) => ["attributeTest", xe, Oe]), (0, me.map)(ze([Xs, ke], (0, me.delimited)(Jt, He, zt)), (xe) => ["attributeTest", ["attributeName", xe]]), (0, me.map)(ze([Xs, ke], (0, me.delimited)(Jt, ke, zt)), () => ["attributeTest"])]), pt = (0, me.map)(ze([Mu, ke, Jt], (0, me.followed)(Ut, zt)), (xe) => ["schemaElementTest", ...xe]), At = (0, me.map)((0, me.delimited)(Ey, dt(Ut, ke), zt), (xe) => ["schemaAttributeTest", ...xe]), kt = (0, me.map)((0, me.preceded)(Ty, (0, me.followed)(dt((0, me.optional)((0, me.or)([je, pt])), ke), zt)), (xe) => ["documentTest", ...xe ? [xe] : []]), In = (0, me.or)([(0, me.map)((0, me.preceded)(Ny, (0, me.followed)(dt((0, me.or)([Cn, Be]), ke), zt)), (xe) => ["piTest", ["piTarget", xe]]), zr(Rt([Cy], "piTest"))]), Qr = (0, me.or)([kt, je, rt, pt, At, In, Xy, qy, zy, Vy]), vi = (0, me.or)([(0, me.map)((0, me.preceded)(vm, Cn), (xe) => ["Wildcard", ["star"], ["NCName", xe]]), zr(Rt([vr], "Wildcard")), (0, me.map)((0, me.followed)(ch, vr), (xe) => ["Wildcard", ["uri", xe], ["star"]]), (0, me.map)((0, me.followed)(Cn, wm), (xe) => ["Wildcard", ["NCName", xe], ["star"]])]), Vs = (0, me.or)([vi, (0, me.map)(Ut, (xe) => ["nameTest", ...xe])]), Ar = (0, me.or)([Qr, Vs]), M_ = (0, me.map)((0, me.delimited)((0, me.followed)(Jt, ke), (0, me.then)(Ar, (0, me.star)((0, me.preceded)(dt(Ta, ke), Ar)), (xe, Oe) => [xe].concat(Oe)), (0, me.followed)(ke, zt), true), (xe) => ["unionNodeTest", ...xe]), ol = te.version === 4 ? (0, me.or)([M_, Ar]) : Ar, L_ = te.version === 4 ? (0, me.or)([(0, me.map)((0, me.preceded)(Fu, ol), (xe) => ["stepExpr", ["xpathAxis", "attribute"], xe]), (0, me.map)(Ar, (xe) => ["stepExpr", ["xpathAxis", "child"], xe])]) : (0, me.then)((0, me.optional)(Fu), Ar, (xe, Oe) => xe !== null || Oe[0] === "attributeTest" || Oe[0] === "schemaAttributeTest" ? ["stepExpr", ["xpathAxis", "attribute"], Oe] : ["stepExpr", ["xpathAxis", "child"], Oe]), $_ = (0, me.or)([(0, me.then)(Gy, ol, (xe, Oe) => ["stepExpr", ["xpathAxis", xe], Oe]), L_]), U_ = (0, me.map)(Om, () => ["stepExpr", ["xpathAxis", "parent"], ["anyKindTest"]]), H_ = (0, me.or)([(0, me.then)(jy, ol, (xe, Oe) => ["stepExpr", ["xpathAxis", xe], Oe]), U_]), G_ = (0, me.map)((0, me.star)((0, me.preceded)(ke, De)), (xe) => 0 < xe.length ? ["predicates", ...xe] : void 0), j_ = (0, me.then)((0, me.or)([H_, $_]), G_, (xe, Oe) => Oe === void 0 ? xe : xe.concat([Oe])), al = (0, me.or)([Ky, (0, me.map)(Be, (xe) => ["stringConstantExpr", ["value", te.xa ? Po(xe) : xe]])]), ll = (0, me.or)([(0, me.delimited)(Jt, dt(ve, ke), zt), (0, me.map)((0, me.delimited)(Jt, ke, zt), () => ["sequenceExpr"])]), Jh = (0, me.or)([_e, Qy]), $o = (0, me.map)((0, me.delimited)(Jt, dt((0, me.optional)((0, me.then)(Jh, (0, me.star)((0, me.preceded)(dt(pn, ke), Jh)), (xe, Oe) => [xe, ...Oe])), ke), zt), (xe) => xe !== null ? xe : []), X_ = (0, me.preceded)((0, me.not)(sn(hh, ke, Jt, () => {
-    }), ["cannot use reserved keyword for function names"]), ue((0, me.then)(Ut, (0, me.preceded)(ke, $o), (xe, Oe) => {
+    const Ae = /* @__PURE__ */ new Map(), De = (0, me.preceded)(Su, (0, me.followed)(dt(ve, Pe), Iu)), Re = (0, me.map)(te.xa ? (0, me.or)([dt((0, me.star)((0, me.or)([Ma, La, $a, on(/[^"&]/)])), So), dt((0, me.star)((0, me.or)([Ma, La, Ua, on(/[^'&]/)])), Co)]) : (0, me.or)([dt((0, me.star)((0, me.or)([$a, on(/[^"]/)])), So), dt((0, me.star)((0, me.or)([Ua, on(/[^']/)])), Co)]), (xe) => xe.join("")), Ge = (0, me.or)([(0, me.map)(qe([mi, Pe], (0, me.delimited)((0, me.followed)(Jt, Pe), (0, me.then)(uh, qe([Pe, pn, Pe], Ut), (xe, Oe) => [["elementName", xe], ["typeName", ...Oe]]), (0, me.preceded)(Pe, qt))), ([xe, Oe]) => ["elementTest", xe, Oe]), (0, me.map)(qe([mi, Pe], (0, me.delimited)(Jt, uh, qt)), (xe) => ["elementTest", ["elementName", xe]]), (0, me.map)(qe([mi, Pe], (0, me.delimited)(Jt, Pe, qt)), () => ["elementTest"])]), Ue = (0, me.or)([(0, me.map)(Ut, (xe) => ["QName", ...xe]), (0, me.map)(vr, () => ["star"])]), tt = (0, me.or)([(0, me.map)(qe([Xs, Pe], (0, me.delimited)((0, me.followed)(Jt, Pe), (0, me.then)(Ue, qe([Pe, pn, Pe], Ut), (xe, Oe) => [["attributeName", xe], ["typeName", ...Oe]]), (0, me.preceded)(Pe, qt))), ([xe, Oe]) => ["attributeTest", xe, Oe]), (0, me.map)(qe([Xs, Pe], (0, me.delimited)(Jt, Ue, qt)), (xe) => ["attributeTest", ["attributeName", xe]]), (0, me.map)(qe([Xs, Pe], (0, me.delimited)(Jt, Pe, qt)), () => ["attributeTest"])]), pt = (0, me.map)(qe([Mu, Pe, Jt], (0, me.followed)(Ut, qt)), (xe) => ["schemaElementTest", ...xe]), At = (0, me.map)((0, me.delimited)(Ey, dt(Ut, Pe), qt), (xe) => ["schemaAttributeTest", ...xe]), Pt = (0, me.map)((0, me.preceded)(Ty, (0, me.followed)(dt((0, me.optional)((0, me.or)([Ge, pt])), Pe), qt)), (xe) => ["documentTest", ...xe ? [xe] : []]), In = (0, me.or)([(0, me.map)((0, me.preceded)(Ny, (0, me.followed)(dt((0, me.or)([Cn, Re]), Pe), qt)), (xe) => ["piTest", ["piTarget", xe]]), zr(Rt([Cy], "piTest"))]), Qr = (0, me.or)([Pt, Ge, tt, pt, At, In, Xy, qy, zy, Vy]), vi = (0, me.or)([(0, me.map)((0, me.preceded)(vm, Cn), (xe) => ["Wildcard", ["star"], ["NCName", xe]]), zr(Rt([vr], "Wildcard")), (0, me.map)((0, me.followed)(ch, vr), (xe) => ["Wildcard", ["uri", xe], ["star"]]), (0, me.map)((0, me.followed)(Cn, wm), (xe) => ["Wildcard", ["NCName", xe], ["star"]])]), Vs = (0, me.or)([vi, (0, me.map)(Ut, (xe) => ["nameTest", ...xe])]), Ar = (0, me.or)([Qr, Vs]), M_ = (0, me.map)((0, me.delimited)((0, me.followed)(Jt, Pe), (0, me.then)(Ar, (0, me.star)((0, me.preceded)(dt(Ta, Pe), Ar)), (xe, Oe) => [xe].concat(Oe)), (0, me.followed)(Pe, qt), true), (xe) => ["unionNodeTest", ...xe]), ol = te.version === 4 ? (0, me.or)([M_, Ar]) : Ar, L_ = te.version === 4 ? (0, me.or)([(0, me.map)((0, me.preceded)(Bu, ol), (xe) => ["stepExpr", ["xpathAxis", "attribute"], xe]), (0, me.map)(Ar, (xe) => ["stepExpr", ["xpathAxis", "child"], xe])]) : (0, me.then)((0, me.optional)(Bu), Ar, (xe, Oe) => xe !== null || Oe[0] === "attributeTest" || Oe[0] === "schemaAttributeTest" ? ["stepExpr", ["xpathAxis", "attribute"], Oe] : ["stepExpr", ["xpathAxis", "child"], Oe]), $_ = (0, me.or)([(0, me.then)(Gy, ol, (xe, Oe) => ["stepExpr", ["xpathAxis", xe], Oe]), L_]), U_ = (0, me.map)(Om, () => ["stepExpr", ["xpathAxis", "parent"], ["anyKindTest"]]), H_ = (0, me.or)([(0, me.then)(jy, ol, (xe, Oe) => ["stepExpr", ["xpathAxis", xe], Oe]), U_]), G_ = (0, me.map)((0, me.star)((0, me.preceded)(Pe, De)), (xe) => 0 < xe.length ? ["predicates", ...xe] : void 0), j_ = (0, me.then)((0, me.or)([H_, $_]), G_, (xe, Oe) => Oe === void 0 ? xe : xe.concat([Oe])), al = (0, me.or)([Yy, (0, me.map)(Re, (xe) => ["stringConstantExpr", ["value", te.xa ? ko(xe) : xe]])]), ll = (0, me.or)([(0, me.delimited)(Jt, dt(ve, Pe), qt), (0, me.map)((0, me.delimited)(Jt, Pe, qt), () => ["sequenceExpr"])]), Jh = (0, me.or)([_e, Qy]), $o = (0, me.map)((0, me.delimited)(Jt, dt((0, me.optional)((0, me.then)(Jh, (0, me.star)((0, me.preceded)(dt(pn, Pe), Jh)), (xe, Oe) => [xe, ...Oe])), Pe), qt), (xe) => xe !== null ? xe : []), X_ = (0, me.preceded)((0, me.not)(sn(hh, Pe, Jt, () => {
+    }), ["cannot use reserved keyword for function names"]), ue((0, me.then)(Ut, (0, me.preceded)(Pe, $o), (xe, Oe) => {
       Oe = ["functionCallExpr", ["functionName", ...xe], Oe !== null ? ["arguments", ...Oe] : ["arguments"]];
-      const Ve = xe[0].prefix, Nt = xe[0].URI;
-      return xe = xe[1], Oe.Xa = Ve ? `${Ve}:${xe}` : Nt ? `Q{${Nt}}${xe}` : xe, Oe;
-    }))), q_ = (0, me.then)(Ut, (0, me.preceded)(xm, Ha), (xe, Oe) => ["namedFunctionRef", ["functionName", ...xe], Oe]), ir = (0, me.delimited)(Vr, dt((0, me.optional)(ve), ke), Wr), Kh = (0, me.map)(ir, (xe) => xe || ["sequenceExpr"]), Er = (0, me.or)([(0, me.map)(By, () => [["voidSequenceType"]]), (0, me.then)(pe, (0, me.optional)((0, me.preceded)(ke, Zy)), (xe, Oe) => [xe, ...Oe !== null ? [["occurrenceIndicator", Oe]] : []])]), cl = (0, me.then)(ze([Bu, ke], Ut), (0, me.optional)((0, me.followed)((0, me.then)(ze([Jt, ke], al), (0, me.star)(ze([pn, ke], al)), (xe, Oe) => xe.concat(Oe)), zt)), (xe, Oe) => ["annotation", ["annotationName", ...xe], ...Oe ? ["arguments", Oe] : []]), z_ = (0, me.map)(ze([Qi, ke, Jt, ke, vr, ke], zt), () => ["anyFunctionTest"]), V_ = (0, me.then)(ze([Qi, ke, Jt, ke], (0, me.optional)(ae(Er, pn, (xe, Oe) => xe.concat.apply(xe, Oe.map((Ve) => Ve[1]))))), ze([ke, zt, We, rr, We], Er), (xe, Oe) => ["typedFunctionTest", ["paramTypeList", ["sequenceType", ...xe || []]], ["sequenceType", ...Oe]]), W_ = (0, me.then)((0, me.star)(cl), (0, me.or)([z_, V_]), (xe, Oe) => [Oe[0], ...xe, ...Oe.slice(1)]), J_ = (0, me.map)(ze([Do, ke, Jt, ke, vr, ke], zt), () => ["anyMapTest"]), K_ = (0, me.then)(ze([Do, ke, Jt, ke], gh), ze([ke, pn], (0, me.followed)(dt(Er, ke), zt)), (xe, Oe) => ["typedMapTest", xe, ["sequenceType", ...Oe]]), Y_ = (0, me.or)([J_, K_]), Q_ = (0, me.map)(ze([Fo, ke, Jt, ke, vr, ke], zt), () => ["anyArrayTest"]), Z_ = (0, me.map)(ze([Fo, ke, Jt], (0, me.followed)(dt(Er, ke), zt)), (xe) => ["typedArrayTest", ["sequenceType", ...xe]]), ew = (0, me.or)([Q_, Z_]), tw = (0, me.map)((0, me.delimited)(Jt, dt(pe, ke), zt), (xe) => ["parenthesizedItemType", xe]), Yh = (0, me.or)([Qr, zr(Rt([Fy], "anyItemType")), W_, Y_, ew, gh, tw]), as = (0, me.map)(ze([rr, We], Er), (xe) => ["typeDeclaration", ...xe]), nw = (0, me.then)((0, me.preceded)(br, Ut), (0, me.optional)((0, me.preceded)(We, as)), (xe, Oe) => ["param", ["varName", ...xe], ...Oe ? [Oe] : []]), Qh = ae(nw, pn, (xe, Oe) => [xe, ...Oe.map((Ve) => Ve[1])]), rw = Ea((0, me.star)(cl), ze([ke, Qi, ke, Jt, ke], (0, me.optional)(Qh)), ze([ke, zt, ke], (0, me.optional)((0, me.map)(ze([rr, ke], (0, me.followed)(Er, ke)), (xe) => ["typeDeclaration", ...xe]))), Kh, (xe, Oe, Ve, Nt) => ["inlineFunctionExpr", ...xe, ["paramList", ...Oe || []], ...Ve ? [Ve] : [], ["functionBody", Nt]]), iw = (0, me.or)([q_, rw]), sw = (0, me.map)(_e, (xe) => ["mapKeyExpr", xe]), ow = (0, me.map)(_e, (xe) => ["mapValueExpr", xe]), aw = (0, me.then)(sw, (0, me.preceded)(dt(Hs, ke), ow), (xe, Oe) => ["mapConstructorEntry", xe, Oe]), lw = (0, me.preceded)(Do, (0, me.delimited)(dt(Vr, ke), (0, me.map)((0, me.optional)(ae(aw, dt(pn, ke), (xe, Oe) => [xe, ...Oe.map((Ve) => Ve[1])])), (xe) => xe ? ["mapConstructor", ...xe] : ["mapConstructor"]), (0, me.preceded)(ke, Wr))), cw = (0, me.map)((0, me.delimited)(Su, dt((0, me.optional)(ae(_e, pn, (xe, Oe) => [xe, ...Oe.map((Ve) => Ve[1])].map((Ve) => ["arrayElem", Ve]))), ke), Iu), (xe) => ["squareArray", ...xe !== null ? xe : []]), uw = (0, me.map)((0, me.preceded)(Fo, (0, me.preceded)(ke, ir)), (xe) => ["curlyArray", ...xe !== null ? [["arrayElem", xe]] : []]), hw = (0, me.map)((0, me.or)([cw, uw]), (xe) => ["arrayConstructor", xe]), Zh = (0, me.map)((0, me.star)((0, me.preceded)((0, me.peek)((0, me.not)((0, me.or)([rh, ih, nh]), ["String constructors can not contain interpolation characters"])), xr)), (xe) => ["stringConstructorChars", xe.join("")]), dw = (0, me.map)((0, me.delimited)(rh, ve, ih, true), (xe) => ["stringConstructorInterpolation", xe]), pw = (0, me.then)(Zh, (0, me.star)((0, me.then)(dw, Zh, (xe, Oe) => [xe, Oe])), (xe, Oe) => {
+      const ze = xe[0].prefix, Nt = xe[0].URI;
+      return xe = xe[1], Oe.Xa = ze ? `${ze}:${xe}` : Nt ? `Q{${Nt}}${xe}` : xe, Oe;
+    }))), q_ = (0, me.then)(Ut, (0, me.preceded)(xm, Ha), (xe, Oe) => ["namedFunctionRef", ["functionName", ...xe], Oe]), ir = (0, me.delimited)(Vr, dt((0, me.optional)(ve), Pe), Wr), Yh = (0, me.map)(ir, (xe) => xe || ["sequenceExpr"]), Er = (0, me.or)([(0, me.map)(Fy, () => [["voidSequenceType"]]), (0, me.then)(pe, (0, me.optional)((0, me.preceded)(Pe, Zy)), (xe, Oe) => [xe, ...Oe !== null ? [["occurrenceIndicator", Oe]] : []])]), cl = (0, me.then)(qe([Fu, Pe], Ut), (0, me.optional)((0, me.followed)((0, me.then)(qe([Jt, Pe], al), (0, me.star)(qe([pn, Pe], al)), (xe, Oe) => xe.concat(Oe)), qt)), (xe, Oe) => ["annotation", ["annotationName", ...xe], ...Oe ? ["arguments", Oe] : []]), z_ = (0, me.map)(qe([Qi, Pe, Jt, Pe, vr, Pe], qt), () => ["anyFunctionTest"]), V_ = (0, me.then)(qe([Qi, Pe, Jt, Pe], (0, me.optional)(ae(Er, pn, (xe, Oe) => xe.concat.apply(xe, Oe.map((ze) => ze[1]))))), qe([Pe, qt, Ve, rr, Ve], Er), (xe, Oe) => ["typedFunctionTest", ["paramTypeList", ["sequenceType", ...xe || []]], ["sequenceType", ...Oe]]), W_ = (0, me.then)((0, me.star)(cl), (0, me.or)([z_, V_]), (xe, Oe) => [Oe[0], ...xe, ...Oe.slice(1)]), J_ = (0, me.map)(qe([Do, Pe, Jt, Pe, vr, Pe], qt), () => ["anyMapTest"]), Y_ = (0, me.then)(qe([Do, Pe, Jt, Pe], gh), qe([Pe, pn], (0, me.followed)(dt(Er, Pe), qt)), (xe, Oe) => ["typedMapTest", xe, ["sequenceType", ...Oe]]), K_ = (0, me.or)([J_, Y_]), Q_ = (0, me.map)(qe([Bo, Pe, Jt, Pe, vr, Pe], qt), () => ["anyArrayTest"]), Z_ = (0, me.map)(qe([Bo, Pe, Jt], (0, me.followed)(dt(Er, Pe), qt)), (xe) => ["typedArrayTest", ["sequenceType", ...xe]]), ew = (0, me.or)([Q_, Z_]), tw = (0, me.map)((0, me.delimited)(Jt, dt(pe, Pe), qt), (xe) => ["parenthesizedItemType", xe]), Kh = (0, me.or)([Qr, zr(Rt([By], "anyItemType")), W_, K_, ew, gh, tw]), as = (0, me.map)(qe([rr, Ve], Er), (xe) => ["typeDeclaration", ...xe]), nw = (0, me.then)((0, me.preceded)(br, Ut), (0, me.optional)((0, me.preceded)(Ve, as)), (xe, Oe) => ["param", ["varName", ...xe], ...Oe ? [Oe] : []]), Qh = ae(nw, pn, (xe, Oe) => [xe, ...Oe.map((ze) => ze[1])]), rw = Ea((0, me.star)(cl), qe([Pe, Qi, Pe, Jt, Pe], (0, me.optional)(Qh)), qe([Pe, qt, Pe], (0, me.optional)((0, me.map)(qe([rr, Pe], (0, me.followed)(Er, Pe)), (xe) => ["typeDeclaration", ...xe]))), Yh, (xe, Oe, ze, Nt) => ["inlineFunctionExpr", ...xe, ["paramList", ...Oe || []], ...ze ? [ze] : [], ["functionBody", Nt]]), iw = (0, me.or)([q_, rw]), sw = (0, me.map)(_e, (xe) => ["mapKeyExpr", xe]), ow = (0, me.map)(_e, (xe) => ["mapValueExpr", xe]), aw = (0, me.then)(sw, (0, me.preceded)(dt(Hs, Pe), ow), (xe, Oe) => ["mapConstructorEntry", xe, Oe]), lw = (0, me.preceded)(Do, (0, me.delimited)(dt(Vr, Pe), (0, me.map)((0, me.optional)(ae(aw, dt(pn, Pe), (xe, Oe) => [xe, ...Oe.map((ze) => ze[1])])), (xe) => xe ? ["mapConstructor", ...xe] : ["mapConstructor"]), (0, me.preceded)(Pe, Wr))), cw = (0, me.map)((0, me.delimited)(Su, dt((0, me.optional)(ae(_e, pn, (xe, Oe) => [xe, ...Oe.map((ze) => ze[1])].map((ze) => ["arrayElem", ze]))), Pe), Iu), (xe) => ["squareArray", ...xe !== null ? xe : []]), uw = (0, me.map)((0, me.preceded)(Bo, (0, me.preceded)(Pe, ir)), (xe) => ["curlyArray", ...xe !== null ? [["arrayElem", xe]] : []]), hw = (0, me.map)((0, me.or)([cw, uw]), (xe) => ["arrayConstructor", xe]), Zh = (0, me.map)((0, me.star)((0, me.preceded)((0, me.peek)((0, me.not)((0, me.or)([rh, ih, nh]), ["String constructors can not contain interpolation characters"])), xr)), (xe) => ["stringConstructorChars", xe.join("")]), dw = (0, me.map)((0, me.delimited)(rh, ve, ih, true), (xe) => ["stringConstructorInterpolation", xe]), pw = (0, me.then)(Zh, (0, me.star)((0, me.then)(dw, Zh, (xe, Oe) => [xe, Oe])), (xe, Oe) => {
       xe = [xe];
-      for (const [Ve, Nt] of Oe) xe.push(Ve, Nt);
+      for (const [ze, Nt] of Oe) xe.push(ze, Nt);
       return xe;
-    }), fw = (0, me.map)((0, me.delimited)(Ry, pw, nh, true), (xe) => ["stringConstructor", ...xe]), ed = (0, me.or)([Cn, Ha, ll, vr]), mw = (0, me.map)((0, me.preceded)(Gs, (0, me.preceded)(ke, ed)), (xe) => xe === "*" ? ["unaryLookup", ["star"]] : typeof xe == "string" ? ["unaryLookup", ["NCName", xe]] : ["unaryLookup", xe]), ul = (0, me.or)([Ma, La, Rt([am], "{"), Rt([lm], "}"), (0, me.map)(ir, (xe) => xe || ["sequenceExpr"])]), gw = (0, me.or)([t0, function(xe, Oe) {
+    }), fw = (0, me.map)((0, me.delimited)(Ry, pw, nh, true), (xe) => ["stringConstructor", ...xe]), ed = (0, me.or)([Cn, Ha, ll, vr]), mw = (0, me.map)((0, me.preceded)(Gs, (0, me.preceded)(Pe, ed)), (xe) => xe === "*" ? ["unaryLookup", ["star"]] : typeof xe == "string" ? ["unaryLookup", ["NCName", xe]] : ["unaryLookup", xe]), ul = (0, me.or)([Ma, La, Rt([am], "{"), Rt([lm], "}"), (0, me.map)(ir, (xe) => xe || ["sequenceExpr"])]), gw = (0, me.or)([t0, function(xe, Oe) {
       return td(xe, Oe);
-    }, ul, e0]), yw = (0, me.or)([(0, me.map)(n0, (xe) => xe.replace(/[\x20\x0D\x0A\x09]/g, " ")), ul]), _w = (0, me.or)([(0, me.map)(r0, (xe) => xe.replace(/[\x20\x0D\x0A\x09]/g, " ")), ul]), ww = (0, me.map)((0, me.or)([dt((0, me.star)((0, me.or)([$a, yw])), So), dt((0, me.star)((0, me.or)([Ua, _w])), Co)]), (xe) => ph(xe, false, false)), vw = (0, me.then)(Ro, (0, me.preceded)(dt(Jr, (0, me.optional)(Bo)), ww), (xe, Oe) => {
+    }, ul, e0]), yw = (0, me.or)([(0, me.map)(n0, (xe) => xe.replace(/[\x20\x0D\x0A\x09]/g, " ")), ul]), _w = (0, me.or)([(0, me.map)(r0, (xe) => xe.replace(/[\x20\x0D\x0A\x09]/g, " ")), ul]), ww = (0, me.map)((0, me.or)([dt((0, me.star)((0, me.or)([$a, yw])), So), dt((0, me.star)((0, me.or)([Ua, _w])), Co)]), (xe) => ph(xe, false, false)), vw = (0, me.then)(Ro, (0, me.preceded)(dt(Jr, (0, me.optional)(Fo)), ww), (xe, Oe) => {
       if (xe[0].prefix === "" && xe[1] === "xmlns") {
         if (Oe.length && typeof Oe[0] != "string") throw Error("XQST0022: A namespace declaration may not contain enclosed expressions");
         return ["namespaceDeclaration", Oe.length ? ["uri", Oe[0]] : ["uri"]];
@@ -12871,21 +12871,21 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
         return ["namespaceDeclaration", ["prefix", xe[1]], Oe.length ? ["uri", Oe[0]] : ["uri"]];
       }
       return ["attributeConstructor", ["attributeName"].concat(xe), Oe.length === 0 ? ["attributeValue"] : Oe.length === 1 && typeof Oe[0] == "string" ? ["attributeValue", Oe[0]] : ["attributeValueExpr"].concat(Oe)];
-    }), bw = (0, me.map)((0, me.star)((0, me.preceded)(Bo, (0, me.optional)(vw))), (xe) => xe.filter(Boolean)), xw = sn((0, me.preceded)(Ru, Ro), bw, (0, me.or)([(0, me.map)(dm, () => null), (0, me.then)((0, me.preceded)(Na, (0, me.star)(gw)), ze([ke, pm], (0, me.followed)(Ro, (0, me.then)((0, me.optional)(Bo), Na, () => null))), (xe, Oe) => [ph(xe, true, true), Oe])]), (xe, Oe, Ve) => {
-      var Nt = Ve;
-      if (Ve && Ve.length) {
+    }), bw = (0, me.map)((0, me.star)((0, me.preceded)(Fo, (0, me.optional)(vw))), (xe) => xe.filter(Boolean)), xw = sn((0, me.preceded)(Ru, Ro), bw, (0, me.or)([(0, me.map)(dm, () => null), (0, me.then)((0, me.preceded)(Na, (0, me.star)(gw)), qe([Pe, pm], (0, me.followed)(Ro, (0, me.then)((0, me.optional)(Fo), Na, () => null))), (xe, Oe) => [ph(xe, true, true), Oe])]), (xe, Oe, ze) => {
+      var Nt = ze;
+      if (ze && ze.length) {
         Nt = fh(xe);
-        const Mt = fh(Ve[1]);
+        const Mt = fh(ze[1]);
         if (Nt !== Mt) throw Error('XQST0118: The start and the end tag of an element constructor must be equal. "' + Nt + '" does not match "' + Mt + '"');
-        Nt = Ve[0];
+        Nt = ze[0];
       }
       return ["elementConstructor", ["tagName", ...xe], ...Oe.length ? [["attributeList", ...Oe]] : [], ...Nt && Nt.length ? [["elementContent", ...Nt]] : []];
-    }), td = (0, me.or)([xw, s0, l0]), Aw = (0, me.map)(ze([fg, ke], ir), (xe) => ["computedDocumentConstructor", ...xe ? [["argExpr", xe]] : []]), Ew = (0, me.map)(ir, (xe) => xe ? [["contentExpr", xe]] : []), Tw = (0, me.then)(ze([mi, ke], (0, me.or)([(0, me.map)(Ut, (xe) => ["tagName", ...xe]), (0, me.map)((0, me.delimited)(Vr, dt(ve, ke), Wr), (xe) => ["tagNameExpr", xe])])), (0, me.preceded)(ke, Ew), (xe, Oe) => ["computedElementConstructor", xe, ...Oe]), Nw = (0, me.then)((0, me.preceded)(Xs, (0, me.or)([(0, me.map)(ze([fn, ke], Ut), (xe) => ["tagName", ...xe]), (0, me.map)((0, me.preceded)(ke, (0, me.delimited)(Vr, dt(ve, ke), Wr)), (xe) => ["tagNameExpr", xe])])), (0, me.preceded)(ke, ir), (xe, Oe) => ["computedAttributeConstructor", xe, ["valueExpr", Oe || ["sequenceExpr"]]]), Cw = (0, me.map)(ir, (xe) => xe ? [["prefixExpr", xe]] : []), Sw = (0, me.map)(ir, (xe) => xe ? [["URIExpr", xe]] : []), Iw = (0, me.then)(ze([gi, ke], (0, me.or)([ky, Cw])), (0, me.preceded)(ke, Sw), (xe, Oe) => ["computedNamespaceConstructor", ...xe, ...Oe]), Ow = (0, me.map)(ze([Gu, ke], ir), (xe) => ["computedTextConstructor", ...xe ? [["argExpr", xe]] : []]), Dw = (0, me.map)(ze([ju, ke], ir), (xe) => ["computedCommentConstructor", ...xe ? [["argExpr", xe]] : []]), Fw = ze([Xu, ke], (0, me.then)((0, me.or)([(0, me.map)(Cn, (xe) => ["piTarget", xe]), (0, me.map)((0, me.delimited)(Vr, dt(ve, ke), Wr), (xe) => ["piTargetExpr", xe])]), (0, me.preceded)(ke, ir), (xe, Oe) => ["computedPIConstructor", xe, ...Oe ? [["piValueExpr", Oe]] : []])), Bw = (0, me.or)([Aw, Tw, Nw, Iw, Ow, Dw, Fw]), Rw = (0, me.or)([td, Bw]), nd = (0, me.or)([al, ka, ll, Yy, X_, Rw, iw, lw, hw, fw, mw]), rd = (0, me.map)(ze([Gs, ke], ed), (xe) => xe === "*" ? ["lookup", ["star"]] : typeof xe == "string" ? ["lookup", ["NCName", xe]] : ["lookup", xe]), Pw = (0, me.then)((0, me.map)(nd, (xe) => ja(xe)), (0, me.star)((0, me.or)([(0, me.map)((0, me.preceded)(ke, De), (xe) => ["predicate", xe]), (0, me.map)((0, me.preceded)(ke, $o), (xe) => ["argumentList", xe]), (0, me.preceded)(ke, rd)])), (xe, Oe) => {
-      function Ve() {
+    }), td = (0, me.or)([xw, s0, l0]), Aw = (0, me.map)(qe([fg, Pe], ir), (xe) => ["computedDocumentConstructor", ...xe ? [["argExpr", xe]] : []]), Ew = (0, me.map)(ir, (xe) => xe ? [["contentExpr", xe]] : []), Tw = (0, me.then)(qe([mi, Pe], (0, me.or)([(0, me.map)(Ut, (xe) => ["tagName", ...xe]), (0, me.map)((0, me.delimited)(Vr, dt(ve, Pe), Wr), (xe) => ["tagNameExpr", xe])])), (0, me.preceded)(Pe, Ew), (xe, Oe) => ["computedElementConstructor", xe, ...Oe]), Nw = (0, me.then)((0, me.preceded)(Xs, (0, me.or)([(0, me.map)(qe([fn, Pe], Ut), (xe) => ["tagName", ...xe]), (0, me.map)((0, me.preceded)(Pe, (0, me.delimited)(Vr, dt(ve, Pe), Wr)), (xe) => ["tagNameExpr", xe])])), (0, me.preceded)(Pe, ir), (xe, Oe) => ["computedAttributeConstructor", xe, ["valueExpr", Oe || ["sequenceExpr"]]]), Cw = (0, me.map)(ir, (xe) => xe ? [["prefixExpr", xe]] : []), Sw = (0, me.map)(ir, (xe) => xe ? [["URIExpr", xe]] : []), Iw = (0, me.then)(qe([gi, Pe], (0, me.or)([Py, Cw])), (0, me.preceded)(Pe, Sw), (xe, Oe) => ["computedNamespaceConstructor", ...xe, ...Oe]), Ow = (0, me.map)(qe([Gu, Pe], ir), (xe) => ["computedTextConstructor", ...xe ? [["argExpr", xe]] : []]), Dw = (0, me.map)(qe([ju, Pe], ir), (xe) => ["computedCommentConstructor", ...xe ? [["argExpr", xe]] : []]), Bw = qe([Xu, Pe], (0, me.then)((0, me.or)([(0, me.map)(Cn, (xe) => ["piTarget", xe]), (0, me.map)((0, me.delimited)(Vr, dt(ve, Pe), Wr), (xe) => ["piTargetExpr", xe])]), (0, me.preceded)(Pe, ir), (xe, Oe) => ["computedPIConstructor", xe, ...Oe ? [["piValueExpr", Oe]] : []])), Fw = (0, me.or)([Aw, Tw, Nw, Iw, Ow, Dw, Bw]), Rw = (0, me.or)([td, Fw]), nd = (0, me.or)([al, Pa, ll, Ky, X_, Rw, iw, lw, hw, fw, mw]), rd = (0, me.map)(qe([Gs, Pe], ed), (xe) => xe === "*" ? ["lookup", ["star"]] : typeof xe == "string" ? ["lookup", ["NCName", xe]] : ["lookup", xe]), kw = (0, me.then)((0, me.map)(nd, (xe) => ja(xe)), (0, me.star)((0, me.or)([(0, me.map)((0, me.preceded)(Pe, De), (xe) => ["predicate", xe]), (0, me.map)((0, me.preceded)(Pe, $o), (xe) => ["argumentList", xe]), (0, me.preceded)(Pe, rd)])), (xe, Oe) => {
+      function ze() {
         ld && On.length === 1 ? cs.push(["predicate", On[0]]) : On.length !== 0 && cs.push(["predicates", ...On]), On.length = 0;
       }
       function Nt(bi) {
-        Ve(), cs.length !== 0 ? (Mt[0][0] === "sequenceExpr" && 2 < Mt[0].length && (Mt = [["sequenceExpr", ...Mt]]), Mt = [["filterExpr", ...Mt], ...cs], cs.length = 0) : bi && (Mt = [["filterExpr", ...Mt]]);
+        ze(), cs.length !== 0 ? (Mt[0][0] === "sequenceExpr" && 2 < Mt[0].length && (Mt = [["sequenceExpr", ...Mt]]), Mt = [["filterExpr", ...Mt], ...cs], cs.length = 0) : bi && (Mt = [["filterExpr", ...Mt]]);
       }
       let Mt = [xe];
       const On = [], cs = [];
@@ -12895,7 +12895,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
           On.push(bi[1]);
           break;
         case "lookup":
-          ld = true, Ve(), cs.push(bi);
+          ld = true, ze(), cs.push(bi);
           break;
         case "argumentList":
           Nt(false), 1 < Mt.length && (Mt = [["sequenceExpr", ["pathExpr", ["stepExpr", ...Mt]]]]), Mt = [["dynamicFunctionInvocationExpr", ["functionItem", ...Mt], ...bi[1].length ? [["arguments", ...bi[1]]] : []]];
@@ -12904,59 +12904,59 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
           throw Error("unreachable");
       }
       return Nt(true), Mt;
-    }), ls = (0, me.or)([(0, me.map)(Pw, (xe) => ["stepExpr", ...xe]), j_]), kw = (0, me.followed)(nd, (0, me.peek)((0, me.not)((0, me.preceded)(ke, (0, me.or)([De, $o, rd])), ["primary expression not followed by predicate, argumentList, or lookup"]))), Mw = (0, me.or)([sn(ls, (0, me.preceded)(ke, Ga), (0, me.preceded)(ke, ye), (xe, Oe, Ve) => ["pathExpr", xe, Oe, ...Ve]), (0, me.then)(ls, (0, me.preceded)(dt(Oo, ke), ye), (xe, Oe) => ["pathExpr", xe, ...Oe]), kw, (0, me.map)(ls, (xe) => ["pathExpr", xe])]), hl = (0, me.or)([sn(ls, (0, me.preceded)(ke, Ga), (0, me.preceded)(ke, ye), (xe, Oe, Ve) => [xe, Oe, ...Ve]), (0, me.then)(ls, (0, me.preceded)(dt(Oo, ke), ye), (xe, Oe) => [xe, ...Oe]), (0, me.map)(ls, (xe) => [xe])]), Lw = (0, me.or)([(0, me.map)(ze([Oo, ke], hl), (xe) => ["pathExpr", ["rootExpr"], ...xe]), (0, me.then)(Ga, (0, me.preceded)(ke, hl), (xe, Oe) => ["pathExpr", ["rootExpr"], xe, ...Oe]), (0, me.map)((0, me.followed)(Oo, (0, me.not)((0, me.preceded)(ke, te.xa ? on(/[*<a-zA-Z]/) : on(/[*a-zA-Z]/)), ["Single rootExpr cannot be by followed by something that can be interpreted as a relative path"])), () => ["pathExpr", ["rootExpr"]])]), $w = Aa((0, me.or)([Mw, Lw]), yh), Uw = (0, me.preceded)(yg, (0, me.then)((0, me.optional)((0, me.or)([(0, me.map)((0, me.preceded)(ke, c0), (xe) => ["validationMode", xe]), (0, me.map)(ze([ke, _g, ke], Ut), (xe) => ["type", ...xe])])), (0, me.delimited)((0, me.preceded)(ke, Vr), dt(ve, ke), Wr), (xe, Oe) => ["validateExpr", ...xe ? [xe] : [], ["argExpr", Oe]])), Hw = (0, me.delimited)(om, (0, me.then)((0, me.preceded)(ke, Ut), (0, me.optional)((0, me.preceded)(We, u0)), (xe, Oe) => Oe ? ["pragma", ["pragmaName", xe], ["pragmaContents", Oe]] : ["pragma", ["pragmaName", xe]]), (0, me.preceded)(ke, Cu)), Gw = (0, me.map)((0, me.followed)((0, me.plus)(Hw), (0, me.preceded)(ke, (0, me.delimited)(Vr, dt((0, me.optional)(ve), ke), Wr))), (xe) => ["extensionExpr", ...xe]), jw = ue(ae($w, Am, (xe, Oe) => Oe.length === 0 ? xe : ["simpleMapExpr", xe[0] === "pathExpr" ? xe : ["pathExpr", ["stepExpr", ["filterExpr", ja(xe)]]]].concat(Oe.map((Ve) => (Ve = Ve[1], Ve[0] === "pathExpr" ? Ve : ["pathExpr", ["stepExpr", ["filterExpr", ja(Ve)]]]))))), Xw = (0, me.or)([Uw, Gw, jw]), id = (0, me.or)([(0, me.then)((0, me.or)([Rt([Yi], "unaryMinusOp"), Rt([Io], "unaryPlusOp")]), (0, me.preceded)(ke, function(xe, Oe) {
+    }), ls = (0, me.or)([(0, me.map)(kw, (xe) => ["stepExpr", ...xe]), j_]), Pw = (0, me.followed)(nd, (0, me.peek)((0, me.not)((0, me.preceded)(Pe, (0, me.or)([De, $o, rd])), ["primary expression not followed by predicate, argumentList, or lookup"]))), Mw = (0, me.or)([sn(ls, (0, me.preceded)(Pe, Ga), (0, me.preceded)(Pe, ye), (xe, Oe, ze) => ["pathExpr", xe, Oe, ...ze]), (0, me.then)(ls, (0, me.preceded)(dt(Oo, Pe), ye), (xe, Oe) => ["pathExpr", xe, ...Oe]), Pw, (0, me.map)(ls, (xe) => ["pathExpr", xe])]), hl = (0, me.or)([sn(ls, (0, me.preceded)(Pe, Ga), (0, me.preceded)(Pe, ye), (xe, Oe, ze) => [xe, Oe, ...ze]), (0, me.then)(ls, (0, me.preceded)(dt(Oo, Pe), ye), (xe, Oe) => [xe, ...Oe]), (0, me.map)(ls, (xe) => [xe])]), Lw = (0, me.or)([(0, me.map)(qe([Oo, Pe], hl), (xe) => ["pathExpr", ["rootExpr"], ...xe]), (0, me.then)(Ga, (0, me.preceded)(Pe, hl), (xe, Oe) => ["pathExpr", ["rootExpr"], xe, ...Oe]), (0, me.map)((0, me.followed)(Oo, (0, me.not)((0, me.preceded)(Pe, te.xa ? on(/[*<a-zA-Z]/) : on(/[*a-zA-Z]/)), ["Single rootExpr cannot be by followed by something that can be interpreted as a relative path"])), () => ["pathExpr", ["rootExpr"]])]), $w = Aa((0, me.or)([Mw, Lw]), yh), Uw = (0, me.preceded)(yg, (0, me.then)((0, me.optional)((0, me.or)([(0, me.map)((0, me.preceded)(Pe, c0), (xe) => ["validationMode", xe]), (0, me.map)(qe([Pe, _g, Pe], Ut), (xe) => ["type", ...xe])])), (0, me.delimited)((0, me.preceded)(Pe, Vr), dt(ve, Pe), Wr), (xe, Oe) => ["validateExpr", ...xe ? [xe] : [], ["argExpr", Oe]])), Hw = (0, me.delimited)(om, (0, me.then)((0, me.preceded)(Pe, Ut), (0, me.optional)((0, me.preceded)(Ve, u0)), (xe, Oe) => Oe ? ["pragma", ["pragmaName", xe], ["pragmaContents", Oe]] : ["pragma", ["pragmaName", xe]]), (0, me.preceded)(Pe, Cu)), Gw = (0, me.map)((0, me.followed)((0, me.plus)(Hw), (0, me.preceded)(Pe, (0, me.delimited)(Vr, dt((0, me.optional)(ve), Pe), Wr))), (xe) => ["extensionExpr", ...xe]), jw = ue(ae($w, Am, (xe, Oe) => Oe.length === 0 ? xe : ["simpleMapExpr", xe[0] === "pathExpr" ? xe : ["pathExpr", ["stepExpr", ["filterExpr", ja(xe)]]]].concat(Oe.map((ze) => (ze = ze[1], ze[0] === "pathExpr" ? ze : ["pathExpr", ["stepExpr", ["filterExpr", ja(ze)]]]))))), Xw = (0, me.or)([Uw, Gw, jw]), id = (0, me.or)([(0, me.then)((0, me.or)([Rt([Ki], "unaryMinusOp"), Rt([Io], "unaryPlusOp")]), (0, me.preceded)(Pe, function(xe, Oe) {
       return id(xe, Oe);
-    }), (xe, Oe) => [xe, ["operand", Oe]]), Xw]), qw = (0, me.or)([(0, me.map)(Ut, (xe) => ["EQName", ...xe]), ka, ll]), zw = (0, me.then)(id, (0, me.star)(ze([ke, Fm, ke], (0, me.then)(qw, (0, me.preceded)(ke, $o), (xe, Oe) => [xe, Oe]))), (xe, Oe) => Oe.reduce((Ve, Nt) => ["arrowExpr", ["argExpr", Ve], Nt[0], ["arguments", ...Nt[1]]], xe)), Vw = (0, me.then)(zw, (0, me.optional)(ze([ke, km, We, rr, fn, ke], mh)), (xe, Oe) => Oe !== null ? ["castExpr", ["argExpr", xe], Oe] : xe), Ww = (0, me.then)(Vw, (0, me.optional)(ze([ke, Mm, We, rr, fn, ke], mh)), (xe, Oe) => Oe !== null ? ["castableExpr", ["argExpr", xe], Oe] : xe), Jw = (0, me.then)(Ww, (0, me.optional)(ze([ke, Lm, We, rr, fn, ke], Er)), (xe, Oe) => Oe !== null ? ["treatExpr", ["argExpr", xe], ["sequenceType", ...Oe]] : xe), Kw = (0, me.then)(Jw, (0, me.optional)(ze([ke, $m, We, Pu, fn, ke], Er)), (xe, Oe) => Oe !== null ? ["instanceOfExpr", ["argExpr", xe], ["sequenceType", ...Oe]] : xe), Yw = ae(Kw, (0, me.followed)((0, me.or)([Rt([Gm], "intersectOp"), Rt([jm], "exceptOp")]), fn), re), sd = ae(Yw, (0, me.or)([Rt([Ta], "unionOp"), (0, me.followed)(Rt([Xm], "unionOp"), fn)]), re), Qw = ae(sd, (0, me.followed)(Rt([qm], "otherwiseOp"), (0, me.cut)(fn)), re), Zw = ae(4 <= te.version ? Qw : sd, (0, me.or)([Rt([vr], "multiplyOp"), (0, me.followed)(Rt([Km], "divOp"), fn), (0, me.followed)(Rt([Ym], "idivOp"), fn), (0, me.followed)(Rt([Qm], "modOp"), fn)]), re), ev = ae(Zw, (0, me.or)([Rt([Yi], "subtractOp"), Rt([Io], "addOp")]), re), tv = le(ev, (0, me.followed)(Rt([zm], "rangeSequenceExpr"), fn), "startExpr", "endExpr"), nv = ae(tv, Rt([Em], "stringConcatenateOp"), re), rv = le(nv, (0, me.or)([h0, d0, p0])), iv = ae(rv, (0, me.followed)(Rt([Jm], "andOp"), fn), re), sv = ae(iv, (0, me.followed)(Rt([Wm], "orOp"), fn), re), ov = ue((0, me.map)(ve, (xe) => ["ifClause", xe])), av = ue((0, me.map)(_e, (xe) => ["thenClause", xe])), lv = ue((0, me.map)(_e, (xe) => ["elseClause", xe])), cv = (0, me.then)((0, me.then)(ze([Uu, ke, Jt, ke], ov), ze([ke, zt, ke, og, fn, ke], av), (xe, Oe) => [xe, Oe]), ze([ke, ag, fn, ke], lv), (xe, Oe) => ["ifThenElseExpr", xe[0], xe[1], Oe]), uv = (0, me.delimited)(lg, We, Ca), hv = (0, me.map)(ze([Sa, We, br], Ut), (xe) => ["positionalVariableBinding", ...xe]), dv = sm((0, me.preceded)(br, (0, me.cut)(Ut)), (0, me.cut)((0, me.preceded)(ke, (0, me.optional)(as))), (0, me.cut)((0, me.preceded)(ke, (0, me.optional)(uv))), (0, me.cut)((0, me.preceded)(ke, (0, me.optional)(hv))), (0, me.cut)((0, me.preceded)(dt(Hu, ke), _e)), (xe, Oe, Ve, Nt, Mt) => ["forClauseItem", ["typedVariableBinding", ["varName", ...xe, ...Oe ? [Oe] : []]], ...Ve ? [["allowingEmpty"]] : [], ...Nt ? [Nt] : [], ["forExpr", Mt]]), pv = ze([cg, We], ae(dv, pn, (xe, Oe) => ["forClause", xe, ...Oe.map((Ve) => Ve[1])])), fv = sn((0, me.preceded)(br, Ut), (0, me.preceded)(ke, (0, me.optional)(as)), (0, me.preceded)(dt(pi, ke), _e), (xe, Oe, Ve) => ["letClauseItem", ["typedVariableBinding", ["varName", ...xe], ...Oe ? [Oe] : []], ["letExpr", Ve]]), mv = (0, me.map)(ze([ug, ke], ae(fv, pn, (xe, Oe) => [xe, ...Oe.map((Ve) => Ve[1])])), (xe) => ["letClause", ...xe]), od = (0, me.or)([pv, mv]), gv = (0, me.map)(ze([hg, fn, ke], _e), (xe) => ["whereClause", xe]), yv = (0, me.map)((0, me.preceded)(br, Ut), (xe) => ["varName", ...xe]), _v = (0, me.then)((0, me.preceded)(ke, (0, me.optional)(as)), (0, me.preceded)(dt(pi, ke), _e), (xe, Oe) => ["groupVarInitialize", ...xe ? [["typeDeclaration", ...xe]] : [], ["varValue", Oe]]), wv = sn(yv, (0, me.optional)(_v), (0, me.optional)((0, me.map)((0, me.preceded)(dt(Ia, ke), Be), (xe) => ["collation", xe])), (xe, Oe, Ve) => ["groupingSpec", xe, ...Oe ? [Oe] : [], ...Ve ? [Ve] : []]), vv = ae(wv, pn, (xe, Oe) => [xe, ...Oe.map((Ve) => Ve[1])]), bv = (0, me.map)(ze([dg, We, Oa, ke], vv), (xe) => ["groupByClause", ...xe]), xv = sn((0, me.optional)((0, me.or)([Zg, ey])), (0, me.optional)(ze([ke, Ca, ke], (0, me.or)([zu, Vu].map((xe) => (0, me.map)(xe, (Oe) => "empty " + Oe))))), (0, me.preceded)(ke, (0, me.optional)(ze([Ia, ke], Be))), (xe, Oe, Ve) => xe || Oe || Ve ? ["orderModifier", ...xe ? [["orderingKind", xe]] : [], ...Oe ? [["emptyOrderingMode", Oe]] : [], ...Ve ? [["collation", Ve]] : []] : null), Av = (0, me.then)(_e, (0, me.preceded)(ke, xv), (xe, Oe) => ["orderBySpec", ["orderByExpr", xe], ...Oe ? [Oe] : []]), Ev = ae(Av, pn, (xe, Oe) => [xe, ...Oe.map((Ve) => Ve[1])]), Tv = (0, me.then)((0, me.or)([(0, me.map)(ze([Da, We], Oa), () => false), (0, me.map)(ze([pg, We, Da, We], Oa), () => true)]), (0, me.preceded)(ke, Ev), (xe, Oe) => ["orderByClause", ...xe ? [["stable"]] : [], ...Oe]), Nv = (0, me.or)([od, gv, bv, Tv]), Cv = (0, me.map)(ze([Zi, ke], _e), (xe) => ["returnClause", xe]), Sv = sn(od, (0, me.cut)((0, me.star)((0, me.preceded)(ke, Nv))), (0, me.cut)((0, me.preceded)(ke, Cv)), (xe, Oe, Ve) => ["flworExpr", xe, ...Oe, Ve]), Iv = ae(Er, Ta, (xe, Oe) => Oe.length === 0 ? ["sequenceType", ...xe] : ["sequenceTypeUnion", ["sequenceType", ...xe], ...Oe.map((Ve) => ["sequenceType", ...Ve[1]])]), Ov = sn(ze([Ju, ke], (0, me.optional)((0, me.preceded)(br, (0, me.followed)((0, me.followed)(Ut, We), rr)))), (0, me.preceded)(ke, Iv), ze([We, Zi, We], _e), (xe, Oe, Ve) => ["typeswitchExprCaseClause"].concat(xe ? [["variableBinding", ...xe]] : [], [Oe], [["resultExpr", Ve]])), Dv = Ea((0, me.preceded)(Ku, dt((0, me.delimited)(Jt, dt(ve, ke), zt), ke)), (0, me.plus)((0, me.followed)(Ov, ke)), ze([yi, We], (0, me.optional)((0, me.preceded)(br, (0, me.followed)(Ut, We)))), ze([Zi, We], _e), (xe, Oe, Ve, Nt) => ["typeswitchExpr", ["argExpr", xe], ...Oe, ["typeswitchExprDefaultClause", ...Ve || [], ["resultExpr", Nt]]]), Fv = sn((0, me.preceded)(br, Ut), (0, me.optional)((0, me.preceded)(We, as)), (0, me.preceded)(dt(Hu, We), _e), (xe, Oe, Ve) => ["quantifiedExprInClause", ["typedVariableBinding", ["varName", ...xe], ...Oe ? [Oe] : []], ["sourceExpr", Ve]]), Bv = ae(Fv, pn, (xe, Oe) => [xe, ...Oe.map((Ve) => Ve[1])]), Rv = sn((0, me.or)([Eg, Tg]), (0, me.preceded)(We, Bv), (0, me.preceded)(dt(Ng, ke), _e), (xe, Oe, Ve) => ["quantifiedExpr", ["quantifier", xe], ...Oe, ["predicateExpr", Ve]]), Pv = (0, me.map)(ze([Um, We, (0, me.or)([ku, js]), We], _e), (xe) => ["deleteExpr", ["targetExpr", xe]]), kv = sn(ze([Cg, We], (0, me.optional)(ze([Hm, We, Pu], We))), ze([js, We], _e), (0, me.preceded)(dt(Sg, We), _e), (xe, Oe, Ve) => xe ? ["replaceExpr", ["replaceValue"], ["targetExpr", Oe], ["replacementExpr", Ve]] : ["replaceExpr", ["targetExpr", Oe], ["replacementExpr", Ve]]), Mv = (0, me.then)(ka, (0, me.preceded)(dt(pi, ke), _e), (xe, Oe) => ["transformCopy", xe, ["copySource", Oe]]), Lv = sn(ze([Ig, We], ae(Mv, pn, (xe, Oe) => [xe, ...Oe.map((Ve) => Ve[1])])), ze([ke, Og, We], _e), (0, me.preceded)(dt(Zi, We), _e), (xe, Oe, Ve) => ["transformExpr", ["transformCopies", ...xe], ["modifyExpr", Oe], ["returnExpr", Ve]]), $v = (0, me.or)([(0, me.followed)((0, me.map)((0, me.optional)((0, me.followed)(ze([rr, We], (0, me.or)([(0, me.map)(Dg, () => ["insertAsFirst"]), (0, me.map)(Fg, () => ["insertAsLast"])])), We)), (xe) => xe ? ["insertInto", xe] : ["insertInto"]), Pg), (0, me.map)(Rg, () => ["insertAfter"]), (0, me.map)(Bg, () => ["insertBefore"])]), Uv = sn(ze([kg, We, (0, me.or)([ku, js]), We], _e), (0, me.preceded)(We, $v), (0, me.preceded)(We, _e), (xe, Oe, Ve) => ["insertExpr", ["sourceExpr", xe], Oe, ["targetExpr", Ve]]), Hv = (0, me.then)(ze([Mg, We, js, ke], _e), ze([We, rr, We], _e), (xe, Oe) => ["renameExpr", ["targetExpr", xe], ["newNameExpr", Oe]]), Gv = (0, me.then)((0, me.plus)((0, me.then)((0, me.map)(ze([Ju, We], (0, me.cut)(_e)), (xe) => ["switchCaseExpr", xe]), (0, me.cut)(We), (xe) => xe)), (0, me.cut)(ze([Zi, We], (0, me.cut)(_e))), (xe, Oe) => ["switchExprCaseClause", ...xe, ["resultExpr", Oe]]), jv = sn(ze([Yu, ke, Jt], (0, me.cut)(ve)), (0, me.cut)(ze([ke, zt, (0, me.cut)(ke)], (0, me.plus)((0, me.followed)(Gv, ke)))), (0, me.cut)(ze([yi, We, Zi, We], _e)), (xe, Oe, Ve) => ["switchExpr", ["argExpr", xe], ...Oe, ["switchExprDefaultClause", ["resultExpr", Ve]]]), Xv = (0, me.map)(ve, (xe) => ["queryBody", xe]), qv = ze([qn, We, gi, We], (0, me.cut)((0, me.then)(Cn, (0, me.preceded)(dt(Jr, ke), Be), (xe, Oe) => ["namespaceDecl", ["prefix", xe], ["uri", Oe]]))), zv = (0, me.then)(ze([Lg, We, br, ke], (0, me.then)(Ut, (0, me.optional)((0, me.preceded)(ke, as)), (xe, Oe) => [xe, Oe])), (0, me.cut)((0, me.or)([(0, me.map)(ze([ke, pi, ke], _e), (xe) => ["varValue", xe]), (0, me.map)(ze([We, Ba], (0, me.optional)(ze([ke, pi, ke], _e))), (xe) => ["external", ...xe ? [["varValue", xe]] : []])])), ([xe, Oe], Ve) => ["varDecl", ["varName", ...xe], ...Oe !== null ? [Oe] : [], Ve]), Vv = Ea(ze([Qi, We, (0, me.cut)((0, me.peek)((0, me.not)((0, me.followed)(hh, (0, me.not)(Hs, [""])), ["Cannot use reserved function name"])))], Ut), (0, me.cut)(ze([ke, Jt, ke], (0, me.optional)(Qh))), (0, me.cut)(ze([ke, zt], (0, me.optional)(ze([We, rr, We], Er)))), (0, me.cut)((0, me.preceded)(ke, (0, me.or)([(0, me.map)(Kh, (xe) => ["functionBody", xe]), (0, me.map)(Ba, () => ["externalDefinition"])]))), (xe, Oe, Ve, Nt) => ["functionDecl", ["functionName", ...xe], ["paramList", ...Oe || []], ...Ve ? [["typeDeclaration", ...Ve]] : [], Nt]), Wv = ze([qn, We], (0, me.then)((0, me.star)((0, me.followed)((0, me.or)([cl, f0]), We)), (0, me.or)([zv, Vv]), (xe, Oe) => [Oe[0], ...xe, ...Oe.slice(1)])), Jv = (0, me.then)(ze([qn, We, yi, We], (0, me.or)([mi, Qi])), ze([We, gi, We], Be), (xe, Oe) => ["defaultNamespaceDecl", ["defaultNamespaceCategory", xe], ["uri", Oe]]), Kv = (0, me.or)([(0, me.map)((0, me.followed)(ze([gi, We], Cn), (0, me.preceded)(ke, Jr)), (xe) => ["namespacePrefix", xe]), (0, me.map)(ze([yi, We, mi, We], gi), () => ["defaultElementNamespace"])]), Yv = ze([Qu, We, Ug], sn((0, me.optional)((0, me.preceded)(We, Kv)), (0, me.preceded)(ke, Be), (0, me.optional)((0, me.then)(ze([We, Sa, We], Be), (0, me.star)(ze([ke, pn, ke], Be)), (xe, Oe) => [xe, ...Oe])), (xe, Oe, Ve) => ["schemaImport", ...xe ? [xe] : [], ["targetNamespace", Oe], ...Ve ? [Ve] : []])), Qv = ze([Qu, We, Zu], sn((0, me.optional)((0, me.followed)(ze([We, gi, We], Cn), (0, me.preceded)(ke, Jr))), (0, me.preceded)(ke, Be), (0, me.optional)((0, me.then)(ze([We, Sa, We], Be), (0, me.star)(ze([ke, pn, ke], Be)), (xe, Oe) => [xe, ...Oe])), (xe, Oe) => ["moduleImport", ["namespacePrefix", xe], ["targetNamespace", Oe]])), Zv = (0, me.or)([Yv, Qv]), eb = (0, me.map)(ze([qn, We, yi, We, Ia, We], Be), (xe) => ["defaultCollationDecl", xe]), tb = (0, me.map)(ze([qn, We, Hg, We], Be), (xe) => ["baseUriDecl", xe]), nb = (0, me.then)(ze([qn, We], (0, me.or)([(0, me.map)(ze([Wu, We], Ut), (xe) => ["decimalFormatName", ...xe]), (0, me.map)(ze([yi, We], Wu), () => null)])), (0, me.star)((0, me.then)((0, me.preceded)(We, y0), (0, me.preceded)(dt(Jr, We), Be), (xe, Oe) => ["decimalFormatParam", ["decimalFormatParamName", xe], ["decimalFormatParamValue", Oe]])), (xe, Oe) => ["decimalFormatDecl", ...xe ? [xe] : [], ...Oe]), rb = (0, me.or)([_0, eb, tb, w0, v0, b0, x0, nb]), ib = (0, me.then)(ze([qn, We, zg, We], Ut), (0, me.preceded)(We, Be), (xe, Oe) => ["optionDecl", ["optionName", xe], ["optionContents", Oe]]), sb = (0, me.then)(ze([qn, We, Vg, We, eh], (0, me.optional)(ze([We, rr], Yh))), (0, me.or)([(0, me.map)((0, me.preceded)(dt(pi, ke), _e), (xe) => ["varValue", xe]), (0, me.map)(ze([We, Ba], (0, me.optional)((0, me.preceded)(dt(pi, ke), _e))), () => ["external"])]), (xe, Oe) => ["contextItemDecl", ...xe ? [["contextItemType", xe]] : [], Oe]), ad = (0, me.then)((0, me.star)((0, me.followed)((0, me.or)([Jv, rb, qv, Zv]), (0, me.cut)(dt(fi, ke)))), (0, me.star)((0, me.followed)((0, me.or)([sb, Wv, ib]), (0, me.cut)(dt(fi, ke)))), (xe, Oe) => xe.length === 0 && Oe.length === 0 ? null : ["prolog", ...xe, ...Oe]), ob = ze([Zu, We, gi, We], (0, me.then)((0, me.followed)(Cn, dt(Jr, ke)), (0, me.followed)(Be, dt(fi, ke)), (xe, Oe) => ["moduleDecl", ["prefix", xe], ["uri", Oe]])), ab = (0, me.then)(ob, (0, me.preceded)(ke, ad), (xe, Oe) => ["libraryModule", xe, ...Oe ? [Oe] : []]), lb = (0, me.then)(ad, (0, me.preceded)(ke, Xv), (xe, Oe) => ["mainModule", ...xe ? [xe] : [], Oe]), cb = (0, me.map)(ze([Wg, ke], (0, me.followed)((0, me.or)([(0, me.then)((0, me.preceded)(th, We), Be, (xe) => ["encoding", xe]), (0, me.then)(ze([Jg, We], Be), (0, me.optional)(ze([We, th, We], Be)), (xe, Oe) => [["version", xe], ...Oe ? [["encoding", Oe]] : []])]), (0, me.preceded)(ke, fi))), (xe) => ["versionDecl", ...xe]), ub = (0, me.then)((0, me.optional)(dt(cb, ke)), (0, me.or)([ab, lb]), (xe, Oe) => ["module", ...xe ? [xe] : [], Oe]), hb = (0, me.complete)(dt(ub, ke));
+    }), (xe, Oe) => [xe, ["operand", Oe]]), Xw]), qw = (0, me.or)([(0, me.map)(Ut, (xe) => ["EQName", ...xe]), Pa, ll]), zw = (0, me.then)(id, (0, me.star)(qe([Pe, Bm, Pe], (0, me.then)(qw, (0, me.preceded)(Pe, $o), (xe, Oe) => [xe, Oe]))), (xe, Oe) => Oe.reduce((ze, Nt) => ["arrowExpr", ["argExpr", ze], Nt[0], ["arguments", ...Nt[1]]], xe)), Vw = (0, me.then)(zw, (0, me.optional)(qe([Pe, Pm, Ve, rr, fn, Pe], mh)), (xe, Oe) => Oe !== null ? ["castExpr", ["argExpr", xe], Oe] : xe), Ww = (0, me.then)(Vw, (0, me.optional)(qe([Pe, Mm, Ve, rr, fn, Pe], mh)), (xe, Oe) => Oe !== null ? ["castableExpr", ["argExpr", xe], Oe] : xe), Jw = (0, me.then)(Ww, (0, me.optional)(qe([Pe, Lm, Ve, rr, fn, Pe], Er)), (xe, Oe) => Oe !== null ? ["treatExpr", ["argExpr", xe], ["sequenceType", ...Oe]] : xe), Yw = (0, me.then)(Jw, (0, me.optional)(qe([Pe, $m, Ve, ku, fn, Pe], Er)), (xe, Oe) => Oe !== null ? ["instanceOfExpr", ["argExpr", xe], ["sequenceType", ...Oe]] : xe), Kw = ae(Yw, (0, me.followed)((0, me.or)([Rt([Gm], "intersectOp"), Rt([jm], "exceptOp")]), fn), re), sd = ae(Kw, (0, me.or)([Rt([Ta], "unionOp"), (0, me.followed)(Rt([Xm], "unionOp"), fn)]), re), Qw = ae(sd, (0, me.followed)(Rt([qm], "otherwiseOp"), (0, me.cut)(fn)), re), Zw = ae(4 <= te.version ? Qw : sd, (0, me.or)([Rt([vr], "multiplyOp"), (0, me.followed)(Rt([Ym], "divOp"), fn), (0, me.followed)(Rt([Km], "idivOp"), fn), (0, me.followed)(Rt([Qm], "modOp"), fn)]), re), ev = ae(Zw, (0, me.or)([Rt([Ki], "subtractOp"), Rt([Io], "addOp")]), re), tv = le(ev, (0, me.followed)(Rt([zm], "rangeSequenceExpr"), fn), "startExpr", "endExpr"), nv = ae(tv, Rt([Em], "stringConcatenateOp"), re), rv = le(nv, (0, me.or)([h0, d0, p0])), iv = ae(rv, (0, me.followed)(Rt([Jm], "andOp"), fn), re), sv = ae(iv, (0, me.followed)(Rt([Wm], "orOp"), fn), re), ov = ue((0, me.map)(ve, (xe) => ["ifClause", xe])), av = ue((0, me.map)(_e, (xe) => ["thenClause", xe])), lv = ue((0, me.map)(_e, (xe) => ["elseClause", xe])), cv = (0, me.then)((0, me.then)(qe([Uu, Pe, Jt, Pe], ov), qe([Pe, qt, Pe, og, fn, Pe], av), (xe, Oe) => [xe, Oe]), qe([Pe, ag, fn, Pe], lv), (xe, Oe) => ["ifThenElseExpr", xe[0], xe[1], Oe]), uv = (0, me.delimited)(lg, Ve, Ca), hv = (0, me.map)(qe([Sa, Ve, br], Ut), (xe) => ["positionalVariableBinding", ...xe]), dv = sm((0, me.preceded)(br, (0, me.cut)(Ut)), (0, me.cut)((0, me.preceded)(Pe, (0, me.optional)(as))), (0, me.cut)((0, me.preceded)(Pe, (0, me.optional)(uv))), (0, me.cut)((0, me.preceded)(Pe, (0, me.optional)(hv))), (0, me.cut)((0, me.preceded)(dt(Hu, Pe), _e)), (xe, Oe, ze, Nt, Mt) => ["forClauseItem", ["typedVariableBinding", ["varName", ...xe, ...Oe ? [Oe] : []]], ...ze ? [["allowingEmpty"]] : [], ...Nt ? [Nt] : [], ["forExpr", Mt]]), pv = qe([cg, Ve], ae(dv, pn, (xe, Oe) => ["forClause", xe, ...Oe.map((ze) => ze[1])])), fv = sn((0, me.preceded)(br, Ut), (0, me.preceded)(Pe, (0, me.optional)(as)), (0, me.preceded)(dt(pi, Pe), _e), (xe, Oe, ze) => ["letClauseItem", ["typedVariableBinding", ["varName", ...xe], ...Oe ? [Oe] : []], ["letExpr", ze]]), mv = (0, me.map)(qe([ug, Pe], ae(fv, pn, (xe, Oe) => [xe, ...Oe.map((ze) => ze[1])])), (xe) => ["letClause", ...xe]), od = (0, me.or)([pv, mv]), gv = (0, me.map)(qe([hg, fn, Pe], _e), (xe) => ["whereClause", xe]), yv = (0, me.map)((0, me.preceded)(br, Ut), (xe) => ["varName", ...xe]), _v = (0, me.then)((0, me.preceded)(Pe, (0, me.optional)(as)), (0, me.preceded)(dt(pi, Pe), _e), (xe, Oe) => ["groupVarInitialize", ...xe ? [["typeDeclaration", ...xe]] : [], ["varValue", Oe]]), wv = sn(yv, (0, me.optional)(_v), (0, me.optional)((0, me.map)((0, me.preceded)(dt(Ia, Pe), Re), (xe) => ["collation", xe])), (xe, Oe, ze) => ["groupingSpec", xe, ...Oe ? [Oe] : [], ...ze ? [ze] : []]), vv = ae(wv, pn, (xe, Oe) => [xe, ...Oe.map((ze) => ze[1])]), bv = (0, me.map)(qe([dg, Ve, Oa, Pe], vv), (xe) => ["groupByClause", ...xe]), xv = sn((0, me.optional)((0, me.or)([Zg, ey])), (0, me.optional)(qe([Pe, Ca, Pe], (0, me.or)([zu, Vu].map((xe) => (0, me.map)(xe, (Oe) => "empty " + Oe))))), (0, me.preceded)(Pe, (0, me.optional)(qe([Ia, Pe], Re))), (xe, Oe, ze) => xe || Oe || ze ? ["orderModifier", ...xe ? [["orderingKind", xe]] : [], ...Oe ? [["emptyOrderingMode", Oe]] : [], ...ze ? [["collation", ze]] : []] : null), Av = (0, me.then)(_e, (0, me.preceded)(Pe, xv), (xe, Oe) => ["orderBySpec", ["orderByExpr", xe], ...Oe ? [Oe] : []]), Ev = ae(Av, pn, (xe, Oe) => [xe, ...Oe.map((ze) => ze[1])]), Tv = (0, me.then)((0, me.or)([(0, me.map)(qe([Da, Ve], Oa), () => false), (0, me.map)(qe([pg, Ve, Da, Ve], Oa), () => true)]), (0, me.preceded)(Pe, Ev), (xe, Oe) => ["orderByClause", ...xe ? [["stable"]] : [], ...Oe]), Nv = (0, me.or)([od, gv, bv, Tv]), Cv = (0, me.map)(qe([Zi, Pe], _e), (xe) => ["returnClause", xe]), Sv = sn(od, (0, me.cut)((0, me.star)((0, me.preceded)(Pe, Nv))), (0, me.cut)((0, me.preceded)(Pe, Cv)), (xe, Oe, ze) => ["flworExpr", xe, ...Oe, ze]), Iv = ae(Er, Ta, (xe, Oe) => Oe.length === 0 ? ["sequenceType", ...xe] : ["sequenceTypeUnion", ["sequenceType", ...xe], ...Oe.map((ze) => ["sequenceType", ...ze[1]])]), Ov = sn(qe([Ju, Pe], (0, me.optional)((0, me.preceded)(br, (0, me.followed)((0, me.followed)(Ut, Ve), rr)))), (0, me.preceded)(Pe, Iv), qe([Ve, Zi, Ve], _e), (xe, Oe, ze) => ["typeswitchExprCaseClause"].concat(xe ? [["variableBinding", ...xe]] : [], [Oe], [["resultExpr", ze]])), Dv = Ea((0, me.preceded)(Yu, dt((0, me.delimited)(Jt, dt(ve, Pe), qt), Pe)), (0, me.plus)((0, me.followed)(Ov, Pe)), qe([yi, Ve], (0, me.optional)((0, me.preceded)(br, (0, me.followed)(Ut, Ve)))), qe([Zi, Ve], _e), (xe, Oe, ze, Nt) => ["typeswitchExpr", ["argExpr", xe], ...Oe, ["typeswitchExprDefaultClause", ...ze || [], ["resultExpr", Nt]]]), Bv = sn((0, me.preceded)(br, Ut), (0, me.optional)((0, me.preceded)(Ve, as)), (0, me.preceded)(dt(Hu, Ve), _e), (xe, Oe, ze) => ["quantifiedExprInClause", ["typedVariableBinding", ["varName", ...xe], ...Oe ? [Oe] : []], ["sourceExpr", ze]]), Fv = ae(Bv, pn, (xe, Oe) => [xe, ...Oe.map((ze) => ze[1])]), Rv = sn((0, me.or)([Eg, Tg]), (0, me.preceded)(Ve, Fv), (0, me.preceded)(dt(Ng, Pe), _e), (xe, Oe, ze) => ["quantifiedExpr", ["quantifier", xe], ...Oe, ["predicateExpr", ze]]), kv = (0, me.map)(qe([Um, Ve, (0, me.or)([Pu, js]), Ve], _e), (xe) => ["deleteExpr", ["targetExpr", xe]]), Pv = sn(qe([Cg, Ve], (0, me.optional)(qe([Hm, Ve, ku], Ve))), qe([js, Ve], _e), (0, me.preceded)(dt(Sg, Ve), _e), (xe, Oe, ze) => xe ? ["replaceExpr", ["replaceValue"], ["targetExpr", Oe], ["replacementExpr", ze]] : ["replaceExpr", ["targetExpr", Oe], ["replacementExpr", ze]]), Mv = (0, me.then)(Pa, (0, me.preceded)(dt(pi, Pe), _e), (xe, Oe) => ["transformCopy", xe, ["copySource", Oe]]), Lv = sn(qe([Ig, Ve], ae(Mv, pn, (xe, Oe) => [xe, ...Oe.map((ze) => ze[1])])), qe([Pe, Og, Ve], _e), (0, me.preceded)(dt(Zi, Ve), _e), (xe, Oe, ze) => ["transformExpr", ["transformCopies", ...xe], ["modifyExpr", Oe], ["returnExpr", ze]]), $v = (0, me.or)([(0, me.followed)((0, me.map)((0, me.optional)((0, me.followed)(qe([rr, Ve], (0, me.or)([(0, me.map)(Dg, () => ["insertAsFirst"]), (0, me.map)(Bg, () => ["insertAsLast"])])), Ve)), (xe) => xe ? ["insertInto", xe] : ["insertInto"]), kg), (0, me.map)(Rg, () => ["insertAfter"]), (0, me.map)(Fg, () => ["insertBefore"])]), Uv = sn(qe([Pg, Ve, (0, me.or)([Pu, js]), Ve], _e), (0, me.preceded)(Ve, $v), (0, me.preceded)(Ve, _e), (xe, Oe, ze) => ["insertExpr", ["sourceExpr", xe], Oe, ["targetExpr", ze]]), Hv = (0, me.then)(qe([Mg, Ve, js, Pe], _e), qe([Ve, rr, Ve], _e), (xe, Oe) => ["renameExpr", ["targetExpr", xe], ["newNameExpr", Oe]]), Gv = (0, me.then)((0, me.plus)((0, me.then)((0, me.map)(qe([Ju, Ve], (0, me.cut)(_e)), (xe) => ["switchCaseExpr", xe]), (0, me.cut)(Ve), (xe) => xe)), (0, me.cut)(qe([Zi, Ve], (0, me.cut)(_e))), (xe, Oe) => ["switchExprCaseClause", ...xe, ["resultExpr", Oe]]), jv = sn(qe([Ku, Pe, Jt], (0, me.cut)(ve)), (0, me.cut)(qe([Pe, qt, (0, me.cut)(Pe)], (0, me.plus)((0, me.followed)(Gv, Pe)))), (0, me.cut)(qe([yi, Ve, Zi, Ve], _e)), (xe, Oe, ze) => ["switchExpr", ["argExpr", xe], ...Oe, ["switchExprDefaultClause", ["resultExpr", ze]]]), Xv = (0, me.map)(ve, (xe) => ["queryBody", xe]), qv = qe([qn, Ve, gi, Ve], (0, me.cut)((0, me.then)(Cn, (0, me.preceded)(dt(Jr, Pe), Re), (xe, Oe) => ["namespaceDecl", ["prefix", xe], ["uri", Oe]]))), zv = (0, me.then)(qe([Lg, Ve, br, Pe], (0, me.then)(Ut, (0, me.optional)((0, me.preceded)(Pe, as)), (xe, Oe) => [xe, Oe])), (0, me.cut)((0, me.or)([(0, me.map)(qe([Pe, pi, Pe], _e), (xe) => ["varValue", xe]), (0, me.map)(qe([Ve, Fa], (0, me.optional)(qe([Pe, pi, Pe], _e))), (xe) => ["external", ...xe ? [["varValue", xe]] : []])])), ([xe, Oe], ze) => ["varDecl", ["varName", ...xe], ...Oe !== null ? [Oe] : [], ze]), Vv = Ea(qe([Qi, Ve, (0, me.cut)((0, me.peek)((0, me.not)((0, me.followed)(hh, (0, me.not)(Hs, [""])), ["Cannot use reserved function name"])))], Ut), (0, me.cut)(qe([Pe, Jt, Pe], (0, me.optional)(Qh))), (0, me.cut)(qe([Pe, qt], (0, me.optional)(qe([Ve, rr, Ve], Er)))), (0, me.cut)((0, me.preceded)(Pe, (0, me.or)([(0, me.map)(Yh, (xe) => ["functionBody", xe]), (0, me.map)(Fa, () => ["externalDefinition"])]))), (xe, Oe, ze, Nt) => ["functionDecl", ["functionName", ...xe], ["paramList", ...Oe || []], ...ze ? [["typeDeclaration", ...ze]] : [], Nt]), Wv = qe([qn, Ve], (0, me.then)((0, me.star)((0, me.followed)((0, me.or)([cl, f0]), Ve)), (0, me.or)([zv, Vv]), (xe, Oe) => [Oe[0], ...xe, ...Oe.slice(1)])), Jv = (0, me.then)(qe([qn, Ve, yi, Ve], (0, me.or)([mi, Qi])), qe([Ve, gi, Ve], Re), (xe, Oe) => ["defaultNamespaceDecl", ["defaultNamespaceCategory", xe], ["uri", Oe]]), Yv = (0, me.or)([(0, me.map)((0, me.followed)(qe([gi, Ve], Cn), (0, me.preceded)(Pe, Jr)), (xe) => ["namespacePrefix", xe]), (0, me.map)(qe([yi, Ve, mi, Ve], gi), () => ["defaultElementNamespace"])]), Kv = qe([Qu, Ve, Ug], sn((0, me.optional)((0, me.preceded)(Ve, Yv)), (0, me.preceded)(Pe, Re), (0, me.optional)((0, me.then)(qe([Ve, Sa, Ve], Re), (0, me.star)(qe([Pe, pn, Pe], Re)), (xe, Oe) => [xe, ...Oe])), (xe, Oe, ze) => ["schemaImport", ...xe ? [xe] : [], ["targetNamespace", Oe], ...ze ? [ze] : []])), Qv = qe([Qu, Ve, Zu], sn((0, me.optional)((0, me.followed)(qe([Ve, gi, Ve], Cn), (0, me.preceded)(Pe, Jr))), (0, me.preceded)(Pe, Re), (0, me.optional)((0, me.then)(qe([Ve, Sa, Ve], Re), (0, me.star)(qe([Pe, pn, Pe], Re)), (xe, Oe) => [xe, ...Oe])), (xe, Oe) => ["moduleImport", ["namespacePrefix", xe], ["targetNamespace", Oe]])), Zv = (0, me.or)([Kv, Qv]), eb = (0, me.map)(qe([qn, Ve, yi, Ve, Ia, Ve], Re), (xe) => ["defaultCollationDecl", xe]), tb = (0, me.map)(qe([qn, Ve, Hg, Ve], Re), (xe) => ["baseUriDecl", xe]), nb = (0, me.then)(qe([qn, Ve], (0, me.or)([(0, me.map)(qe([Wu, Ve], Ut), (xe) => ["decimalFormatName", ...xe]), (0, me.map)(qe([yi, Ve], Wu), () => null)])), (0, me.star)((0, me.then)((0, me.preceded)(Ve, y0), (0, me.preceded)(dt(Jr, Ve), Re), (xe, Oe) => ["decimalFormatParam", ["decimalFormatParamName", xe], ["decimalFormatParamValue", Oe]])), (xe, Oe) => ["decimalFormatDecl", ...xe ? [xe] : [], ...Oe]), rb = (0, me.or)([_0, eb, tb, w0, v0, b0, x0, nb]), ib = (0, me.then)(qe([qn, Ve, zg, Ve], Ut), (0, me.preceded)(Ve, Re), (xe, Oe) => ["optionDecl", ["optionName", xe], ["optionContents", Oe]]), sb = (0, me.then)(qe([qn, Ve, Vg, Ve, eh], (0, me.optional)(qe([Ve, rr], Kh))), (0, me.or)([(0, me.map)((0, me.preceded)(dt(pi, Pe), _e), (xe) => ["varValue", xe]), (0, me.map)(qe([Ve, Fa], (0, me.optional)((0, me.preceded)(dt(pi, Pe), _e))), () => ["external"])]), (xe, Oe) => ["contextItemDecl", ...xe ? [["contextItemType", xe]] : [], Oe]), ad = (0, me.then)((0, me.star)((0, me.followed)((0, me.or)([Jv, rb, qv, Zv]), (0, me.cut)(dt(fi, Pe)))), (0, me.star)((0, me.followed)((0, me.or)([sb, Wv, ib]), (0, me.cut)(dt(fi, Pe)))), (xe, Oe) => xe.length === 0 && Oe.length === 0 ? null : ["prolog", ...xe, ...Oe]), ob = qe([Zu, Ve, gi, Ve], (0, me.then)((0, me.followed)(Cn, dt(Jr, Pe)), (0, me.followed)(Re, dt(fi, Pe)), (xe, Oe) => ["moduleDecl", ["prefix", xe], ["uri", Oe]])), ab = (0, me.then)(ob, (0, me.preceded)(Pe, ad), (xe, Oe) => ["libraryModule", xe, ...Oe ? [Oe] : []]), lb = (0, me.then)(ad, (0, me.preceded)(Pe, Xv), (xe, Oe) => ["mainModule", ...xe ? [xe] : [], Oe]), cb = (0, me.map)(qe([Wg, Pe], (0, me.followed)((0, me.or)([(0, me.then)((0, me.preceded)(th, Ve), Re, (xe) => ["encoding", xe]), (0, me.then)(qe([Jg, Ve], Re), (0, me.optional)(qe([Ve, th, Ve], Re)), (xe, Oe) => [["version", xe], ...Oe ? [["encoding", Oe]] : []])]), (0, me.preceded)(Pe, fi))), (xe) => ["versionDecl", ...xe]), ub = (0, me.then)((0, me.optional)(dt(cb, Pe)), (0, me.or)([ab, lb]), (xe, Oe) => ["module", ...xe ? [xe] : [], Oe]), hb = (0, me.complete)(dt(ub, Pe));
     return (xe, Oe) => {
       Ae.clear(), Oe = hb(xe, Oe);
-      let Ve = 1, Nt = 1;
+      let ze = 1, Nt = 1;
       for (let Mt = 0; Mt < xe.length + 1; Mt++) {
         if (Ae.has(Mt)) {
           const On = Ae.get(Mt);
-          On.line = Nt, On.ga = Ve;
+          On.line = Nt, On.ga = ze;
         }
         xe[Mt] === `
-` ? (Nt++, Ve = 1) : Ve++;
+` ? (Nt++, ze = 1) : ze++;
       }
       return Oe;
     };
   }
-  const A0 = Kr({ Ka: false, xa: false, version: 3.1 }), E0 = Kr({ Ka: true, xa: false, version: 3.1 }), T0 = Kr({ Ka: false, xa: true, version: 3.1 }), N0 = Kr({ Ka: true, xa: true, version: 3.1 }), C0 = Kr({ Ka: false, xa: false, version: 4 }), S0 = Kr({ Ka: true, xa: false, version: 4 }), I0 = Kr({ Ka: false, xa: true, version: 4 }), O0 = Kr({ Ka: true, xa: true, version: 4 });
-  var D0 = { Ab: { debug: S0, mb: C0 }, Ib: { debug: E0, mb: A0 } }, F0 = { Ab: { debug: O0, mb: I0 }, Ib: { debug: N0, mb: T0 } };
+  const A0 = Yr({ Ka: false, xa: false, version: 3.1 }), E0 = Yr({ Ka: true, xa: false, version: 3.1 }), T0 = Yr({ Ka: false, xa: true, version: 3.1 }), N0 = Yr({ Ka: true, xa: true, version: 3.1 }), C0 = Yr({ Ka: false, xa: false, version: 4 }), S0 = Yr({ Ka: true, xa: false, version: 4 }), I0 = Yr({ Ka: false, xa: true, version: 4 }), O0 = Yr({ Ka: true, xa: true, version: 4 });
+  var D0 = { Ab: { debug: S0, mb: C0 }, Ib: { debug: E0, mb: A0 } }, B0 = { Ab: { debug: O0, mb: I0 }, Ib: { debug: N0, mb: T0 } };
   function qs(te, re) {
     var ae = !!re.Y, le = !!re.debug;
-    if (re = re.version, sh.clear(), oh.clear(), yh.clear(), ae = ae ? F0 : D0, ae = re === 4 ? ae.Ab : ae.Ib, le = (le ? ae.debug : ae.mb)(te, 0), le.success === true) return le.value;
+    if (re = re.version, sh.clear(), oh.clear(), yh.clear(), ae = ae ? B0 : D0, ae = re === 4 ? ae.Ab : ae.Ib, le = (le ? ae.debug : ae.mb)(te, 0), le.success === true) return le.value;
     throw te = te.substring(0, le.offset).split(`
 `), ae = te[te.length - 1].length + 1, new vo({ start: { offset: le.offset, line: te.length, ga: ae }, end: { offset: le.offset + 1, line: te.length, ga: ae + 1 } }, "", "", Error(`XPST0003: Failed to parse script. Expected ${[...new Set(le.expected)]}`));
   }
   const _h = "http://www.w3.org/XML/1998/namespace http://www.w3.org/2001/XMLSchema http://www.w3.org/2001/XMLSchema-instance http://www.w3.org/2005/xpath-functions http://www.w3.org/2005/xpath-functions/math http://www.w3.org/2012/xquery http://www.w3.org/2005/xpath-functions/array http://www.w3.org/2005/xpath-functions/map".split(" ");
-  function B0(te, re, ae, le, ue) {
-    var pe = Re(te, "functionName"), ye = ot(pe, "prefix") || "";
+  function F0(te, re, ae, le, ue) {
+    var pe = ke(te, "functionName"), ye = ot(pe, "prefix") || "";
     let _e = ot(pe, "URI");
     const ve = Et(pe);
     if (_e === null && (_e = ye === "" ? re.v === null ? "http://www.w3.org/2005/xpath-functions" : re.v : re.Z(ye), !_e && ye)) throw bc(ye);
     if (_h.includes(_e)) throw yc();
-    if (ye = st(te, "annotation").map((He) => Re(He, "annotationName")), pe = ye.every((He) => !ot(He, "URI") && Et(He) !== "private"), ye = ye.some((He) => !ot(He, "URI") && Et(He) === "updating"), !_e) throw la();
-    const Ae = mo(te), De = st(Re(te, "paramList"), "param"), Be = De.map((He) => Re(He, "varName")), je = De.map((He) => mo(He));
-    if (te = Re(te, "functionBody")) {
-      if (re.ua(_e, ve, je.length)) throw _c(_e, ve);
+    if (ye = st(te, "annotation").map((Ue) => ke(Ue, "annotationName")), pe = ye.every((Ue) => !ot(Ue, "URI") && Et(Ue) !== "private"), ye = ye.some((Ue) => !ot(Ue, "URI") && Et(Ue) === "updating"), !_e) throw la();
+    const Ae = mo(te), De = st(ke(te, "paramList"), "param"), Re = De.map((Ue) => ke(Ue, "varName")), Ge = De.map((Ue) => mo(Ue));
+    if (te = ke(te, "functionBody")) {
+      if (re.ua(_e, ve, Ge.length)) throw _c(_e, ve);
       if (!ue) return;
-      const He = va(te[1], { ra: false, Y: true }), rt = new ci(re), pt = Be.map((At) => {
-        let kt = ot(At, "URI");
+      const Ue = va(te[1], { ra: false, Y: true }), tt = new ci(re), pt = Re.map((At) => {
+        let Pt = ot(At, "URI");
         const In = ot(At, "prefix");
-        return At = Et(At), In && kt === null && (kt = re.Z(In || "")), _r(rt, kt, At);
+        return At = Et(At), In && Pt === null && (Pt = re.Z(In || "")), _r(tt, Pt, At);
       });
-      ue = ye ? { j: je, arity: Be.length, callFunction: (At, kt, In, ...Qr) => (At = ur(Wn(At, -1, null, Te.empty()), pt.reduce((vi, Vs, Ar) => (vi[Vs] = Xt(Qr[Ar]), vi), /* @__PURE__ */ Object.create(null))), He.s(At, kt)), wb: false, H: true, cb: pe, localName: ve, namespaceURI: _e, i: Ae } : { j: je, arity: Be.length, callFunction: (At, kt, In, ...Qr) => (At = ur(Wn(At, -1, null, Te.empty()), pt.reduce((vi, Vs, Ar) => (vi[Vs] = Xt(Qr[Ar]), vi), /* @__PURE__ */ Object.create(null))), ht(He, At, kt)), wb: false, H: false, cb: pe, localName: ve, namespaceURI: _e, i: Ae }, ae.push({ aa: He, Fb: rt }), le.push({ arity: Be.length, aa: He, Bb: ue, localName: ve, namespaceURI: _e, cb: pe });
+      ue = ye ? { j: Ge, arity: Re.length, callFunction: (At, Pt, In, ...Qr) => (At = ur(Wn(At, -1, null, Ne.empty()), pt.reduce((vi, Vs, Ar) => (vi[Vs] = jt(Qr[Ar]), vi), /* @__PURE__ */ Object.create(null))), Ue.s(At, Pt)), wb: false, H: true, cb: pe, localName: ve, namespaceURI: _e, i: Ae } : { j: Ge, arity: Re.length, callFunction: (At, Pt, In, ...Qr) => (At = ur(Wn(At, -1, null, Ne.empty()), pt.reduce((vi, Vs, Ar) => (vi[Vs] = jt(Qr[Ar]), vi), /* @__PURE__ */ Object.create(null))), ht(Ue, At, Pt)), wb: false, H: false, cb: pe, localName: ve, namespaceURI: _e, i: Ae }, ae.push({ aa: Ue, Fb: tt }), le.push({ arity: Re.length, aa: Ue, Bb: ue, localName: ve, namespaceURI: _e, cb: pe });
     } else {
       if (ye) throw Error("Updating external function declarations are not supported");
-      ue = { j: je, arity: Be.length, callFunction: (He, rt, pt, ...At) => {
-        const kt = pt.ua(_e, ve, Be.length, true);
-        if (!kt) throw Error(`XPST0017: Function Q{${_e}}${ve} with arity of ${Be.length} not registered. ${oa(ve)}`);
-        if (kt.i.type !== Ae.type || kt.j.some((In, Qr) => In.type !== je[Qr].type)) throw Error("External function declaration types do not match actual function");
-        return kt.callFunction(He, rt, pt, ...At);
+      ue = { j: Ge, arity: Re.length, callFunction: (Ue, tt, pt, ...At) => {
+        const Pt = pt.ua(_e, ve, Re.length, true);
+        if (!Pt) throw Error(`XPST0017: Function Q{${_e}}${ve} with arity of ${Re.length} not registered. ${oa(ve)}`);
+        if (Pt.i.type !== Ae.type || Pt.j.some((In, Qr) => In.type !== Ge[Qr].type)) throw Error("External function declaration types do not match actual function");
+        return Pt.callFunction(Ue, tt, pt, ...At);
       }, wb: true, H: false, localName: ve, namespaceURI: _e, cb: pe, i: Ae };
     }
-    ua(re, _e, ve, Be.length, ue);
+    ua(re, _e, ve, Re.length, ue);
   }
   function Xa(te, re, ae, le) {
     const ue = [], pe = [];
@@ -12974,57 +12974,57 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     });
     const ye = /* @__PURE__ */ new Set();
     st(te, "moduleImport").forEach((De) => {
-      const Be = Et(Re(De, "namespacePrefix"));
-      if (De = Et(Re(De, "targetNamespace")), ye.has(De)) throw Error(`XQST0047: The namespace "${De}" is imported more than once.`);
-      ye.add(De), li(re, Be, De);
+      const Re = Et(ke(De, "namespacePrefix"));
+      if (De = Et(ke(De, "targetNamespace")), ye.has(De)) throw Error(`XQST0047: The namespace "${De}" is imported more than once.`);
+      ye.add(De), li(re, Re, De);
     }), st(te, "namespaceDecl").forEach((De) => {
-      const Be = Et(Re(De, "prefix"));
-      if (De = Et(Re(De, "uri")), Be === "xml" || Be === "xmlns" || De === "http://www.w3.org/XML/1998/namespace" || De === "http://www.w3.org/2000/xmlns/") throw ca();
-      li(re, Be, De);
+      const Re = Et(ke(De, "prefix"));
+      if (De = Et(ke(De, "uri")), Re === "xml" || Re === "xmlns" || De === "http://www.w3.org/XML/1998/namespace" || De === "http://www.w3.org/2000/xmlns/") throw ca();
+      li(re, Re, De);
     });
     let _e = null, ve = null;
     for (const De of st(te, "defaultNamespaceDecl")) {
-      const Be = Et(Re(De, "defaultNamespaceCategory")), je = Et(Re(De, "uri"));
-      if (!je) throw la();
-      if (je === "http://www.w3.org/XML/1998/namespace" || je === "http://www.w3.org/2000/xmlns/") throw ca();
-      if (Be === "function") {
+      const Re = Et(ke(De, "defaultNamespaceCategory")), Ge = Et(ke(De, "uri"));
+      if (!Ge) throw la();
+      if (Ge === "http://www.w3.org/XML/1998/namespace" || Ge === "http://www.w3.org/2000/xmlns/") throw ca();
+      if (Re === "function") {
         if (_e) throw wc();
-        _e = je;
-      } else if (Be === "element") {
+        _e = Ge;
+      } else if (Re === "element") {
         if (ve) throw wc();
-        ve = je;
+        ve = Ge;
       }
     }
     _e && (re.v = _e), ve && li(re, "", ve), st(te, "functionDecl").forEach((De) => {
-      B0(De, re, ue, pe, ae);
+      F0(De, re, ue, pe, ae);
     });
     const Ae = [];
     return st(te, "varDecl").forEach((De) => {
-      const Be = $t(Re(De, "varName"));
-      let je = Be.namespaceURI;
-      if (je === null && (je = re.Z(Be.prefix), !je && Be.prefix)) throw bc(Be.prefix);
-      if (_h.includes(je)) throw yc();
-      var He = Re(De, "external");
-      De = Re(De, "varValue");
-      let rt, pt;
-      if (He !== null ? (He = Re(He, "varValue"), He !== null && (rt = Re(He, "*"))) : De !== null && (rt = Re(De, "*")), Ae.some((At) => At.namespaceURI === je && At.localName === Be.localName)) throw Error(`XQST0049: The variable ${je ? `Q{${je}}` : ""}${Be.localName} has already been declared.`);
-      if (_r(re, je || "", Be.localName), ae && (rt && (pt = va(rt, { ra: false, Y: true })), rt && !Kd(re, je || "", Be.localName))) {
+      const Re = $t(ke(De, "varName"));
+      let Ge = Re.namespaceURI;
+      if (Ge === null && (Ge = re.Z(Re.prefix), !Ge && Re.prefix)) throw bc(Re.prefix);
+      if (_h.includes(Ge)) throw yc();
+      var Ue = ke(De, "external");
+      De = ke(De, "varValue");
+      let tt, pt;
+      if (Ue !== null ? (Ue = ke(Ue, "varValue"), Ue !== null && (tt = ke(Ue, "*"))) : De !== null && (tt = ke(De, "*")), Ae.some((At) => At.namespaceURI === Ge && At.localName === Re.localName)) throw Error(`XQST0049: The variable ${Ge ? `Q{${Ge}}` : ""}${Re.localName} has already been declared.`);
+      if (_r(re, Ge || "", Re.localName), ae && (tt && (pt = va(tt, { ra: false, Y: true })), tt && !Yd(re, Ge || "", Re.localName))) {
         let At = null;
-        Ac(re, je, Be.localName, (kt, In) => (At || (At = Xt(ht(pt, kt, In))), At())), ue.push({ aa: pt, Fb: new ci(re) }), Ae.push({ aa: pt, localName: Be.localName, namespaceURI: je });
+        Ac(re, Ge, Re.localName, (Pt, In) => (At || (At = jt(ht(pt, Pt, In))), At())), ue.push({ aa: pt, Fb: new ci(re) }), Ae.push({ aa: pt, localName: Re.localName, namespaceURI: Ge });
       }
     }), pe.forEach((De) => {
       if (!De.Bb.H && De.aa.H) throw Rr(`The function Q{${De.namespaceURI}}${De.localName} is updating but the %updating annotation is missing.`);
     }), { Ia: pe.map((De) => De.Bb), Va: Ae, source: le, pa: (De) => {
-      ye.forEach((Be) => {
-        ba(re, Be);
-      }), ue.forEach(({ aa: Be, Fb: je }) => {
-        ye.forEach((He) => {
-          ba(je, He);
-        }), De.Ia.forEach((He) => {
-          je.ua(He.namespaceURI, He.localName, He.arity, true) || He.cb && ua(je, He.namespaceURI, He.localName, He.arity, He);
-        }), De.Va.forEach((He) => {
-          je.eb(He.namespaceURI, He.localName) || _r(je, He.namespaceURI, He.localName);
-        }), Be.v(je);
+      ye.forEach((Re) => {
+        ba(re, Re);
+      }), ue.forEach(({ aa: Re, Fb: Ge }) => {
+        ye.forEach((Ue) => {
+          ba(Ge, Ue);
+        }), De.Ia.forEach((Ue) => {
+          Ge.ua(Ue.namespaceURI, Ue.localName, Ue.arity, true) || Ue.cb && ua(Ge, Ue.namespaceURI, Ue.localName, Ue.arity, Ue);
+        }), De.Va.forEach((Ue) => {
+          Ge.eb(Ue.namespaceURI, Ue.localName) || _r(Ge, Ue.namespaceURI, Ue.localName);
+        }), Re.v(Ge);
       });
     } };
   }
@@ -13032,15 +13032,15 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     const _e = re.Y ? "XQuery" : "XPath";
     return ae = re.Ha ? null : im(te, _e, ae, le, ue, re.debug, pe, ye), ae !== null ? { state: ae.jc ? 1 : 2, aa: ae.aa } : { state: 0, ac: typeof te == "string" ? qs(te, re) : No(te) };
   }
-  function P0(te, re, ae, le) {
-    const ue = Re(te, "mainModule");
+  function k0(te, re, ae, le) {
+    const ue = ke(te, "mainModule");
     if (!ue) throw Error("Can not execute a library module.");
-    const pe = Re(ue, "prolog");
+    const pe = ke(ue, "prolog");
     if (pe) {
       if (!re.Y) throw Error("XPST0003: Use of XQuery functionality is not allowed in XPath context");
       Us(), le = Xa(pe, ae, true, le), le.pa(le);
     }
-    return bt(te, new wo(ae)), te = it(ue, ["queryBody", "*"]), nt(te, re);
+    return bt(te, new wo(ae)), te = rt(ue, ["queryBody", "*"]), et(te, re);
   }
   function wh(te, re, ae, le, ue, pe, ye) {
     const _e = new po(ae, le, pe, ye), ve = new ci(_e);
@@ -13053,23 +13053,23 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
       case 1:
         return ae.aa.v(ve), xu(te, re.Y ? "XQuery" : "XPath", _e, ue, ae.aa, re.debug, pe), { fa: ve, aa: ae.aa };
       case 0:
-        return ae = P0(ae.ac, re, ve, te), ae.v(ve), re.Ha || xu(te, re.Y ? "XQuery" : "XPath", _e, ue, ae, re.debug, pe), { fa: ve, aa: ae };
+        return ae = k0(ae.ac, re, ve, te), ae.v(ve), re.Ha || xu(te, re.Y ? "XQuery" : "XPath", _e, ue, ae, re.debug, pe), { fa: ve, aa: ae };
     }
   }
-  function k0(te) {
+  function P0(te) {
     if (Ie(te.type, 1)) return te.value;
     if (Ie(te.type, 54)) return te.value.node;
     throw bn(`Unable to convert selector argument of type ${Dt[te.type]} to either an ${Dt[1]} or an ${Dt[54]} representing an XQueryX program while calling 'fontoxpath:evaluate'`);
   }
   function M0(te, re, ae, le) {
     te = te.first();
-    const ue = re.first().h.reduce((pe, ye) => (pe[ye.key.value] = Xt(ye.value()), pe), /* @__PURE__ */ Object.create(null));
-    re = ue["."] ? ue["."]() : Te.empty(), delete ue["."], te = k0(te);
+    const ue = re.first().h.reduce((pe, ye) => (pe[ye.key.value] = jt(ye.value()), pe), /* @__PURE__ */ Object.create(null));
+    re = ue["."] ? ue["."]() : Ne.empty(), delete ue["."], te = P0(te);
     try {
       const { aa: pe, fa: ye } = wh(te, { ra: false, Y: true, debug: le.debug, Ha: le.Ha, version: 3.1 }, (Ae) => ae.Z(Ae), Object.keys(ue).reduce((Ae, De) => (Ae[De] = De, Ae), {}), {}, "http://www.w3.org/2005/xpath-functions", (Ae, De) => ae.Ua(Ae, De)), _e = !re.isEmpty(), ve = new Tn({ L: _e ? re.first() : null, Ba: _e ? 0 : -1, sa: re, qa: Object.keys(ue).reduce((Ae, De) => (Ae[ye.eb(null, De)] = ue[De], Ae), /* @__PURE__ */ Object.create(null)) });
       return { kc: pe.h(ve, le).value, cc: te };
     } catch (pe) {
-      kn(te, pe);
+      Pn(te, pe);
     }
   }
   function qa(te, re, ae) {
@@ -13081,48 +13081,48 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     return ae(re) && le.unshift(re), le;
   }
   const vh = (te, re, ae, le, ue) => {
-    if (te = ue.first(), !te) throw Pn("The context is absent, it needs to be present to use id function.");
+    if (te = ue.first(), !te) throw kn("The context is absent, it needs to be present to use id function.");
     if (!Ie(te.type, 53)) throw bn("The context item is not a node, it needs to be node to use id function.");
     const pe = re.h, ye = le.N().reduce((_e, ve) => (ve.value.split(/\s+/).forEach((Ae) => {
       _e[Ae] = true;
     }), _e), /* @__PURE__ */ Object.create(null));
     for (re = te.value; re.node.nodeType !== 9; ) if (re = yt(pe, re), re === null) throw Error("FODC0001: the root node of the target node is not a document node.");
-    return re = qa(pe, re, (_e) => _e.node.nodeType !== 1 || (_e = Zr(pe, _e, "id"), !_e || !ye[_e]) ? false : (ye[_e] = false, true)), Te.create(re.map((_e) => Ft(_e)));
+    return re = qa(pe, re, (_e) => _e.node.nodeType !== 1 || (_e = Zr(pe, _e, "id"), !_e || !ye[_e]) ? false : (ye[_e] = false, true)), Ne.create(re.map((_e) => Bt(_e)));
   }, bh = (te, re, ae, le, ue) => {
-    if (te = ue.first(), !te) throw Pn("The context is absent, it needs to be present to use idref function.");
+    if (te = ue.first(), !te) throw kn("The context is absent, it needs to be present to use idref function.");
     if (!Ie(te.type, 53)) throw bn("The context item is not a node, it needs to be node to use idref function.");
     const pe = re.h, ye = le.N().reduce((_e, ve) => (_e[ve.value] = true, _e), /* @__PURE__ */ Object.create(null));
     for (re = te.value; re.node.nodeType !== 9; ) if (re = yt(pe, re), re === null) throw Error("FODC0001: the root node of the context node is not a document node.");
-    return re = qa(pe, re, (_e) => _e.node.nodeType !== 1 ? false : (_e = Zr(pe, _e, "idref")) ? _e.split(/\s+/).some((ve) => ye[ve]) : false), Te.create(re.map((_e) => Ft(_e)));
+    return re = qa(pe, re, (_e) => _e.node.nodeType !== 1 ? false : (_e = Zr(pe, _e, "idref")) ? _e.split(/\s+/).some((ve) => ye[ve]) : false), Ne.create(re.map((_e) => Bt(_e)));
   };
   function za(te) {
     switch (typeof te) {
       case "object":
-        return Array.isArray(te) ? Te.m(new tn(te.map((re) => Xt(za(re))))) : te === null ? Te.empty() : Te.m(new Un(Object.keys(te).map((re) => ({ key: Fe(re, 1), value: Xt(za(te[re])) }))));
+        return Array.isArray(te) ? Ne.m(new tn(te.map((re) => jt(za(re))))) : te === null ? Ne.empty() : Ne.m(new Un(Object.keys(te).map((re) => ({ key: Be(re, 1), value: jt(za(te[re])) }))));
       case "number":
-        return Te.m(Fe(te, 3));
+        return Ne.m(Be(te, 3));
       case "string":
-        return Te.m(Fe(te, 1));
+        return Ne.m(Be(te, 1));
       case "boolean":
-        return te ? Te.$() : Te.S();
+        return te ? Ne.$() : Ne.S();
       default:
         throw Error("Unexpected type in JSON parse");
     }
   }
   const xh = (te, re, ae, le, ue) => {
-    const pe = Te.m(Fe("duplicates", 1));
+    const pe = Ne.m(Be("duplicates", 1));
     te = Ai(te, re, ae, ue, pe);
     const ye = te.isEmpty() ? "use-first" : te.first().value;
-    return le.M((_e) => Te.m(new Un(_e.reduce((ve, Ae) => (Ae.h.forEach((De) => {
-      const Be = ve.findIndex((je) => Or(je.key, De.key));
-      if (0 <= Be) switch (ye) {
+    return le.M((_e) => Ne.m(new Un(_e.reduce((ve, Ae) => (Ae.h.forEach((De) => {
+      const Re = ve.findIndex((Ge) => Or(Ge.key, De.key));
+      if (0 <= Re) switch (ye) {
         case "reject":
           throw Error("FOJS0003: Duplicate encountered when merging maps.");
         case "use-last":
-          ve.splice(Be, 1, De);
+          ve.splice(Re, 1, De);
           return;
         case "combine":
-          ve.splice(Be, 1, { key: De.key, value: Xt(Te.create(ve[Be].value().N().concat(De.value().N()))) });
+          ve.splice(Re, 1, { key: De.key, value: jt(Ne.create(ve[Re].value().N().concat(De.value().N()))) });
           return;
         default:
           return;
@@ -13136,48 +13136,48 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     te = te.Ra(true);
     let pe = null;
     const ye = Math.max(re - 1, 0);
-    return te !== -1 && (pe = Math.max(0, (ae === null ? te : Math.max(0, Math.min(te, ae + (re - 1)))) - ye)), Te.create({ next: (_e) => {
+    return te !== -1 && (pe = Math.max(0, (ae === null ? te : Math.max(0, Math.min(te, ae + (re - 1)))) - ye)), Ne.create({ next: (_e) => {
       for (; le < re; ) ue.next(_e), le++;
-      return ae !== null && le >= re + ae ? Ye : (_e = ue.next(_e), le++, _e);
+      return ae !== null && le >= re + ae ? Je : (_e = ue.next(_e), le++, _e);
     } }, pe);
   }
   function Wa(te) {
     return te.map((re) => Ie(re.type, 19) ? gt(re, 3) : re);
   }
   function Ah(te) {
-    if (te = Wa(te), te.some((re) => Number.isNaN(re.value))) return [Fe(NaN, 3)];
+    if (te = Wa(te), te.some((re) => Number.isNaN(re.value))) return [Be(NaN, 3)];
     if (te = xo(te), !te) throw Error("FORG0006: Incompatible types to be converted to a common type");
     return te;
   }
   const Eh = (te, re, ae, le, ue, pe) => It([ue, pe], ([ye, _e]) => {
-    if (ye.value === 1 / 0) return Te.empty();
-    if (ye.value === -1 / 0) return _e && _e.value === 1 / 0 ? Te.empty() : le;
+    if (ye.value === 1 / 0) return Ne.empty();
+    if (ye.value === -1 / 0) return _e && _e.value === 1 / 0 ? Ne.empty() : le;
     if (_e) {
-      if (isNaN(_e.value)) return Te.empty();
+      if (isNaN(_e.value)) return Ne.empty();
       _e.value === 1 / 0 && (_e = null);
     }
-    return isNaN(ye.value) ? Te.empty() : Va(le, Math.round(ye.value), _e ? Math.round(_e.value) : null);
+    return isNaN(ye.value) ? Ne.empty() : Va(le, Math.round(ye.value), _e ? Math.round(_e.value) : null);
   }), Th = (te, re, ae, le, ue) => {
     if (le.isEmpty()) return ue;
     if (te = Wa(le.N()), te = xo(te), !te) throw Error("FORG0006: Incompatible types to be converted to a common type");
     if (!te.every((pe) => Ie(pe.type, 2))) throw Error("FORG0006: items passed to fn:sum are not all numeric.");
-    return re = te.reduce((pe, ye) => pe + ye.value, 0), te.every((pe) => Ie(pe.type, 5)) ? Te.m(Fe(re, 5)) : te.every((pe) => Ie(pe.type, 3)) ? Te.m(Fe(re, 3)) : te.every((pe) => Ie(pe.type, 4)) ? Te.m(Fe(re, 4)) : Te.m(Fe(re, 6));
+    return re = te.reduce((pe, ye) => pe + ye.value, 0), te.every((pe) => Ie(pe.type, 5)) ? Ne.m(Be(re, 5)) : te.every((pe) => Ie(pe.type, 3)) ? Ne.m(Be(re, 3)) : te.every((pe) => Ie(pe.type, 4)) ? Ne.m(Be(re, 4)) : Ne.m(Be(re, 6));
   };
-  var L0 = [].concat(Hd, [{ namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "boolean", j: [{ type: 59, g: 2 }], i: { type: 0, g: 3 }, callFunction: (te, re, ae, le) => le.ea() ? Te.$() : Te.S() }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "true", j: [], i: { type: 0, g: 3 }, callFunction: () => Te.$() }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "not", j: [{ type: 59, g: 2 }], i: { type: 0, g: 3 }, callFunction: (te, re, ae, le) => le.ea() === false ? Te.$() : Te.S() }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "false", j: [], i: { type: 0, g: 3 }, callFunction: () => Te.S() }], [{ namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "last", j: [], i: { type: 5, g: 3 }, callFunction: (te) => {
-    if (te.L === null) throw Pn("The fn:last() function depends on dynamic context, which is absent.");
+  var L0 = [].concat(Hd, [{ namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "boolean", j: [{ type: 59, g: 2 }], i: { type: 0, g: 3 }, callFunction: (te, re, ae, le) => le.ea() ? Ne.$() : Ne.S() }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "true", j: [], i: { type: 0, g: 3 }, callFunction: () => Ne.$() }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "not", j: [{ type: 59, g: 2 }], i: { type: 0, g: 3 }, callFunction: (te, re, ae, le) => le.ea() === false ? Ne.$() : Ne.S() }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "false", j: [], i: { type: 0, g: 3 }, callFunction: () => Ne.S() }], [{ namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "last", j: [], i: { type: 5, g: 3 }, callFunction: (te) => {
+    if (te.L === null) throw kn("The fn:last() function depends on dynamic context, which is absent.");
     let re = false;
-    return Te.create({ next: () => {
-      if (re) return Ye;
+    return Ne.create({ next: () => {
+      if (re) return Je;
       const ae = te.sa.Ra();
-      return re = true, Qe(Fe(ae, 5));
+      return re = true, Ye(Be(ae, 5));
     } }, 1);
   } }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "position", j: [], i: { type: 5, g: 3 }, callFunction: (te) => {
-    if (te.L === null) throw Pn("The fn:position() function depends on dynamic context, which is absent.");
-    return Te.m(Fe(te.Ba + 1, 5));
-  } }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "current-dateTime", j: [], i: { type: 10, g: 3 }, callFunction: (te) => Te.m(Fe(_s(te), 10)) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "current-date", j: [], i: { type: 7, g: 3 }, callFunction: (te) => Te.m(Fe(En(_s(te), 7), 7)) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "current-time", j: [], i: { type: 8, g: 3 }, callFunction: (te) => Te.m(Fe(En(_s(te), 8), 8)) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "implicit-timezone", j: [], i: { type: 17, g: 3 }, callFunction: (te) => Te.m(Fe(Hn(te), 17)) }], Gd, jd, zd, [{ namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "years-from-duration", j: [{ type: 18, g: 0 }], i: { type: 5, g: 0 }, callFunction: (te, re, ae, le) => le.isEmpty() ? le : Te.m(Fe(le.first().value.ab(), 5)) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "months-from-duration", j: [{ type: 18, g: 0 }], i: { type: 5, g: 0 }, callFunction: (te, re, ae, le) => le.isEmpty() ? le : Te.m(Fe(le.first().value.$a(), 5)) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "days-from-duration", j: [{ type: 18, g: 0 }], i: { type: 5, g: 0 }, callFunction: (te, re, ae, le) => le.isEmpty() ? le : Te.m(Fe(le.first().value.Za(), 5)) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "hours-from-duration", j: [{ type: 18, g: 0 }], i: { type: 5, g: 0 }, callFunction: (te, re, ae, le) => le.isEmpty() ? le : Te.m(Fe(le.first().value.getHours(), 5)) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "minutes-from-duration", j: [{ type: 18, g: 0 }], i: { type: 5, g: 0 }, callFunction: (te, re, ae, le) => le.isEmpty() ? le : Te.m(Fe(le.first().value.getMinutes(), 5)) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "seconds-from-duration", j: [{ type: 18, g: 0 }], i: { type: 4, g: 0 }, callFunction: (te, re, ae, le) => le.isEmpty() ? le : Te.m(Fe(le.first().value.getSeconds(), 4)) }], Vd, [{ namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "id", j: [{ type: 1, g: 2 }, { type: 53, g: 3 }], i: { type: 54, g: 2 }, callFunction: vh }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "id", j: [{ type: 1, g: 2 }], i: { type: 54, g: 2 }, callFunction(te, re, ae, le) {
-    return vh(te, re, ae, le, Te.m(te.L));
+    if (te.L === null) throw kn("The fn:position() function depends on dynamic context, which is absent.");
+    return Ne.m(Be(te.Ba + 1, 5));
+  } }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "current-dateTime", j: [], i: { type: 10, g: 3 }, callFunction: (te) => Ne.m(Be(_s(te), 10)) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "current-date", j: [], i: { type: 7, g: 3 }, callFunction: (te) => Ne.m(Be(En(_s(te), 7), 7)) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "current-time", j: [], i: { type: 8, g: 3 }, callFunction: (te) => Ne.m(Be(En(_s(te), 8), 8)) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "implicit-timezone", j: [], i: { type: 17, g: 3 }, callFunction: (te) => Ne.m(Be(Hn(te), 17)) }], Gd, jd, zd, [{ namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "years-from-duration", j: [{ type: 18, g: 0 }], i: { type: 5, g: 0 }, callFunction: (te, re, ae, le) => le.isEmpty() ? le : Ne.m(Be(le.first().value.ab(), 5)) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "months-from-duration", j: [{ type: 18, g: 0 }], i: { type: 5, g: 0 }, callFunction: (te, re, ae, le) => le.isEmpty() ? le : Ne.m(Be(le.first().value.$a(), 5)) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "days-from-duration", j: [{ type: 18, g: 0 }], i: { type: 5, g: 0 }, callFunction: (te, re, ae, le) => le.isEmpty() ? le : Ne.m(Be(le.first().value.Za(), 5)) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "hours-from-duration", j: [{ type: 18, g: 0 }], i: { type: 5, g: 0 }, callFunction: (te, re, ae, le) => le.isEmpty() ? le : Ne.m(Be(le.first().value.getHours(), 5)) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "minutes-from-duration", j: [{ type: 18, g: 0 }], i: { type: 5, g: 0 }, callFunction: (te, re, ae, le) => le.isEmpty() ? le : Ne.m(Be(le.first().value.getMinutes(), 5)) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "seconds-from-duration", j: [{ type: 18, g: 0 }], i: { type: 4, g: 0 }, callFunction: (te, re, ae, le) => le.isEmpty() ? le : Ne.m(Be(le.first().value.getSeconds(), 4)) }], Vd, [{ namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "id", j: [{ type: 1, g: 2 }, { type: 53, g: 3 }], i: { type: 54, g: 2 }, callFunction: vh }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "id", j: [{ type: 1, g: 2 }], i: { type: 54, g: 2 }, callFunction(te, re, ae, le) {
+    return vh(te, re, ae, le, Ne.m(te.L));
   } }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "idref", j: [{ type: 1, g: 2 }, { type: 53, g: 3 }], i: { type: 53, g: 2 }, callFunction: bh }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "idref", j: [{ type: 1, g: 2 }], i: { type: 53, g: 2 }, callFunction(te, re, ae, le) {
-    return bh(te, re, ae, le, Te.m(te.L));
+    return bh(te, re, ae, le, Ne.m(te.L));
   } }], [{ namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "parse-json", j: [{ type: 1, g: 3 }], i: { type: 59, g: 0 }, callFunction: (te, re, ae, le) => {
     let ue;
     try {
@@ -13186,63 +13186,63 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
       throw Error("FOJS0001: parsed JSON string contains illegal JSON.");
     }
     return za(ue);
-  } }], [{ namespaceURI: "http://www.w3.org/2005/xpath-functions/map", localName: "contains", j: [{ type: 61, g: 3 }, { type: 46, g: 3 }], i: { type: 0, g: 3 }, callFunction: (te, re, ae, le, ue) => It([le, ue], ([pe, ye]) => pe.h.some((_e) => Or(_e.key, ye)) ? Te.$() : Te.S()) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/map", localName: "entry", j: [{ type: 46, g: 3 }, { type: 59, g: 2 }], i: { type: 61, g: 3 }, callFunction: (te, re, ae, le, ue) => le.map((pe) => new Un([{ key: pe, value: Xt(ue) }])) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/map", localName: "for-each", j: [{ type: 61, g: 3 }, { type: 59, g: 2 }], i: { type: 59, g: 2 }, callFunction: (te, re, ae, le, ue) => It([le, ue], ([pe, ye]) => Nn(pe.h.map((_e) => ye.value.call(void 0, te, re, ae, Te.m(_e.key), _e.value())))) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/map", localName: "get", j: [{ type: 61, g: 3 }, { type: 46, g: 3 }], i: { type: 59, g: 2 }, callFunction: Ai }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/map", localName: "keys", j: [{ type: 61, g: 3 }], i: { type: 46, g: 2 }, callFunction: (te, re, ae, le) => It([le], ([ue]) => Te.create(ue.h.map((pe) => pe.key))) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/map", localName: "merge", j: [{ type: 61, g: 2 }, { type: 61, g: 3 }], i: { type: 61, g: 3 }, callFunction: xh }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/map", localName: "merge", j: [{ type: 61, g: 2 }], i: { type: 61, g: 3 }, callFunction(te, re, ae, le) {
-    return xh(te, re, ae, le, Te.m(new Un([{ key: Fe("duplicates", 1), value: () => Te.m(Fe("use-first", 1)) }])));
+  } }], [{ namespaceURI: "http://www.w3.org/2005/xpath-functions/map", localName: "contains", j: [{ type: 61, g: 3 }, { type: 46, g: 3 }], i: { type: 0, g: 3 }, callFunction: (te, re, ae, le, ue) => It([le, ue], ([pe, ye]) => pe.h.some((_e) => Or(_e.key, ye)) ? Ne.$() : Ne.S()) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/map", localName: "entry", j: [{ type: 46, g: 3 }, { type: 59, g: 2 }], i: { type: 61, g: 3 }, callFunction: (te, re, ae, le, ue) => le.map((pe) => new Un([{ key: pe, value: jt(ue) }])) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/map", localName: "for-each", j: [{ type: 61, g: 3 }, { type: 59, g: 2 }], i: { type: 59, g: 2 }, callFunction: (te, re, ae, le, ue) => It([le, ue], ([pe, ye]) => Nn(pe.h.map((_e) => ye.value.call(void 0, te, re, ae, Ne.m(_e.key), _e.value())))) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/map", localName: "get", j: [{ type: 61, g: 3 }, { type: 46, g: 3 }], i: { type: 59, g: 2 }, callFunction: Ai }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/map", localName: "keys", j: [{ type: 61, g: 3 }], i: { type: 46, g: 2 }, callFunction: (te, re, ae, le) => It([le], ([ue]) => Ne.create(ue.h.map((pe) => pe.key))) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/map", localName: "merge", j: [{ type: 61, g: 2 }, { type: 61, g: 3 }], i: { type: 61, g: 3 }, callFunction: xh }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/map", localName: "merge", j: [{ type: 61, g: 2 }], i: { type: 61, g: 3 }, callFunction(te, re, ae, le) {
+    return xh(te, re, ae, le, Ne.m(new Un([{ key: Be("duplicates", 1), value: () => Ne.m(Be("use-first", 1)) }])));
   } }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/map", localName: "put", j: [{ type: 61, g: 3 }, { type: 46, g: 3 }, { type: 59, g: 2 }], i: { type: 61, g: 3 }, callFunction: (te, re, ae, le, ue, pe) => It([le, ue], ([ye, _e]) => {
     ye = ye.h.concat();
     const ve = ye.findIndex((Ae) => Or(Ae.key, _e));
-    return 0 <= ve ? ye.splice(ve, 1, { key: _e, value: Xt(pe) }) : ye.push({ key: _e, value: Xt(pe) }), Te.m(new Un(ye));
+    return 0 <= ve ? ye.splice(ve, 1, { key: _e, value: jt(pe) }) : ye.push({ key: _e, value: jt(pe) }), Ne.m(new Un(ye));
   }) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/map", localName: "remove", j: [{ type: 61, g: 3 }, { type: 46, g: 2 }], i: { type: 61, g: 3 }, callFunction: (te, re, ae, le, ue) => It([le], ([pe]) => {
     const ye = pe.h.concat();
     return ue.M((_e) => (_e.forEach((ve) => {
       const Ae = ye.findIndex((De) => Or(De.key, ve));
       0 <= Ae && ye.splice(Ae, 1);
-    }), Te.m(new Un(ye))));
-  }) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/map", localName: "size", j: [{ type: 61, g: 3 }], i: { type: 5, g: 3 }, callFunction: (te, re, ae, le) => le.map((ue) => Fe(ue.h.length, 5)) }], [{ namespaceURI: "http://www.w3.org/2005/xpath-functions/math", localName: "pi", j: [], i: { type: 3, g: 3 }, callFunction: () => Te.m(Fe(Math.PI, 3)) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/math", localName: "exp", j: [{ type: 3, g: 0 }], i: { type: 3, g: 0 }, callFunction: (te, re, ae, le) => le.map((ue) => Fe(Math.pow(Math.E, ue.value), 3)) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/math", localName: "exp10", j: [{ type: 3, g: 0 }], i: { type: 3, g: 0 }, callFunction: (te, re, ae, le) => le.map((ue) => Fe(Math.pow(10, ue.value), 3)) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/math", localName: "log", j: [{ type: 3, g: 0 }], i: { type: 3, g: 0 }, callFunction: (te, re, ae, le) => le.map((ue) => Fe(Math.log(ue.value), 3)) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/math", localName: "log10", j: [{ type: 3, g: 0 }], i: { type: 3, g: 0 }, callFunction: (te, re, ae, le) => le.map((ue) => Fe(Math.log10(ue.value), 3)) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/math", localName: "pow", j: [{ type: 3, g: 0 }, { type: 2, g: 3 }], i: { type: 3, g: 0 }, callFunction: (te, re, ae, le, ue) => ue.M(([pe]) => le.map((ye) => Math.abs(ye.value) !== 1 || Number.isFinite(pe.value) ? Fe(Math.pow(ye.value, pe.value), 3) : Fe(1, 3))) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/math", localName: "sqrt", j: [{ type: 3, g: 0 }], i: { type: 3, g: 0 }, callFunction: (te, re, ae, le) => le.map((ue) => Fe(Math.sqrt(ue.value), 3)) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/math", localName: "sin", j: [{ type: 3, g: 0 }], i: { type: 3, g: 0 }, callFunction: (te, re, ae, le) => le.map((ue) => Fe(Math.sin(ue.value), 3)) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/math", localName: "cos", j: [{ type: 3, g: 0 }], i: { type: 3, g: 0 }, callFunction: (te, re, ae, le) => le.map((ue) => Fe(Math.cos(ue.value), 3)) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/math", localName: "tan", j: [{ type: 3, g: 0 }], i: { type: 3, g: 0 }, callFunction: (te, re, ae, le) => le.map((ue) => Fe(Math.tan(ue.value), 3)) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/math", localName: "asin", j: [{ type: 3, g: 0 }], i: { type: 3, g: 0 }, callFunction: (te, re, ae, le) => le.map((ue) => Fe(Math.asin(ue.value), 3)) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/math", localName: "acos", j: [{ type: 3, g: 0 }], i: { type: 3, g: 0 }, callFunction: (te, re, ae, le) => le.map((ue) => Fe(Math.acos(ue.value), 3)) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/math", localName: "atan", j: [{ type: 3, g: 0 }], i: { type: 3, g: 0 }, callFunction: (te, re, ae, le) => le.map((ue) => Fe(Math.atan(ue.value), 3)) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/math", localName: "atan2", j: [{ type: 3, g: 0 }, { type: 3, g: 3 }], i: { type: 3, g: 0 }, callFunction: (te, re, ae, le, ue) => ue.M(([pe]) => le.map((ye) => Fe(Math.atan2(ye.value, pe.value), 3))) }], Ad, vd, [{ namespaceURI: "http://fontoxpath/operators", localName: "to", j: [{ type: 5, g: 0 }, { type: 5, g: 0 }], i: { type: 5, g: 2 }, callFunction: (te, re, ae, le, ue) => {
-    if (te = le.first(), ue = ue.first(), te === null || ue === null) return Te.empty();
+    }), Ne.m(new Un(ye))));
+  }) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/map", localName: "size", j: [{ type: 61, g: 3 }], i: { type: 5, g: 3 }, callFunction: (te, re, ae, le) => le.map((ue) => Be(ue.h.length, 5)) }], [{ namespaceURI: "http://www.w3.org/2005/xpath-functions/math", localName: "pi", j: [], i: { type: 3, g: 3 }, callFunction: () => Ne.m(Be(Math.PI, 3)) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/math", localName: "exp", j: [{ type: 3, g: 0 }], i: { type: 3, g: 0 }, callFunction: (te, re, ae, le) => le.map((ue) => Be(Math.pow(Math.E, ue.value), 3)) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/math", localName: "exp10", j: [{ type: 3, g: 0 }], i: { type: 3, g: 0 }, callFunction: (te, re, ae, le) => le.map((ue) => Be(Math.pow(10, ue.value), 3)) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/math", localName: "log", j: [{ type: 3, g: 0 }], i: { type: 3, g: 0 }, callFunction: (te, re, ae, le) => le.map((ue) => Be(Math.log(ue.value), 3)) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/math", localName: "log10", j: [{ type: 3, g: 0 }], i: { type: 3, g: 0 }, callFunction: (te, re, ae, le) => le.map((ue) => Be(Math.log10(ue.value), 3)) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/math", localName: "pow", j: [{ type: 3, g: 0 }, { type: 2, g: 3 }], i: { type: 3, g: 0 }, callFunction: (te, re, ae, le, ue) => ue.M(([pe]) => le.map((ye) => Math.abs(ye.value) !== 1 || Number.isFinite(pe.value) ? Be(Math.pow(ye.value, pe.value), 3) : Be(1, 3))) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/math", localName: "sqrt", j: [{ type: 3, g: 0 }], i: { type: 3, g: 0 }, callFunction: (te, re, ae, le) => le.map((ue) => Be(Math.sqrt(ue.value), 3)) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/math", localName: "sin", j: [{ type: 3, g: 0 }], i: { type: 3, g: 0 }, callFunction: (te, re, ae, le) => le.map((ue) => Be(Math.sin(ue.value), 3)) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/math", localName: "cos", j: [{ type: 3, g: 0 }], i: { type: 3, g: 0 }, callFunction: (te, re, ae, le) => le.map((ue) => Be(Math.cos(ue.value), 3)) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/math", localName: "tan", j: [{ type: 3, g: 0 }], i: { type: 3, g: 0 }, callFunction: (te, re, ae, le) => le.map((ue) => Be(Math.tan(ue.value), 3)) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/math", localName: "asin", j: [{ type: 3, g: 0 }], i: { type: 3, g: 0 }, callFunction: (te, re, ae, le) => le.map((ue) => Be(Math.asin(ue.value), 3)) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/math", localName: "acos", j: [{ type: 3, g: 0 }], i: { type: 3, g: 0 }, callFunction: (te, re, ae, le) => le.map((ue) => Be(Math.acos(ue.value), 3)) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/math", localName: "atan", j: [{ type: 3, g: 0 }], i: { type: 3, g: 0 }, callFunction: (te, re, ae, le) => le.map((ue) => Be(Math.atan(ue.value), 3)) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions/math", localName: "atan2", j: [{ type: 3, g: 0 }, { type: 3, g: 3 }], i: { type: 3, g: 0 }, callFunction: (te, re, ae, le, ue) => ue.M(([pe]) => le.map((ye) => Be(Math.atan2(ye.value, pe.value), 3))) }], Ad, vd, [{ namespaceURI: "http://fontoxpath/operators", localName: "to", j: [{ type: 5, g: 0 }, { type: 5, g: 0 }], i: { type: 5, g: 2 }, callFunction: (te, re, ae, le, ue) => {
+    if (te = le.first(), ue = ue.first(), te === null || ue === null) return Ne.empty();
     let pe = te.value;
-    return ue = ue.value, pe > ue ? Te.empty() : Te.create({ next: () => Qe(Fe(pe++, 5)) }, ue - pe + 1);
+    return ue = ue.value, pe > ue ? Ne.empty() : Ne.create({ next: () => Ye(Be(pe++, 5)) }, ue - pe + 1);
   } }], [{ namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "QName", j: [{ type: 1, g: 0 }, { type: 1, g: 3 }], i: { type: 23, g: 3 }, callFunction: (te, re, ae, le, ue) => It([le, ue], ([pe, ye]) => {
-    if (ye = ye.value, !Fi(ye, 23)) throw Error("FOCA0002: The provided QName is invalid.");
+    if (ye = ye.value, !Bi(ye, 23)) throw Error("FOCA0002: The provided QName is invalid.");
     if (pe = pe && pe.value || null, pe === null && ye.includes(":")) throw Error("FOCA0002: The URI of a QName may not be empty if a prefix is provided.");
-    if (le.isEmpty()) return Te.m(Fe(new mn("", null, ye), 23));
-    if (!ye.includes(":")) return Te.m(Fe(new mn("", pe, ye), 23));
+    if (le.isEmpty()) return Ne.m(Be(new mn("", null, ye), 23));
+    if (!ye.includes(":")) return Ne.m(Be(new mn("", pe, ye), 23));
     const [_e, ve] = ye.split(":");
-    return Te.m(Fe(new mn(_e, pe, ve), 23));
-  }) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "prefix-from-QName", j: [{ type: 23, g: 0 }], i: { type: 24, g: 0 }, callFunction: (te, re, ae, le) => It([le], ([ue]) => ue === null ? Te.empty() : (ue = ue.value, ue.prefix ? Te.m(Fe(ue.prefix, 24)) : Te.empty())) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "local-name-from-QName", j: [{ type: 23, g: 0 }], i: { type: 24, g: 0 }, callFunction: (te, re, ae, le) => le.map((ue) => Fe(ue.value.localName, 24)) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "namespace-uri-from-QName", j: [{ type: 23, g: 0 }], i: { type: 20, g: 0 }, callFunction: (te, re, ae, le) => le.map((ue) => Fe(ue.value.namespaceURI || "", 20)) }], [{ j: [{ type: 59, g: 2 }], callFunction: (te, re, ae, le) => le.X({ empty: () => Te.$(), multiple: () => Te.S(), m: () => Te.S() }), localName: "empty", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 0, g: 3 } }, { j: [{ type: 59, g: 2 }], callFunction: (te, re, ae, le) => le.X({ empty: () => Te.S(), multiple: () => Te.$(), m: () => Te.$() }), localName: "exists", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 0, g: 3 } }, { j: [{ type: 59, g: 2 }], callFunction: (te, re, ae, le) => Va(le, 1, 1), localName: "head", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 59, g: 0 } }, { j: [{ type: 59, g: 2 }], callFunction: (te, re, ae, le) => Va(le, 2, null), localName: "tail", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 59, g: 2 } }, { j: [{ type: 59, g: 2 }, { type: 5, g: 3 }, { type: 59, g: 2 }], callFunction: (te, re, ae, le, ue, pe) => le.isEmpty() ? pe : pe.isEmpty() ? le : (te = le.N(), ue = ue.first().value - 1, 0 > ue ? ue = 0 : ue > te.length && (ue = te.length), re = te.slice(ue), Te.create(te.slice(0, ue).concat(pe.N(), re))), localName: "insert-before", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 59, g: 2 } }, { j: [{ type: 59, g: 2 }, { type: 5, g: 3 }], callFunction: (te, re, ae, le, ue) => (te = ue.first().value, le = le.N(), !le.length || 1 > te || te > le.length || le.splice(te - 1, 1), Te.create(le)), localName: "remove", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 59, g: 2 } }, { j: [{ type: 59, g: 2 }], callFunction: (te, re, ae, le) => le.M((ue) => Te.create(ue.reverse())), localName: "reverse", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 59, g: 2 } }, { j: [{ type: 59, g: 2 }, { type: 3, g: 3 }], callFunction: (te, re, ae, le, ue) => Eh(te, re, ae, le, ue, Te.empty()), localName: "subsequence", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 59, g: 2 } }, { j: [{ type: 59, g: 2 }, { type: 3, g: 3 }, { type: 3, g: 3 }], callFunction: Eh, localName: "subsequence", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 59, g: 2 } }, { j: [{ type: 59, g: 2 }], callFunction: (te, re, ae, le) => le, localName: "unordered", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 59, g: 2 } }, { j: [{ type: 46, g: 2 }], callFunction: (te, re, ae, le) => {
-    const ue = jt(le, re).N();
-    return Te.create(ue).filter((pe, ye) => ue.slice(0, ye).every((_e) => !Ds(pe, _e)));
+    return Ne.m(Be(new mn(_e, pe, ve), 23));
+  }) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "prefix-from-QName", j: [{ type: 23, g: 0 }], i: { type: 24, g: 0 }, callFunction: (te, re, ae, le) => It([le], ([ue]) => ue === null ? Ne.empty() : (ue = ue.value, ue.prefix ? Ne.m(Be(ue.prefix, 24)) : Ne.empty())) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "local-name-from-QName", j: [{ type: 23, g: 0 }], i: { type: 24, g: 0 }, callFunction: (te, re, ae, le) => le.map((ue) => Be(ue.value.localName, 24)) }, { namespaceURI: "http://www.w3.org/2005/xpath-functions", localName: "namespace-uri-from-QName", j: [{ type: 23, g: 0 }], i: { type: 20, g: 0 }, callFunction: (te, re, ae, le) => le.map((ue) => Be(ue.value.namespaceURI || "", 20)) }], [{ j: [{ type: 59, g: 2 }], callFunction: (te, re, ae, le) => le.X({ empty: () => Ne.$(), multiple: () => Ne.S(), m: () => Ne.S() }), localName: "empty", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 0, g: 3 } }, { j: [{ type: 59, g: 2 }], callFunction: (te, re, ae, le) => le.X({ empty: () => Ne.S(), multiple: () => Ne.$(), m: () => Ne.$() }), localName: "exists", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 0, g: 3 } }, { j: [{ type: 59, g: 2 }], callFunction: (te, re, ae, le) => Va(le, 1, 1), localName: "head", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 59, g: 0 } }, { j: [{ type: 59, g: 2 }], callFunction: (te, re, ae, le) => Va(le, 2, null), localName: "tail", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 59, g: 2 } }, { j: [{ type: 59, g: 2 }, { type: 5, g: 3 }, { type: 59, g: 2 }], callFunction: (te, re, ae, le, ue, pe) => le.isEmpty() ? pe : pe.isEmpty() ? le : (te = le.N(), ue = ue.first().value - 1, 0 > ue ? ue = 0 : ue > te.length && (ue = te.length), re = te.slice(ue), Ne.create(te.slice(0, ue).concat(pe.N(), re))), localName: "insert-before", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 59, g: 2 } }, { j: [{ type: 59, g: 2 }, { type: 5, g: 3 }], callFunction: (te, re, ae, le, ue) => (te = ue.first().value, le = le.N(), !le.length || 1 > te || te > le.length || le.splice(te - 1, 1), Ne.create(le)), localName: "remove", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 59, g: 2 } }, { j: [{ type: 59, g: 2 }], callFunction: (te, re, ae, le) => le.M((ue) => Ne.create(ue.reverse())), localName: "reverse", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 59, g: 2 } }, { j: [{ type: 59, g: 2 }, { type: 3, g: 3 }], callFunction: (te, re, ae, le, ue) => Eh(te, re, ae, le, ue, Ne.empty()), localName: "subsequence", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 59, g: 2 } }, { j: [{ type: 59, g: 2 }, { type: 3, g: 3 }, { type: 3, g: 3 }], callFunction: Eh, localName: "subsequence", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 59, g: 2 } }, { j: [{ type: 59, g: 2 }], callFunction: (te, re, ae, le) => le, localName: "unordered", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 59, g: 2 } }, { j: [{ type: 46, g: 2 }], callFunction: (te, re, ae, le) => {
+    const ue = Gt(le, re).N();
+    return Ne.create(ue).filter((pe, ye) => ue.slice(0, ye).every((_e) => !Ds(pe, _e)));
   }, localName: "distinct-values", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 46, g: 2 } }, { j: [{ type: 46, g: 2 }, { type: 1, g: 3 }], callFunction() {
     throw Error("FOCH0002: No collations are supported");
-  }, localName: "distinct-values", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 46, g: 2 } }, { j: [{ type: 46, g: 2 }, { type: 46, g: 3 }], callFunction: (te, re, ae, le, ue) => ue.M(([pe]) => jt(le, re).map((ye, _e) => bo("eqOp", ye.type, pe.type)(ye, pe, te) ? Fe(_e + 1, 5) : Fe(-1, 5)).filter((ye) => ye.value !== -1)), localName: "index-of", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 5, g: 2 } }, { j: [{ type: 46, g: 2 }, { type: 46, g: 3 }, { type: 1, g: 3 }], callFunction() {
+  }, localName: "distinct-values", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 46, g: 2 } }, { j: [{ type: 46, g: 2 }, { type: 46, g: 3 }], callFunction: (te, re, ae, le, ue) => ue.M(([pe]) => Gt(le, re).map((ye, _e) => bo("eqOp", ye.type, pe.type)(ye, pe, te) ? Be(_e + 1, 5) : Be(-1, 5)).filter((ye) => ye.value !== -1)), localName: "index-of", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 5, g: 2 } }, { j: [{ type: 46, g: 2 }, { type: 46, g: 3 }, { type: 1, g: 3 }], callFunction() {
     throw Error("FOCH0002: No collations are supported");
   }, localName: "index-of", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 5, g: 2 } }, { j: [{ type: 59, g: 2 }, { type: 59, g: 2 }], callFunction: (te, re, ae, le, ue) => {
     let pe = false;
     const ye = Xr(te, re, ae, le, ue);
-    return Te.create({ next: () => {
-      if (pe) return Ye;
+    return Ne.create({ next: () => {
+      if (pe) return Je;
       const _e = ye.next(0);
-      return _e.done ? _e : (pe = true, Qe(Fe(_e.value, 0)));
+      return _e.done ? _e : (pe = true, Ye(Be(_e.value, 0)));
     } });
   }, localName: "deep-equal", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 0, g: 3 } }, { j: [{ type: 59, g: 2 }, { type: 59, g: 2 }, { type: 1, g: 3 }], callFunction() {
     throw Error("FOCH0002: No collations are supported");
   }, localName: "deep-equal", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 0, g: 3 } }, { j: [{ type: 59, g: 2 }], callFunction: (te, re, ae, le) => {
     let ue = false;
-    return Te.create({ next: () => {
-      if (ue) return Ye;
+    return Ne.create({ next: () => {
+      if (ue) return Je;
       const pe = le.Ra();
-      return ue = true, Qe(Fe(pe, 5));
+      return ue = true, Ye(Be(pe, 5));
     } });
   }, localName: "count", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 5, g: 3 } }, { j: [{ type: 46, g: 2 }], callFunction: (te, re, ae, le) => {
     if (le.isEmpty()) return le;
     if (te = Wa(le.N()), te = xo(te), !te) throw Error("FORG0006: Incompatible types to be converted to a common type");
     if (!te.every((ue) => Ie(ue.type, 2))) throw Error("FORG0006: items passed to fn:avg are not all numeric.");
-    return re = te.reduce((ue, pe) => ue + pe.value, 0) / te.length, te.every((ue) => Ie(ue.type, 5) || Ie(ue.type, 3)) ? Te.m(Fe(re, 3)) : te.every((ue) => Ie(ue.type, 4)) ? Te.m(Fe(re, 4)) : Te.m(Fe(re, 6));
-  }, localName: "avg", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 46, g: 0 } }, { j: [{ type: 46, g: 2 }], callFunction: (te, re, ae, le) => le.isEmpty() ? le : (te = Ah(le.N()), Te.m(te.reduce((ue, pe) => ue.value < pe.value ? pe : ue))), localName: "max", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 46, g: 0 } }, { j: [{ type: 46, g: 2 }, { type: 1, g: 3 }], callFunction() {
+    return re = te.reduce((ue, pe) => ue + pe.value, 0) / te.length, te.every((ue) => Ie(ue.type, 5) || Ie(ue.type, 3)) ? Ne.m(Be(re, 3)) : te.every((ue) => Ie(ue.type, 4)) ? Ne.m(Be(re, 4)) : Ne.m(Be(re, 6));
+  }, localName: "avg", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 46, g: 0 } }, { j: [{ type: 46, g: 2 }], callFunction: (te, re, ae, le) => le.isEmpty() ? le : (te = Ah(le.N()), Ne.m(te.reduce((ue, pe) => ue.value < pe.value ? pe : ue))), localName: "max", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 46, g: 0 } }, { j: [{ type: 46, g: 2 }, { type: 1, g: 3 }], callFunction() {
     throw Error("FOCH0002: No collations are supported");
-  }, localName: "max", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 46, g: 0 } }, { j: [{ type: 46, g: 2 }], callFunction: (te, re, ae, le) => le.isEmpty() ? le : (te = Ah(le.N()), Te.m(te.reduce((ue, pe) => ue.value > pe.value ? pe : ue))), localName: "min", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 46, g: 0 } }, { j: [{ type: 46, g: 2 }, { type: 1, g: 3 }], callFunction() {
+  }, localName: "max", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 46, g: 0 } }, { j: [{ type: 46, g: 2 }], callFunction: (te, re, ae, le) => le.isEmpty() ? le : (te = Ah(le.N()), Ne.m(te.reduce((ue, pe) => ue.value > pe.value ? pe : ue))), localName: "min", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 46, g: 0 } }, { j: [{ type: 46, g: 2 }, { type: 1, g: 3 }], callFunction() {
     throw Error("FOCH0002: No collations are supported");
-  }, localName: "min", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 46, g: 0 } }, { j: [{ type: 46, g: 2 }], callFunction: (te, re, ae, le) => Th(te, re, ae, le, Te.m(Fe(0, 5))), localName: "sum", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 46, g: 3 } }, { j: [{ type: 46, g: 2 }, { type: 46, g: 0 }], callFunction: Th, localName: "sum", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 46, g: 0 } }, { j: [{ type: 59, g: 2 }], callFunction: (te, re, ae, le) => {
+  }, localName: "min", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 46, g: 0 } }, { j: [{ type: 46, g: 2 }], callFunction: (te, re, ae, le) => Th(te, re, ae, le, Ne.m(Be(0, 5))), localName: "sum", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 46, g: 3 } }, { j: [{ type: 46, g: 2 }, { type: 46, g: 0 }], callFunction: Th, localName: "sum", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 46, g: 0 } }, { j: [{ type: 59, g: 2 }], callFunction: (te, re, ae, le) => {
     if (!le.isEmpty() && !le.oa()) throw Error("FORG0003: The argument passed to fn:zero-or-one contained more than one item.");
     return le;
   }, localName: "zero-or-one", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 59, g: 0 } }, { j: [{ type: 59, g: 2 }], callFunction: (te, re, ae, le) => {
@@ -13256,7 +13256,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     const pe = ue.first(), ye = pe.o;
     if (ye.length !== 1) throw Error("XPTY0004: signature of function passed to fn:filter is incompatible.");
     return le.filter((_e) => {
-      if (_e = pr(ye[0], Te.m(_e), re, "fn:filter", false), _e = pe.value.call(void 0, te, re, ae, _e), !_e.oa() || !Ie(_e.first().type, 0)) throw Error("XPTY0004: signature of function passed to fn:filter is incompatible.");
+      if (_e = pr(ye[0], Ne.m(_e), re, "fn:filter", false), _e = pe.value.call(void 0, te, re, ae, _e), !_e.oa() || !Ie(_e.first().type, 0)) throw Error("XPTY0004: signature of function passed to fn:filter is incompatible.");
       return _e.first().value;
     });
   }, localName: "filter", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 59, g: 2 } }, { j: [{ type: 59, g: 2 }, { type: 60, g: 3 }], callFunction: (te, re, ae, le, ue) => {
@@ -13265,12 +13265,12 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     if (ye.length !== 1) throw Error("XPTY0004: signature of function passed to fn:for-each is incompatible.");
     const _e = le.value;
     let ve;
-    return Te.create({ next: (Ae) => {
+    return Ne.create({ next: (Ae) => {
       for (; ; ) {
         if (!ve) {
           var De = _e.next(0);
           if (De.done) return De;
-          De = pr(ye[0], Te.m(De.value), re, "fn:for-each", false), ve = pe.value.call(void 0, te, re, ae, De).value;
+          De = pr(ye[0], Ne.m(De.value), re, "fn:for-each", false), ve = pe.value.call(void 0, te, re, ae, De).value;
         }
         if (De = ve.next(Ae), !De.done) return De;
         ve = null;
@@ -13280,30 +13280,30 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     if (le.isEmpty()) return le;
     const ye = pe.first(), _e = ye.o;
     if (_e.length !== 2) throw Error("XPTY0004: signature of function passed to fn:fold-left is incompatible.");
-    return le.M((ve) => ve.reduce((Ae, De) => (Ae = pr(_e[0], Ae, re, "fn:fold-left", false), De = pr(_e[1], Te.m(De), re, "fn:fold-left", false), ye.value.call(void 0, te, re, ae, Ae, De)), ue));
+    return le.M((ve) => ve.reduce((Ae, De) => (Ae = pr(_e[0], Ae, re, "fn:fold-left", false), De = pr(_e[1], Ne.m(De), re, "fn:fold-left", false), ye.value.call(void 0, te, re, ae, Ae, De)), ue));
   }, localName: "fold-left", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 59, g: 2 } }, { j: [{ type: 59, g: 2 }, { type: 59, g: 2 }, { type: 60, g: 3 }], callFunction: (te, re, ae, le, ue, pe) => {
     if (le.isEmpty()) return le;
     const ye = pe.first(), _e = ye.o;
     if (_e.length !== 2) throw Error("XPTY0004: signature of function passed to fn:fold-right is incompatible.");
-    return le.M((ve) => ve.reduceRight((Ae, De) => (Ae = pr(_e[0], Ae, re, "fn:fold-right", false), De = pr(_e[1], Te.m(De), re, "fn:fold-right", false), ye.value.call(void 0, te, re, ae, De, Ae)), ue));
+    return le.M((ve) => ve.reduceRight((Ae, De) => (Ae = pr(_e[0], Ae, re, "fn:fold-right", false), De = pr(_e[1], Ne.m(De), re, "fn:fold-right", false), ye.value.call(void 0, te, re, ae, De, Ae)), ue));
   }, localName: "fold-right", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 59, g: 2 } }, { j: [{ type: 59, g: 2 }], callFunction: (te, re, ae, le) => {
     if (!re.Wa) throw Error("serialize() called but no xmlSerializer set in execution parameters.");
     if (te = le.N(), !te.every((ue) => Ie(ue.type, 53))) throw Error("Expected argument to fn:serialize to resolve to a sequence of Nodes.");
-    return Te.m(Fe(te.map((ue) => re.Wa.serializeToString(_n(ue.value, re, false))).join(""), 1));
+    return Ne.m(Be(te.map((ue) => re.Wa.serializeToString(_n(ue.value, re, false))).join(""), 1));
   }, localName: "serialize", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 1, g: 3 } }], bd, [{ j: [{ type: 59, g: 3 }, { type: 61, g: 3 }], callFunction: (te, re, ae, le, ue) => {
     let pe, ye;
-    return Te.create({ next: () => {
+    return Ne.create({ next: () => {
       pe || ({ kc: pe, cc: ye } = M0(le, ue, ae, re));
       try {
         return pe.next(0);
       } catch (_e) {
-        kn(ye, _e);
+        Pn(ye, _e);
       }
     } });
-  }, localName: "evaluate", namespaceURI: "http://fontoxml.com/fontoxpath", i: { type: 59, g: 2 } }, { j: [], callFunction: () => Te.m(Fe(ne, 1)), localName: "version", namespaceURI: "http://fontoxml.com/fontoxpath", i: { type: 1, g: 3 } }], [{ j: [{ type: 23, g: 3 }, { type: 5, g: 3 }], callFunction: (te, re, ae, le, ue) => It([le, ue], ([pe, ye]) => {
+  }, localName: "evaluate", namespaceURI: "http://fontoxml.com/fontoxpath", i: { type: 59, g: 2 } }, { j: [], callFunction: () => Ne.m(Be(ne, 1)), localName: "version", namespaceURI: "http://fontoxml.com/fontoxpath", i: { type: 1, g: 3 } }], [{ j: [{ type: 23, g: 3 }, { type: 5, g: 3 }], callFunction: (te, re, ae, le, ue) => It([le, ue], ([pe, ye]) => {
     const _e = ae.ua(pe.value.namespaceURI, pe.value.localName, ye.value);
-    return _e === null ? Te.empty() : (pe = new or({ j: _e.j, arity: ye.value, localName: pe.value.localName, namespaceURI: pe.value.namespaceURI, i: _e.i, value: _e.callFunction }), Te.m(pe));
-  }), localName: "function-lookup", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { g: 0, type: 60 } }, { j: [{ type: 60, g: 3 }], callFunction: (te, re, ae, le) => It([le], ([ue]) => ue.bb() ? Te.empty() : Te.m(Fe(new mn("", ue.l, ue.D), 23))), localName: "function-name", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 23, g: 0 } }, { j: [{ type: 60, g: 3 }], callFunction: (te, re, ae, le) => It([le], ([ue]) => Te.m(Fe(ue.v, 5))), localName: "function-arity", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 5, g: 3 } }]);
+    return _e === null ? Ne.empty() : (pe = new or({ j: _e.j, arity: ye.value, localName: pe.value.localName, namespaceURI: pe.value.namespaceURI, i: _e.i, value: _e.callFunction }), Ne.m(pe));
+  }), localName: "function-lookup", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { g: 0, type: 60 } }, { j: [{ type: 60, g: 3 }], callFunction: (te, re, ae, le) => It([le], ([ue]) => ue.bb() ? Ne.empty() : Ne.m(Be(new mn("", ue.l, ue.D), 23))), localName: "function-name", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 23, g: 0 } }, { j: [{ type: 60, g: 3 }], callFunction: (te, re, ae, le) => It([le], ([ue]) => Ne.m(Be(ue.v, 5))), localName: "function-arity", namespaceURI: "http://www.w3.org/2005/xpath-functions", i: { type: 5, g: 3 } }]);
   class Nh {
     constructor(re) {
       this.h = re;
@@ -13332,7 +13332,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
   }
   var Ja = /* @__PURE__ */ Symbol("IS_XPATH_VALUE_SYMBOL");
   function $0(te) {
-    return (re, ae) => (re = Fr(new Ir(ae === null ? new Lt() : ae), re, sr(te)), { [Ja]: true, zb: re });
+    return (re, ae) => (re = Br(new Ir(ae === null ? new Lt() : ae), re, sr(te)), { [Ja]: true, zb: re });
   }
   L0.forEach((te) => {
     gc(te.namespaceURI, te.localName, te.j, te.i, te.callFunction);
@@ -13340,31 +13340,31 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
   function Ch(te) {
     return te && typeof te == "object" && "lookupNamespaceURI" in te ? (re) => te.lookupNamespaceURI(re || null) : () => null;
   }
-  function Ka(te) {
+  function Ya(te) {
     return ({ prefix: re, localName: ae }) => re ? null : { namespaceURI: te, localName: ae };
   }
-  function Ya(te, re, ae, le, ue, pe) {
+  function Ka(te, re, ae, le, ue, pe) {
     le == null && (le = le || {});
     const ye = ue ? { jb: ue.logger || { trace: console.log.bind(console) }, Oa: ue.documentWriter, kb: ue.moduleImports, Db: ue.namespaceResolver, dc: ue.functionNameResolver, Ja: ue.nodesFactory, Wa: ue.xmlSerializer } : { jb: { trace: console.log.bind(console) }, kb: {}, Db: null, Ja: null, Oa: null, Wa: null }, _e = new Ir(ae === null ? new Lt() : ae);
     ae = ye.kb || /* @__PURE__ */ Object.create(null);
     var ve = ue.defaultFunctionNamespaceURI === void 0 ? "http://www.w3.org/2005/xpath-functions" : ue.defaultFunctionNamespaceURI;
-    const Ae = wh(te, pe, ye.Db || Ch(re), le, ae, ve, ye.dc || Ka(ve));
-    te = re ? Si(_e, re) : Te.empty(), re = !ye.Ja && pe.Y ? new Yl(re) : new Nh(ye.Ja), ae = ye.Oa ? new Lr(ye.Oa) : Fn, ve = ye.Wa;
-    const De = Object.keys(le).reduce((He, rt) => {
-      const pt = le[rt];
-      return He[`Q{}${rt}[0]`] = pt && typeof pt == "object" && Ja in pt ? () => Te.create(pt.zb) : () => Si(_e, le[rt]), He;
+    const Ae = wh(te, pe, ye.Db || Ch(re), le, ae, ve, ye.dc || Ya(ve));
+    te = re ? Si(_e, re) : Ne.empty(), re = !ye.Ja && pe.Y ? new Kl(re) : new Nh(ye.Ja), ae = ye.Oa ? new Lr(ye.Oa) : Bn, ve = ye.Wa;
+    const De = Object.keys(le).reduce((Ue, tt) => {
+      const pt = le[tt];
+      return Ue[`Q{}${tt}[0]`] = pt && typeof pt == "object" && Ja in pt ? () => Ne.create(pt.zb) : () => Si(_e, le[tt]), Ue;
     }, /* @__PURE__ */ Object.create(null));
-    let Be;
-    for (const He of Object.keys(Ae.fa.Fa)) De[He] || (De[He] = () => (0, Ae.fa.Fa[He])(Be, je));
-    Be = new Tn({ L: te.first(), Ba: 0, sa: te, qa: De });
-    const je = new ws(pe.debug, pe.Ha, _e, re, ae, ue.currentContext, /* @__PURE__ */ new Map(), ye.jb, ve);
-    return { tb: Be, ub: je, aa: Ae.aa };
+    let Re;
+    for (const Ue of Object.keys(Ae.fa.Fa)) De[Ue] || (De[Ue] = () => (0, Ae.fa.Fa[Ue])(Re, Ge));
+    Re = new Tn({ L: te.first(), Ba: 0, sa: te, qa: De });
+    const Ge = new ws(pe.debug, pe.Ha, _e, re, ae, ue.currentContext, /* @__PURE__ */ new Map(), ye.jb, ve);
+    return { tb: Re, ub: Ge, aa: Ae.aa };
   }
   function Qa(te, re) {
     const ae = {};
     let le = 0, ue = false, pe = null;
     return { next: () => {
-      if (ue) return Ye;
+      if (ue) return Je;
       for (; le < te.h.length; ) {
         const _e = te.h[le].key.value;
         if (!pe) {
@@ -13380,14 +13380,14 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
         }
         ye = pe.next(0), pe = null, ae[_e] = ye.value, le++;
       }
-      return ue = true, Qe(ae);
+      return ue = true, Ye(ae);
     } };
   }
   function Za(te, re) {
     const ae = [];
     let le = 0, ue = false, pe = null;
     return { next: () => {
-      if (ue) return Ye;
+      if (ue) return Je;
       for (; le < te.members.length; ) {
         if (!pe) {
           var ye = te.members[le]().X({ default: (_e) => _e, multiple: () => {
@@ -13401,7 +13401,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
         }
         ye = pe.next(0), pe = null, ae[le++] = ye.value;
       }
-      return ue = true, Qe(ae);
+      return ue = true, Ye(ae);
     } };
   }
   function wi(te, re) {
@@ -13409,7 +13409,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     if (Ie(te.type, 62)) return Za(te, re);
     if (Ie(te.type, 23)) {
       const ae = te.value;
-      return { next: () => Qe(`Q{${ae.namespaceURI || ""}}${ae.localName}`) };
+      return { next: () => Ye(`Q{${ae.namespaceURI || ""}}${ae.localName}`) };
     }
     switch (te.type) {
       case 7:
@@ -13421,7 +13421,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
       case 14:
       case 15:
         const ae = te.value;
-        return { next: () => Qe(Dr(ae)) };
+        return { next: () => Ye(Dr(ae)) };
       case 47:
       case 53:
       case 54:
@@ -13430,21 +13430,21 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
       case 57:
       case 58:
         const le = te.value;
-        return { next: () => Qe(_n(le, re, false)) };
+        return { next: () => Ye(_n(le, re, false)) };
       default:
-        return { next: () => Qe(te.value) };
+        return { next: () => Ye(te.value) };
     }
   }
-  var Yt = { ANY: 0, NUMBER: 1, STRING: 2, BOOLEAN: 3, NODES: 7, FIRST_NODE: 9, STRINGS: 10, MAP: 11, ARRAY: 12, NUMBERS: 13, ALL_RESULTS: 14, ASYNC_ITERATOR: 99 };
-  Yt[Yt.ANY] = "ANY", Yt[Yt.NUMBER] = "NUMBER", Yt[Yt.STRING] = "STRING", Yt[Yt.BOOLEAN] = "BOOLEAN", Yt[Yt.NODES] = "NODES", Yt[Yt.FIRST_NODE] = "FIRST_NODE", Yt[Yt.STRINGS] = "STRINGS", Yt[Yt.MAP] = "MAP", Yt[Yt.ARRAY] = "ARRAY", Yt[Yt.NUMBERS] = "NUMBERS", Yt[Yt.ALL_RESULTS] = "ALL_RESULTS", Yt[Yt.ASYNC_ITERATOR] = "ASYNC_ITERATOR";
+  var Kt = { ANY: 0, NUMBER: 1, STRING: 2, BOOLEAN: 3, NODES: 7, FIRST_NODE: 9, STRINGS: 10, MAP: 11, ARRAY: 12, NUMBERS: 13, ALL_RESULTS: 14, ASYNC_ITERATOR: 99 };
+  Kt[Kt.ANY] = "ANY", Kt[Kt.NUMBER] = "NUMBER", Kt[Kt.STRING] = "STRING", Kt[Kt.BOOLEAN] = "BOOLEAN", Kt[Kt.NODES] = "NODES", Kt[Kt.FIRST_NODE] = "FIRST_NODE", Kt[Kt.STRINGS] = "STRINGS", Kt[Kt.MAP] = "MAP", Kt[Kt.ARRAY] = "ARRAY", Kt[Kt.NUMBERS] = "NUMBERS", Kt[Kt.ALL_RESULTS] = "ALL_RESULTS", Kt[Kt.ASYNC_ITERATOR] = "ASYNC_ITERATOR";
   function Sh(te, re, ae, le) {
     switch (ae) {
       case 3:
         return re.ea();
       case 2:
-        return re = jt(re, le).N(), re.length ? re.map((ve) => gt(ve, 1).value).join(" ") : "";
+        return re = Gt(re, le).N(), re.length ? re.map((ve) => gt(ve, 1).value).join(" ") : "";
       case 10:
-        return re = jt(re, le).N(), re.length ? re.map((ve) => ve.value + "") : [];
+        return re = Gt(re, le).N(), re.length ? re.map((ve) => ve.value + "") : [];
       case 1:
         return re = re.first(), re !== null && Ie(re.type, 2) ? re.value : NaN;
       case 9:
@@ -13487,28 +13487,28 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
         return "asyncIterator" in Symbol ? { [Symbol.asyncIterator]() {
           return this;
         }, next: () => new Promise((ve) => ve(_e())).catch((ve) => {
-          kn(te, ve);
+          Pn(te, ve);
         }) } : { next: () => new Promise((ve) => ve(_e())) };
       case 14:
         return re.N().map((ve) => wi(ve, le).next(0).value);
       default:
-        return re = re.N(), re.every((ve) => Ie(ve.type, 53) && !Ie(ve.type, 47)) ? (re = re.map((ve) => _n(ve.value, le, false)), re.length === 1 ? re[0] : re) : re.length === 1 ? (re = re[0], Ie(re.type, 62) ? Za(re, le).next(0).value : Ie(re.type, 61) ? Qa(re, le).next(0).value : er(re, le).first().value) : jt(Te.create(re), le).N().map((ve) => ve.value);
+        return re = re.N(), re.every((ve) => Ie(ve.type, 53) && !Ie(ve.type, 47)) ? (re = re.map((ve) => _n(ve.value, le, false)), re.length === 1 ? re[0] : re) : re.length === 1 ? (re = re[0], Ie(re.type, 62) ? Za(re, le).next(0).value : Ie(re.type, 61) ? Qa(re, le).next(0).value : er(re, le).first().value) : Gt(Ne.create(re), le).N().map((ve) => ve.value);
     }
   }
-  let ko = false, Yr = null;
+  let Po = false, Kr = null;
   var U0 = { getPerformanceSummary() {
-    const te = Yr.getEntriesByType("measure").filter((re) => re.name.startsWith("XPath: "));
+    const te = Kr.getEntriesByType("measure").filter((re) => re.name.startsWith("XPath: "));
     return Array.from(te.reduce((re, ae) => {
       var le = ae.name.substring(7);
       return re.has(le) ? (le = re.get(le), le.times += 1, le.totalDuration += ae.duration) : re.set(le, { xpath: le, times: 1, totalDuration: ae.duration, average: 0 }), re;
     }, /* @__PURE__ */ new Map()).values()).map((re) => (re.average = re.totalDuration / re.times, re)).sort((re, ae) => ae.totalDuration - re.totalDuration);
   }, setPerformanceImplementation(te) {
-    Yr = te;
+    Kr = te;
   }, startProfiling() {
-    if (Yr === null) throw Error("Performance API object must be set using `profiler.setPerformanceImplementation` before starting to profile");
-    Yr.clearMarks(), Yr.clearMeasures(), ko = true;
+    if (Kr === null) throw Error("Performance API object must be set using `profiler.setPerformanceImplementation` before starting to profile");
+    Kr.clearMarks(), Kr.clearMeasures(), Po = true;
   }, stopProfiling() {
-    ko = false;
+    Po = false;
   } };
   let es = 0;
   var H0 = { XPATH_3_1_LANGUAGE: "XPath3.1", XQUERY_3_1_LANGUAGE: "XQuery3.1", XQUERY_UPDATE_3_1_LANGUAGE: "XQueryUpdate3.1", XPATH_4_0_LANGUAGE: "XPath4.0", XQUERY_4_0_LANGUAGE: "XQuery4.0", XQUERY_UPDATE_4_0_LANGUAGE: "XQueryUpdate4.0" };
@@ -13517,20 +13517,20 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     pe = pe || {};
     let ye, _e;
     try {
-      const Ae = Ya(te, re, ae || null, le || {}, pe, { ra: pe.language === "XQueryUpdate3.1", Y: pe.language === "XQuery3.1" || pe.language === "XQueryUpdate3.1", debug: !!pe.debug, Ha: !!pe.disableCache, version: pe.language === "XPath4.0" || pe.language === "XQuery4.0" || pe.language === "XQueryUpdate4.0" ? 4 : 3.1 });
+      const Ae = Ka(te, re, ae || null, le || {}, pe, { ra: pe.language === "XQueryUpdate3.1", Y: pe.language === "XQuery3.1" || pe.language === "XQueryUpdate3.1", debug: !!pe.debug, Ha: !!pe.disableCache, version: pe.language === "XPath4.0" || pe.language === "XQuery4.0" || pe.language === "XQueryUpdate4.0" ? 4 : 3.1 });
       var ve = Ae.tb;
       ye = Ae.ub, _e = Ae.aa;
     } catch (Ae) {
-      kn(te, Ae);
+      Pn(te, Ae);
     }
     if (_e.H) throw Error("XUST0001: Updating expressions should be evaluated as updating expressions");
     if (ue === 3 && re && typeof re == "object" && "nodeType" in re && (ae = _e.D(), re = Ln(re), ae !== null && !re.includes(ae))) return false;
     try {
-      re = te, ko && (typeof re != "string" && (re = yr(re)), Yr.mark(`${re}${es === 0 ? "" : "@" + es}`), es++);
+      re = te, Po && (typeof re != "string" && (re = yr(re)), Kr.mark(`${re}${es === 0 ? "" : "@" + es}`), es++);
       const Ae = ht(_e, ve, ye), De = Sh(te, Ae, ue, ye);
-      return ue = te, ko && (typeof ue != "string" && (ue = yr(ue)), es--, ve = `${ue}${es === 0 ? "" : "@" + es}`, Yr.measure(`XPath: ${ue}`, ve), Yr.clearMarks(ve)), De;
+      return ue = te, Po && (typeof ue != "string" && (ue = yr(ue)), es--, ve = `${ue}${es === 0 ? "" : "@" + es}`, Kr.measure(`XPath: ${ue}`, ve), Kr.clearMarks(ve)), De;
     } catch (Ae) {
-      kn(te, Ae);
+      Pn(te, Ae);
     }
   };
   Object.assign(Qt, { lc: 14, ANY_TYPE: 0, Nb: 12, Ob: 99, BOOLEAN_TYPE: 3, Qb: 9, Tb: 11, Vb: 7, Wb: 13, NUMBER_TYPE: 1, Xb: 10, STRING_TYPE: 2, mc: "XPath3.1", nc: "XQuery3.1", $b: "XQueryUpdate3.1" }), Object.assign(Qt, { ALL_RESULTS_TYPE: 14, ANY_TYPE: 0, ARRAY_TYPE: 12, ASYNC_ITERATOR_TYPE: 99, BOOLEAN_TYPE: 3, FIRST_NODE_TYPE: 9, MAP_TYPE: 11, NODES_TYPE: 7, NUMBERS_TYPE: 13, NUMBER_TYPE: 1, STRINGS_TYPE: 10, STRING_TYPE: 2, XPATH_3_1_LANGUAGE: "XPath3.1", XQUERY_3_1_LANGUAGE: "XQuery3.1", XQUERY_UPDATE_3_1_LANGUAGE: "XQueryUpdate3.1", XPATH_4_0_LANGUAGE: "XPath4.0", XQUERY_4_0_LANGUAGE: "XQuery4.0" });
@@ -13538,17 +13538,17 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     return Qt(te, re, ae, le, Qt.Ob, ue);
   }
   function Oh(te, re, ae, le) {
-    return { pendingUpdateList: te.ca.map((ue) => ue.h(le)), xdmValue: Sh(re, Te.create(te.I), ae, le) };
+    return { pendingUpdateList: te.ca.map((ue) => ue.h(le)), xdmValue: Sh(re, Ne.create(te.I), ae, le) };
   }
   async function G0(te, re, ae, le, ue) {
     ue = ue || {}, Us();
     let pe, ye;
     try {
-      const Ae = Ya(te, re, ae || null, le || {}, ue || {}, { ra: true, Y: true, debug: !!ue.debug, Ha: !!ue.disableCache, version: ue.language === "XQueryUpdate4.0" ? 4 : 3.1 });
+      const Ae = Ka(te, re, ae || null, le || {}, ue || {}, { ra: true, Y: true, debug: !!ue.debug, Ha: !!ue.disableCache, version: ue.language === "XQueryUpdate4.0" ? 4 : 3.1 });
       var _e = Ae.tb;
       pe = Ae.ub, ye = Ae.aa;
     } catch (Ae) {
-      kn(te, Ae);
+      Pn(te, Ae);
     }
     if (!ye.H) {
       for (_e = [], te = Ih(te, re, ae, le, Object.assign(Object.assign({}, ue), { language: "XQueryUpdate3.1" })), re = await te.next(); !re.done; re = await te.next()) _e.push(re.value);
@@ -13558,7 +13558,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     try {
       ve = ye.s(_e, pe).next(0);
     } catch (Ae) {
-      kn(te, Ae);
+      Pn(te, Ae);
     }
     return Oh(ve.value, te, ue.returnType, pe);
   }
@@ -13566,17 +13566,17 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     ue = ue || {}, Us();
     let pe, ye, _e;
     try {
-      const Ae = Ya(te, re, ae || null, le || {}, ue || {}, { ra: true, Y: true, debug: !!ue.debug, Ha: !!ue.disableCache, version: ue.language === "XQueryUpdate4.0" ? 4 : 3.1 });
+      const Ae = Ka(te, re, ae || null, le || {}, ue || {}, { ra: true, Y: true, debug: !!ue.debug, Ha: !!ue.disableCache, version: ue.language === "XQueryUpdate4.0" ? 4 : 3.1 });
       pe = Ae.tb, ye = Ae.ub, _e = Ae.aa;
     } catch (Ae) {
-      kn(te, Ae);
+      Pn(te, Ae);
     }
     if (!_e.H) return { pendingUpdateList: [], xdmValue: Qt(te, re, ae, le, ue.i, Object.assign(Object.assign({}, ue), { language: Qt.$b })) };
     let ve;
     try {
       ve = _e.s(pe, ye).next(0);
     } catch (Ae) {
-      kn(te, Ae);
+      Pn(te, Ae);
     }
     return Oh(ve.value, te, ue.returnType, ye);
   }
@@ -13598,37 +13598,37 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
   function J0(te, re, ae, le, ue) {
     return Qt(te, re, ae, le, Qt.NUMBER_TYPE, ue);
   }
-  function K0(te, re, ae, le, ue) {
+  function Y0(te, re, ae, le, ue) {
     return Qt(te, re, ae, le, Qt.Wb, ue);
   }
-  function Y0(te, re, ae, le, ue) {
+  function K0(te, re, ae, le, ue) {
     return Qt(te, re, ae, le, Qt.STRING_TYPE, ue);
   }
   function Q0(te, re, ae, le, ue) {
     return Qt(te, re, ae, le, Qt.Xb, ue);
   }
   function Z0(te, re, ae, le) {
-    re = new Ir(re || new Lt()), le = le ? new Lr(le) : Fn, ae = ae ? ae = new Nh(ae) : null, te = te.map(pu), tc(te, re, ae, le);
+    re = new Ir(re || new Lt()), le = le ? new Lr(le) : Bn, ae = ae ? ae = new Nh(ae) : null, te = te.map(pu), tc(te, re, ae, le);
   }
   function wt(te, re, ae) {
     return { code: te, ta: re, G: ae, isAstAccepted: true };
   }
-  function Pt(te) {
+  function kt(te) {
     return { isAstAccepted: false, reason: te };
   }
-  function ct(te, re) {
+  function lt(te, re) {
     return te.isAstAccepted ? re(te) : te;
   }
   function el(te, re) {
     return te.isAstAccepted ? re(te) : [te, null];
   }
-  function Pr(te, re, ae) {
-    return ct(te, (le) => {
+  function kr(te, re, ae) {
+    return lt(te, (le) => {
       switch (le.ta.type) {
         case 0:
           return le;
         case 1:
-          return ct(Sn(ae, le, "nodes"), (ue) => ct(Sn(ae, re, "contextItem"), (pe) => wt(`(function () {
+          return lt(Sn(ae, le, "nodes"), (ue) => lt(Sn(ae, re, "contextItem"), (pe) => wt(`(function () {
 							const { done, value } = ${ue.code}(${pe.code}).next();
 							return done ? null : value;
 						})()`, { type: 0 }, [...ue.G, ...pe.G])));
@@ -13638,16 +13638,16 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
     });
   }
   function ts(te, re, ae, le) {
-    return te = Pr(te, ae, le), re && re.type === 0 && re.g === 3 ? te : ct(te, (ue) => wt(`!!${ue.code}`, { type: 0 }, ue.G));
+    return te = kr(te, ae, le), re && re.type === 0 && re.g === 3 ? te : lt(te, (ue) => wt(`!!${ue.code}`, { type: 0 }, ue.G));
   }
   function zs(te, re, ae) {
-    return re ? te.isAstAccepted && te.ta.type !== 0 ? Pt("Atomization only implemented for single value") : Ie(re.type, 1) ? te : Ie(re.type, 47) ? ct(Sn(ae, te, "attr"), (le) => wt(`(${le.code} ? domFacade.getData(${le.code}) : null)`, { type: 0 }, le.G)) : Pt("Atomization only implemented for string and attribute") : Pt("Can not atomize value if type was not annotated");
+    return re ? te.isAstAccepted && te.ta.type !== 0 ? kt("Atomization only implemented for single value") : Ie(re.type, 1) ? te : Ie(re.type, 47) ? lt(Sn(ae, te, "attr"), (le) => wt(`(${le.code} ? domFacade.getData(${le.code}) : null)`, { type: 0 }, le.G)) : kt("Atomization only implemented for string and attribute") : kt("Can not atomize value if type was not annotated");
   }
   function Dh(te, re, ae, le) {
-    return te = Pr(te, ae, le), le = zs(te, re, le), Br(re) ? ct(le, (ue) => wt(`${ue.code} ?? ''`, { type: 0 }, ue.G)) : le;
+    return te = kr(te, ae, le), le = zs(te, re, le), Fr(re) ? lt(le, (ue) => wt(`${ue.code} ?? ''`, { type: 0 }, ue.G)) : le;
   }
   function tl(te, re, ae) {
-    return ct(Sn(ae, te, "node"), (le) => le.ta.type === 1 ? le : re && !Ie(re.type, 53) ? Pt("Can not evaluate to node if expression does not result in nodes") : wt(`(function () {
+    return lt(Sn(ae, te, "node"), (le) => le.ta.type === 1 ? le : re && !Ie(re.type, 53) ? kt("Can not evaluate to node if expression does not result in nodes") : wt(`(function () {
 				if (${le.code} !== null && !${le.code}.nodeType) {
 					throw new Error('XPDY0050: The result of the expression was not a node');
 				}
@@ -13655,57 +13655,57 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
 			})()`, { type: 0 }, le.G));
   }
   function e_(te, re, ae, le) {
-    return ct(te, (ue) => {
+    return lt(te, (ue) => {
       switch (ue.ta.type) {
         case 1:
-          return ct(Sn(le, ue, "nodes"), (pe) => ct(Sn(le, ae, "contextItem"), (ye) => wt(`Array.from(${pe.code}(${ye.code}))`, { type: 0 }, [...pe.G, ...ye.G])));
+          return lt(Sn(le, ue, "nodes"), (pe) => lt(Sn(le, ae, "contextItem"), (ye) => wt(`Array.from(${pe.code}(${ye.code}))`, { type: 0 }, [...pe.G, ...ye.G])));
         case 0:
-          return ct(Sn(le, tl(ue, re, le), "node"), (pe) => wt(`(${pe.code} === null ? [] : [${pe.code}])`, { type: 0 }, pe.G));
+          return lt(Sn(le, tl(ue, re, le), "node"), (pe) => wt(`(${pe.code} === null ? [] : [${pe.code}])`, { type: 0 }, pe.G));
         default:
-          return Pt("Unsupported code type to evaluate to nodes");
+          return kt("Unsupported code type to evaluate to nodes");
       }
     });
   }
   function ns(te, re) {
-    return ct(te, (ae) => ct(re, (le) => {
+    return lt(te, (ae) => lt(re, (le) => {
       if (ae.ta.type !== 0 || le.ta.type !== 0) throw Error("can only use emitAnd with value expressions");
       return wt(`${ae.code} && ${le.code}`, { type: 0 }, [...ae.G, ...le.G]);
     }));
   }
   function rs(te, re, ae, le) {
-    return (te = it(te, [re, "*"])) ? le.h(te, ae, le) : [Pt(`${re} expression not found`), null];
+    return (te = rt(te, [re, "*"])) ? le.h(te, ae, le) : [kt(`${re} expression not found`), null];
   }
   const nl = { equalOp: "eqOp", notEqualOp: "neOp", lessThanOrEqualOp: "leOp", lessThanOp: "ltOp", greaterThanOrEqualOp: "geOp", greaterThanOp: "gtOp" }, t_ = { eqOp: "eqOp", neOp: "neOp", leOp: "geOp", ltOp: "gtOp", geOp: "leOp", gtOp: "ltOp" };
-  function Fh(te, re, ae, le) {
-    const ue = ot(it(te, ["firstOperand", "*"]), "type"), pe = ot(it(te, ["secondOperand", "*"]), "type");
-    if (!ue || !pe) return Pt("Can not generate code for value compare without both types");
+  function Bh(te, re, ae, le) {
+    const ue = ot(rt(te, ["firstOperand", "*"]), "type"), pe = ot(rt(te, ["secondOperand", "*"]), "type");
+    if (!ue || !pe) return kt("Can not generate code for value compare without both types");
     var ye = [47, 1];
-    if (!ye.includes(ue.type) || !ye.includes(pe.type)) return Pt(`Unsupported types in compare: [${Dt[ue.type]}, ${Dt[pe.type]}]`);
-    if (ye = /* @__PURE__ */ new Map([["eqOp", "==="], ["neOp", "!=="]]), !ye.has(re)) return Pt(re + " not yet implemented");
+    if (!ye.includes(ue.type) || !ye.includes(pe.type)) return kt(`Unsupported types in compare: [${Dt[ue.type]}, ${Dt[pe.type]}]`);
+    if (ye = /* @__PURE__ */ new Map([["eqOp", "==="], ["neOp", "!=="]]), !ye.has(re)) return kt(re + " not yet implemented");
     const _e = ye.get(re);
-    return [re] = rs(te, "firstOperand", ae, le), re = Pr(re, ae, le), re = zs(re, ue, le), ct(Sn(le, re, "first"), (ve) => {
+    return [re] = rs(te, "firstOperand", ae, le), re = kr(re, ae, le), re = zs(re, ue, le), lt(Sn(le, re, "first"), (ve) => {
       var [Ae] = rs(te, "secondOperand", ae, le);
-      return Ae = Pr(Ae, ae, le), Ae = zs(Ae, pe, le), ct(Sn(le, Ae, "second"), (De) => {
-        const Be = [];
-        return Br(ue) && Be.push(`${ve.code} === null`), Br(pe) && Be.push(`${De.code} === null`), wt(`(${Be.length ? `${Be.join(" || ")} ? null : ` : ""}${ve.code} ${_e} ${De.code})`, { type: 0 }, [...ve.G, ...De.G]);
+      return Ae = kr(Ae, ae, le), Ae = zs(Ae, pe, le), lt(Sn(le, Ae, "second"), (De) => {
+        const Re = [];
+        return Fr(ue) && Re.push(`${ve.code} === null`), Fr(pe) && Re.push(`${De.code} === null`), wt(`(${Re.length ? `${Re.join(" || ")} ? null : ` : ""}${ve.code} ${_e} ${De.code})`, { type: 0 }, [...ve.G, ...De.G]);
       });
     });
   }
-  function Bh(te, re, ae, le, ue, pe) {
-    var ye = ot(it(te, [re, "*"]), "type");
-    const _e = ot(it(te, [ae, "*"]), "type");
-    if (!ye || !_e) return Pt("Can not generate code for general compare without both types");
+  function Fh(te, re, ae, le, ue, pe) {
+    var ye = ot(rt(te, [re, "*"]), "type");
+    const _e = ot(rt(te, [ae, "*"]), "type");
+    if (!ye || !_e) return kt("Can not generate code for general compare without both types");
     var ve = [47, 1];
-    if (!ve.includes(ye.type) || !ve.includes(_e.type)) return Pt(`Unsupported types in compare: [${Dt[ye.type]}, ${Dt[_e.type]}]`);
-    if (ve = /* @__PURE__ */ new Map([["eqOp", "==="], ["neOp", "!=="]]), !ve.has(le)) return Pt(le + " not yet implemented");
+    if (!ve.includes(ye.type) || !ve.includes(_e.type)) return kt(`Unsupported types in compare: [${Dt[ye.type]}, ${Dt[_e.type]}]`);
+    if (ve = /* @__PURE__ */ new Map([["eqOp", "==="], ["neOp", "!=="]]), !ve.has(le)) return kt(le + " not yet implemented");
     const Ae = ve.get(le);
-    return [re] = rs(te, re, ue, pe), re = Pr(re, ue, pe), ye = zs(re, ye, pe), ct(Sn(pe, ye, "single"), (De) => {
-      const [Be] = rs(te, ae, ue, pe);
-      return ct(Sn(pe, Be, "multiple"), (je) => {
-        if (je.ta.type !== 1) return Pt("can only generate general compare for a single value and a generator");
-        const He = Lo(pe, Mo(pe, "n")), rt = zs(He, _e, pe);
-        return ct(ue, (pt) => ct(rt, (At) => wt(`(function () {
-									for (const ${He.code} of ${je.code}(${pt.code})) {
+    return [re] = rs(te, re, ue, pe), re = kr(re, ue, pe), ye = zs(re, ye, pe), lt(Sn(pe, ye, "single"), (De) => {
+      const [Re] = rs(te, ae, ue, pe);
+      return lt(Sn(pe, Re, "multiple"), (Ge) => {
+        if (Ge.ta.type !== 1) return kt("can only generate general compare for a single value and a generator");
+        const Ue = Lo(pe, Mo(pe, "n")), tt = zs(Ue, _e, pe);
+        return lt(ue, (pt) => lt(tt, (At) => wt(`(function () {
+									for (const ${Ue.code} of ${Ge.code}(${pt.code})) {
 										${At.G.join(`
 `)}
 										if (${At.code} ${Ae} ${De.code}) {
@@ -13713,73 +13713,73 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
 										}
 									}
 									return false;
-								})()`, { type: 0 }, [...De.G, ...He.G, ...pt.G, ...je.G])));
+								})()`, { type: 0 }, [...De.G, ...Ue.G, ...pt.G, ...Ge.G])));
       });
     });
   }
   function is(te) {
     return JSON.stringify(te).replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
   }
-  const n_ = { "false#0": c_, "local-name#0": Mh, "local-name#1": Mh, "name#0": kh, "name#1": kh, "not#1": l_, "true#0": u_ }, r_ = { "http://fontoxml.com/fontoxpath": ["version#0"], "": ["root#1", "path#1"] };
+  const n_ = { "false#0": c_, "local-name#0": Mh, "local-name#1": Mh, "name#0": Ph, "name#1": Ph, "not#1": l_, "true#0": u_ }, r_ = { "http://fontoxml.com/fontoxpath": ["version#0"], "": ["root#1", "path#1"] };
   function i_(te, re, ae, le) {
     const [ue] = le.h(te, ae, le);
-    if (te = ot(te, "type"), !re || re.g === 2 || re.g === 1) return Pt("Not supported: sequence arguments with multiple items");
-    if (Ie(re.type, 53)) return re = Pr(ue, ae, le), tl(re, te, le);
+    if (te = ot(te, "type"), !re || re.g === 2 || re.g === 1) return kt("Not supported: sequence arguments with multiple items");
+    if (Ie(re.type, 53)) return re = kr(ue, ae, le), tl(re, te, le);
     switch (re.type) {
       case 59:
-        return Pr(ue, ae, le);
+        return kr(ue, ae, le);
       case 0:
         return ts(ue, te, ae, le);
       case 1:
         return Dh(ue, te, ae, le);
     }
-    return Pt(`Argument types not supported: ${te ? Dt[te.type] : "unknown"} -> ${Dt[re.type]}`);
+    return kt(`Argument types not supported: ${te ? Dt[te.type] : "unknown"} -> ${Dt[re.type]}`);
   }
   function Rh(te, re, ae, le) {
-    if (te.length !== re.length || re.some((ve) => ve === 4)) return Pt("Not supported: variadic function or mismatch in argument count");
+    if (te.length !== re.length || re.some((ve) => ve === 4)) return kt("Not supported: variadic function or mismatch in argument count");
     if (te.length === 0) return wt("", { type: 0 }, []);
     const [ue, ...pe] = te, [ye, ..._e] = re;
-    return te = Sn(le, i_(ue, ye, ae, le), "arg"), pe.length === 0 ? te : ct(te, (ve) => {
+    return te = Sn(le, i_(ue, ye, ae, le), "arg"), pe.length === 0 ? te : lt(te, (ve) => {
       const Ae = Rh(pe, _e, ae, le);
-      return ct(Ae, (De) => wt(`${ve.code}, ${De.code}`, { type: 0 }, [...ve.G, ...De.G]));
+      return lt(Ae, (De) => wt(`${ve.code}, ${De.code}`, { type: 0 }, [...ve.G, ...De.G]));
     });
   }
   function s_(te, re) {
-    return ct(te, (ae) => !re || re.g === 2 || re.g === 1 || ![0, 1].includes(re.type) && !Ie(re.type, 53) ? Pt(`Function return type ${Dt[re.type]} not supported`) : ae);
+    return lt(te, (ae) => !re || re.g === 2 || re.g === 1 || ![0, 1].includes(re.type) && !Ie(re.type, 53) ? kt(`Function return type ${Dt[re.type]} not supported`) : ae);
   }
   function o_(te, re, ae) {
-    const { localName: le, namespaceURI: ue } = $t(Re(te, "functionName")), pe = st(Re(te, "arguments"), "*");
+    const { localName: le, namespaceURI: ue } = $t(ke(te, "functionName")), pe = st(ke(te, "arguments"), "*");
     var ye = pe.length;
     const _e = `${le}#${ye}`, ve = ue === ae.D;
     if (ve) {
       const Ae = n_[_e];
       if (Ae !== void 0) return Ae(te, re, ae);
     }
-    return (te = r_[ve ? "" : ue]) && !te.includes(_e) ? Pt(`Not supported: built-in function not on allow list: ${_e}`) : (ye = aa(ue, le, ye), ye ? ye.H ? Pt("Not supported: updating functions") : (re = Rh(pe, ye.j, re, ae), re = ct(re, (Ae) => wt(`runtimeLib.callFunction(domFacade, ${is(ue)}, ${is(le)}, [${Ae.code}], options)`, { type: 0 }, Ae.G)), s_(re, ye.i)) : Pt(`Unknown function / arity: ${_e}`));
+    return (te = r_[ve ? "" : ue]) && !te.includes(_e) ? kt(`Not supported: built-in function not on allow list: ${_e}`) : (ye = aa(ue, le, ye), ye ? ye.H ? kt("Not supported: updating functions") : (re = Rh(pe, ye.j, re, ae), re = lt(re, (Ae) => wt(`runtimeLib.callFunction(domFacade, ${is(ue)}, ${is(le)}, [${Ae.code}], options)`, { type: 0 }, Ae.G)), s_(re, ye.i)) : kt(`Unknown function / arity: ${_e}`));
   }
   function a_(te, re) {
-    return ct(Sn(re, te, "contextItem"), (ae) => wt(ae.code, { type: 0 }, [...ae.G, `if (${ae.code} === undefined || ${ae.code} === null) {
+    return lt(Sn(re, te, "contextItem"), (ae) => wt(ae.code, { type: 0 }, [...ae.G, `if (${ae.code} === undefined || ${ae.code} === null) {
 					throw errXPDY0002('The function which was called depends on dynamic context, which is absent.');
 				}`]));
   }
-  function Ph(te, re, ae, le) {
-    if ((te = it(te, ["arguments", "*"])) && te[0] !== "contextItemExpr") {
+  function kh(te, re, ae, le) {
+    if ((te = rt(te, ["arguments", "*"])) && te[0] !== "contextItemExpr") {
       const ue = ot(te, "type");
-      if (!ue || !Ie(ue.type, 53)) return Pt("name function only implemented if arg is a node");
+      if (!ue || !Ie(ue.type, 53)) return kt("name function only implemented if arg is a node");
       [te] = ae.h(te, re, ae);
     } else te = a_(re, ae);
-    return re = Pr(te, re, ae), ct(Sn(ae, re, "arg"), (ue) => wt(`(${ue.code} ? ${le(ue.code)} : '')`, { type: 0 }, ue.G));
+    return re = kr(te, re, ae), lt(Sn(ae, re, "arg"), (ue) => wt(`(${ue.code} ? ${le(ue.code)} : '')`, { type: 0 }, ue.G));
   }
-  function kh(te, re, ae) {
-    return Ph(te, re, ae, (le) => `(((${le}.prefix || '').length !== 0 ? ${le}.prefix + ':' : '')
+  function Ph(te, re, ae) {
+    return kh(te, re, ae, (le) => `(((${le}.prefix || '').length !== 0 ? ${le}.prefix + ':' : '')
 		+ (${le}.localName || ${le}.target || ''))`);
   }
   function Mh(te, re, ae) {
-    return Ph(te, re, ae, (le) => `(${le}.localName || ${le}.target || '')`);
+    return kh(te, re, ae, (le) => `(${le}.localName || ${le}.target || '')`);
   }
   function l_(te, re, ae) {
-    var le = it(te, ["arguments", "*"]);
-    return te = ot(le, "type"), [le] = ae.h(le, re, ae), re = ts(le, te, re, ae), ct(re, (ue) => wt(`!${ue.code}`, { type: 0 }, ue.G));
+    var le = rt(te, ["arguments", "*"]);
+    return te = ot(le, "type"), [le] = ae.h(le, re, ae), re = ts(le, te, re, ae), lt(re, (ue) => wt(`!${ue.code}`, { type: 0 }, ue.G));
   }
   function c_() {
     return wt("false", { type: 0 }, []);
@@ -13789,18 +13789,18 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
   }
   function Lh(te, re, ae, le) {
     const [ue, pe] = rs(te, "firstOperand", ae, le);
-    var ye = ot(it(te, ["firstOperand", "*"]), "type");
+    var ye = ot(rt(te, ["firstOperand", "*"]), "type");
     ye = ts(ue, ye, ae, le);
     const [_e, ve] = rs(te, "secondOperand", ae, le);
-    ye = ct(ye, (De) => {
-      var Be = ot(it(te, ["secondOperand", "*"]), "type");
-      return Be = ts(_e, Be, ae, le), ct(Be, (je) => wt(`(${De.code} ${re} ${je.code})`, { type: 0 }, [...De.G, ...je.G]));
+    ye = lt(ye, (De) => {
+      var Re = ot(rt(te, ["secondOperand", "*"]), "type");
+      return Re = ts(_e, Re, ae, le), lt(Re, (Ge) => wt(`(${De.code} ${re} ${Ge.code})`, { type: 0 }, [...De.G, ...Ge.G]));
     });
     const Ae = re === "&&" ? Xn(pe, ve) : pe === ve ? pe : null;
     return [ye, Ae];
   }
   function $h(te, re, ae) {
-    return ct(te, (le) => ct(re, (ue) => ct(ae, (pe) => wt(`for (${le.code}) {
+    return lt(te, (le) => lt(re, (ue) => lt(ae, (pe) => wt(`for (${le.code}) {
 						${ue.G.join(`
 `)}
 						if (!(${ue.code})) {
@@ -13813,21 +13813,21 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
   }
   function h_(te, re, ae, le, ue) {
     const pe = re ? `, "${re}"` : "";
-    return re = ct(le, (ye) => ct(ue, (_e) => wt(`let ${ye.code} = domFacade.getFirstChild(${_e.code}${pe});
+    return re = lt(le, (ye) => lt(ue, (_e) => wt(`let ${ye.code} = domFacade.getFirstChild(${_e.code}${pe});
 							${ye.code};
 							${ye.code} = domFacade.getNextSibling(${ye.code}${pe})`, { type: 2 }, [...ye.G, ..._e.G]))), $h(re, te, ae);
   }
   function d_(te, re, ae, le, ue) {
-    const pe = Xn(re, "type-2"), ye = ct(ue, (_e) => wt(`(${_e.code} && ${_e.code}.nodeType === /*ELEMENT_NODE*/ 1 ? domFacade.getAllAttributes(${_e.code}${pe ? `, "${pe}"` : ""}) : [])`, { type: 0 }, _e.G));
-    return re = ct(le, (_e) => ct(ye, (ve) => wt(`const ${_e.code} of ${ve.code}`, { type: 2 }, [..._e.G, ...ve.G]))), $h(re, te, ae);
+    const pe = Xn(re, "type-2"), ye = lt(ue, (_e) => wt(`(${_e.code} && ${_e.code}.nodeType === /*ELEMENT_NODE*/ 1 ? domFacade.getAllAttributes(${_e.code}${pe ? `, "${pe}"` : ""}) : [])`, { type: 0 }, _e.G));
+    return re = lt(le, (_e) => lt(ye, (ve) => wt(`const ${_e.code} of ${ve.code}`, { type: 2 }, [..._e.G, ...ve.G]))), $h(re, te, ae);
   }
   function p_(te, re, ae, le, ue) {
     const pe = re ? `, "${re}"` : "";
-    return re = ct(ue, (ye) => wt(`domFacade.getParentNode(${ye.code}${pe})`, { type: 0 }, ye.G)), Uh(le, re, te, ae);
+    return re = lt(ue, (ye) => wt(`domFacade.getParentNode(${ye.code}${pe})`, { type: 0 }, ye.G)), Uh(le, re, te, ae);
   }
   function Uh(te, re, ae, le) {
     const ue = ns(te, ae);
-    return ct(te, (pe) => ct(re, (ye) => ct(ue, (_e) => ct(le, (ve) => wt(`const ${pe.code} = ${ye.code};
+    return lt(te, (pe) => lt(re, (ye) => lt(ue, (_e) => lt(le, (ve) => wt(`const ${pe.code} = ${ye.code};
 						${_e.G.join(`
 `)}
 						if (${_e.code}) {
@@ -13847,13 +13847,13 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
       case "self":
         return [Uh(ue, pe, re, le), ae];
       default:
-        return [Pt(`Unsupported: the ${te} axis`), null];
+        return [kt(`Unsupported: the ${te} axis`), null];
     }
   }
   const ss = { Yb: "textTest", Pb: "elementTest", Ub: "nameTest", Zb: "Wildcard", Mb: "anyKindTest" };
   var Hh = Object.values(ss);
   function m_(te) {
-    return [ct(te, (re) => wt(`(${re.code}.nodeType === /*TEXT_NODE*/ 3 ||
+    return [lt(te, (re) => wt(`(${re.code}.nodeType === /*TEXT_NODE*/ 3 ||
 				${re.code}.nodeType === /* CDATA_SECTION_NODE */ 4)`, { type: 0 }, [])), "type-3"];
   }
   function g_(te, re) {
@@ -13873,15 +13873,15 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
       if (ue === "*") return ye === "*" ? [ve, re ? "type-1-or-type-2" : "type-1"] : [ns(ve, wt(`${_e.code}.localName === ${is(ye)}`, { type: 0 }, [])), `name-${ye}`];
       ve = ye === "*" ? ve : ns(ve, wt(`${_e.code}.localName === ${is(ye)}`, { type: 0 }, []));
       var Ae = wt(is(pe), { type: 0 }, []);
-      return Ae = ue === "" && re ? ct(Ae, (De) => wt(`${_e.code}.nodeType === /*ELEMENT_NODE*/ 1 ? ${De.code} : null`, { type: 0 }, De.G)) : Ae, Ae = ct(Ae, (De) => wt(`(${_e.code}.namespaceURI || null) === ((${De.code}) || null)`, { type: 0 }, De.G)), [ns(ve, Ae), `name-${ye}`];
+      return Ae = ue === "" && re ? lt(Ae, (De) => wt(`${_e.code}.nodeType === /*ELEMENT_NODE*/ 1 ? ${De.code} : null`, { type: 0 }, De.G)) : Ae, Ae = lt(Ae, (De) => wt(`(${_e.code}.namespaceURI || null) === ((${De.code}) || null)`, { type: 0 }, De.G)), [ns(ve, Ae), `name-${ye}`];
     });
   }
   function y_(te, re, ae) {
-    const le = (te = Re(te, "elementName")) && Re(te, "star");
-    return te === null || le ? [ct(re, (ue) => wt(`${ue.code}.nodeType === /*ELEMENT_NODE*/ 1`, { type: 0 }, [])), "type-1"] : (te = $t(Re(te, "QName")), os(te, false, re, ae));
+    const le = (te = ke(te, "elementName")) && ke(te, "star");
+    return te === null || le ? [lt(re, (ue) => wt(`${ue.code}.nodeType === /*ELEMENT_NODE*/ 1`, { type: 0 }, [])), "type-1"] : (te = $t(ke(te, "QName")), os(te, false, re, ae));
   }
   function __(te) {
-    return [ct(te, (re) => wt(`!!${re.code}.nodeType`, { type: 0 }, [])), null];
+    return [lt(te, (re) => wt(`!!${re.code}.nodeType`, { type: 0 }, [])), null];
   }
   function Gh(te, re, ae, le) {
     var ue = te[0];
@@ -13893,11 +13893,11 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
       case ss.Ub:
         return os($t(te), re, ae, le);
       case ss.Zb:
-        return Re(te, "star") ? (ue = Re(te, "uri"), ue !== null ? te = os({ localName: "*", namespaceURI: Et(ue), prefix: "" }, re, ae, le) : (ue = Re(te, "NCName"), te = Re(te, "*")[0] === "star" ? os({ localName: Et(ue), namespaceURI: null, prefix: "*" }, re, ae, le) : os({ localName: "*", namespaceURI: null, prefix: Et(ue) }, re, ae, le))) : te = os({ localName: "*", namespaceURI: null, prefix: "*" }, re, ae, le), te;
+        return ke(te, "star") ? (ue = ke(te, "uri"), ue !== null ? te = os({ localName: "*", namespaceURI: Et(ue), prefix: "" }, re, ae, le) : (ue = ke(te, "NCName"), te = ke(te, "*")[0] === "star" ? os({ localName: Et(ue), namespaceURI: null, prefix: "*" }, re, ae, le) : os({ localName: "*", namespaceURI: null, prefix: Et(ue) }, re, ae, le))) : te = os({ localName: "*", namespaceURI: null, prefix: "*" }, re, ae, le), te;
       case ss.Mb:
         return __(ae);
       default:
-        return [Pt(`Test not implemented: '${ue}`), null];
+        return [kt(`Test not implemented: '${ue}`), null];
     }
   }
   function jh(te, re, ae) {
@@ -13910,65 +13910,65 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
       if (!pe) return jh(_e, re, ae);
       let ve = ye;
       return el(pe, (Ae) => {
-        const [De, Be] = jh(_e, re, ae);
-        return ve = Xn(ye, Be), [ct(De, (je) => wt(`${Ae.code} && ${je.code}`, { type: 0 }, [...Ae.G, ...je.G])), ve];
+        const [De, Re] = jh(_e, re, ae);
+        return ve = Xn(ye, Re), [lt(De, (Ge) => wt(`${Ae.code} && ${Ge.code}`, { type: 0 }, [...Ae.G, ...Ge.G])), ve];
       });
     }, [null, null]);
-    return [le ? ct(le, (pe) => wt(`(function () {
+    return [le ? lt(le, (pe) => wt(`(function () {
 							${pe.G.join(`
 `)}
 							return ${pe.code};
 						})()`, { type: 0 }, [])) : null, ue];
   }
   function rl(te, re, ae, le) {
-    if (te.length === 0) return [ct(ae, (He) => wt(`yield ${He.code};`, { type: 2 }, He.G)), null];
+    if (te.length === 0) return [lt(ae, (Ue) => wt(`yield ${Ue.code};`, { type: 2 }, Ue.G)), null];
     const [ue, ...pe] = te;
-    if (0 < st(ue, "lookup").length) return [Pt("Unsupported: lookups"), null];
+    if (0 < st(ue, "lookup").length) return [kt("Unsupported: lookups"), null];
     const ye = Lo(le, Mo(le, "contextItem"));
-    te = Re(ue, "predicates");
+    te = ke(ue, "predicates");
     const [_e, ve] = Xh(te, ye, le);
-    if (te = Re(ue, "xpathAxis")) {
-      var Ae = Re(ue, Hh);
-      if (!Ae) return [Pt("Unsupported test in step"), null];
+    if (te = ke(ue, "xpathAxis")) {
+      var Ae = ke(ue, Hh);
+      if (!Ae) return [kt("Unsupported test in step"), null];
       var De = Et(te);
       re = De === "attribute" || De === "self" && re;
-      const [He, rt] = Gh(Ae, re, ye, le);
-      return Ae = _e === null ? He : ns(He, _e), De = Xn(rt, ve), [re] = rl(pe, re, ye, le), f_(te, Ae, De, re, ye, ae);
+      const [Ue, tt] = Gh(Ae, re, ye, le);
+      return Ae = _e === null ? Ue : ns(Ue, _e), De = Xn(tt, ve), [re] = rl(pe, re, ye, le), f_(te, Ae, De, re, ye, ae);
     }
-    if (te = it(ue, ["filterExpr", "*"]), !te) return [Pt("Unsupported: unknown step type"), null];
-    const [Be, je] = le.h(te, ae, le);
-    return [ct(Be, (He) => {
-      const rt = pe.length === 0 ? wt("", { type: 2 }, []) : wt(`if (${ye.code} !== null && !${ye.code}.nodeType) {
+    if (te = rt(ue, ["filterExpr", "*"]), !te) return [kt("Unsupported: unknown step type"), null];
+    const [Re, Ge] = le.h(te, ae, le);
+    return [lt(Re, (Ue) => {
+      const tt = pe.length === 0 ? wt("", { type: 2 }, []) : wt(`if (${ye.code} !== null && !${ye.code}.nodeType) {
 									throw new Error('XPTY0019: The result of E1 in a path expression E1/E2 should evaluate to a sequence of nodes.');
-								}`, { type: 2 }, []), [pt] = rl(pe, true, ye, le), At = _e === null ? pt : ct(_e, (kt) => ct(pt, (In) => wt(`if (${kt.code}) {
+								}`, { type: 2 }, []), [pt] = rl(pe, true, ye, le), At = _e === null ? pt : lt(_e, (Pt) => lt(pt, (In) => wt(`if (${Pt.code}) {
 									${In.G.join(`
 `)}
 									${In.code}
-								}`, { type: 2 }, kt.G)));
-      return ct(At, (kt) => {
-        switch (He.ta.type) {
+								}`, { type: 2 }, Pt.G)));
+      return lt(At, (Pt) => {
+        switch (Ue.ta.type) {
           case 1:
-            return ct(ae, (In) => wt(`for (const ${ye.code} of ${He.code}(${In.code})) {
-									${kt.G.join(`
+            return lt(ae, (In) => wt(`for (const ${ye.code} of ${Ue.code}(${In.code})) {
+									${Pt.G.join(`
 `)}
-									${kt.code}
-								}`, { type: 2 }, [...ye.G, ...He.G, ...rt.G]));
+									${Pt.code}
+								}`, { type: 2 }, [...ye.G, ...Ue.G, ...tt.G]));
           case 0:
-            return wt(`const ${ye.code} = ${He.code};
-							${rt.code}
+            return wt(`const ${ye.code} = ${Ue.code};
+							${tt.code}
 							if (${ye.code} !== null) {
-								${kt.G.join(`
+								${Pt.G.join(`
 `)}
-								${kt.code}
-							}`, { type: 2 }, [...ye.G, ...He.G, ...rt.G]);
+								${Pt.code}
+							}`, { type: 2 }, [...ye.G, ...Ue.G, ...tt.G]);
           default:
-            return Pt("Unsupported generated code type for filterExpr");
+            return kt("Unsupported generated code type for filterExpr");
         }
       });
-    }), je];
+    }), Ge];
   }
   function w_(te) {
-    return ct(te, (re) => wt(`(function () {
+    return lt(te, (re) => wt(`(function () {
 				let n = ${re.code};
 				while (n.nodeType !== /*DOCUMENT_NODE*/9) {
 					n = domFacade.getParentNode(n);
@@ -13981,26 +13981,26 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
   }
   function v_(te, re, ae) {
     return el(re, (le) => {
-      if (0 < st(te, "lookup").length) return [Pt("Unsupported: lookups"), null];
-      var ue = Re(te, "predicates");
+      if (0 < st(te, "lookup").length) return [kt("Unsupported: lookups"), null];
+      var ue = ke(te, "predicates");
       const [pe, ye] = Xh(ue, le, ae);
-      if (ue = Re(te, Hh), !ue) return [Pt("Unsupported test in step"), null];
+      if (ue = ke(te, Hh), !ue) return [kt("Unsupported test in step"), null];
       const [_e, ve] = Gh(ue, true, le, ae);
       ue = pe === null ? _e : ns(_e, pe);
       const Ae = Xn(ve, ye);
-      return [ct(ue, (De) => wt(`((${De.code}) ? ${le.code} : null)`, { type: 0 }, [...le.G, ...De.G])), Ae];
+      return [lt(ue, (De) => wt(`((${De.code}) ? ${le.code} : null)`, { type: 0 }, [...le.G, ...De.G])), Ae];
     });
   }
   function b_(te, re, ae) {
     const le = st(te, "stepExpr");
     if (le.length === 1) {
-      const _e = Re(le[0], "xpathAxis");
+      const _e = ke(le[0], "xpathAxis");
       if (_e && Et(_e) === "self") return v_(le[0], re, ae);
     }
     const ue = Lo(ae, Mo(ae, "contextItem"));
-    re = (te = Re(te, "rootExpr")) ? Sn(ae, w_(ue), "root") : ue;
+    re = (te = ke(te, "rootExpr")) ? Sn(ae, w_(ue), "root") : ue;
     const [pe, ye] = rl(le, !te, re, ae);
-    return [ct(pe, (_e) => wt(`(function* (${ue.code}) {
+    return [lt(pe, (_e) => wt(`(function* (${ue.code}) {
 			${_e.G.join(`
 `)}
 			${_e.code}
@@ -14018,7 +14018,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
       case "orOp":
         return Lh(te, "||", re, ae);
       case "stringConstantExpr":
-        return te = Re(te, "value")[1] || "", te = is(te), [wt(te, { type: 0 }, []), null];
+        return te = ke(te, "value")[1] || "", te = is(te), [wt(te, { type: 0 }, []), null];
       case "equalOp":
       case "notEqualOp":
       case "lessThanOrEqualOp":
@@ -14042,7 +14042,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
           case "gtOp":
           case "geOp":
           case "isOp":
-            te = Fh(te, le, re, ae);
+            te = Bh(te, le, re, ae);
             break e;
           case "equalOp":
           case "notEqualOp":
@@ -14050,21 +14050,21 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
           case "lessThanOp":
           case "greaterThanOrEqualOp":
           case "greaterThanOp":
-            const ue = ot(it(te, ["firstOperand", "*"]), "type"), pe = ot(it(te, ["secondOperand", "*"]), "type");
-            te = ue && pe ? ue.g === 3 && pe.g === 3 ? Fh(te, nl[le], re, ae) : ue.g === 3 ? Bh(te, "firstOperand", "secondOperand", nl[le], re, ae) : pe.g === 3 ? Bh(te, "secondOperand", "firstOperand", t_[nl[le]], re, ae) : Pt("General comparison for sequences is not implemented") : Pt("types of compare are not known");
+            const ue = ot(rt(te, ["firstOperand", "*"]), "type"), pe = ot(rt(te, ["secondOperand", "*"]), "type");
+            te = ue && pe ? ue.g === 3 && pe.g === 3 ? Bh(te, nl[le], re, ae) : ue.g === 3 ? Fh(te, "firstOperand", "secondOperand", nl[le], re, ae) : pe.g === 3 ? Fh(te, "secondOperand", "firstOperand", t_[nl[le]], re, ae) : kt("General comparison for sequences is not implemented") : kt("types of compare are not known");
             break e;
           default:
-            te = Pt(`Unsupported compare type: ${le}`);
+            te = kt(`Unsupported compare type: ${le}`);
         }
         return [te, null];
       case "functionCallExpr":
         return [o_(te, re, ae), null];
       default:
-        return [Pt(`Unsupported: the base expression '${le}'.`), null];
+        return [kt(`Unsupported: the base expression '${le}'.`), null];
     }
   }
   function Sn(te, re, ae) {
-    return ct(re, (le) => {
+    return lt(re, (le) => {
       var ue = te.o.get(le);
       return ue || (ue = Mo(te, ae), ue = wt(ue, le.ta, [...le.G, `const ${ue} = ${le.code};`]), te.o.set(le, ue), te.o.set(ue, ue)), ue;
     });
@@ -14094,18 +14094,18 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
       try {
         var ue = qs(te, le);
       } catch (ye) {
-        kn(te, ye);
+        Pn(te, ye);
       }
     } else ue = No(te);
-    if (te = Re(ue, "mainModule"), !te) return Pt("Unsupported: XQuery Library modules are not supported.");
-    if (Re(te, "prolog")) return Pt("Unsupported: XQuery Prologs are not supported.");
-    if (le = ae.defaultFunctionNamespaceURI === void 0 ? "http://www.w3.org/2005/xpath-functions" : ae.defaultFunctionNamespaceURI, te = new A_(ae.namespaceResolver || Ch(null), le), ae = new wo(new ci(new po(te.Z, {}, le, ae.functionNameResolver || Ka("http://www.w3.org/2005/xpath-functions")))), bt(ue, ae), ae = Re(ue, "mainModule")) if (Re(ae, "prolog")) te = Pt("Unsupported: XQuery.");
+    if (te = ke(ue, "mainModule"), !te) return kt("Unsupported: XQuery Library modules are not supported.");
+    if (ke(te, "prolog")) return kt("Unsupported: XQuery Prologs are not supported.");
+    if (le = ae.defaultFunctionNamespaceURI === void 0 ? "http://www.w3.org/2005/xpath-functions" : ae.defaultFunctionNamespaceURI, te = new A_(ae.namespaceResolver || Ch(null), le), ae = new wo(new ci(new po(te.Z, {}, le, ae.functionNameResolver || Ya("http://www.w3.org/2005/xpath-functions")))), bt(ue, ae), ae = ke(ue, "mainModule")) if (ke(ae, "prolog")) te = kt("Unsupported: XQuery.");
     else {
-      var pe = it(ae, ["queryBody", "*"]);
+      var pe = rt(ae, ["queryBody", "*"]);
       ae = Lo(te, "contextItem"), [le] = te.h(pe, ae, te), pe = ot(pe, "type");
       e: switch (re) {
         case 9:
-          re = Pr(le, ae, te), te = tl(re, pe, te);
+          re = kr(le, ae, te), te = tl(re, pe, te);
           break e;
         case 7:
           te = e_(le, pe, ae, te);
@@ -14117,7 +14117,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
           te = Dh(le, pe, ae, te);
           break e;
         default:
-          te = Pt(`Unsupported: the return type '${re}'.`);
+          te = kt(`Unsupported: the return type '${re}'.`);
       }
       te.isAstAccepted && (te = `
 		${te.G.join(`
@@ -14137,7 +14137,7 @@ const prsc = Object.freeze(Object.defineProperty({ __proto__: null, codepoint: o
 		`), te = { code: re + (te + `}
 //# sourceURL=generated.js`), isAstAccepted: true });
     }
-    else te = Pt("Unsupported: Can not execute a library module.");
+    else te = kt("Unsupported: Can not execute a library module.");
     return te;
   }
   class T_ extends Error {
@@ -14160,9 +14160,9 @@ ${ue}`);
     if (typeof te == "object") return te;
     if (te = te.split(":"), te.length !== 2) throw Error("Do not register custom functions in the default function namespace");
     const [re, ae] = te;
-    if (te = Bs[re], !te) {
-      if (te = `generated_namespace_uri_${re}`, Bs[re]) throw Error("Prefix already registered: Do not register the same prefix twice.");
-      Bs[re] = te;
+    if (te = Fs[re], !te) {
+      if (te = `generated_namespace_uri_${re}`, Fs[re]) throw Error("Prefix already registered: Do not register the same prefix twice.");
+      Fs[re] = te;
     }
     return { localName: ae, namespaceURI: te };
   }
@@ -14171,25 +14171,25 @@ ${ue}`);
     if (!ue) throw la();
     const ye = re.map((ve) => sr(ve)), _e = sr(ae);
     gc(ue, pe, ye, _e, function(ve, Ae, De) {
-      var Be = Array.from(arguments);
-      Be.splice(0, 3), Be = Be.map((rt, pt) => zh(rt, ye[pt], Ae));
-      const je = { currentContext: Ae.o, domFacade: Ae.h.h };
-      let He;
+      var Re = Array.from(arguments);
+      Re.splice(0, 3), Re = Re.map((tt, pt) => zh(tt, ye[pt], Ae));
+      const Ge = { currentContext: Ae.o, domFacade: Ae.h.h };
+      let Ue;
       try {
-        He = le.apply(void 0, [je, ...Be]);
-      } catch (rt) {
-        throw new T_(rt, pe, ue);
+        Ue = le.apply(void 0, [Ge, ...Re]);
+      } catch (tt) {
+        throw new T_(tt, pe, ue);
       }
-      return He && typeof He == "object" && Object.getOwnPropertySymbols(He).includes(Ja) ? Te.create(He.zb) : Si(Ae.h, He, _e);
+      return Ue && typeof Ue == "object" && Object.getOwnPropertySymbols(Ue).includes(Ja) ? Ne.create(Ue.zb) : Si(Ae.h, Ue, _e);
     });
   }
   var S_ = { callFunction(te, re, ae, le, ue) {
     const pe = aa(re, ae, le.length);
     if (!pe) throw Error("function not found for codegen function call");
-    re = new Tn({ L: null, Ba: 0, sa: Te.empty(), qa: {} });
+    re = new Tn({ L: null, Ba: 0, sa: Ne.empty(), qa: {} });
     const ye = new Ir(te);
     return te = new ws(false, false, ye, null, null, ue ? ue.currentContext : null, null), le = pe.callFunction(re, te, null, ...le.map((_e, ve) => Si(ye, _e, pe.j[ve]))), zh(le, { g: 0 }, te);
-  }, errXPDY0002: Pn }, I_ = (te, re, ae, le) => (ae = ae || new Lt(), te()(re ?? null, ae, S_, le));
+  }, errXPDY0002: kn }, I_ = (te, re, ae, le) => (ae = ae || new Lt(), te()(re ?? null, ae, S_, le));
   const Vh = { "http://www.w3.org/2005/XQueryX": "xqx", "http://www.w3.org/2007/xquery-update-10": "xquf", "http://fontoxml.com/fontoxpath": "x" };
   function O_(te, re) {
     switch (te) {
@@ -14232,45 +14232,45 @@ ${ue}`);
       if (_e !== null) for (var Ae of Object.keys(_e)) ve = _e[Ae], ve !== null && (Ae === "type" ? ve !== void 0 && te.setAttributeNS(ye, pe, "fontoxpath:" + Ae, wn(ve)) : (Ae !== "start" && Ae !== "end" && Ae !== "comment" || le !== "stackTrace" || (ve = JSON.stringify(ve)), ue && Ae === "prefix" && ve === "" || te.setAttributeNS(ye, pe, Vh[pe] + ":" + Ae, ve)));
       ve = 2;
     }
-    for (let De = ve, Be = ae.length; De < Be; ++De) Ae = Wh(te, re, ae[De], pe, ue), Ae !== null && te.insertBefore(ye, Ae, null);
+    for (let De = ve, Re = ae.length; De < Re; ++De) Ae = Wh(te, re, ae[De], pe, ue), Ae !== null && te.insertBefore(ye, Ae, null);
     return ye;
   }
-  function D_(te, re, ae, le = Fn) {
+  function D_(te, re, ae, le = Bn) {
     te = xa(te);
     let ue;
     try {
       ue = qs(te, { Y: re.language === "XQuery3.1" || re.language === "XQueryUpdate3.1" || re.language === "XQuery4.0" || re.language === "XQueryUpdate4.0", version: re.language === "XPath4.0" || re.language === "XQuery4.0" || re.language === "XQueryUpdate4.0" ? 4 : 3.1, debug: re.debug });
     } catch (ve) {
-      kn(te, ve);
+      Pn(te, ve);
     }
     var pe = new po(re.namespaceResolver || (() => null), {}, re.defaultFunctionNamespaceURI === void 0 ? "http://www.w3.org/2005/xpath-functions" : re.defaultFunctionNamespaceURI, re.functionNameResolver || (() => null));
     pe = new ci(pe);
-    var ye = Re(ue, ["mainModule", "libraryModule"]), _e = Re(ye, "moduleDecl");
+    var ye = ke(ue, ["mainModule", "libraryModule"]), _e = ke(ye, "moduleDecl");
     if (_e) {
-      const ve = Et(Re(_e, "prefix"));
-      _e = Et(Re(_e, "uri")), li(pe, ve, _e);
+      const ve = Et(ke(_e, "prefix"));
+      _e = Et(ke(_e, "uri")), li(pe, ve, _e);
     }
-    return (ye = Re(ye, "prolog")) && Xa(ye, pe, false, te), re.annotateAst !== false && Dc(ue, new wo(pe)), pe = new Lt(), re = Wh(le, ae, ue, null, re.oc === false), le.insertBefore(re, ae.createComment(te), pe.getFirstChild(re)), re;
+    return (ye = ke(ye, "prolog")) && Xa(ye, pe, false, te), re.annotateAst !== false && Dc(ue, new wo(pe)), pe = new Lt(), re = Wh(le, ae, ue, null, re.oc === false), le.insertBefore(re, ae.createComment(te), pe.getFirstChild(re)), re;
   }
-  function F_(te) {
+  function B_(te) {
     return Promise.resolve(te);
   }
-  function B_(te, re = { debug: false, language: "XQuery3.1" }) {
+  function F_(te, re = { debug: false, language: "XQuery3.1" }) {
     try {
       var ae = qs(te, { Y: true, debug: re.debug, version: re.language === "XQuery4.0" || re.language === "XQueryUpdate4.0" ? 4 : 3.1 });
     } catch (pe) {
-      kn(te, pe);
+      Pn(te, pe);
     }
-    if (Dc(ae, new wo()), re = Re(ae, "libraryModule"), !re) throw Error("XQuery module must be declared in a library module.");
-    ae = Re(re, "moduleDecl");
-    var le = Re(ae, "uri");
+    if (Dc(ae, new wo()), re = ke(ae, "libraryModule"), !re) throw Error("XQuery module must be declared in a library module.");
+    ae = ke(re, "moduleDecl");
+    var le = ke(ae, "uri");
     const ue = Et(le);
-    if (ae = Re(ae, "prefix"), le = Et(ae), ae = new ci(new po(() => null, /* @__PURE__ */ Object.create(null), "http://www.w3.org/2005/xpath-functions", Ka("http://www.w3.org/2005/xpath-functions"))), li(ae, le, ue), re = Re(re, "prolog"), re !== null) {
+    if (ae = ke(ae, "prefix"), le = Et(ae), ae = new ci(new po(() => null, /* @__PURE__ */ Object.create(null), "http://www.w3.org/2005/xpath-functions", Ya("http://www.w3.org/2005/xpath-functions"))), li(ae, le, ue), re = ke(re, "prolog"), re !== null) {
       let pe;
       try {
         pe = Xa(re, ae, true, te);
       } catch (ye) {
-        kn(te, ye);
+        Pn(te, ye);
       }
       pe.Ia.forEach(({ namespaceURI: ye }) => {
         if (ue !== ye) throw Error("XQST0048: Functions and variables declared in a module must reside in the module target namespace.");
@@ -14292,17 +14292,17 @@ ${ue}`);
     }
     if (re) return re;
     if (il.has(te)) return il.get(te);
-    if (re = typeof te == "string" ? qs(te, { Y: false, version: 4 }) : No(te), re = it(re, ["mainModule", "queryBody", "*"]), re === null) throw Error("Library modules do not have a specificity");
+    if (re = typeof te == "string" ? qs(te, { Y: false, version: 4 }) : No(te), re = rt(re, ["mainModule", "queryBody", "*"]), re === null) throw Error("Library modules do not have a specificity");
     return re = va(re, { ra: false, Y: false }), il.set(te, re), re;
   }
   function R_(te) {
     return sl(te).D();
   }
-  function P_(te, re) {
+  function k_(te, re) {
     return Li(sl(te).o, sl(re).o);
   }
-  var k_ = new Lt();
-  return typeof ie < "u" && (ie.compareSpecificity = P_, ie.compileXPathToJavaScript = E_, ie.domFacade = k_, ie.evaluateXPath = Qt, ie.evaluateXPathToArray = X0, ie.evaluateXPathToAsyncIterator = Ih, ie.evaluateXPathToBoolean = q0, ie.evaluateXPathToFirstNode = z0, ie.evaluateXPathToMap = V0, ie.evaluateXPathToNodes = W0, ie.evaluateXPathToNumber = J0, ie.evaluateXPathToNumbers = K0, ie.evaluateXPathToString = Y0, ie.evaluateXPathToStrings = Q0, ie.evaluateUpdatingExpression = G0, ie.evaluateUpdatingExpressionSync = j0, ie.executeJavaScriptCompiledXPath = I_, ie.executePendingUpdateList = Z0, ie.getBucketForSelector = R_, ie.getBucketsForNode = Ln, ie.precompileXPath = F_, ie.registerXQueryModule = B_, ie.registerCustomXPathFunction = C_, ie.parseScript = D_, ie.profiler = U0, ie.createTypedValueFactory = $0, ie.finalizeModuleRegistration = Us, ie.Language = H0, ie.ReturnType = Yt), ie;
+  var P_ = new Lt();
+  return typeof ie < "u" && (ie.compareSpecificity = k_, ie.compileXPathToJavaScript = E_, ie.domFacade = P_, ie.evaluateXPath = Qt, ie.evaluateXPathToArray = X0, ie.evaluateXPathToAsyncIterator = Ih, ie.evaluateXPathToBoolean = q0, ie.evaluateXPathToFirstNode = z0, ie.evaluateXPathToMap = V0, ie.evaluateXPathToNodes = W0, ie.evaluateXPathToNumber = J0, ie.evaluateXPathToNumbers = Y0, ie.evaluateXPathToString = K0, ie.evaluateXPathToStrings = Q0, ie.evaluateUpdatingExpression = G0, ie.evaluateUpdatingExpressionSync = j0, ie.executeJavaScriptCompiledXPath = I_, ie.executePendingUpdateList = Z0, ie.getBucketForSelector = R_, ie.getBucketsForNode = Ln, ie.precompileXPath = B_, ie.registerXQueryModule = F_, ie.registerCustomXPathFunction = C_, ie.parseScript = D_, ie.profiler = U0, ie.createTypedValueFactory = $0, ie.finalizeModuleRegistration = Us, ie.Language = H0, ie.ReturnType = Kt), ie;
 }).call(typeof window > "u" ? void 0 : window, xspattern, prsc);
 fontoxpath.compareSpecificity, fontoxpath.compileXPathToJavaScript;
 const createTypedValueFactory = fontoxpath.createTypedValueFactory, domFacade = fontoxpath.domFacade;
@@ -14320,86 +14320,58 @@ fontoxpath.precompileXPath, fontoxpath.profiler;
 const registerCustomXPathFunction = fontoxpath.registerCustomXPathFunction, registerXQueryModule = fontoxpath.registerXQueryModule;
 fontoxpath.ReturnType;
 class DependencyNotifyingDomFacade {
-  constructor(ee, ne = null, ie = {}) {
-    this._onNodeTouched = ee, this._inner = ne, this._touchOrigin = !!ie.touchOrigin;
-  }
-  withInner(ee) {
-    return new DependencyNotifyingDomFacade(this._onNodeTouched, ee, { touchOrigin: this._touchOrigin });
+  constructor(ee, ne = {}) {
+    this._onNodeTouched = ee, this._touchOrigin = !!ne.touchOrigin;
   }
   getNodeType(ee) {
-    return this._inner ? this._inner.getNodeType(ee) : ee.nodeType;
+    return ee.nodeType;
   }
   getNodeName(ee) {
-    return this._inner ? this._inner.getNodeName(ee) : ee.nodeName;
+    return ee.nodeName;
   }
   getNodeValue(ee) {
-    return this._onNodeTouched(ee), this._inner ? this._inner.getNodeValue(ee) : ee.nodeValue;
+    return this._onNodeTouched(ee), ee.nodeValue;
   }
   getChildren(ee) {
-    if (this._inner) {
-      const ne = this._inner.getChildren(ee);
-      return ne.forEach((ie) => this._onNodeTouched(ie)), ne;
-    }
     return this.getChildNodes(ee);
   }
   getChildNodeCount(ee) {
-    return this._inner ? this._inner.getChildNodeCount(ee) : ee.childNodes.length;
+    return ee.childNodes.length;
   }
   getAllAttributes(ee) {
-    return this._onNodeTouched(ee), this._inner ? this._inner.getAllAttributes(ee) : Array.from(ee.attributes);
+    return this._onNodeTouched(ee), Array.from(ee.attributes);
   }
   getAttribute(ee, ne) {
-    if (this._inner) return this._onNodeTouched(ee), this._inner.getAttribute(ee, ne);
     const ie = ee.getAttributeNode(ne);
     return (ie || this._touchOrigin) && this._onNodeTouched(ie ?? ee), ie?.value ?? null;
   }
   getChildNodes(ee, ne) {
-    if (this._inner) {
-      const se = this._inner.getChildNodes(ee, ne);
-      return se.forEach((ce) => this._onNodeTouched(ce)), se;
-    }
     this._touchOrigin && this._onNodeTouched(ee);
     const ie = Array.from(ee.childNodes).filter((se) => !ne || getBucketsForNode(se).includes(ne));
     return ie.forEach((se) => this._onNodeTouched(se)), ie;
   }
   getData(ee) {
-    return this._inner ? (this._onNodeTouched(ee), this._inner.getData(ee)) : ee.nodeType === Node.ATTRIBUTE_NODE ? (this._onNodeTouched(ee), ee.value) : (ee.parentNode && this._onNodeTouched(ee.parentNode), ee.data);
+    return ee.nodeType === Node.ATTRIBUTE_NODE ? (this._onNodeTouched(ee), ee.value) : (ee.parentNode && this._onNodeTouched(ee.parentNode), ee.data);
   }
   getFirstChild(ee, ne) {
-    if (this._inner) {
-      const ie = this._inner.getFirstChild(ee, ne);
-      return ie && this._onNodeTouched(ie), ie;
-    }
     this._touchOrigin && this._onNodeTouched(ee);
     for (const ie of ee.childNodes) if (!ne || getBucketsForNode(ie).includes(ne)) return this._onNodeTouched(ie), ie;
     return null;
   }
   getLastChild(ee, ne) {
-    if (this._inner) {
-      const ce = this._inner.getLastChild(ee, ne);
-      return ce && this._onNodeTouched(ce), ce;
-    }
     this._touchOrigin && this._onNodeTouched(ee);
     const ie = Array.from(ee.childNodes).filter((ce) => !ne || getBucketsForNode(ce).includes(ne)), se = ie[ie.length - 1];
     return se && this._onNodeTouched(se), se || null;
   }
   getNextSibling(ee, ne) {
-    if (this._inner) {
-      const ie = this._inner.getNextSibling(ee, ne);
-      return ie && this._onNodeTouched(ie), ie;
-    }
     this._touchOrigin && ee.parentNode && this._onNodeTouched(ee.parentNode);
     for (let ie = ee.nextSibling; ie; ie = ie.nextSibling) if (!(ne && !getBucketsForNode(ie).includes(ne))) return this._onNodeTouched(ie), ie;
     return null;
   }
   getParentNode(ee) {
-    return this._inner ? this._inner.getParentNode(ee) : ee.nodeType === Node.ATTRIBUTE_NODE ? ee.ownerElement : ee.parentNode;
+    return ee.nodeType === Node.ATTRIBUTE_NODE ? ee.ownerElement : ee.parentNode;
   }
   getPreviousSibling(ee, ne) {
-    if (this._inner) {
-      const ie = this._inner.getPreviousSibling(ee, ne);
-      return ie && this._onNodeTouched(ie), ie;
-    }
     this._touchOrigin && ee.parentNode && this._onNodeTouched(ee.parentNode);
     for (let ie = ee.previousSibling; ie; ie = ie.previousSibling) if (!(ne && !getBucketsForNode(ie).includes(ne))) return this._onNodeTouched(ie), ie;
     return null;
@@ -14490,11 +14462,8 @@ class XPathUtil {
       if (ce?.groups?.id != null) return ce.groups.id;
     }
     if (ie.startsWith("$")) {
-      const ce = ie.match(/^\$(?<variableName>[a-zA-Z0-9\-_]+)/)?.groups?.variableName;
-      let he = ne;
-      for (; he && !("inScopeVariables" in he); ) he = he.nodeType === Node.ATTRIBUTE_NODE ? he.ownerElement : he.parentNode;
-      const de = he?.inScopeVariables?.get(ce);
-      return de ? this.getInstanceId(de.valueQuery, de) : null;
+      const ce = ie.match(/^\$(?<variableName>[a-zA-Z0-9\-_]+)/)?.groups?.variableName, he = XPathUtil.getVariableScope(ne)?.get(ce);
+      return he ? this.getInstanceId(he.valueQuery, he) : null;
     }
     const se = XPathUtil.getParentBindingElement(ne);
     if (se) {
@@ -14503,6 +14472,22 @@ class XPathUtil {
       return ce ? this.getInstanceId(ce, se) : this.getInstanceId(null, se);
     }
     return "default";
+  }
+  static getVariableScope(ee) {
+    const ne = /* @__PURE__ */ new Map();
+    let ie = ee?.nodeType === Node.ATTRIBUTE_NODE ? ee.ownerElement : ee;
+    for (ie?.nodeName === "FX-FORE" && ie.templateTextNode && (ie = ie.templateTextNode); ie && !("inScopeVariables" in ie) && ie.nodeName !== "FX-FORE"; ) {
+      if (ie.parentElement?.getElementsByTagName("fx-var").length) {
+        let se = ie.previousElementSibling;
+        for (; se; ) {
+          const ce = se.nodeName === "FX-VAR" ? se.getAttribute("name") : null;
+          ce && !ne.has(ce) && ne.set(ce, se), se = se.previousElementSibling;
+        }
+      }
+      ie = ie.parentNode;
+    }
+    for (; ie && !("inScopeVariables" in ie); ) ie = ie.parentNode;
+    return ne.size ? new Map([...ie?.inScopeVariables ?? [], ...ne]) : ie?.inScopeVariables;
   }
   static resolveInstance(ee, ne) {
     let ie = XPathUtil.getInstanceId(ne, ee);
@@ -14540,8 +14525,8 @@ function createDFS(oe, ee, ne, ie) {
           throw de.push(be), window.dispatchEvent(new CustomEvent("compute-exception", { composed: false, bubbles: true, detail: { path: de, message: "cyclic graph" } })), new Error(`Cyclic at ${de}`);
         }
         he[be] = true, de.push(be);
-        const Ne = oe[be];
-        for (let Ee = Ne.length - 1; Ee >= 0; Ee -= 1) fe.push({ node: Ne[Ee], processed: false });
+        const Te = oe[be];
+        for (let Ee = Te.length - 1; Ee >= 0; Ee -= 1) fe.push({ node: Te[Ee], processed: false });
         ge.processed = true;
       }
     }
@@ -14620,12 +14605,24 @@ DepGraph.prototype = { size() {
     se(ce);
   }), this.circular && ie.filter((ce) => ne.indexOf(ce) === -1).forEach((ce) => se(ce)), ne;
 } }, DepGraph.prototype.directDependentsOf = DepGraph.prototype.directDependantsOf, DepGraph.prototype.dependentsOf = DepGraph.prototype.dependantsOf;
+function indent(oe, ee) {
+  const ne = Array.from(oe.childNodes), ie = (de) => de.nodeType === Node.TEXT_NODE || de.nodeType === Node.CDATA_SECTION_NODE, se = ne.filter((de) => !ie(de) || de.data.trim() !== "");
+  if (se.every(ie)) {
+    se.filter((de) => de.nodeType === Node.TEXT_NODE).forEach((de) => {
+      de.data = de.data.trim().replace(/\s+/g, " ");
+    });
+    return;
+  }
+  if (se.some(ie)) return;
+  const ce = oe.ownerDocument, he = (de) => ce.createTextNode(`
+${"  ".repeat(de)}`);
+  ne.filter(ie).forEach((de) => de.remove()), se.forEach((de) => {
+    oe.insertBefore(he(ee + 1), de), de.nodeType === Node.ELEMENT_NODE && indent(de, ee + 1);
+  }), oe.appendChild(he(ee));
+}
 function prettifyXml(oe) {
-  const ee = new DOMParser().parseFromString(oe, "application/xml"), ne = new DOMParser().parseFromString(['<xsl:stylesheet version="1.0" xmlns:xsl="http://www.w3.org/1999/XSL/Transform">', '  <xsl:output method="xml" indent="yes" omit-xml-declaration="yes"/>', '  <xsl:strip-space elements="*"/>', '  <xsl:template match="text()">', '    <xsl:value-of select="normalize-space(.)"/>', "  </xsl:template>", '  <xsl:template match="node()|@*">', "    <xsl:copy>", '        <xsl:apply-templates select="node()|@*"/>', "    </xsl:copy>", "  </xsl:template>", "</xsl:stylesheet>"].join(`
-`), "application/xml"), ie = new XSLTProcessor();
-  ie.importStylesheet(ne);
-  const se = ie.transformToDocument(ee);
-  return new XMLSerializer().serializeToString(se);
+  const ee = new DOMParser().parseFromString(oe, "application/xml");
+  return ee.getElementsByTagName("parsererror").length ? oe : (indent(ee.documentElement, 0), new XMLSerializer().serializeToString(ee.documentElement));
 }
 const ACTIVE = "#0,.";
 function roundHalfEven(oe) {
@@ -14650,14 +14647,14 @@ function formatNumber(oe, ee) {
   const fe = ce.slice(0, he), ge = ce.slice(de + 1), we = ce.slice(he, de + 1);
   let be = Math.abs(oe);
   ce.includes("%") && (be *= 100), ce.includes("‰") && (be *= 1e3);
-  const Ne = ie && !se ? "-" : "";
-  if (!Number.isFinite(be)) return `${Ne}${fe}Infinity${ge}`;
-  const [Ee, Se = ""] = we.split("."), Pe = [...Ee].filter((St) => St === "0").length, Le = Ee.lastIndexOf(","), $e = Le === -1 ? 0 : Ee.length - Le - 1, Ue = [...Se].filter((St) => St === "0").length, Ge = [...Se].filter((St) => St === "0" || St === "#").length, et = 10 ** Ge, Ke = roundHalfEven(be * et) / et;
-  let [Fe, at = ""] = Ke.toFixed(Ge).split(".");
-  for (; at.length > Ue && at.endsWith("0"); ) at = at.slice(0, -1);
-  Fe === "0" && Pe === 0 && (Fe = ""), Fe = Fe.padStart(Pe, "0"), Fe === "" && at === "" && (Fe = "0");
-  const Ct = group(Fe, $e) + (at ? `.${at}` : "");
-  return `${Ne}${fe}${Ct}${ge}`;
+  const Te = ie && !se ? "-" : "";
+  if (!Number.isFinite(be)) return `${Te}${fe}Infinity${ge}`;
+  const [Ee, Se = ""] = we.split("."), Fe = [...Ee].filter((St) => St === "0").length, Le = Ee.lastIndexOf(","), He = Le === -1 ? 0 : Ee.length - Le - 1, $e = [...Se].filter((St) => St === "0").length, Qe = [...Se].filter((St) => St === "0" || St === "#").length, nt = 10 ** Qe, it = roundHalfEven(be * nt) / nt;
+  let [Be, ut = ""] = it.toFixed(Qe).split(".");
+  for (; ut.length > $e && ut.endsWith("0"); ) ut = ut.slice(0, -1);
+  Be === "0" && Fe === 0 && (Be = ""), Be = Be.padStart(Fe, "0"), Be === "" && ut === "" && (Be = "0");
+  const Ct = group(Be, He) + (ut ? `.${ut}` : "");
+  return `${Te}${fe}${Ct}${ge}`;
 }
 const XFORMS_NAMESPACE_URI = "http://www.w3.org/2002/xforms", createdNamespaceResolversByXPathQueryAndNode = /* @__PURE__ */ new Map();
 function _getOwningFore(oe) {
@@ -14720,15 +14717,15 @@ function _resolveJsonAxisPath(oe, ee) {
     const [, fe, ge] = de;
     let we = "child", be = fe;
     fe === ".." ? (we = "parent", be = "*") : fe === "." ? (we = "self", be = "*") : fe.includes("::") && ([we, be] = fe.split("::"));
-    let Ne = [];
+    let Te = [];
     ie.forEach((Ee) => {
       let Se;
-      if (we === "self" ? Se = [Ee] : we === "parent" ? Se = Ee.getParent && Ee.getParent() ? [Ee.getParent()] : [] : Se = Ee.getChildren ? Ee.getChildren() : [], be !== "*" && (Se = Se.filter((Pe) => String(Pe.getKey()) === be)), ge !== void 0) {
-        const Pe = Se[Number(ge) - 1];
-        Se = Pe ? [Pe] : [];
+      if (we === "self" ? Se = [Ee] : we === "parent" ? Se = Ee.getParent && Ee.getParent() ? [Ee.getParent()] : [] : Se = Ee.getChildren ? Ee.getChildren() : [], be !== "*" && (Se = Se.filter((Fe) => String(Fe.getKey()) === be)), ge !== void 0) {
+        const Fe = Se[Number(ge) - 1];
+        Se = Fe ? [Fe] : [];
       }
-      Ne = Ne.concat(Se);
-    }), ie = Array.from(new Set(Ne));
+      Te = Te.concat(Se);
+    }), ie = Array.from(new Set(Te));
   }
   return ie;
 }
@@ -14789,60 +14786,6 @@ function tryResolveIndexExpr(oe, ee) {
     return null;
   }
 }
-function _toXQueryMapItem(oe) {
-  if (oe == null) return oe;
-  if (Array.isArray(oe)) return oe.map((ee) => _toXQueryMapItem(ee));
-  if (oe instanceof Map) {
-    const ee = /* @__PURE__ */ new Map();
-    for (const [ne, ie] of oe.entries()) ee.set(ne, _toXQueryMapItem(ie));
-    return ee;
-  }
-  if (typeof oe == "object" && !oe.nodeType && oe.__jsonlens__ !== true) {
-    const ee = /* @__PURE__ */ new Map();
-    for (const [ne, ie] of Object.entries(oe)) ee.set(ne, _toXQueryMapItem(ie));
-    return ee;
-  }
-  return oe;
-}
-function _resolveLookupOnMapItem(oe, ee) {
-  if (oe == null) return null;
-  let ne = String(ee ?? "").trim();
-  if (!ne || (ne.startsWith(".") && (ne = ne.slice(1)), !ne.startsWith("?"))) return oe;
-  const ie = ne.split("?").filter(Boolean).map((he) => String(he).trim()).filter(Boolean);
-  let se = oe;
-  const ce = (he, de) => {
-    if (he == null) return null;
-    if (he instanceof Map) return he.get(de);
-    if (Array.isArray(he)) {
-      const fe = Number(de);
-      return Number.isFinite(fe) ? he[fe - 1] : null;
-    }
-    return typeof he == "object" ? he[de] : null;
-  };
-  for (const he of ie) {
-    if (se == null) return null;
-    if (he === "*") continue;
-    const de = he.match(/^(.*?)\[(.+)\]$/);
-    if (de) {
-      const fe = de[1].trim(), ge = de[2].trim(), we = fe ? ce(se, fe) : se;
-      if (we == null) return null;
-      const be = _resolveBracketIndex1(ge, null) ?? Number(ge);
-      if (!Number.isFinite(be) || be < 1) return null;
-      if (Array.isArray(we)) {
-        se = we[be - 1];
-        continue;
-      }
-      if (we instanceof Map) {
-        const Ne = we.get(be);
-        se = Ne !== void 0 ? Ne : null;
-        continue;
-      }
-      return null;
-    }
-    se = ce(se, he);
-  }
-  return se;
-}
 function _looksLikeLookupExpr(oe) {
   return String(oe ?? "").trim().replace(/'[^']*'|"[^"]*"/g, '""').includes("?");
 }
@@ -14899,107 +14842,97 @@ function _resolveBracketIndex1(oe, ee) {
 function _resolveSimpleLookupToJsonNode(oe, ee, ne) {
   const ie = _parseSimpleLookupPath(oe);
   if (!ie) return null;
-  const ce = String(oe ?? "").trim().startsWith("instance("), he = (fe) => {
-    if (!fe) return [];
-    const ge = typeof fe.getChildren == "function" ? fe.getChildren() || [] : Array.isArray(fe.children) ? fe.children : [];
-    return Array.from(ge);
+  const ce = String(oe ?? "").trim().startsWith("instance("), he = (Te) => {
+    if (!Te) return [];
+    const Ee = typeof Te.getChildren == "function" ? Te.getChildren() || [] : Array.isArray(Te.children) ? Te.children : [];
+    return Array.from(Ee);
   };
   let de = null;
   if (ie.instanceId) {
-    const fe = _getInstanceFromFormElement(ne, ie.instanceId);
-    if (!_isJsonInstance(fe) || (de = _getJsonRootNode(fe), !de)) return null;
+    const Te = _getInstanceFromFormElement(ne, ie.instanceId);
+    if (!_isJsonInstance(Te) || (de = _getJsonRootNode(Te), !de)) return null;
   } else if (!ce && _isJsonNode(ee)) de = ee;
   else {
-    const fe = XPathUtil.getInstanceId(oe, ne) || "default", ge = _getInstanceFromFormElement(ne, fe);
-    if (!_isJsonInstance(ge) || (de = _getJsonRootNode(ge), !de)) return null;
+    const Te = XPathUtil.getInstanceId(oe, ne) || "default", Ee = _getInstanceFromFormElement(ne, Te);
+    if (!_isJsonInstance(Ee) || (de = _getJsonRootNode(Ee), !de)) return null;
   }
-  for (const fe of ie.steps) {
-    if (!de) return null;
-    const ge = String(fe);
-    if (ge === "*") return he(de);
-    if (/^\d+$/.test(ge)) {
-      const be = Number(ge) - 1;
-      de = de.get?.(be) || null;
-      continue;
-    }
-    const we = ge.match(/^(.*?)\[(.+)\]$/);
-    if (we) {
-      const be = we[1].trim(), Ne = we[2].trim(), Ee = be ? typeof de.get == "function" ? de.get(be) : null : de;
-      if (!Ee) return null;
-      const Se = Ee.value;
-      if (!Array.isArray(Se)) return null;
-      const Pe = _resolveBracketIndex1(Ne, ne);
-      if (!Number.isFinite(Pe) || Pe < 1) return null;
-      const Le = Pe - 1;
-      de = Ee.get?.(Le) || null;
-      continue;
-    }
-    de = de.get?.(ge) || null;
-  }
-  return de ? Array.isArray(de.value) ? he(de) : de : null;
+  const fe = (Te, Ee) => {
+    if (/^\d+$/.test(Ee)) return Te.get?.(Number(Ee) - 1) || null;
+    const Se = Ee.match(/^(.*?)\[(.+)\]$/);
+    if (!Se) return Te.get?.(Ee) || null;
+    const Fe = Se[1].trim(), Le = Fe ? Te.get?.(Fe) : Te;
+    if (!Le || !Array.isArray(Le.value)) return null;
+    const He = _resolveBracketIndex1(Se[2].trim(), ne);
+    return !Number.isFinite(He) || He < 1 ? null : Le.get?.(He - 1) || null;
+  };
+  let ge = [de], we = false;
+  for (const Te of ie.steps.map(String)) Te === "*" ? (ge = ge.flatMap(he), we = true) : ge = ge.map((Ee) => fe(Ee, Te)).filter(Boolean);
+  const be = (Te) => Array.isArray(Te.value) ? he(Te) : [Te];
+  return we ? ie.steps.at(-1) === "*" ? ge : ge.flatMap(be) : ge.length ? Array.isArray(ge[0].value) ? he(ge[0]) : ge[0] : null;
 }
 function getVariablesInScope(oe) {
   let ee = oe;
   for (; ee && !("inScopeVariables" in ee); ) ee = ee.nodeType === Node.ATTRIBUTE_NODE ? ee.ownerElement : ee.parentNode;
-  const ne = ee || oe, ie = ne && typeof ne.getOwnerForm == "function" && ne.getOwnerForm() || _getOwningFore(ne), se = {}, ce = (fe) => {
-    if (!fe) return [];
-    const ge = typeof fe.getModel == "function" && fe.getModel() || fe.shadowRoot?.querySelector?.("fx-model") || fe.querySelector?.("fx-model") || null;
-    return ge ? Array.from(ge.querySelectorAll(":scope > fx-instance")) : [];
-  }, he = (fe) => {
-    if (!fe || !fe.length) return null;
-    const ge = /* @__PURE__ */ Object.create(null), we = fe[0], be = _isJsonInstance(we);
-    ge.default = be ? _getRawJsonRootValue(we) : _getInstanceDefaultContextNoSideEffects(we);
-    for (const Ne of fe) {
-      const Ee = Ne.getAttribute && Ne.getAttribute("id") || "";
-      Ee && Ee !== "default" && (ge[Ee] = _isJsonInstance(Ne) ? _getRawJsonRootValue(Ne) : _getInstanceDefaultContextNoSideEffects(Ne));
+  const ne = ee || oe, ie = ne && typeof ne.getOwnerForm == "function" && ne.getOwnerForm() || _getOwningFore(ne), se = {}, ce = (ge) => {
+    if (!ge) return [];
+    const we = typeof ge.getModel == "function" && ge.getModel() || ge.shadowRoot?.querySelector?.("fx-model") || ge.querySelector?.("fx-model") || null;
+    return we ? Array.from(we.querySelectorAll(":scope > fx-instance")) : [];
+  }, he = (ge) => {
+    if (!ge || !ge.length) return null;
+    const we = /* @__PURE__ */ Object.create(null), be = ge[0], Te = _isJsonInstance(be);
+    we.default = Te ? _getRawJsonRootValue(be) : _getInstanceDefaultContextNoSideEffects(be);
+    for (const Ee of ge) {
+      const Se = Ee.getAttribute && Ee.getAttribute("id") || "";
+      Se && Se !== "default" && (we[Se] = _isJsonInstance(Ee) ? _getRawJsonRootValue(Ee) : _getInstanceDefaultContextNoSideEffects(Ee));
     }
-    return ge;
+    return we;
   };
   let de = ie && ie._instanceVarBindings;
   if (ie && (!de || !("default" in de))) try {
-    const fe = ce(ie), ge = he(fe);
-    if (ge && ge.default !== void 0 && ge.default !== null) ie._instanceVarBindings = ge, de = ge;
+    const ge = ce(ie), we = he(ge);
+    if (we && we.default !== void 0 && we.default !== null) ie._instanceVarBindings = we, de = we;
     else {
-      let we = ie.parentNode?.nodeType === Node.DOCUMENT_FRAGMENT_NODE ? ie.parentNode.host : ie.parentNode;
-      for (; we; ) {
-        const be = we.closest ? we.closest("fx-fore") : null;
-        if (!be) break;
-        const Ne = ce(be).filter((Se) => Se.hasAttribute && Se.hasAttribute("shared")), Ee = he(Ne);
-        if (Ee && Ee.default !== void 0 && Ee.default !== null) {
-          de = Ee;
+      let be = ie.parentNode?.nodeType === Node.DOCUMENT_FRAGMENT_NODE ? ie.parentNode.host : ie.parentNode;
+      for (; be; ) {
+        const Te = be.closest ? be.closest("fx-fore") : null;
+        if (!Te) break;
+        const Ee = ce(Te).filter((Fe) => Fe.hasAttribute && Fe.hasAttribute("shared")), Se = he(Ee);
+        if (Se && Se.default !== void 0 && Se.default !== null) {
+          de = Se;
           break;
         }
-        we = be.parentNode?.nodeType === Node.DOCUMENT_FRAGMENT_NODE ? be.parentNode.host : be.parentNode;
+        be = Te.parentNode?.nodeType === Node.DOCUMENT_FRAGMENT_NODE ? Te.parentNode.host : Te.parentNode;
       }
     }
   } catch {
   }
-  if (de) for (const [fe, ge] of Object.entries(de)) se[fe] = _toXQueryMapItem(ge);
-  if (ee && ee.inScopeVariables) for (const fe of ee.inScopeVariables.keys()) {
-    const ge = ee.inScopeVariables.get(fe);
-    if (ge) if (ge.nodeType) {
-      const we = ge;
-      if (we.nodeName === "FX-VAR" && ie && ie._instanceVarBindings && fe in ie._instanceVarBindings) {
-        const be = String(we.getAttribute("value") || "").trim();
-        if (/^instance\s*\(\s*\)\s*$/.test(be) || /^instance\s*\(\s*(['"])default\1\s*\)\s*$/.test(be)) continue;
+  if (de) for (const [ge, we] of Object.entries(de)) se[ge] = we;
+  const fe = XPathUtil.getVariableScope(oe);
+  if (fe) for (const ge of fe.keys()) {
+    const we = fe.get(ge);
+    if (we) if (we.nodeType) {
+      const be = we;
+      if (be.nodeName === "FX-VAR" && ie && ie._instanceVarBindings && ge in ie._instanceVarBindings) {
+        const Te = String(be.getAttribute("value") || "").trim();
+        if (/^instance\s*\(\s*\)\s*$/.test(Te) || /^instance\s*\(\s*(['"])default\1\s*\)\s*$/.test(Te)) continue;
       }
-      if (we.nodeName === "FX-VAR") {
-        if (we._isRefreshing) continue;
-        if ("_value" in we) {
-          se[fe] = we._value;
+      if (be.nodeName === "FX-VAR") {
+        if (be._isRefreshing) continue;
+        if ("_value" in be) {
+          se[ge] = be._value;
           continue;
         }
-        if ("_computedValue" in we) {
-          se[fe] = we._computedValue;
+        if ("_computedValue" in be) {
+          se[ge] = be._computedValue;
           continue;
         }
       }
-      se[fe] = we.value;
-    } else se[fe] = ge;
+      se[ge] = be.value;
+    } else se[ge] = we;
   }
   if (oe && oe.nodeName === "FX-VAR") {
-    const fe = (oe.getAttribute("name") || "").trim();
-    fe && delete se[fe];
+    const ge = (oe.getAttribute("name") || "").trim();
+    ge && delete se[ge];
   }
   return se;
 }
@@ -15057,7 +14990,7 @@ function createNamespaceResolver(oe, ee) {
   if (se.length === 0) {
     const fe = findDataSrcInstance(oe, ee);
     if (fe && fe.hasAttribute("xpath-default-namespace")) {
-      const we = fe.getAttribute("xpath-default-namespace"), be = (Ne) => Ne ? void 0 : we;
+      const we = fe.getAttribute("xpath-default-namespace"), be = (Te) => Te ? void 0 : we;
       return setCachedNamespaceResolver(oe, ee, be), be;
     }
     const ge = ce(ee);
@@ -15091,6 +15024,11 @@ function createNamespaceResolver(oe, ee) {
   return setCachedNamespaceResolver(oe, ee, de), de;
 }
 function createNamespaceResolverForNode(oe, ee, ne) {
+  const [ie] = findInstanceReferences(oe);
+  if (ie && ie !== "default") {
+    const se = resolveId(ie, ne, "fx-instance");
+    if (se && se.type && se.type !== "html") return createNamespaceResolver(oe, ne);
+  }
   return (ee && ee.ownerDocument || ee) === window.document || ee instanceof HTMLElement ? createHtmlAwareNamespaceResolver(ne) : createNamespaceResolver(oe, ne);
 }
 const globallyDeclaredFunctionLocalNames = [];
@@ -15151,130 +15089,122 @@ function _jsonAtomicFromResolved(oe) {
     return String(oe);
   }
 }
+function _jsonTypedFromResolved(oe) {
+  const ee = _isJsonNode(oe) ? oe.value : oe;
+  return typeof ee == "number" || typeof ee == "boolean" ? ee : _jsonAtomicFromResolved(oe);
+}
 function _materializeInstanceLookupsInPredicate(oe, ee, ne) {
   const ie = String(oe ?? "");
   let se = "";
   const ce = {};
-  let he = 0;
-  const de = getVariablesInScope(ne);
-  let fe = false, ge = false;
-  const we = (Le) => Le == null || /\s/.test(Le) || Le === "," || Le === ")" || Le === "]" || Le === "+" || Le === "-" || Le === "*" || Le === "=" || Le === ">" || Le === "<" || Le === "!" || Le === "|" || Le === "&";
-  function be(Le) {
-    let $e = Le;
-    if (ie[$e] === ".") {
-      if (ie[$e + 1] !== "?") return null;
-      $e += 1;
+  let he = 0, de = false, fe = false;
+  const ge = (Fe) => Fe == null || /\s/.test(Fe) || Fe === "," || Fe === ")" || Fe === "]" || Fe === "+" || Fe === "-" || Fe === "*" || Fe === "=" || Fe === ">" || Fe === "<" || Fe === "!" || Fe === "|" || Fe === "&";
+  function we(Fe) {
+    let Le = Fe;
+    if (ie[Le] === ".") {
+      if (ie[Le + 1] !== "?") return null;
+      Le += 1;
     }
-    if (ie[$e] !== "?") return null;
-    let Ue = 0, Ge = false, et = false;
-    for (; $e < ie.length; ) {
-      const Ke = ie[$e];
-      if (Ke === "'" && !et) {
-        Ge = !Ge, $e += 1;
+    if (ie[Le] !== "?") return null;
+    let He = 0, $e = false, Qe = false;
+    for (; Le < ie.length; ) {
+      const nt = ie[Le];
+      if (nt === "'" && !Qe) {
+        $e = !$e, Le += 1;
         continue;
       }
-      if (Ke === '"' && !Ge) {
-        et = !et, $e += 1;
+      if (nt === '"' && !$e) {
+        Qe = !Qe, Le += 1;
         continue;
       }
-      if (Ge || et) {
-        $e += 1;
+      if ($e || Qe) {
+        Le += 1;
         continue;
       }
-      if (Ke === "[") Ue += 1;
-      else if (Ke === "]") if (Ue > 0) Ue -= 1;
+      if (nt === "[") He += 1;
+      else if (nt === "]") if (He > 0) He -= 1;
       else break;
-      if (Ue === 0 && $e !== Le && we(Ke)) break;
-      $e += 1;
+      if (He === 0 && Le !== Fe && ge(nt)) break;
+      Le += 1;
     }
-    return { raw: ie.slice(Le, $e), end: $e };
+    return { raw: ie.slice(Fe, Le), end: Le };
   }
-  function Ne(Le) {
-    if (!ie.slice(Le).match(/^instance\s*\(/)) return null;
-    let $e = Le, Ue = false, Ge = false, et = 0;
-    for (; $e < ie.length; ) {
-      const at = ie[$e];
-      if (at === "'" && !Ge) {
-        Ue = !Ue, $e += 1;
+  function be(Fe) {
+    if (!ie.slice(Fe).match(/^instance\s*\(/)) return null;
+    let Le = Fe, He = false, $e = false, Qe = 0;
+    for (; Le < ie.length; ) {
+      const Be = ie[Le];
+      if (Be === "'" && !$e) {
+        He = !He, Le += 1;
         continue;
       }
-      if (at === '"' && !Ue) {
-        Ge = !Ge, $e += 1;
+      if (Be === '"' && !He) {
+        $e = !$e, Le += 1;
         continue;
       }
-      if (Ue || Ge) {
-        $e += 1;
+      if (He || $e) {
+        Le += 1;
         continue;
       }
-      if (at === "(") et += 1;
-      else if (at === ")" && (et -= 1, et === 0)) break;
-      $e += 1;
+      if (Be === "(") Qe += 1;
+      else if (Be === ")" && (Qe -= 1, Qe === 0)) break;
+      Le += 1;
     }
-    if ($e >= ie.length) return null;
-    let Ke = $e + 1;
-    for (; Ke < ie.length && /\s/.test(ie[Ke]); ) Ke += 1;
-    const Fe = be(Ke);
-    return Fe ? { raw: ie.slice(Le, Fe.end), end: Fe.end } : null;
+    if (Le >= ie.length) return null;
+    let nt = Le + 1;
+    for (; nt < ie.length && /\s/.test(ie[nt]); ) nt += 1;
+    const it = we(nt);
+    return it ? { raw: ie.slice(Fe, it.end), end: it.end } : null;
   }
-  function Ee(Le) {
-    if (ie[Le] !== "$") return null;
-    let $e = Le + 1;
-    if (!/[A-Za-z_]/.test(ie[$e] || "")) return null;
-    for ($e += 1; $e < ie.length && /[\w.-]/.test(ie[$e]); ) $e += 1;
-    let Ue = $e;
-    for (; Ue < ie.length && /\s/.test(ie[Ue]); ) Ue += 1;
-    const Ge = be(Ue);
-    return Ge ? { raw: ie.slice(Le, Ge.end), end: Ge.end, name: ie.slice(Le + 1, $e), tail: ie.slice(Ue, Ge.end) } : { raw: ie.slice(Le, $e), end: $e, name: ie.slice(Le + 1, $e), tail: "" };
+  function Te(Fe) {
+    if (ie[Fe] !== "$") return null;
+    let Le = Fe + 1;
+    if (!/[A-Za-z_]/.test(ie[Le] || "")) return null;
+    for (Le += 1; Le < ie.length && /[\w.-]/.test(ie[Le]); ) Le += 1;
+    let He = Le;
+    for (; He < ie.length && /\s/.test(ie[He]); ) He += 1;
+    const $e = we(He);
+    return $e ? { raw: ie.slice(Fe, $e.end), end: $e.end, name: ie.slice(Fe + 1, Le), tail: ie.slice(He, $e.end) } : { raw: ie.slice(Fe, Le), end: Le, name: ie.slice(Fe + 1, Le), tail: "" };
   }
-  function Se(Le) {
-    const $e = String(Le).match(/^\$([A-Za-z_][\w.-]*)([\s\S]*)$/);
-    if (!$e) return null;
-    const Ue = $e[1], Ge = ($e[2] || "").trim(), et = Object.prototype.hasOwnProperty.call(de, Ue) ? de[Ue] : null;
-    if (Ge && (Ge.startsWith("?") || Ge.startsWith(".?"))) {
-      if (et && _isJsonNode(et)) {
-        const Fe = _resolveSimpleLookupToJsonNode(Ge, et, ne);
-        return _jsonAtomicFromResolved(Fe);
-      }
-      const Ke = _resolveLookupOnMapItem(et, Ge);
-      return _jsonAtomicFromResolved(Ke);
-    }
-    return _jsonAtomicFromResolved(et);
+  function Ee(Fe) {
+    const Le = _evaluateVariableExpr(Fe, ne);
+    return _jsonTypedFromResolved(Le.length === 1 ? Le[0] : Le);
   }
-  function Pe(Le) {
-    const $e = _resolveSimpleLookupToJsonNode(Le, ee, ne);
-    return _jsonAtomicFromResolved($e);
+  function Se(Fe) {
+    const Le = _resolveSimpleLookupToJsonNode(Fe, ee, ne);
+    return _jsonTypedFromResolved(Le);
   }
-  for (let Le = 0; Le < ie.length; Le += 1) {
-    const $e = ie[Le];
-    if ($e === "'" && !ge) {
-      fe = !fe, se += $e;
+  for (let Fe = 0; Fe < ie.length; Fe += 1) {
+    const Le = ie[Fe];
+    if (Le === "'" && !fe) {
+      de = !de, se += Le;
       continue;
     }
-    if ($e === '"' && !fe) {
-      ge = !ge, se += $e;
+    if (Le === '"' && !de) {
+      fe = !fe, se += Le;
       continue;
     }
-    if (!fe && !ge) {
-      const Ue = Ne(Le);
-      if (Ue && _looksLikeLookupExpr(Ue.raw) && _isSimpleLookupExpr(Ue.raw)) {
-        const Ke = `__fxp${he++}`, Fe = _resolveSimpleLookupToJsonNode(Ue.raw, ee, ne);
-        ce[Ke] = _jsonAtomicFromResolved(Fe), se += `$${Ke}`, Le = Ue.end - 1;
+    if (!de && !fe) {
+      const He = be(Fe);
+      if (He && _looksLikeLookupExpr(He.raw) && _isSimpleLookupExpr(He.raw)) {
+        const nt = `__fxp${he++}`, it = _resolveSimpleLookupToJsonNode(He.raw, ee, ne);
+        ce[nt] = _jsonTypedFromResolved(it), se += `$${nt}`, Fe = He.end - 1;
         continue;
       }
-      const Ge = Ee(Le);
-      if (Ge) {
-        const Ke = `__fxp${he++}`;
-        ce[Ke] = Se(Ge.raw), se += `$${Ke}`, Le = Ge.end - 1;
+      const $e = Te(Fe);
+      if ($e) {
+        const nt = `__fxp${he++}`;
+        ce[nt] = Ee($e.raw), se += `$${nt}`, Fe = $e.end - 1;
         continue;
       }
-      const et = be(Le);
-      if (et && _looksLikeLookupExpr(et.raw) && _isSimpleLookupExpr(et.raw)) {
-        const Ke = `__fxp${he++}`;
-        ce[Ke] = Pe(et.raw), se += `$${Ke}`, Le = et.end - 1;
+      const Qe = we(Fe);
+      if (Qe && _looksLikeLookupExpr(Qe.raw) && _isSimpleLookupExpr(Qe.raw)) {
+        const nt = `__fxp${he++}`;
+        ce[nt] = Se(Qe.raw), se += `$${nt}`, Fe = Qe.end - 1;
         continue;
       }
     }
-    se += $e;
+    se += Le;
   }
   return { expr: se.trim(), extraVars: ce };
 }
@@ -15284,76 +15214,95 @@ function _filterJsonNodesByPredicate(oe, ee, ne, ie = {}) {
   if (se === "false()" || se === "false") return [];
   const ce = se.match(/^contains\s*\(\s*\.\s*,\s*([\s\S]+)\s*\)\s*$/);
   if (ce) {
-    const fe = ce[1].trim(), ge = getVariablesInScope(ne), we = (Ee) => {
-      if (Ee == null) return Ee;
-      if (_isJsonNode(Ee)) return we(Ee.value);
-      if (Array.isArray(Ee)) return Ee.map(we);
-      if (Ee instanceof Map) {
-        const Se = /* @__PURE__ */ Object.create(null);
-        for (const [Pe, Le] of Ee.entries()) Se[String(Pe)] = we(Le);
-        return Se;
+    const fe = ce[1].trim(), ge = (Te) => {
+      if (Te == null) return Te;
+      if (_isJsonNode(Te)) return ge(Te.value);
+      if (Array.isArray(Te)) return Te.map(ge);
+      if (Te instanceof Map) {
+        const Ee = /* @__PURE__ */ Object.create(null);
+        for (const [Se, Fe] of Te.entries()) Ee[String(Se)] = ge(Fe);
+        return Ee;
       }
-      if (typeof Ee == "object" && !Ee.nodeType) {
-        const Se = /* @__PURE__ */ Object.create(null);
-        for (const [Pe, Le] of Object.entries(Ee)) Se[Pe] = we(Le);
-        return Se;
+      if (typeof Te == "object" && !Te.nodeType) {
+        const Ee = /* @__PURE__ */ Object.create(null);
+        for (const [Se, Fe] of Object.entries(Te)) Ee[Se] = ge(Fe);
+        return Ee;
       }
-      return Ee;
-    }, be = (Ee) => {
-      const Se = we(Ee);
-      if (Se == null) return "";
-      if (typeof Se == "string" || typeof Se == "number" || typeof Se == "boolean") return String(Se);
+      return Te;
+    }, we = (Te) => {
+      const Ee = ge(Te);
+      if (Ee == null) return "";
+      if (typeof Ee == "string" || typeof Ee == "number" || typeof Ee == "boolean") return String(Ee);
       try {
-        return JSON.stringify(Se);
+        return JSON.stringify(Ee);
       } catch {
-        return String(Se);
+        return String(Ee);
       }
-    }, Ne = (Ee, Se) => {
-      const Pe = String(Ee ?? "").trim(), Le = Pe.match(/^(['"])([\s\S]*)\1$/);
-      if (Le) return String(Le[2] ?? "");
-      const $e = Pe.match(/^\$([A-Za-z_][\w.-]*)([\s\S]*)$/);
-      if ($e) {
-        const Ue = $e[1], Ge = ($e[2] || "").trim(), et = (ie && Ue in ie ? ie[Ue] : null) ?? (ge && Ue in ge ? ge[Ue] : null);
-        if (Ge && (Ge.startsWith("?") || Ge.startsWith(".?"))) {
-          if (et && _isJsonNode(et)) {
-            const Fe = _resolveSimpleLookupToJsonNode(Ge, et, ne);
-            return be(_jsonAtomicFromResolved(Fe));
-          }
-          const Ke = _resolveLookupOnMapItem(et, Ge);
-          return be(_jsonAtomicFromResolved(Ke));
-        }
-        return be(_jsonAtomicFromResolved(et));
+    }, be = (Te, Ee) => {
+      const Se = String(Te ?? "").trim(), Fe = Se.match(/^(['"])([\s\S]*)\1$/);
+      if (Fe) return String(Fe[2] ?? "");
+      if (Se.startsWith("$")) {
+        const Le = _evaluateVariableExpr(Se, ne, ie);
+        return we(_jsonAtomicFromResolved(Le));
       }
-      if (Pe === ".") {
-        const Ue = typeof Se.getValue == "function" ? Se.getValue() : Se.value;
-        return be(Ue);
+      if (Se === ".") {
+        const Le = typeof Ee.getValue == "function" ? Ee.getValue() : Ee.value;
+        return we(Le);
       }
-      if (_looksLikeLookupExpr(Pe)) {
-        const Ue = _resolveSimpleLookupToJsonNode(Pe, Se, ne);
-        return be(_jsonAtomicFromResolved(Ue));
+      if (_looksLikeLookupExpr(Se)) {
+        const Le = _resolveSimpleLookupToJsonNode(Se, Ee, ne);
+        return we(_jsonAtomicFromResolved(Le));
       }
-      if (Pe.startsWith("$")) {
-        const Ue = Pe.slice(1), Ge = (ie && Ue in ie ? ie[Ue] : null) ?? (ge && Ue in ge ? ge[Ue] : null);
-        return be(_jsonAtomicFromResolved(Ge));
-      }
-      return Pe;
+      return Se;
     };
-    return (oe || []).filter((Ee) => {
-      if (!_isJsonNode(Ee)) return false;
-      const Se = Ne(fe, Ee);
-      if (Se === "") return true;
-      const Pe = typeof Ee.getValue == "function" ? Ee.getValue() : Ee.value, Le = be(Pe);
-      return String(Le || "").includes(String(Se));
+    return (oe || []).filter((Te) => {
+      if (!_isJsonNode(Te)) return false;
+      const Ee = be(fe, Te);
+      if (Ee === "") return true;
+      const Se = typeof Te.getValue == "function" ? Te.getValue() : Te.value, Fe = we(Se);
+      return String(Fe || "").includes(String(Ee));
     });
   }
   const he = getVariablesInScope(ne), de = [];
   for (const fe of oe || []) if (_isJsonNode(fe)) try {
-    const { expr: ge, extraVars: we } = _materializeInstanceLookupsInPredicate(se, fe, ne), be = { ...he, ...ie, ...we }, Ne = typeof fe.getValue == "function" ? fe.getValue() : fe.value;
-    evaluateXPathToBoolean$1(ge, Ne, null, be, { currentContext: { formElement: ne, jsonMode: "raw" }, moduleImports: { xf: XFORMS_NAMESPACE_URI }, functionNameResolver, namespaceResolver: null, language: Language.XPATH_3_1_LANGUAGE, xmlSerializer: new XMLSerializer() }) && de.push(fe);
+    const { expr: ge, extraVars: we } = _materializeInstanceLookupsInPredicate(se, fe, ne), be = { ...he, ...ie, ...we }, Te = typeof fe.getValue == "function" ? fe.getValue() : fe.value;
+    evaluateXPathToBoolean$1(ge, Te, null, be, { currentContext: { formElement: ne, jsonMode: "raw" }, moduleImports: { xf: XFORMS_NAMESPACE_URI }, functionNameResolver, namespaceResolver: null, language: Language.XPATH_3_1_LANGUAGE, xmlSerializer: new XMLSerializer() }) && de.push(fe);
   } catch (ge) {
     console.warn("[Fore] JSON predicate failed:", se, "=>", ge);
   }
   return de;
+}
+function _getVariableLensNodes(oe, ee, ne) {
+  const ie = XPathUtil.getVariableScope(ee)?.get(oe), se = ie?.nodeName === "FX-VAR" ? ie : null, ce = Object.prototype.hasOwnProperty.call(ne, oe);
+  if (!ce && (!ie || se?.getAttribute("data-generated") === "instance-var" || oe === "default" && /^instance\s*\(\s*(?:(['"])default\1)?\s*\)$/.test(se?.getAttribute("value") ?? ""))) {
+    const ge = _getInstanceFromFormElement(ee, oe), we = _isJsonInstance(ge) ? _getJsonRootNode(ge) : null;
+    return we ? [we] : null;
+  }
+  let de = ce ? ne[oe] : ie;
+  se && (!ce || de === se._value) && (de = se._rawValues);
+  const fe = Array.isArray(de) ? de : [de];
+  return fe.length && fe.every(_isJsonNode) ? fe : null;
+}
+function _resolveVariableLookup(oe, ee, ne = {}) {
+  const ie = oe.match(/^\$([A-Za-z_][\w.-]*)([\s\S]*)$/);
+  if (!ie) return null;
+  const [, se, ce] = ie, he = ce.trim();
+  if (!he) {
+    const be = _getVariableLensNodes(se, ee, ne);
+    return be ? { nodes: be } : null;
+  }
+  if (!_looksLikeLookupExpr(oe)) return null;
+  if (!/^\.?\?/.test(he)) return { native: true };
+  const de = _splitStarPredicate(he), fe = de ? de.base : he;
+  if (!_isSimpleLookupExpr(fe)) return { native: true };
+  const ge = _getVariableLensNodes(se, ee, ne);
+  if (!ge) return { native: true };
+  const we = ge.flatMap((be) => _resolveSimpleLookupToJsonNode(fe, be, ee) ?? []);
+  return { nodes: de ? _filterJsonNodesByPredicate(we, de.predicate, ee, ne) : we };
+}
+function _evaluateVariableExpr(oe, ee, ne = {}) {
+  const ie = _resolveVariableLookup(oe, ee, ne);
+  return ie?.nodes ? ie.nodes : evaluateXPath$1(oe, null, null, { ...getVariablesInScope(ee), ...ne }, evaluateXPath$1.ALL_RESULTS_TYPE, { currentContext: { formElement: ee, jsonMode: "raw" }, moduleImports: { xf: XFORMS_NAMESPACE_URI }, functionNameResolver, namespaceResolver: null, language: Language.XPATH_3_1_LANGUAGE, xmlSerializer: new XMLSerializer() });
 }
 function evaluateXPath(oe, ee, ne, ie = {}, se = {}, ce = null) {
   const he = String(oe ?? "").trim();
@@ -15361,35 +15310,21 @@ function evaluateXPath(oe, ee, ne, ie = {}, se = {}, ce = null) {
     const de = tryResolveIndexExpr(he, ne);
     if (de !== null) return [de];
     if (_isJsonNode(ee) && he === ".") return [ee];
-    if (_isJsonNode(ee) && !_looksLikeLookupExpr(he)) {
-      const be = _resolveJsonAxisPath(he, ee);
-      if (be !== null) return be;
-      const Ne = getVariablesInScope(ne);
-      return evaluateXPath$1(he, _rawJsonContext(ee), ce, { ...Ne, ...ie }, evaluateXPath$1.ALL_RESULTS_TYPE, { debug: true, currentContext: { formElement: ne, variables: ie, jsonMode: "raw" }, moduleImports: { xf: XFORMS_NAMESPACE_URI }, functionNameResolver, namespaceResolver: null, language: Language.XPATH_3_1_LANGUAGE, xmlSerializer: new XMLSerializer(), ...se });
+    const fe = _resolveVariableLookup(he, ne, ie);
+    if (fe?.nodes) return fe.nodes;
+    if (!fe && _isJsonNode(ee) && !_looksLikeLookupExpr(he)) {
+      const Te = _resolveJsonAxisPath(he, ee);
+      if (Te !== null) return Te;
+      const Ee = getVariablesInScope(ne);
+      return evaluateXPath$1(he, _rawJsonContext(ee), ce, { ...Ee, ...ie }, evaluateXPath$1.ALL_RESULTS_TYPE, { debug: true, currentContext: { formElement: ne, variables: ie, jsonMode: "raw" }, moduleImports: { xf: XFORMS_NAMESPACE_URI }, functionNameResolver, namespaceResolver: null, language: Language.XPATH_3_1_LANGUAGE, xmlSerializer: new XMLSerializer(), ...se });
     }
-    if (_looksLikeLookupExpr(he)) {
-      const be = he.match(/^\$([A-Za-z_][\w.-]*)(.*)$/);
-      if (be) {
-        const Pe = be[1], Le = be[2] || "", $e = getVariablesInScope(ne), Ue = (ie && Object.prototype.hasOwnProperty.call(ie, Pe) ? ie[Pe] : null) ?? ($e && Object.prototype.hasOwnProperty.call($e, Pe) ? $e[Pe] : null);
-        if (!Le) return Ue == null ? [] : [Ue];
-        if (Le.startsWith("?") || Le.startsWith(".?")) {
-          if (Ue && _isJsonNode(Ue)) {
-            const Ge = _resolveSimpleLookupToJsonNode(Le, Ue, ne);
-            return Ge === null ? [] : Array.isArray(Ge) ? Ge : [Ge];
-          }
-          if (typeof _resolveLookupOnMapItem == "function") {
-            const Ge = _resolveLookupOnMapItem(Ue, Le);
-            return Ge == null ? [] : Array.isArray(Ge) ? Ge : [Ge];
-          }
-        }
-        return Ue == null ? [] : [Ue];
-      }
-      const Ne = _isRelativeJsonLookup(he, ee), Ee = Ne ? null : _getInstanceIdForLookupExpr(he, ne), Se = Ne ? null : _getInstanceFromFormElement(ne, Ee);
-      if (!Ne && !Se && ne?.dispatchEvent?.(new CustomEvent("error", { composed: false, bubbles: true, detail: { origin: ne, message: `Instance with id '${Ee}' not found for expression '${he}'`, expr: he, level: "Error" } })), Ne || _isJsonInstance(Se)) {
-        const Pe = _splitStarPredicate(he);
-        if (Pe) {
-          const Le = _resolveSimpleLookupToJsonNode(Pe.base, ee, ne), $e = Array.isArray(Le) ? Le : Le ? [Le] : [];
-          return _filterJsonNodesByPredicate($e, Pe.predicate, ne, ie);
+    if (!fe && _looksLikeLookupExpr(he)) {
+      const Te = _isRelativeJsonLookup(he, ee), Ee = Te ? null : _getInstanceIdForLookupExpr(he, ne), Se = Te ? null : _getInstanceFromFormElement(ne, Ee);
+      if (!Te && !Se && ne?.dispatchEvent?.(new CustomEvent("error", { composed: false, bubbles: true, detail: { origin: ne, message: `Instance with id '${Ee}' not found for expression '${he}'`, expr: he, level: "Error" } })), Te || _isJsonInstance(Se)) {
+        const Fe = _splitStarPredicate(he);
+        if (Fe) {
+          const Le = _resolveSimpleLookupToJsonNode(Fe.base, ee, ne), He = Array.isArray(Le) ? Le : Le ? [Le] : [];
+          return _filterJsonNodesByPredicate(He, Fe.predicate, ne, ie);
         }
         if (_isSimpleLookupExpr(he)) {
           const Le = _resolveSimpleLookupToJsonNode(he, ee, ne);
@@ -15398,8 +15333,8 @@ function evaluateXPath(oe, ee, ne, ie = {}, se = {}, ce = null) {
         return evaluateXPath$1(he, _rawJsonContext(ee), ce, { ...getVariablesInScope(ne), ...ie }, evaluateXPath$1.ALL_RESULTS_TYPE, { debug: true, currentContext: { formElement: ne, variables: ie, jsonMode: "raw" }, moduleImports: { xf: XFORMS_NAMESPACE_URI }, functionNameResolver, namespaceResolver: null, language: Language.XPATH_3_1_LANGUAGE, xmlSerializer: new XMLSerializer(), ...se });
       }
     }
-    const fe = createNamespaceResolverForNode(he, ee, ne), ge = _isJsonNode(ee) ? _rawJsonContext(ee) : ee, we = getVariablesInScope(ne);
-    return evaluateXPath$1(he, ge, ce, { ...we, ...ie }, evaluateXPath$1.ALL_RESULTS_TYPE, { debug: true, currentContext: { formElement: ne, variables: ie }, moduleImports: { xf: XFORMS_NAMESPACE_URI }, functionNameResolver, namespaceResolver: fe, language: Language.XPATH_3_1_LANGUAGE, xmlSerializer: new XMLSerializer(), ...se });
+    const ge = createNamespaceResolverForNode(he, ee, ne), we = _isJsonNode(ee) ? _rawJsonContext(ee) : ee, be = getVariablesInScope(ne);
+    return evaluateXPath$1(he, we, ce, { ...be, ...ie }, evaluateXPath$1.ALL_RESULTS_TYPE, { debug: true, currentContext: { formElement: ne, variables: ie }, moduleImports: { xf: XFORMS_NAMESPACE_URI }, functionNameResolver, namespaceResolver: ge, language: Language.XPATH_3_1_LANGUAGE, xmlSerializer: new XMLSerializer(), ...se });
   } catch (de) {
     return ne?.dispatchEvent?.(new CustomEvent("error", { composed: false, bubbles: true, detail: { origin: ne, message: `Expression '${oe}' failed: ${de}`, expr: oe, level: "Error" } })), [];
   }
@@ -15408,27 +15343,29 @@ function evaluateXPathToFirstNode(oe, ee, ne) {
   const ie = String(oe ?? "").trim();
   try {
     if (_isJsonNode(ee) && ie === ".") return ee;
-    if (_isJsonNode(ee) && !_looksLikeLookupExpr(ie)) {
-      const he = _resolveJsonAxisPath(ie, ee);
-      return he === null ? (_unsupportedJsonExpression(ie, ne), null) : he[0] || null;
+    const se = _resolveVariableLookup(ie, ne);
+    if (se?.nodes) return se.nodes[0] ?? null;
+    if (!se && _isJsonNode(ee) && !_looksLikeLookupExpr(ie)) {
+      const fe = _resolveJsonAxisPath(ie, ee);
+      return fe === null ? (_unsupportedJsonExpression(ie, ne), null) : fe[0] || null;
     }
-    if (_looksLikeLookupExpr(ie)) {
-      const he = _isRelativeJsonLookup(ie, ee), de = he ? null : _getInstanceIdForLookupExpr(ie, ne), fe = he ? null : _getInstanceFromFormElement(ne, de);
-      if (he || _isJsonInstance(fe)) {
-        const ge = _splitStarPredicate(ie);
-        if (ge) {
-          const we = _resolveSimpleLookupToJsonNode(ge.base, ee, ne), be = Array.isArray(we) ? we : we ? [we] : [];
-          return _filterJsonNodesByPredicate(be, ge.predicate, ne)[0] || null;
+    if (!se && _looksLikeLookupExpr(ie)) {
+      const fe = _isRelativeJsonLookup(ie, ee), ge = fe ? null : _getInstanceIdForLookupExpr(ie, ne), we = fe ? null : _getInstanceFromFormElement(ne, ge);
+      if (fe || _isJsonInstance(we)) {
+        const be = _splitStarPredicate(ie);
+        if (be) {
+          const Te = _resolveSimpleLookupToJsonNode(be.base, ee, ne), Ee = Array.isArray(Te) ? Te : Te ? [Te] : [];
+          return _filterJsonNodesByPredicate(Ee, be.predicate, ne)[0] || null;
         }
         if (_isSimpleLookupExpr(ie)) {
-          const we = _resolveSimpleLookupToJsonNode(ie, ee, ne);
-          return we ? Array.isArray(we) ? we[0] || null : we : null;
+          const Te = _resolveSimpleLookupToJsonNode(ie, ee, ne);
+          return Te ? Array.isArray(Te) ? Te[0] || null : Te : null;
         }
         return null;
       }
     }
-    const se = createNamespaceResolverForNode(ie, ee, ne), ce = getVariablesInScope(ne);
-    return evaluateXPathToFirstNode$1(ie, ee, null, ce, { currentContext: { formElement: ne }, functionNameResolver, moduleImports: { xf: XFORMS_NAMESPACE_URI }, namespaceResolver: se, language: Language.XPATH_3_1_LANGUAGE, xmlSerializer: new XMLSerializer() });
+    const ce = createNamespaceResolverForNode(ie, ee, ne), he = getVariablesInScope(ne), de = _isJsonNode(ee) ? _rawJsonContext(ee) : ee;
+    return evaluateXPathToFirstNode$1(ie, de, null, he, { currentContext: { formElement: ne }, functionNameResolver, moduleImports: { xf: XFORMS_NAMESPACE_URI }, namespaceResolver: ce, language: Language.XPATH_3_1_LANGUAGE, xmlSerializer: new XMLSerializer() });
   } catch (se) {
     return ne?.dispatchEvent?.(new CustomEvent("error", { composed: false, bubbles: true, detail: { origin: ne, message: `Expression '${oe}' failed: ${se}`, expr: oe, level: "Error" } })), null;
   }
@@ -15437,27 +15374,29 @@ function evaluateXPathToNodes(oe, ee, ne) {
   const ie = String(oe ?? "").trim();
   try {
     if (_isJsonNode(ee) && ie === ".") return [ee];
-    if (_isJsonNode(ee) && !_looksLikeLookupExpr(ie)) {
-      const he = _resolveJsonAxisPath(ie, ee);
-      return he === null ? (_unsupportedJsonExpression(ie, ne), []) : he;
+    const se = _resolveVariableLookup(ie, ne);
+    if (se?.nodes) return se.nodes;
+    if (!se && _isJsonNode(ee) && !_looksLikeLookupExpr(ie)) {
+      const fe = _resolveJsonAxisPath(ie, ee);
+      return fe === null ? (_unsupportedJsonExpression(ie, ne), []) : fe;
     }
-    if (_looksLikeLookupExpr(ie)) {
-      const he = _isRelativeJsonLookup(ie, ee), de = he ? null : _getInstanceIdForLookupExpr(ie, ne), fe = he ? null : _getInstanceFromFormElement(ne, de);
-      if (he || _isJsonInstance(fe)) {
-        const ge = _splitStarPredicate(ie);
-        if (ge) {
-          const we = _resolveSimpleLookupToJsonNode(ge.base, ee, ne), be = Array.isArray(we) ? we : we ? [we] : [];
-          return _filterJsonNodesByPredicate(be, ge.predicate, ne);
+    if (!se && _looksLikeLookupExpr(ie)) {
+      const fe = _isRelativeJsonLookup(ie, ee), ge = fe ? null : _getInstanceIdForLookupExpr(ie, ne), we = fe ? null : _getInstanceFromFormElement(ne, ge);
+      if (fe || _isJsonInstance(we)) {
+        const be = _splitStarPredicate(ie);
+        if (be) {
+          const Te = _resolveSimpleLookupToJsonNode(be.base, ee, ne), Ee = Array.isArray(Te) ? Te : Te ? [Te] : [];
+          return _filterJsonNodesByPredicate(Ee, be.predicate, ne);
         }
         if (_isSimpleLookupExpr(ie)) {
-          const we = _resolveSimpleLookupToJsonNode(ie, ee, ne);
-          return we ? Array.isArray(we) ? we : [we] : [];
+          const Te = _resolveSimpleLookupToJsonNode(ie, ee, ne);
+          return Te ? Array.isArray(Te) ? Te : [Te] : [];
         }
         return [];
       }
     }
-    const se = createNamespaceResolverForNode(ie, ee, ne), ce = getVariablesInScope(ne);
-    return evaluateXPathToNodes$1(ie, ee, null, ce, { currentContext: { formElement: ne }, functionNameResolver, moduleImports: { xf: XFORMS_NAMESPACE_URI }, namespaceResolver: se, language: Language.XPATH_3_1_LANGUAGE, xmlSerializer: new XMLSerializer() });
+    const ce = createNamespaceResolverForNode(ie, ee, ne), he = getVariablesInScope(ne), de = _isJsonNode(ee) ? _rawJsonContext(ee) : ee;
+    return evaluateXPathToNodes$1(ie, de, null, he, { currentContext: { formElement: ne }, functionNameResolver, moduleImports: { xf: XFORMS_NAMESPACE_URI }, namespaceResolver: ce, language: Language.XPATH_3_1_LANGUAGE, xmlSerializer: new XMLSerializer() });
   } catch (se) {
     return ne?.dispatchEvent?.(new CustomEvent("error", { composed: false, bubbles: true, detail: { origin: ne, message: `Expression '${oe}' failed: ${se}`, expr: oe, level: "Error" } })), [];
   }
@@ -15468,96 +15407,87 @@ function evaluateXPathToBoolean(oe, ee, ne) {
     const se = tryResolveIndexExpr(ie, ne);
     if (se !== null) return !!se;
     if (_isJsonNode(ee) && ie === ".") return true;
-    if (_isJsonNode(ee)) {
+    const ce = _resolveVariableLookup(ie, ne);
+    if (ce?.nodes) {
+      const [ge] = ce.nodes;
+      return !!ge?.value;
+    }
+    if (!ce && _isJsonNode(ee)) {
       if (_looksLikeLookupExpr(ie)) {
-        const ge = _splitStarPredicate(ie);
-        if (ge) {
-          const Ne = _resolveSimpleLookupToJsonNode(ge.base, ee, ne), Ee = Array.isArray(Ne) ? Ne : Ne ? [Ne] : [];
-          return _filterJsonNodesByPredicate(Ee, ge.predicate, ne).length > 0;
+        const be = _splitStarPredicate(ie);
+        if (be) {
+          const Se = _resolveSimpleLookupToJsonNode(be.base, ee, ne), Fe = Array.isArray(Se) ? Se : Se ? [Se] : [];
+          return _filterJsonNodesByPredicate(Fe, be.predicate, ne).length > 0;
         }
         if (_isSimpleLookupExpr(ie)) {
-          const Ne = _resolveSimpleLookupToJsonNode(ie, ee, ne);
-          if (!Ne) return false;
-          const Ee = Array.isArray(Ne) ? Ne[0] : Ne;
-          return !!(_isJsonNode(Ee) ? Ee.value : Ee);
+          const Se = _resolveSimpleLookupToJsonNode(ie, ee, ne);
+          if (!Se) return false;
+          const Fe = Array.isArray(Se) ? Se[0] : Se;
+          return !!(_isJsonNode(Fe) ? Fe.value : Fe);
         }
-        const we = typeof ee.getValue == "function" ? ee.getValue() : ee.value, be = getVariablesInScope(ne);
-        return evaluateXPathToBoolean$1(ie, we, null, be, { currentContext: { formElement: ne, jsonMode: "raw" }, functionNameResolver, moduleImports: { xf: XFORMS_NAMESPACE_URI }, namespaceResolver: null, language: Language.XPATH_3_1_LANGUAGE, xmlSerializer: new XMLSerializer() });
+        const Te = typeof ee.getValue == "function" ? ee.getValue() : ee.value, Ee = getVariablesInScope(ne);
+        return evaluateXPathToBoolean$1(ie, Te, null, Ee, { currentContext: { formElement: ne, jsonMode: "raw" }, functionNameResolver, moduleImports: { xf: XFORMS_NAMESPACE_URI }, namespaceResolver: null, language: Language.XPATH_3_1_LANGUAGE, xmlSerializer: new XMLSerializer() });
       }
-      const de = _resolveJsonAxisPath(ie, ee);
-      if (de !== null) return de.length > 0;
-      const fe = getVariablesInScope(ne);
-      return evaluateXPathToBoolean$1(ie, _rawJsonContext(ee), null, fe, { currentContext: { formElement: ne, jsonMode: "raw" }, functionNameResolver, moduleImports: { xf: XFORMS_NAMESPACE_URI }, namespaceResolver: null, language: Language.XPATH_3_1_LANGUAGE, xmlSerializer: new XMLSerializer() });
+      const ge = _resolveJsonAxisPath(ie, ee);
+      if (ge !== null) return ge.length > 0;
+      const we = getVariablesInScope(ne);
+      return evaluateXPathToBoolean$1(ie, _rawJsonContext(ee), null, we, { currentContext: { formElement: ne, jsonMode: "raw" }, functionNameResolver, moduleImports: { xf: XFORMS_NAMESPACE_URI }, namespaceResolver: null, language: Language.XPATH_3_1_LANGUAGE, xmlSerializer: new XMLSerializer() });
     }
-    const ce = createNamespaceResolverForNode(ie, ee, ne), he = getVariablesInScope(ne);
-    return evaluateXPathToBoolean$1(ie, ee, null, he, { currentContext: { formElement: ne }, functionNameResolver, moduleImports: { xf: XFORMS_NAMESPACE_URI }, namespaceResolver: ce, language: Language.XPATH_3_1_LANGUAGE, xmlSerializer: new XMLSerializer() });
+    const he = createNamespaceResolverForNode(ie, ee, ne), de = getVariablesInScope(ne), fe = _isJsonNode(ee) ? _rawJsonContext(ee) : ee;
+    return evaluateXPathToBoolean$1(ie, fe, null, de, { currentContext: { formElement: ne }, functionNameResolver, moduleImports: { xf: XFORMS_NAMESPACE_URI }, namespaceResolver: he, language: Language.XPATH_3_1_LANGUAGE, xmlSerializer: new XMLSerializer() });
   } catch (se) {
     return ne?.dispatchEvent?.(new CustomEvent("error", { composed: false, bubbles: true, detail: { origin: ne, message: `Expression '${oe}' failed: ${se}`, expr: oe, level: "Error" } })), false;
   }
 }
-function evaluateXPathToString(oe, ee, ne, ie = null) {
-  const se = String(oe ?? "").trim(), ce = (he) => {
-    if (he == null) return "";
-    if (typeof he == "string" || typeof he == "number" || typeof he == "boolean") return String(he);
-    if (he?.nodeType) return he.nodeType === Node.ATTRIBUTE_NODE ? String(he.nodeValue ?? "") : String(he.textContent ?? "");
-    if (_isJsonNode(he)) {
-      const de = he.value;
-      if (de == null) return "";
-      if (typeof de == "string" || typeof de == "number" || typeof de == "boolean") return String(de);
+function evaluateXPathToString(oe, ee, ne, ie = null, se = "") {
+  const ce = String(oe ?? "").trim(), he = (de) => {
+    if (de == null) return "";
+    if (typeof de == "string" || typeof de == "number" || typeof de == "boolean") return String(de);
+    if (de?.nodeType) return de.nodeType === Node.ATTRIBUTE_NODE ? String(de.nodeValue ?? "") : String(de.textContent ?? "");
+    if (_isJsonNode(de)) {
+      const fe = de.value;
+      if (fe == null) return "";
+      if (typeof fe == "string" || typeof fe == "number" || typeof fe == "boolean") return String(fe);
       try {
-        return JSON.stringify(de);
+        return JSON.stringify(fe);
       } catch {
         return "";
       }
     }
     try {
-      return JSON.stringify(he);
+      return JSON.stringify(de);
     } catch {
       return "";
     }
   };
   try {
-    const he = tryResolveIndexExpr(se, ne);
-    if (he !== null) return String(he);
-    if (_isJsonNode(ee) && se === ".") return ce(ee);
-    if (_isJsonNode(ee) && !_looksLikeLookupExpr(se)) {
-      const be = _resolveJsonAxisPath(se, ee);
-      if (be !== null) return be.length ? ce(be[0]) : "";
-      const Ne = getVariablesInScope(ne), Ee = evaluateXPathToString$1(se, _rawJsonContext(ee), ie, Ne, { currentContext: { formElement: ne, jsonMode: "raw" }, functionNameResolver, moduleImports: { xf: XFORMS_NAMESPACE_URI }, namespaceResolver: null, language: Language.XPATH_3_1_LANGUAGE, xmlSerializer: new XMLSerializer() });
-      return ce(Ee);
+    const de = tryResolveIndexExpr(ce, ne);
+    if (de !== null) return String(de);
+    if (_isJsonNode(ee) && ce === ".") return he(ee);
+    const fe = _resolveVariableLookup(ce, ne);
+    if (fe?.nodes) return he(fe.nodes[0]);
+    if (!fe && _isJsonNode(ee) && !_looksLikeLookupExpr(ce)) {
+      const Ee = _resolveJsonAxisPath(ce, ee);
+      if (Ee !== null) return Ee.length ? he(Ee[0]) : "";
+      const Se = getVariablesInScope(ne), Fe = evaluateXPathToString$1(ce, _rawJsonContext(ee), ie, Se, { currentContext: { formElement: ne, jsonMode: "raw" }, functionNameResolver, moduleImports: { xf: XFORMS_NAMESPACE_URI }, namespaceResolver: null, language: Language.XPATH_3_1_LANGUAGE, xmlSerializer: new XMLSerializer() });
+      return he(Fe);
     }
-    if (_looksLikeLookupExpr(se)) {
-      const be = se.match(/^\$([A-Za-z_][\w.-]*)(.*)$/);
-      if (be) {
-        const Pe = be[1], Le = be[2] || "", $e = getVariablesInScope(ne), Ue = $e && Object.prototype.hasOwnProperty.call($e, Pe) ? $e[Pe] : null;
-        if (!Le) return ce(Ue);
-        if (Le.startsWith("?") || Le.startsWith(".?")) {
-          if (Ue && _isJsonNode(Ue)) {
-            const Ge = _resolveSimpleLookupToJsonNode(Le, Ue, ne);
-            return ce(Ge);
-          }
-          if (typeof _resolveLookupOnMapItem == "function") {
-            const Ge = _resolveLookupOnMapItem(Ue, Le);
-            return ce(Ge);
-          }
+    if (!fe && _looksLikeLookupExpr(ce)) {
+      const Ee = _isRelativeJsonLookup(ce, ee), Se = Ee ? null : _getInstanceIdForLookupExpr(ce, ne), Fe = Ee ? null : _getInstanceFromFormElement(ne, Se);
+      if (Ee || _isJsonInstance(Fe)) {
+        if (_isSimpleLookupExpr(ce)) {
+          const Le = _resolveSimpleLookupToJsonNode(ce, ee, ne);
+          if (!Le) return "";
+          const He = Array.isArray(Le) ? Le[0] : Le;
+          return he(He);
         }
-        return ce(Ue);
-      }
-      const Ne = _isRelativeJsonLookup(se, ee), Ee = Ne ? null : _getInstanceIdForLookupExpr(se, ne), Se = Ne ? null : _getInstanceFromFormElement(ne, Ee);
-      if (Ne || _isJsonInstance(Se)) {
-        if (_isSimpleLookupExpr(se)) {
-          const Pe = _resolveSimpleLookupToJsonNode(se, ee, ne);
-          if (!Pe) return "";
-          const Le = Array.isArray(Pe) ? Pe[0] : Pe;
-          return ce(Le);
-        }
-        return ce(evaluateXPathToString$1(se, _rawJsonContext(ee), ie, getVariablesInScope(ne), { currentContext: { formElement: ne, jsonMode: "raw" }, functionNameResolver, moduleImports: { xf: XFORMS_NAMESPACE_URI }, namespaceResolver: null, language: Language.XPATH_3_1_LANGUAGE, xmlSerializer: new XMLSerializer() }));
+        return he(evaluateXPathToString$1(ce, _rawJsonContext(ee), ie, getVariablesInScope(ne), { currentContext: { formElement: ne, jsonMode: "raw" }, functionNameResolver, moduleImports: { xf: XFORMS_NAMESPACE_URI }, namespaceResolver: null, language: Language.XPATH_3_1_LANGUAGE, xmlSerializer: new XMLSerializer() }));
       }
     }
-    const de = createNamespaceResolverForNode(se, ee, ne), fe = _isJsonNode(ee) ? _rawJsonContext(ee) : ee, ge = getVariablesInScope(ne), we = evaluateXPathToString$1(se, fe, ie, ge, { currentContext: { formElement: ne }, functionNameResolver, moduleImports: { xf: XFORMS_NAMESPACE_URI }, namespaceResolver: de, language: Language.XPATH_3_1_LANGUAGE, xmlSerializer: new XMLSerializer() });
-    return ce(we);
-  } catch (he) {
-    return ne?.dispatchEvent?.(new CustomEvent("error", { composed: false, bubbles: true, detail: { origin: ne, message: `Expression '${oe}' failed: ${he}`, expr: oe, level: "Error" } })), "";
+    const ge = createNamespaceResolverForNode(ce, ee, ne), we = _isJsonNode(ee) ? _rawJsonContext(ee) : ee, be = getVariablesInScope(ne), Te = evaluateXPathToString$1(ce, we, ie, be, { currentContext: { formElement: ne }, functionNameResolver, moduleImports: { xf: XFORMS_NAMESPACE_URI }, namespaceResolver: ge, language: Language.XPATH_3_1_LANGUAGE, xmlSerializer: new XMLSerializer() });
+    return he(Te);
+  } catch (de) {
+    return ne?.dispatchEvent?.(new CustomEvent("error", { composed: false, bubbles: true, detail: { origin: ne, message: `Expression '${oe}' failed: ${de}`, expr: oe, level: "Error" } })), se;
   }
 }
 function evaluateXPathToStrings(oe, ee, ne, ie = null) {
@@ -15576,25 +15506,27 @@ function evaluateXPathToStrings(oe, ee, ne, ie = null) {
     const he = tryResolveIndexExpr(se, ne);
     if (he !== null) return [String(he)];
     if (_isJsonNode(ee) && se === ".") return [ce(ee)];
-    if (_isJsonNode(ee) && !_looksLikeLookupExpr(se)) {
-      const we = _resolveJsonAxisPath(se, ee);
-      if (we !== null) return we.map(ce);
-      const be = evaluateXPathToStrings$1(se, _rawJsonContext(ee), ie, getVariablesInScope(ne), { currentContext: { formElement: ne, jsonMode: "raw" }, functionNameResolver, moduleImports: { xf: XFORMS_NAMESPACE_URI }, namespaceResolver: null, language: Language.XPATH_3_1_LANGUAGE, xmlSerializer: new XMLSerializer() });
-      return Array.isArray(be) ? be.map(ce) : [ce(be)];
+    const de = _resolveVariableLookup(se, ne);
+    if (de?.nodes) return de.nodes.map(ce);
+    if (!de && _isJsonNode(ee) && !_looksLikeLookupExpr(se)) {
+      const be = _resolveJsonAxisPath(se, ee);
+      if (be !== null) return be.map(ce);
+      const Te = evaluateXPathToStrings$1(se, _rawJsonContext(ee), ie, getVariablesInScope(ne), { currentContext: { formElement: ne, jsonMode: "raw" }, functionNameResolver, moduleImports: { xf: XFORMS_NAMESPACE_URI }, namespaceResolver: null, language: Language.XPATH_3_1_LANGUAGE, xmlSerializer: new XMLSerializer() });
+      return Array.isArray(Te) ? Te.map(ce) : [ce(Te)];
     }
-    if (_looksLikeLookupExpr(se)) {
-      const we = _isRelativeJsonLookup(se, ee), be = we ? null : _getInstanceIdForLookupExpr(se, ne), Ne = we ? null : _getInstanceFromFormElement(ne, be);
-      if (we || _isJsonInstance(Ne)) {
+    if (!de && _looksLikeLookupExpr(se)) {
+      const be = _isRelativeJsonLookup(se, ee), Te = be ? null : _getInstanceIdForLookupExpr(se, ne), Ee = be ? null : _getInstanceFromFormElement(ne, Te);
+      if (be || _isJsonInstance(Ee)) {
         if (_isSimpleLookupExpr(se)) {
-          const Se = _resolveSimpleLookupToJsonNode(se, ee, ne);
-          return Se ? (Array.isArray(Se) ? Se : [Se]).map(ce) : [];
+          const Fe = _resolveSimpleLookupToJsonNode(se, ee, ne);
+          return Fe ? (Array.isArray(Fe) ? Fe : [Fe]).map(ce) : [];
         }
-        const Ee = evaluateXPathToStrings$1(se, _rawJsonContext(ee), ie, getVariablesInScope(ne), { currentContext: { formElement: ne, jsonMode: "raw" }, functionNameResolver, moduleImports: { xf: XFORMS_NAMESPACE_URI }, namespaceResolver: null, language: Language.XPATH_3_1_LANGUAGE, xmlSerializer: new XMLSerializer() });
-        return Array.isArray(Ee) ? Ee.map(ce) : [ce(Ee)];
+        const Se = evaluateXPathToStrings$1(se, _rawJsonContext(ee), ie, getVariablesInScope(ne), { currentContext: { formElement: ne, jsonMode: "raw" }, functionNameResolver, moduleImports: { xf: XFORMS_NAMESPACE_URI }, namespaceResolver: null, language: Language.XPATH_3_1_LANGUAGE, xmlSerializer: new XMLSerializer() });
+        return Array.isArray(Se) ? Se.map(ce) : [ce(Se)];
       }
     }
-    const de = createNamespaceResolverForNode(se, ee, ne), fe = _isJsonNode(ee) ? _rawJsonContext(ee) : ee, ge = evaluateXPathToStrings$1(se, fe, ie, getVariablesInScope(ne), { currentContext: { formElement: ne }, functionNameResolver, moduleImports: { xf: XFORMS_NAMESPACE_URI }, namespaceResolver: de, language: Language.XPATH_3_1_LANGUAGE, xmlSerializer: new XMLSerializer() });
-    return Array.isArray(ge) ? ge.map(ce) : [ce(ge)];
+    const fe = createNamespaceResolverForNode(se, ee, ne), ge = _isJsonNode(ee) ? _rawJsonContext(ee) : ee, we = evaluateXPathToStrings$1(se, ge, ie, getVariablesInScope(ne), { currentContext: { formElement: ne }, functionNameResolver, moduleImports: { xf: XFORMS_NAMESPACE_URI }, namespaceResolver: fe, language: Language.XPATH_3_1_LANGUAGE, xmlSerializer: new XMLSerializer() });
+    return Array.isArray(we) ? we.map(ce) : [ce(we)];
   } catch (he) {
     return ne?.dispatchEvent?.(new CustomEvent("error", { composed: false, bubbles: true, detail: { origin: ne, message: `Expression '${oe}' failed: ${he}`, expr: oe, level: "Error" } })), [];
   }
@@ -15605,21 +15537,26 @@ function evaluateXPathToNumber(oe, ee, ne, ie = null) {
     const ce = tryResolveIndexExpr(se, ne);
     if (ce !== null) return ce;
     if (_isJsonNode(ee) && se === ".") {
-      const ge = String(ee?.value ?? ""), we = Number(ge);
-      return Number.isFinite(we) ? we : NaN;
+      const we = String(ee?.value ?? ""), be = Number(we);
+      return Number.isFinite(be) ? be : NaN;
     }
-    if (_isJsonNode(ee) && !_looksLikeLookupExpr(se)) {
-      const ge = _resolveJsonAxisPath(se, ee);
-      if (ge !== null) return ge.length ? Number(ge[0].value) : NaN;
-      const we = getVariablesInScope(ne);
-      return evaluateXPathToNumber$1(se, _rawJsonContext(ee), ie, we, { currentContext: { formElement: ne, jsonMode: "raw" }, functionNameResolver, moduleImports: { xf: XFORMS_NAMESPACE_URI }, namespaceResolver: null, language: Language.XPATH_3_1_LANGUAGE, xmlSerializer: new XMLSerializer() });
+    const he = _resolveVariableLookup(se, ne);
+    if (he?.nodes) {
+      const [we] = he.nodes;
+      return we ? Number(we.value) : NaN;
     }
-    if (_looksLikeLookupExpr(se)) {
-      const ge = _isRelativeJsonLookup(se, ee), we = ge ? null : _getInstanceIdForLookupExpr(se, ne), be = ge ? null : _getInstanceFromFormElement(ne, we);
-      if (ge || _isJsonInstance(be)) return evaluateXPathToNumber$1(se, _rawJsonContext(ee), ie, getVariablesInScope(ne), { currentContext: { formElement: ne, jsonMode: "raw" }, functionNameResolver, moduleImports: { xf: XFORMS_NAMESPACE_URI }, namespaceResolver: null, language: Language.XPATH_3_1_LANGUAGE, xmlSerializer: new XMLSerializer() });
+    if (!he && _isJsonNode(ee) && !_looksLikeLookupExpr(se)) {
+      const we = _resolveJsonAxisPath(se, ee);
+      if (we !== null) return we.length ? Number(we[0].value) : NaN;
+      const be = getVariablesInScope(ne);
+      return evaluateXPathToNumber$1(se, _rawJsonContext(ee), ie, be, { currentContext: { formElement: ne, jsonMode: "raw" }, functionNameResolver, moduleImports: { xf: XFORMS_NAMESPACE_URI }, namespaceResolver: null, language: Language.XPATH_3_1_LANGUAGE, xmlSerializer: new XMLSerializer() });
     }
-    const he = createNamespaceResolverForNode(se, ee, ne), de = _isJsonNode(ee) ? _rawJsonContext(ee) : ee, fe = getVariablesInScope(ne);
-    return evaluateXPathToNumber$1(se, de, ie, fe, { currentContext: { formElement: ne }, functionNameResolver, moduleImports: { xf: XFORMS_NAMESPACE_URI }, namespaceResolver: he, language: Language.XPATH_3_1_LANGUAGE, xmlSerializer: new XMLSerializer() });
+    if (!he && _looksLikeLookupExpr(se)) {
+      const we = _isRelativeJsonLookup(se, ee), be = we ? null : _getInstanceIdForLookupExpr(se, ne), Te = we ? null : _getInstanceFromFormElement(ne, be);
+      if (we || _isJsonInstance(Te)) return evaluateXPathToNumber$1(se, _rawJsonContext(ee), ie, getVariablesInScope(ne), { currentContext: { formElement: ne, jsonMode: "raw" }, functionNameResolver, moduleImports: { xf: XFORMS_NAMESPACE_URI }, namespaceResolver: null, language: Language.XPATH_3_1_LANGUAGE, xmlSerializer: new XMLSerializer() });
+    }
+    const de = createNamespaceResolverForNode(se, ee, ne), fe = _isJsonNode(ee) ? _rawJsonContext(ee) : ee, ge = getVariablesInScope(ne);
+    return evaluateXPathToNumber$1(se, fe, ie, ge, { currentContext: { formElement: ne }, functionNameResolver, moduleImports: { xf: XFORMS_NAMESPACE_URI }, namespaceResolver: de, language: Language.XPATH_3_1_LANGUAGE, xmlSerializer: new XMLSerializer() });
   } catch (ce) {
     return ne?.dispatchEvent?.(new CustomEvent("error", { composed: false, bubbles: true, detail: { origin: ne, message: `Expression '${oe}' failed: ${ce}`, expr: oe, level: "Error" } })), NaN;
   }
@@ -15735,17 +15672,23 @@ function _getForeContext(oe) {
 function _getModelInContext(oe) {
   return _getForeContext(oe).getModel();
 }
+function _getInstanceContext(oe, ee, ne) {
+  const ie = _getModelInContext(oe), se = ne ? ie.getInstance(ne) : ie.getDefaultInstance();
+  if (se) return se.getDefaultContext();
+  const ce = _getElement(oe);
+  return ce.dispatchEvent(new CustomEvent("error", { composed: false, bubbles: true, detail: { origin: ce, message: `No ${ne ? `instance '${ne}'` : "default instance"} for '${ee}'. Instances of an outer fx-fore have to be 'shared' to be visible here.`, expr: ee, level: "Error" } })), null;
+}
 function _getInitialContext(oe, ee) {
-  const ne = XPathUtil.getClosest("[ref]", oe), ie = XPathUtil.getClosest("fx-fore", oe), se = _getModelInContext(oe);
+  const ne = XPathUtil.getClosest("[ref]", oe), ie = XPathUtil.getClosest("fx-fore", oe);
   if (ne !== null) {
-    const ce = ne.closest("fx-fore");
-    return ie === ce ? ne.nodeset : se.getDefaultInstance().getDefaultContext();
+    const se = ne.closest("fx-fore");
+    return ie === se ? ne.nodeset : _getInstanceContext(oe, ee);
   }
   if (XPathUtil.isAbsolutePath(ee)) {
-    const ce = XPathUtil.getInstanceId(ee, oe);
-    return ce ? se.getInstance(ce).getDefaultContext() : se.getDefaultInstance().getDefaultContext();
+    const se = XPathUtil.getInstanceId(ee, oe);
+    return _getInstanceContext(oe, ee, se);
   }
-  return se.getDefaultInstance().getDefaultContext();
+  return _getInstanceContext(oe, ee);
 }
 function getInScopeContext(oe, ee) {
   const ne = _getElement(oe);
@@ -15802,12 +15745,12 @@ function warnUnsafeNavigationBlocked(oe, ee) {
 function warnCrossOriginBlocked(oe, ee) {
   console.warn(`<${oe?.localName ?? "fore"}> blocked content from '${ee}': it is not same-origin (${window.location.origin}) and untrusted content must not be injected into the page. ` + CROSS_ORIGIN_REPORT_HINT);
 }
-const Ht = class Ht2 {
+const Vt = class Vt2 {
   static getSharedStyleSheet(ee) {
     if (typeof CSSStyleSheet > "u") return null;
-    let ne = Ht2._styleSheetCache.get(ee);
+    let ne = Vt2._styleSheetCache.get(ee);
     if (!ne) try {
-      ne = new CSSStyleSheet(), ne.replaceSync(ee), Ht2._styleSheetCache.set(ee, ne);
+      ne = new CSSStyleSheet(), ne.replaceSync(ee), Vt2._styleSheetCache.set(ee, ne);
     } catch {
       return null;
     }
@@ -15815,29 +15758,29 @@ const Ht = class Ht2 {
   }
   static async loadHtml(ee, ne) {
     if (!isSameOrigin(ee)) {
-      warnCrossOriginBlocked(ne, ee), Ht2.dispatch(ne ?? this, "error", { message: `refusing to load HTML from cross-origin url '${ee}'. Please file an issue at https://github.com/Jinntec/Fore with your usecase.`, level: "Error" });
+      warnCrossOriginBlocked(ne, ee), Vt2.dispatch(ne ?? this, "error", { message: `refusing to load HTML from cross-origin url '${ee}'. Please file an issue at https://github.com/Jinntec/Fore with your usecase.`, level: "Error" });
       return;
     }
     try {
       const ie = await fetch(ee, { method: "GET", mode: "cors", credentials: "same-origin", headers: { "Content-Type": "text/html" } });
       if (!isSameOrigin(ie.url || ee)) {
-        warnCrossOriginBlocked(ne, ie.url), Ht2.dispatch(ne ?? this, "error", { message: `refusing HTML redirected to cross-origin url '${ie.url}'. Please file an issue at https://github.com/Jinntec/Fore with your usecase.`, level: "Error" });
+        warnCrossOriginBlocked(ne, ie.url), Vt2.dispatch(ne ?? this, "error", { message: `refusing HTML redirected to cross-origin url '${ie.url}'. Please file an issue at https://github.com/Jinntec/Fore with your usecase.`, level: "Error" });
         return;
       }
       const se = ie.headers.get("content-type").toLowerCase();
       if (se.startsWith("text/html")) return ie.text();
-      Ht2.dispatch(this, "error", { message: `Response has wrong contentType '${se}'. Should be 'text/html'`, level: "Error" });
+      Vt2.dispatch(this, "error", { message: `Response has wrong contentType '${se}'. Should be 'text/html'`, level: "Error" });
     } catch {
-      Ht2.dispatch(this, "error", { message: `Html couldn't be loaded from '${ee}'`, level: "Error" });
+      Vt2.dispatch(this, "error", { message: `Html couldn't be loaded from '${ee}'`, level: "Error" });
     }
   }
   static async loadForeFromSrc(ee, ne, ie) {
-    if (!ne) return Ht2.dispatch(this, "error", { detail: { message: "No 'src' attribute present" } }), null;
-    const se = await Ht2.loadHtml(ne, ee);
+    if (!ne) return Vt2.dispatch(this, "error", { detail: { message: "No 'src' attribute present" } }), null;
+    const se = await Vt2.loadHtml(ne, ee);
     if (!se) return null;
     const he = new DOMParser().parseFromString(se, "text/html").querySelector(ie);
     if (!he) {
-      Ht2.dispatch(this, "error", { detail: { message: `Fore element not found in '${ne}'. Maybe wrapped within 'template' element?` } });
+      Vt2.dispatch(this, "error", { detail: { message: `Fore element not found in '${ne}'. Maybe wrapped within 'template' element?` } });
       return;
     }
     he.setAttribute("from-src", ne);
@@ -15881,11 +15824,7 @@ const Ht = class Ht2 {
     return String(ee ?? "").replace(/{[^}]*}/g, (se) => {
       if (se === "{}") return se;
       const ce = se.substring(1, se.length - 1);
-      try {
-        return evaluateXPathToString(ce, ne, ie);
-      } catch (he) {
-        return console.warn("ignoring unparseable expr", he), se;
-      }
+      return evaluateXPathToString(ce, ne, ie, null, se);
     });
   }
   static getFore(ee) {
@@ -15909,13 +15848,13 @@ const Ht = class Ht2 {
     return "http://www.w3.org/2002/xforms";
   }
   static isActionElement(ee) {
-    return Ht2.ACTION_ELEMENTS.includes(ee);
+    return Vt2.ACTION_ELEMENTS.includes(ee);
   }
   static get UI_ELEMENTS() {
     return /* @__PURE__ */ new Set(["FX-ALERT", "FX-CONTROL", "FX-DIALOG", "FX-FILENAME", "FX-MEDIATYPE", "FX-GROUP", "FX-HINT", "FX-ITEMS", "FX-INCLUDE", "FX-OUTPUT", "FX-RANGE", "FX-REPEAT", "FX-REPEATITEM", "FX-REPEAT-ATTRIBUTES", "FX-SWITCH", "FX-SECRET", "FX-SELECT", "FX-SUBMIT", "FX-TEXTAREA", "FX-TRIGGER", "FX-UPLOAD", "FX-VAR"]);
   }
   static isUiElement(ee) {
-    return Ht2.UI_ELEMENTS.has(ee);
+    return Vt2.UI_ELEMENTS.has(ee);
   }
   static get MODEL_ELEMENTS() {
     return ["FX-BIND", "FX-FUNCTION", "FX-MODEL", "FX-INSTANCE", "FX-SUBMISSION"];
@@ -15925,7 +15864,7 @@ const Ht = class Ht2 {
       const { children: ie } = ee;
       if (ie) for (const se of Array.from(ie)) {
         if (se.nodeName.toUpperCase() === "FX-FORE") break;
-        Ht2.isUiElement(se.nodeName) && typeof se.refresh == "function" && se.init();
+        Vt2.isUiElement(se.nodeName) && typeof se.refresh == "function" && se.init();
       }
       ne("done");
     });
@@ -15934,45 +15873,38 @@ const Ht = class Ht2 {
     const ie = ee?.children ? Array.from(ee.children) : [];
     for (const se of ie) {
       if (se.nodeName.toUpperCase() === "FX-FORE") break;
-      if (Ht2.isUiElement(se.nodeName) && typeof se.refresh == "function") {
-        const ce = se;
-        if (ne === true) {
-          const he = ce.refresh(ne);
-          he && typeof he.then == "function" && await he;
-          continue;
+      if (se.isConnected) {
+        if (Vt2.isUiElement(se.nodeName) && typeof se.refresh == "function") {
+          const ce = se;
+          if (ne === true) {
+            const he = ce.refresh(ne);
+            he && typeof he.then == "function" && await he;
+            continue;
+          }
+          if (typeof ne == "object") {
+            const he = ce.refresh(ne);
+            he && typeof he.then == "function" && await he;
+            continue;
+          }
         }
-        if (typeof ne == "object") {
-          const he = ce.refresh(ne);
-          he && typeof he.then == "function" && await he;
-          continue;
-        }
+        se.inert !== true && await Vt2.refreshChildren(se, ne);
       }
-      se.inert !== true && await Ht2.refreshChildren(se, ne);
     }
   }
   static copyDom(ee) {
-    console.time("convert");
-    const ne = new DOMParser().parseFromString("<fx-fore></fx-fore>", "text/html");
-    console.log("copyDom new doc", ne), console.log("copyDom new body", ne.body), console.log("copyDom new body", ne.querySelector("fx-fore"));
-    const ie = ne.querySelector("fx-fore");
-    return this.convertFromSimple(ee, ie), ie.removeAttribute("convert"), console.log("converted", ie), console.timeEnd("convert"), ie;
+    const ie = new DOMParser().parseFromString("<fx-fore></fx-fore>", "text/html").querySelector("fx-fore");
+    return this.convertFromSimple(ee, ie), ie.removeAttribute("convert"), ie;
   }
   static convertFromSimple(ee, ne) {
     const ie = ee.childNodes;
     ie && Array.from(ie).forEach((se) => {
-      const ce = `FX-${se.nodeName.toUpperCase()}`;
-      if (Ht2.MODEL_ELEMENTS.includes(ce) || Ht2.UI_ELEMENTS.includes(ce) || Ht2.ACTION_ELEMENTS.includes(ce)) {
-        const he = ne.ownerDocument.createElement(ce);
-        console.log("conv", se, he), ne.appendChild(he), Ht2.copyAttributes(se, he), Ht2.convertFromSimple(se, he);
-      } else {
-        if (se.nodeType === Node.TEXT_NODE) {
-          const he = ne.ownerDocument.createTextNode(se.textContent);
-          ne.appendChild(he);
-        }
-        if (se.nodeType === Node.ELEMENT_NODE) {
-          const he = ne.ownerDocument.createElement(se.nodeName);
-          ne.appendChild(he), Ht2.copyAttributes(se, ne), Ht2.convertFromSimple(se, he);
-        }
+      if (se.nodeType === Node.TEXT_NODE) {
+        const ce = ne.ownerDocument.createTextNode(se.textContent);
+        ne.appendChild(ce);
+      }
+      if (se.nodeType === Node.ELEMENT_NODE) {
+        const ce = `FX-${se.nodeName.toUpperCase()}`, he = Vt2.MODEL_ELEMENTS.includes(ce) || Vt2.isUiElement(ce) || Vt2.isActionElement(ce), de = ne.ownerDocument.createElement(he ? ce : se.nodeName);
+        ne.appendChild(de), Vt2.copyAttributes(se, de), Vt2.convertFromSimple(se, de);
       }
     });
   }
@@ -16011,24 +15943,14 @@ const Ht = class Ht2 {
     se.listenerPromises = [], ee.dispatchEvent(se), se.listenerPromises.length && await Promise.all(se.listenerPromises);
   }
   static formatXml(ee) {
-    const ne = /(>)(<)(\/*)/g, ie = / *(.*) +\n/g, se = /(<.+>)(.+\n)/g;
-    ee = ee.replace(ne, `$1
-$2$3`).replace(ie, `$1
-`).replace(se, `$1
-$2`);
-    const ce = ee.split(`
-`);
-    for (let he = 0; he < ce.length; he++) {
-      const de = ce[he];
-      de.match(/<.+\/>/), de.match(/<\/.+>/), de.match(/<[^!].*>/);
-    }
+    return prettifyXml(ee);
   }
   static stringifiedComponent(ee) {
     return `<${ee.localName} ${Array.from(ee.attributes).map((ne) => `${ne.name}="${ne.value}"`).join(" ")}>…</${ee.localName}>`;
   }
 };
-Vt(Ht, "READONLY_DEFAULT", false), Vt(Ht, "REQUIRED_DEFAULT", false), Vt(Ht, "RELEVANT_DEFAULT", true), Vt(Ht, "CONSTRAINT_DEFAULT", true), Vt(Ht, "TYPE_DEFAULT", "xs:string"), Vt(Ht, "_styleSheetCache", /* @__PURE__ */ new Map());
-let Fore = Ht;
+zt(Vt, "READONLY_DEFAULT", false), zt(Vt, "REQUIRED_DEFAULT", false), zt(Vt, "RELEVANT_DEFAULT", true), zt(Vt, "CONSTRAINT_DEFAULT", true), zt(Vt, "TYPE_DEFAULT", "xs:string"), zt(Vt, "_styleSheetCache", /* @__PURE__ */ new Map());
+let Fore = Vt;
 class JSONNode {
   constructor(ee, ne = null, ie = null, se = "default") {
     this.value = ee, this.parent = ne, this.keyOrIndex = ie, this.instanceId = se, this.__jsonlens__ = true, Array.isArray(ee) ? this.children = ee.map((ce, he) => new JSONNode(ce, this, he, se)) : typeof ee == "object" && ee !== null ? this.children = Object.entries(ee).map(([ce, he]) => new JSONNode(he, this, ce, se)) : this.children = [];
@@ -16089,86 +16011,10 @@ class JSONNode {
   }
 }
 function wrapJson(oe, ee = null, ne = null, ie = "default") {
-  const se = new JSONNode(oe, ee, ne, ie);
-  return console.log("wrapJson", se), se;
-}
-function getLensForNode(oe, ee = null, ne = null, ie, se = null) {
-  if (oe?.__jsonlens__) return oe;
-  if ((!ee || typeof ne > "u") && se) {
-    const ce = [se];
-    for (; ce.length; ) {
-      const he = ce.shift();
-      if (he?.children) {
-        for (const de of he.children) if (de.value === oe) {
-          ee = he, ne = de.keyOrIndex;
-          break;
-        } else ce.push(de);
-        if (ee) break;
-      }
-    }
-    if (!ee || typeof ne > "u") return console.warn("[getLensForNode] Unable to determine parent/key for value:", oe), oe;
-  }
   return new JSONNode(oe, ee, ne, ie);
 }
-class JSONDomFacade {
-  getNodeType() {
-    return 1;
-  }
-  getParentNode(ee) {
-    return ee.getParent();
-  }
-  getChildNodes(ee) {
-    return ee.getChildren();
-  }
-  getChildren(ee) {
-    return ee.getChildren();
-  }
-  getChildNodeCount(ee) {
-    return ee.getChildren().length;
-  }
-  getFirstChild(ee) {
-    const ne = ee.getChildren();
-    return ne.length ? ne[0] : null;
-  }
-  getLastChild(ee) {
-    const ne = ee.getChildren();
-    return ne.length ? ne[ne.length - 1] : null;
-  }
-  getNextSibling(ee) {
-    const ne = ee.getParent();
-    if (!ne) return null;
-    const ie = ne.getChildren(), se = ie.indexOf(ee);
-    return ie[se + 1] || null;
-  }
-  getPreviousSibling(ee) {
-    const ne = ee.getParent();
-    if (!ne) return null;
-    const ie = ne.getChildren(), se = ie.indexOf(ee);
-    return se > 0 ? ie[se - 1] : null;
-  }
-  getNodeName(ee) {
-    return String(ee.getKey());
-  }
-  getNodeValue(ee) {
-    return ee.getValue();
-  }
-  getData(ee) {
-    const ne = ee.getValue();
-    if (ne == null) return "";
-    if (typeof ne == "string") return ne;
-    if (typeof ne == "number" || typeof ne == "boolean") return String(ne);
-    try {
-      return JSON.stringify(ne);
-    } catch {
-      return String(ne);
-    }
-  }
-  getAllAttributes() {
-    return [];
-  }
-  getAttribute() {
-    return null;
-  }
+function getLensForNode(oe, ee = null, ne = null, ie = "default") {
+  return oe?.__jsonlens__ ? oe : new JSONNode(oe, ee, ne, ie);
 }
 async function handleResponse(oe, ee) {
   const { status: ne } = ee;
@@ -16185,7 +16031,7 @@ async function handleResponse(oe, ee) {
 }
 class FxInstance extends HTMLElement {
   constructor() {
-    super(), this.model = this.parentNode, this.attachShadow({ mode: "open" }), this.originalInstance = null, this.partialInstance = null, this.credentials = "", this._instanceData = null, this.nodeset = null, this.domFacade = null, this.debugInfo = { debugId: `instance-${Math.random().toString(36).slice(2, 9)}`, createdAt: performance.now(), initializedAt: null, loadCount: 0 };
+    super(), this.model = this.parentNode, this.attachShadow({ mode: "open" }), this.originalInstance = null, this.partialInstance = null, this.credentials = "", this._instanceData = null, this.nodeset = null, this.debugInfo = { debugId: `instance-${Math.random().toString(36).slice(2, 9)}`, createdAt: performance.now(), initializedAt: null, loadCount: 0 };
   }
   getDebugInfo() {
     const ee = this.getDefaultContext?.();
@@ -16274,7 +16120,7 @@ class FxInstance extends HTMLElement {
         break;
       }
       case "json":
-        this._instanceData = {}, this.originalInstance = { ...this._instanceData }, this.nodeset = wrapJson(this._instanceData, null, null, this.foreId), this.domFacade = new JSONDomFacade();
+        this._instanceData = {}, this.originalInstance = { ...this._instanceData }, this.nodeset = wrapJson(this._instanceData, null, null, this.foreId);
         break;
       case "text":
         this._instanceData = this.innerText, this.originalInstance = this.innerText, this.nodeset = null;
@@ -16315,10 +16161,10 @@ class FxInstance extends HTMLElement {
       return;
     }
     if (this.type === "json") {
-      this.originalInstance = structuredClone(this._instanceData), this.nodeset = wrapJson(this._instanceData, null, null, this.foreId), this.domFacade || (this.domFacade = new JSONDomFacade());
+      this.originalInstance = structuredClone(this._instanceData), this.nodeset = wrapJson(this._instanceData, null, null, this.foreId);
       return;
     }
-    this.nodeset = null;
+    this.originalInstance = this._instanceData, this.nodeset = null;
   }
   static _inlineTemplateContent(ee) {
     const ne = ee.localName === "template" ? [ee] : [...ee.querySelectorAll("template")];
@@ -16348,6 +16194,10 @@ representation, or use the "src" attribute to define an external location for th
         break;
       }
       case "html": {
+        if (!this.firstElementChild) {
+          this.createInstanceData();
+          break;
+        }
         const ee = new Document();
         ee.appendChild(this.firstElementChild.cloneNode(true)), FxInstance._inlineTemplateContent(ee.documentElement), this._setInitialData(ee);
         break;
@@ -16362,9 +16212,12 @@ representation, or use the "src" attribute to define an external location for th
   }
 }
 customElements.get("fx-instance") || customElements.define("fx-instance", FxInstance);
-const Yn = class Yn2 {
+const Kn = class Kn2 {
   constructor(ee, ne, ie, se, ce, he) {
-    this.path = ee, this.ref = ne, this._readonly = Yn2.READONLY_DEFAULT, this._relevant = Yn2.RELEVANT_DEFAULT, this._parentModelItem = void 0, this.required = Yn2.REQUIRED_DEFAULT, this.constraint = Yn2.CONSTRAINT_DEFAULT, this.type = Yn2.TYPE_DEFAULT, this.node = null, this.lens = null, ie?.get && ie?.set ? this.lens = ie : this.node = ie, this.bind = se, this.instanceId = ce, this.fore = he, this.changed = false, this.nativeValid = true, this.alerts = [], this.boundControls = [], this.observers = /* @__PURE__ */ new Set(), this.dependencies = /* @__PURE__ */ new Set(), this.stateExpressions = {}, this.state = {};
+    this.path = ee, this.ref = ne, this._readonly = Kn2.READONLY_DEFAULT, this._relevant = Kn2.RELEVANT_DEFAULT, this._parentModelItem = void 0, this.required = Kn2.REQUIRED_DEFAULT, this.constraint = Kn2.CONSTRAINT_DEFAULT, this.type = Kn2.TYPE_DEFAULT, this.node = null, this.lens = null, ie?.get && ie?.set ? this.lens = ie : this.node = ie, this.bind = se, this.binds = se ? [se] : [], this.instanceId = ce, this.fore = he, this.changed = false, this.nativeValid = true, this.alerts = [], this.boundControls = [], this.observers = /* @__PURE__ */ new Set(), this.dependencies = /* @__PURE__ */ new Set(), this.stateExpressions = {}, this.state = {};
+  }
+  getFacetExpressions(ee) {
+    return this.binds.map((ne) => ne[ee]).filter(Boolean);
   }
   get readonly() {
     return this._readonly || !!this.getParentModelItem()?.readonly;
@@ -16467,8 +16320,8 @@ const Yn = class Yn2 {
     return this.ref === "" || this.ref === null ? Array.isArray(ne) ? ne : [ne] : Array.isArray(ne) ? XPathUtil.isSelfReference(this.ref) ? ne : ne.flatMap((se) => evaluateXPathToNodes(this.ref, se, this)) : this.bind?.getInstance?.(this.instanceId)?.type === "xml" ? evaluateXPathToNodes(this.ref, ne, this) : [];
   }
 };
-Vt(Yn, "READONLY_DEFAULT", false), Vt(Yn, "REQUIRED_DEFAULT", false), Vt(Yn, "RELEVANT_DEFAULT", true), Vt(Yn, "CONSTRAINT_DEFAULT", true), Vt(Yn, "TYPE_DEFAULT", "xs:string");
-let ModelItem = Yn;
+zt(Kn, "READONLY_DEFAULT", false), zt(Kn, "REQUIRED_DEFAULT", false), zt(Kn, "RELEVANT_DEFAULT", true), zt(Kn, "CONSTRAINT_DEFAULT", true), zt(Kn, "TYPE_DEFAULT", "xs:string");
+let ModelItem = Kn;
 function shortenPath(oe) {
   const ee = oe.replaceAll(/(Q{(.*?)\})/g, "");
   if (ee === "root()") return ee;
@@ -16537,14 +16390,6 @@ function getDocPath(oe) {
 function getPath(oe, ee = "default") {
   const ne = (ee ?? "default").trim() || "default";
   if (oe && oe.__jsonlens__ === true) return getJsonPath(oe);
-  let ie = null;
-  try {
-    ie = document.querySelector(`fx-instance[id='${ne}']`), !ie && (ne === "default" || ne === "") && (ie = document.querySelector("fx-instance:not([id])") || document.querySelector("fx-instance[id='default']"));
-  } catch {
-  }
-  if (ie) {
-    if (ie.getAttribute("type") === "json" || ie.type === "json") throw new Error(`getPath: Instance '${ne}' is JSON but node is not a JSON lens node.`);
-  } else if (ne !== "default") throw new Error(`Instance with id '${ne}' not found.`);
   if (oe && oe.nodeType !== void 0) return getXmlPath(oe, ne);
   throw new Error("Unsupported node type for getPath");
 }
@@ -16684,7 +16529,7 @@ function lastStepLocalName(oe) {
 }
 class FxModel extends HTMLElement {
   constructor() {
-    super(), this.instances = [], this.modelItems = [], this._modelItemsByPath = /* @__PURE__ */ new Map(), this._modelItemsByKey = /* @__PURE__ */ new Map(), this.defaultContext = {}, this.changed = [], this._hasInitial = false, this._initialDone = /* @__PURE__ */ new Set(), this.inited = false, this.modelConstructed = false, this.attachShadow({ mode: "open" }), this.computes = 0, this.fore = {}, this.undoManager = new UndoManager(this), this.binds = [], this._initDataRoot = null, this.debugInfo = { debugId: `model-${Math.random().toString(36).slice(2, 9)}`, createdAt: performance.now(), modelConstructCount: 0, updateModelCount: 0, rebuildCount: 0, recalculateCount: 0, revalidateCount: 0, lastUpdateAt: null, lastCycle: null };
+    super(), this.instances = [], this.modelItems = [], this._modelItemsByPath = /* @__PURE__ */ new Map(), this._modelItemsByKey = /* @__PURE__ */ new Map(), this.defaultContext = {}, this.changed = [], this._hasInitial = false, this._hasWhitespace = false, this._initialDone = /* @__PURE__ */ new Set(), this.inited = false, this.modelConstructed = false, this.attachShadow({ mode: "open" }), this.computes = 0, this.fore = {}, this.undoManager = new UndoManager(this), this.binds = [], this._initDataRoot = null, this.debugInfo = { debugId: `model-${Math.random().toString(36).slice(2, 9)}`, createdAt: performance.now(), modelConstructCount: 0, updateModelCount: 0, rebuildCount: 0, recalculateCount: 0, revalidateCount: 0, lastUpdateAt: null, lastCycle: null };
   }
   getDebugInfo(ee = {}) {
     const ne = { ...this.debugInfo, constructed: this.modelConstructed, inited: this.inited, instanceCount: this.instances.length, modelItemCount: this.modelItems.length, instances: this.instances.map((ie) => ie.getDebugInfo?.()), modelItems: this.modelItems.map((ie) => ie.getDebugInfo?.()) };
@@ -16747,8 +16592,8 @@ class FxModel extends HTMLElement {
     if (de.type === "json") {
       const Ee = de.nodeset, Se = parseJsonRef(ne);
       if (Se && Se.steps && Se.steps.length > 0) {
-        const Pe = Se.steps[Se.steps.length - 1];
-        ge = getLensForNode(ge, Ee, Pe, he);
+        const Fe = Se.steps[Se.steps.length - 1];
+        ge = getLensForNode(ge, Ee, Fe, he);
       }
     }
     let we = null;
@@ -16758,8 +16603,8 @@ class FxModel extends HTMLElement {
       const Ee = ee._modelItemsByPath.get(we);
       if (Ee) return ee._setModelItemTarget(Ee, be ? { lens: ge } : { node: ge }), Ee;
     }
-    const Ne = new ModelItem(we, ne, ge, ee.getBindForElement(ge), he, fe);
-    return Ne.isSynthetic = true, ee.registerModelItem(Ne), Ne;
+    const Te = new ModelItem(we, ne, ge, ee.getBindForElement(ge), he, fe);
+    return Te.isSynthetic = true, ee.registerModelItem(Te), Te;
   }
   async modelConstruct() {
     if (console.info(`📌 model-construct for #${this.parentNode.id}`), this.debugInfo.modelConstructCount += 1, this.undoManager.clear(), this.undoManager.enabled = this.hasAttribute("undo"), this.hasAttribute("undo-depth")) {
@@ -16816,8 +16661,8 @@ class FxModel extends HTMLElement {
     if (!ee) return null;
     const ne = ee.path, ie = (he) => {
       he.readonly = ModelItem.READONLY_DEFAULT, he.relevant = ModelItem.RELEVANT_DEFAULT, he._parentModelItem = void 0, he.required = ModelItem.REQUIRED_DEFAULT, he.constraint = ModelItem.CONSTRAINT_DEFAULT, he.type = ModelItem.TYPE_DEFAULT, "valid" in he && (he.valid = true), "enabled" in he && (he.enabled = true), he.changed = false, he.dependencies && typeof he.dependencies.clear == "function" && he.dependencies.clear(), he.stateExpressions && (he.stateExpressions = {}), he.state && (he.state = {});
-    }, se = (he, de) => {
-      de.lens ? this._setModelItemTarget(he, { lens: de.lens }) : de.node && this._setModelItemTarget(he, { node: de.node }), de.ref && (he.ref = de.ref), de.bind && (he.bind = de.bind), de.instanceId && (he.instanceId = de.instanceId), de.fore && (he.fore = de.fore), ie(he), he.boundControls || (he.boundControls = []);
+    }, se = (he, de, fe = false) => {
+      de.lens ? this._setModelItemTarget(he, { lens: de.lens }) : de.node && this._setModelItemTarget(he, { node: de.node }), de.ref && (he.ref = de.ref), de.bind && (he.bind = de.bind, fe ? he.binds.includes(de.bind) || he.binds.push(de.bind) : he.binds = [de.bind]), de.instanceId && (he.instanceId = de.instanceId), de.fore && (he.fore = de.fore), ie(he), he.boundControls || (he.boundControls = []);
     };
     if (ne && this._prevModelItemsByPath) {
       const he = this._prevModelItemsByPath.get(ne);
@@ -16825,7 +16670,7 @@ class FxModel extends HTMLElement {
     }
     if (!ne) return this._indexModelItem(ee), ee;
     const ce = this._modelItemsByPath.get(ne);
-    return ce ? (se(ce, ee), ce) : (ie(ee), this._indexModelItem(ee), ee);
+    return ce ? (se(ce, ee, true), ce) : (ie(ee), this._indexModelItem(ee), ee);
   }
   isInstanceUsedByBinds(ee) {
     const ne = this.instances?.[0];
@@ -16879,7 +16724,7 @@ class FxModel extends HTMLElement {
     const ee = Array.isArray(this.modelItems) ? this.modelItems : [];
     this._prevModelItemsByPath = /* @__PURE__ */ new Map(), ee.forEach((ie) => {
       ie && ie.path && this._prevModelItemsByPath.set(ie.path, ie);
-    }), this.mainGraph = new DepGraph(false), this.modelItems = [], this._modelItemsByPath = /* @__PURE__ */ new Map(), this._modelItemsByKey = /* @__PURE__ */ new Map(), this.binds = [], this._hasInitial = false, this.predicateBinds = [];
+    }), this.mainGraph = new DepGraph(false), this.modelItems = [], this._modelItemsByPath = /* @__PURE__ */ new Map(), this._modelItemsByKey = /* @__PURE__ */ new Map(), this.binds = [], this._hasInitial = false, this._hasWhitespace = false, this.predicateBinds = [];
     const ne = this.querySelectorAll("fx-model > fx-bind");
     if (ne.length === 0) {
       this.skipUpdate = true, this._prevModelItemsByPath = null;
@@ -16893,9 +16738,28 @@ class FxModel extends HTMLElement {
       ie.isSynthetic && ((ie.node ? !ie.node.isConnected : !ie.lens) || this._indexModelItem(ie));
     }), this._prevModelItemsByPath = null, Fore.dispatch(this, "rebuild-done", { maingraph: this.mainGraph });
   }
+  _applyWhitespace(ee) {
+    const ne = "[\\t\\n\\v\\f\\r \\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]", ie = { remove: (se) => se.replace(new RegExp(`${ne}+`, "g"), ""), trim: (se) => se.replace(new RegExp(`^${ne}+|${ne}+$`, "g"), ""), collapse: (se) => se.replace(new RegExp(`${ne}+`, "g"), " "), normalize: (se) => se.replace(new RegExp(`${ne}+`, "g"), " ").replace(new RegExp("^ | $", "g"), "") };
+    ee.forEach((se) => {
+      const ce = se.binds?.find((fe) => fe.whitespace)?.whitespace, he = ie[ce];
+      if (!he) return;
+      const { node: de } = se;
+      if (de) {
+        if (de.nodeType === Node.ELEMENT_NODE && de.children.length !== 0) return;
+        const fe = de.nodeType === Node.ATTRIBUTE_NODE ? de.nodeValue : de.textContent, ge = he(fe);
+        if (ge === fe) return;
+        de.nodeType === Node.ATTRIBUTE_NODE ? de.nodeValue = ge : de.textContent = ge;
+      } else if (se.lens) {
+        const fe = se.lens.get();
+        if (typeof fe != "string") return;
+        const ge = he(fe);
+        ge !== fe && se.lens.set(ge);
+      }
+    });
+  }
   _applyInitial() {
     this.modelItems.forEach((ee) => {
-      const ne = ee.bind?.initial;
+      const ne = ee.binds.find((ce) => ce.initial)?.initial;
       if (!ne || !ee.path || this._initialDone.has(ee.path) || (this._initialDone.add(ee.path), !ee.node && !ee.lens)) return;
       const ie = ee.node || ee.lens;
       let se;
@@ -16922,7 +16786,7 @@ class FxModel extends HTMLElement {
     }), ee && (this.changed = []);
   }
   async recalculate() {
-    this.debugInfo.recalculateCount += 1, this.mainGraph && (this._refreshModelVariables(), this.computes = 0, this.subgraph = new DepGraph(false), this.changed.length !== 0 ? (this.changed.forEach((ne) => {
+    this.debugInfo.recalculateCount += 1, this.mainGraph && (this._refreshModelVariables(), this._hasWhitespace && this._applyWhitespace(this.changed.length !== 0 ? this.changed : this.modelItems), this.computes = 0, this.subgraph = new DepGraph(false), this.changed.length !== 0 ? (this.changed.forEach((ne) => {
       if (this.subgraph.addNode(ne.path, ne.node), this.mainGraph.hasNode(ne.path)) {
         const se = this.mainGraph.dependantsOf(ne.path, false).reverse();
         se.length !== 0 && se.forEach((ce) => {
@@ -16958,7 +16822,7 @@ class FxModel extends HTMLElement {
       ce = this.getModelItem(he);
     }
     if (ce && ce && typeof ne == "string") {
-      const he = ce.bind ? ce.bind[se] : null, de = ce.node || ce.lens;
+      const he = se === "calculate" ? ce.binds.find((fe) => fe.calculate)?.calculate : ce.bind?.[se], de = ce.node || ce.lens;
       if (se === "calculate") {
         let fe = evaluateXPath(he, de, this);
         if (ce.lens && Array.isArray(fe)) {
@@ -16966,9 +16830,13 @@ class FxModel extends HTMLElement {
           fe = ge?.__jsonlens__ ? ge.value : ge ?? "";
         }
         ce.value = fe, ce.readonly = true, ce.notify();
-      } else if (se !== "constraint" && se !== "type" && he) {
-        const fe = evaluateXPathToBoolean(he, de, this);
-        ce[se] = fe, this.fore.addToBatchedNotifications(ce);
+      } else if (se !== "constraint" && se !== "type") {
+        const fe = ce.getFacetExpressions(se);
+        if (fe.length !== 0) {
+          const ge = (be) => evaluateXPathToBoolean(be, de, this);
+          let we;
+          se === "relevant" ? we = fe.every(ge) : (we = fe.some(ge), se === "readonly" && ce.binds.some((be) => be.calculate) && (we = true)), ce[se] = we, this.fore.addToBatchedNotifications(ce);
+        }
       }
       this.computes += 1;
     }
@@ -17001,21 +16869,23 @@ class FxModel extends HTMLElement {
     let ie = true;
     return this.modelItems.forEach((se) => {
       if (!ne(se.node)) return;
-      const { bind: ce } = se;
-      if (ce) {
-        if (typeof ce.hasAttribute == "function" && ce.hasAttribute("constraint")) {
-          const he = ce.getAttribute("constraint");
-          if (he && se.node) {
-            const de = evaluateXPathToBoolean(he, se.node, this);
-            se.constraint = de, se.notify(), de || (ie = false);
-          }
+      const ce = se.binds.filter((he) => typeof he.hasAttribute == "function");
+      if (ce.length !== 0) {
+        const he = ce.map((fe) => fe.getAttribute("constraint")).filter(Boolean);
+        if (he.length !== 0 && se.node) {
+          const fe = ce.filter((we) => {
+            const be = we.getAttribute("constraint");
+            return be && !evaluateXPathToBoolean(be, se.node, this);
+          }), ge = fe.length === 0;
+          he.length > 1 && !ge && (se.cleanAlerts(), ce.filter((we) => fe.includes(we) || !we.getAttribute("constraint")).forEach((we) => {
+            const be = we.getAlert?.();
+            be && se.addAlert(be);
+          })), se.constraint = ge, se.notify(), ge || (ie = false);
         }
-        if (typeof ce.hasAttribute == "function" && ce.hasAttribute("required")) {
-          const he = ce.getAttribute("required");
-          if (he) {
-            const de = evaluateXPathToBoolean(he, se.node, this);
-            se.required = de, se.notify(), se.required && !se.node.textContent && (ie = false);
-          }
+        const de = ce.map((fe) => fe.getAttribute("required")).filter(Boolean);
+        if (de.length !== 0) {
+          const fe = de.some((ge) => evaluateXPathToBoolean(ge, se.node, this));
+          se.required = fe, se.notify(), se.required && !se.node.textContent && (ie = false);
         }
       }
     }), this.fore.querySelectorAll("fx-control").forEach((se) => {
@@ -17080,7 +16950,7 @@ class FxModel extends HTMLElement {
     return ie ? ie.id : null;
   }
 }
-Vt(FxModel, "dataChanged", false), customElements.get("fx-model") || customElements.define("fx-model", FxModel);
+zt(FxModel, "dataChanged", false), customElements.get("fx-model") || customElements.define("fx-model", FxModel);
 class DependentXPathQueries {
   constructor() {
     this._xpaths = /* @__PURE__ */ new Set(), this._parentDependencies = null;
@@ -17259,21 +17129,21 @@ class ForeElementMixin extends HTMLElement {
     this.inScopeVariables = ee;
   }
 }
-const kr = class kr2 extends ForeElementMixin {
+const Pr = class Pr2 extends ForeElementMixin {
   constructor() {
     super(), this.nodeset = [], this.model = {}, this.contextNode = {}, this.inited = false;
   }
   getDebugInfo() {
-    return { ref: this.getAttribute("ref"), id: this.id || null, instanceId: this.instanceId, bindType: this.bindType, calculate: this.getAttribute("calculate"), initial: this.getAttribute("initial"), readonly: this.getAttribute("readonly"), required: this.getAttribute("required"), relevant: this.getAttribute("relevant"), constraint: this.getAttribute("constraint"), type: this.getAttribute("type"), modelItemCount: this._debugModelItemCount?.() || null };
+    return { ref: this.getAttribute("ref"), id: this.id || null, instanceId: this.instanceId, bindType: this.bindType, calculate: this.getAttribute("calculate"), initial: this.getAttribute("initial"), readonly: this.getAttribute("readonly"), required: this.getAttribute("required"), relevant: this.getAttribute("relevant"), constraint: this.getAttribute("constraint"), type: this.getAttribute("type"), whitespace: this.getAttribute("whitespace"), modelItemCount: this._debugModelItemCount?.() || null };
   }
   _debugModelItemCount() {
     const ee = this.getModel?.();
     return !ee || !Array.isArray(ee.modelItems) ? 0 : ee.modelItems.filter((ne) => ne?.bind === this).length;
   }
   connectedCallback() {
-    if (this.constraint = this.getAttribute("constraint"), this.ref = this.getAttribute("ref") || ".", this.readonly = this.getAttribute("readonly"), this.required = this.getAttribute("required"), this.relevant = this.getAttribute("relevant"), this.type = this.hasAttribute("type") ? this.getAttribute("type") : kr2.TYPE_DEFAULT, this.calculate = this.getAttribute("calculate"), this.initial = this.getAttribute("initial"), this.ref === ".") {
+    if (this.constraint = this.getAttribute("constraint"), this.ref = this.getAttribute("ref") || ".", this.readonly = this.getAttribute("readonly"), this.required = this.getAttribute("required"), this.relevant = this.getAttribute("relevant"), this.type = this.hasAttribute("type") ? this.getAttribute("type") : Pr2.TYPE_DEFAULT, this.calculate = this.getAttribute("calculate"), this.initial = this.getAttribute("initial"), this.whitespace = this.getAttribute("whitespace"), this.ref === ".") {
       const ee = this.parentNode;
-      ee instanceof kr2 && (ee.calculate || (ee.calculate = this.calculate), ee.initial || (ee.initial = this.initial), ee.readonly || (ee.readonly = this.readonly), ee.required || (ee.required = this.required), ee.relevant || (ee.relevant = this.relevant), ee.constraint || (ee.constraint = this.constraint));
+      ee instanceof Pr2 && (ee.calculate || (ee.calculate = this.calculate), ee.initial || (ee.initial = this.initial), ee.readonly || (ee.readonly = this.readonly), ee.required || (ee.required = this.required), ee.relevant || (ee.relevant = this.relevant), ee.constraint || (ee.constraint = this.constraint), ee.whitespace || (ee.whitespace = this.whitespace));
     }
   }
   static createModelItem(ee, ne, ie, se) {
@@ -17291,7 +17161,7 @@ const kr = class kr2 extends ForeElementMixin {
   init(ee) {
     this.model = ee, this._getInstanceId();
     const ne = this.getModel().getInstance(this.instanceId).type;
-    this.bindType = ne === "html" ? "xml" : ne, ee.binds.push(this), this.initial && (ee._hasInitial = true), this._evalInContext(), this._refPredicateDeps.length !== 0 && ee.predicateBinds.push(this), this._buildBindGraph(), this.bindType === "xml" ? this._createModelItems() : this.bindType === "json" && this._createModelItemsForJSON(), this._processChildren(ee);
+    this.bindType = ne === "html" ? "xml" : ne, ee.binds.push(this), this.initial && (ee._hasInitial = true), this.whitespace && (ee._hasWhitespace = true), this._evalInContext(), this._refPredicateDeps.length !== 0 && ee.predicateBinds.push(this), this._buildBindGraph(), this.bindType === "xml" ? this._createModelItems() : this.bindType === "json" && this._createModelItemsForJSON(), this._processChildren(ee);
   }
   _buildBindGraph() {
     this.nodeset.forEach((ee) => {
@@ -17368,12 +17238,14 @@ const kr = class kr2 extends ForeElementMixin {
   }
   _createModelItem(ee) {
     if (XPathUtil.isSelfReference(this.ref)) {
-      const fe = XPathUtil.getClosest("fx-bind[ref]", this.parentElement);
-      fe ? fe.required = this.required : console.error("no parent bound element");
+      const ge = XPathUtil.getClosest("fx-bind[ref]", this.parentElement);
+      ge ? ge.required = this.required : console.error("no parent bound element");
       return;
     }
     const ne = ee, ie = XPathUtil.resolveInstance(this, this.ref), se = getPath(ee, ie), ce = this.closest("fx-fore"), he = new ModelItem(se, this.getBindingExpr(), ne, this, ie, ce), de = this.getAlert();
-    de && he.addAlert(de), this.getModel().registerModelItem(he);
+    de && he.addAlert(de);
+    const fe = this.getModel().registerModelItem(he);
+    de && fe && fe.addAlert(de);
   }
   _getReferencesForProperty(ee, ne) {
     return ee ? this.getReferences(ee, ne) : [];
@@ -17441,12 +17313,12 @@ const kr = class kr2 extends ForeElementMixin {
     this.instanceId = "default";
   }
 };
-Vt(kr, "READONLY_DEFAULT", false), Vt(kr, "REQUIRED_DEFAULT", false), Vt(kr, "RELEVANT_DEFAULT", true), Vt(kr, "CONSTRAINT_DEFAULT", true), Vt(kr, "TYPE_DEFAULT", "xs:string");
-let FxBind = kr;
+zt(Pr, "READONLY_DEFAULT", false), zt(Pr, "REQUIRED_DEFAULT", false), zt(Pr, "RELEVANT_DEFAULT", true), zt(Pr, "CONSTRAINT_DEFAULT", true), zt(Pr, "TYPE_DEFAULT", "xs:string");
+let FxBind = Pr;
 customElements.get("fx-bind") || customElements.define("fx-bind", FxBind);
 class FxConnection extends ForeElementMixin {
   constructor() {
-    super(), this.attachShadow({ mode: "open" }), this._url = "", this._socket = null, this._heartbeatInterval = FxConnection._defaultHeartbeatInterval, this._heartbeatTimer = null, this._messageFormat = FxConnection._defaultMessageFormat, this._onMessage = this._onMessage.bind(this);
+    super(), this.attachShadow({ mode: "open" }), this._url = "", this._socket = null, this._heartbeatInterval = FxConnection._defaultHeartbeatInterval, this._heartbeatTimer = null, this._messageFormat = FxConnection._defaultMessageFormat, this._form = null, this._modelReady = false, this._onModelReady = this._onModelReady.bind(this), this._onOpen = this._onOpen.bind(this), this._onMessage = this._onMessage.bind(this), this._onClose = this._onClose.bind(this);
   }
   _render() {
     const ee = `
@@ -17468,17 +17340,21 @@ ${this._messageFormat === "xml" ? '<fx-replace id="replace" ref="."></fx-replace
     return ["url", "heartbeat", "message-format", "messageformat"];
   }
   connectedCallback() {
-    this.hasAttribute("url") && (this._url = this.getAttribute("url")), this.hasAttribute("heartbeat") && (this._heartbeatInterval = parseInt(this.getAttribute("heartbeat")), this._setupHeartbeat()), this.hasAttribute("message-format") && (this._messageFormat = this.getAttribute("message-format")), this._render(), this.getOwnerForm().addEventListener("model-construct-done", (ee) => {
-      console.log("Fore model ready"), this._connect(), this.evalInContext();
-    });
+    this.hasAttribute("url") && (this._url = this.getAttribute("url")), this.hasAttribute("heartbeat") && (this._heartbeatInterval = parseInt(this.getAttribute("heartbeat"))), this.hasAttribute("message-format") && (this._messageFormat = this.getAttribute("message-format")), this._render(), this._form = this.getOwnerForm(), this._form.addEventListener("model-construct-done", this._onModelReady), this._form.querySelector("fx-model")?.modelConstructed && this._start();
   }
   disconnectedCallback() {
-    this._disconnect();
+    this._form?.removeEventListener("model-construct-done", this._onModelReady), this._form = null, this._modelReady = false, this._disconnect();
+  }
+  _onModelReady(ee) {
+    ee.detail.model === this._form.querySelector("fx-model") && this._start();
+  }
+  _start() {
+    this._modelReady = true, this._connect(), this.evalInContext();
   }
   attributeChangedCallback(ee, ne, ie) {
     switch (ee) {
       case "url":
-        this._url = ie, this._connect();
+        this._url = ie, this._modelReady && this._connect();
         break;
       case "heartbeat":
         this._heartbeatInterval = parseInt(ie), this._setupHeartbeat();
@@ -17509,10 +17385,10 @@ ${this._messageFormat === "xml" ? '<fx-replace id="replace" ref="."></fx-replace
     } else throw new Error("WebSocket is not connected");
   }
   _connect() {
-    this._disconnect(), this._url && (this._socket = new WebSocket(this._url), this._socket.addEventListener("open", this._onOpen.bind(this)), this._socket.addEventListener("message", this._onMessage), this._socket.addEventListener("close", this._onClose.bind(this)));
+    this._disconnect(), this._url && (this._socket = new WebSocket(this._url), this._socket.addEventListener("open", this._onOpen), this._socket.addEventListener("message", this._onMessage), this._socket.addEventListener("close", this._onClose), this._setupHeartbeat());
   }
   _disconnect() {
-    this._socket && (this._socket.removeEventListener("open", this._onOpen.bind(this)), this._socket.removeEventListener("message", this._onMessage), this._socket.removeEventListener("close", this._onClose.bind(this)), this._socket.close(), this._socket = null), this._heartbeatTimer && (clearInterval(this._heartbeatTimer), this._heartbeatTimer = null);
+    this._socket && (this._socket.removeEventListener("open", this._onOpen), this._socket.removeEventListener("message", this._onMessage), this._socket.close(), this._socket = null), this._heartbeatTimer && (clearInterval(this._heartbeatTimer), this._heartbeatTimer = null);
   }
   _onOpen(ee) {
     this.dispatchEvent(new CustomEvent("open", { detail: ee }));
@@ -17538,9 +17414,9 @@ ${this._messageFormat === "xml" ? '<fx-replace id="replace" ref="."></fx-replace
     this.dispatchEvent(new CustomEvent("close", { detail: ee }));
   }
   _setupHeartbeat() {
-    this._heartbeatInterval > 0 ? (this._heartbeatTimer && clearInterval(this._heartbeatTimer), this._heartbeatTimer = setInterval(() => {
+    this._heartbeatTimer && (clearInterval(this._heartbeatTimer), this._heartbeatTimer = null), this._socket && this._heartbeatInterval > 0 && (this._heartbeatTimer = setInterval(() => {
       this._sendMessage("");
-    }, this._heartbeatInterval)) : this._heartbeatTimer && (clearInterval(this._heartbeatTimer), this._heartbeatTimer = null);
+    }, this._heartbeatInterval));
   }
   _sendMessage(ee) {
     this._socket && this._socket.readyState === WebSocket.OPEN && this._socket.send(ee);
@@ -17571,12 +17447,19 @@ ${this._messageFormat === "xml" ? '<fx-replace id="replace" ref="."></fx-replace
   }
 }
 customElements.get("fx-connection") || customElements.define("fx-connection", FxConnection);
+function copyScope(oe) {
+  const ee = new Map(oe);
+  return oe.__inheritedNames && (ee.__inheritedNames = oe.__inheritedNames), oe.__locallyDeclared && (ee.__locallyDeclared = new Set(oe.__locallyDeclared)), ee;
+}
+function registerVariables(oe, ee, ne = () => false) {
+  for (const ie of oe.children) ie.nodeName === "FX-VAR" && "setInScopeVariables" in ie ? ie.setInScopeVariables(ee) : ("setInScopeVariables" in ie && ie.setInScopeVariables(copyScope(ee)), ne(ie) || registerVariables(ie, ie.nodeName === "FX-MODEL" ? ee : copyScope(ee), ne));
+}
 class Toastify {
   constructor(ee) {
-    Vt(this, "defaults", { oldestFirst: true, text: "Toastify is awesome!", node: void 0, duration: 3e3, selector: void 0, callback: function() {
+    zt(this, "defaults", { oldestFirst: true, text: "Toastify is awesome!", node: void 0, duration: 3e3, selector: void 0, callback: function() {
     }, destination: void 0, newWindow: false, close: false, gravity: "toastify-top", positionLeft: false, position: "", backgroundColor: "", avatar: "", className: "", stopOnFocus: true, onClick: function() {
-    }, offset: { x: 0, y: 0 }, escapeMarkup: true, ariaLive: "polite", style: { background: "" } });
-    this.version = "1.12.0", this.options = {}, this.toastElement = null, this._rootElement = document.body, this._init(ee);
+    }, offset: { x: 0, y: 0 }, escapeMarkup: true, style: { background: "" } });
+    this.version = "1.11.2", this.options = {}, this.toastElement = null, this._rootElement = document.body, this._init(ee);
   }
   showToast() {
     if (this.toastElement = this._buildToast(), typeof this.options.selector == "string" ? this._rootElement = document.getElementById(this.options.selector) : this.options.selector instanceof HTMLElement || this.options.selector instanceof ShadowRoot ? this._rootElement = this.options.selector : this._rootElement = document.body, !this._rootElement) throw "Root element is not defined";
@@ -17595,14 +17478,14 @@ class Toastify {
     let ee = document.createElement("div");
     ee.className = `toastify on ${this.options.className}`, ee.className += ` toastify-${this.options.position}`, ee.className += ` ${this.options.gravity}`;
     for (const ne in this.options.style) ee.style[ne] = this.options.style[ne];
-    if (this.options.ariaLive && ee.setAttribute("aria-live", this.options.ariaLive), this.options.node && this.options.node.nodeType === Node.ELEMENT_NODE) ee.appendChild(this.options.node);
+    if (this.options.node && this.options.node.nodeType === Node.ELEMENT_NODE) ee.appendChild(this.options.node);
     else if (this.options.escapeMarkup ? ee.innerText = this.options.text : ee.innerHTML = this.options.text, this.options.avatar !== "") {
       let ne = document.createElement("img");
       ne.src = this.options.avatar, ne.className = "toastify-avatar", this.options.position == "left" ? ee.appendChild(ne) : ee.insertAdjacentElement("afterbegin", ne);
     }
     if (this.options.close === true) {
-      let ne = document.createElement("button");
-      ne.type = "button", ne.setAttribute("aria-label", "Close"), ne.className = "toast-close", ne.innerHTML = "&#10006;", ne.addEventListener("click", (se) => {
+      let ne = document.createElement("span");
+      ne.innerHTML = "&#10006;", ne.className = "toast-close", ne.addEventListener("click", (se) => {
         se.stopPropagation(), this._removeElement(this.toastElement), window.clearTimeout(this.toastElement.timeOutValue);
       });
       const ie = window.innerWidth > 0 ? window.innerWidth : screen.width;
@@ -17895,7 +17778,7 @@ const withDraggability = (oe, ee) => class extends oe {
     ee && ee.remove();
   }
 };
-Vt(us, "hideLabel", "Hide {label}"), Vt(us, "hiddenMessage", "{label} hidden");
+zt(us, "hideLabel", "Hide {label}"), zt(us, "hiddenMessage", "{label} hidden");
 let UIElement = us;
 customElements.get("ui-element") || customElements.define("ui-element", UIElement);
 class RepeatBase extends withDraggability(UIElement) {
@@ -17904,31 +17787,6 @@ class RepeatBase extends withDraggability(UIElement) {
   }
   set repeatSize(ee) {
     this.size = ee;
-  }
-  async init() {
-    return new Promise((ne) => {
-      this._evalNodeset(), this._initTemplate(), this.setAttribute("index", this.index), this.inited = true, ne("done");
-    });
-  }
-  async refresh(ee) {
-    this.inited || this.init(), this._evalNodeset();
-    const ne = this.querySelectorAll(":scope > fx-repeatitem"), ie = ne.length;
-    let se = 1;
-    Array.isArray(this.nodeset) && (se = this.nodeset.length);
-    const ce = se;
-    if (ce < ie) for (let de = ie; de > ce; de -= 1) {
-      const fe = ne[de - 1];
-      fe.parentNode.removeChild(fe), this.getOwnerForm().unRegisterLazyElement(fe);
-    }
-    if (ce > ie) for (let de = ie + 1; de <= ce; de += 1) {
-      const fe = this._createNewRepeatItem();
-      this.appendChild(fe), this._initVariables(fe), fe.nodeset = this.nodeset[de - 1], fe.index = de, this.getOwnerForm().createNodes && this.getOwnerForm().initData(fe), this.getOwnerForm().scanForNewTemplateExpressionsNextRefresh(fe), fe.refresh(true);
-    }
-    for (let de = 0; de < ie; de += 1) {
-      const fe = ne[de];
-      this.getOwnerForm().registerLazyElement(fe), fe.nodeset !== this.nodeset[de] && (fe.nodeset = this.nodeset[de]);
-    }
-    (!this.getOwnerForm().lazyRefresh || ee) && await Fore.refreshChildren(this, ee), this.setIndex(this.index);
   }
   connectedCallback() {
     super.connectedCallback(), this.handleInsert = (ee) => {
@@ -17955,38 +17813,6 @@ class RepeatBase extends withDraggability(UIElement) {
   _createNewRepeatItem(ee, ne) {
     throw new Error("Not implemented");
   }
-  setInScopeVariables(ee) {
-    this.inScopeVariables = new Map(ee);
-  }
-  _evalNodeset() {
-    const ee = getInScopeContext(this.getAttributeNode("ref") || this, this.ref);
-    this.mutationObserver && ee.nodeName && this.mutationObserver.observe(ee, { childList: true, subtree: true });
-    let ne = null, ie = null;
-    this._refNeedsDependencyTracking() && (ne = /* @__PURE__ */ new Set(), ie = new DependencyNotifyingDomFacade((ce) => ne.add(ce)));
-    const se = evaluateXPath(this.ref, ee, this, {}, {}, ie);
-    if (ne && this._trackRefDependencies(ne), se.length === 1 && Array.isArray(se[0])) {
-      this.nodeset = se[0];
-      return;
-    }
-    this.nodeset = se;
-  }
-  _initTemplate() {
-    this.template = this.querySelector("template"), this.dropTarget = this.template.getAttribute("drop-target"), this.isDraggable = this.template.hasAttribute("draggable") ? this.template.getAttribute("draggable") : null, this.template === null && this.dispatchEvent(new CustomEvent("no-template-error", { composed: true, bubbles: true, detail: { message: `no template found for repeat:${this.id}` } })), this.shadowRoot.appendChild(this.template);
-  }
-  _initRepeatItems() {
-    this.nodeset.forEach((ee, ne) => {
-      const ie = this._createNewRepeatItem();
-      if (ie.nodeset = this.nodeset[ne], ie.index = ne + 1, this.getOwnerForm().createNodes) {
-        this.getOwnerForm().initData(ie);
-        const se = ie.nodeset.cloneNode(true);
-        this.clearTextValues(se), this.createdNodeset = se;
-      }
-      ie.index === 1 && this.applyIndex(ie), Fore.dispatch(this, "item-created", { nodeset: ie.nodeset, pos: ne + 1 }), this._initVariables(ie);
-    });
-  }
-  getRepeatItems() {
-    return Array.from(this.querySelectorAll(":scope > fx-repeatitem"));
-  }
   _deleteHandler(ee) {
     const ne = this.getRepeatItems();
     this._evalNodeset();
@@ -18000,28 +17826,6 @@ class RepeatBase extends withDraggability(UIElement) {
   applyIndex(ee) {
     this._removeIndexMarker(), ee && ee.setAttribute("repeat-index", "");
   }
-  _initVariables(ee) {
-    const ne = new Map(this.inScopeVariables);
-    ee.setInScopeVariables(ne), (function ie(se) {
-      for (const ce of se.children) "setInScopeVariables" in ce && ce.setInScopeVariables(ne), ie(ce);
-    })(ee);
-  }
-  clearTextValues(ee) {
-    if (ee) {
-      if (ee.nodeType === Node.TEXT_NODE && (ee.nodeValue = ""), ee.nodeType === Node.ELEMENT_NODE) for (const ne of Array.from(ee.attributes)) ne.value = "";
-      for (const ne of ee.childNodes) this.clearTextValues(ne);
-    }
-  }
-  _clone() {
-    this.template = this.shadowRoot.querySelector("template");
-    const ee = this.template.content.cloneNode(true);
-    return document.importNode(ee, true);
-  }
-  _removeIndexMarker() {
-    Array.from(this.children).forEach((ee) => {
-      ee.removeAttribute("repeat-index");
-    });
-  }
   _createModelItemsRecursively(ee, ne) {
     const ie = ne?.path || null;
     ie && ie.replace(/_\d+$/, "");
@@ -18029,7 +17833,7 @@ class RepeatBase extends withDraggability(UIElement) {
       if (!ce || typeof ce.path != "string" || !ne?.path) return;
       const he = ne.path, de = he.match(/_(\d+)$/);
       if (!de) return;
-      const fe = de[1], ge = (Se) => Se.replace(/^instance\('([^']+)'\)\//, (Pe, Le) => `$${Le}/`), we = ge(he).replace(/_\d+$/, "");
+      const fe = de[1], ge = (Se) => Se.replace(/^instance\('([^']+)'\)\//, (Fe, Le) => `$${Le}/`), we = ge(he).replace(/_\d+$/, "");
       if (!ge(ce.path).startsWith(we)) return;
       const Ee = /^instance\('/.test(ce.path) ? we.replace(/^\$([A-Za-z0-9_-]+)\//, "instance('$1')/") : we;
       ce.path.startsWith(`${Ee}_`) || this.getModel()._setModelItemPath(ce, `${Ee}_${fe}${ce.path.slice(Ee.length)}`);
@@ -18049,17 +17853,6 @@ class RepeatBase extends withDraggability(UIElement) {
       de || this._createModelItemsRecursively(ce, he);
     });
   }
-  _fadeOut(ee) {
-    ee.style.opacity = 1, (function ne() {
-      (ee.style.opacity -= 0.1) < 0 ? ee.style.display = "none" : requestAnimationFrame(ne);
-    })();
-  }
-  _fadeIn(ee) {
-    ee && (ee.style.opacity = 0, ee.style.display = this.display, (function ne() {
-      let ie = parseFloat(ee.style.opacity);
-      (ie += 0.1) > 1 || (ee.style.opacity = ie, requestAnimationFrame(ne));
-    })());
-  }
 }
 typeof window < "u" && (window.RepeatBase = window.RepeatBase || RepeatBase);
 class FxRepeatAttributes extends withDraggability(RepeatBase) {
@@ -18071,11 +17864,6 @@ class FxRepeatAttributes extends withDraggability(RepeatBase) {
   }
   getContextForRepeatItem(ee) {
     return this._contextItemByRepeatItem.get(ee);
-  }
-  async init() {
-    return new Promise((ne) => {
-      this._evalNodeset(), this._initTemplate(), this.setAttribute("index", this.index), this.inited = true, ne("done");
-    });
   }
   _deleteHandler(ee) {
     super._deleteHandler(ee);
@@ -18187,9 +17975,7 @@ class FxRepeatAttributes extends withDraggability(RepeatBase) {
   }
   _initVariables(ee) {
     const ne = new Map(this.inScopeVariables);
-    ee.setInScopeVariables(ne), (function ie(se) {
-      for (const ce of se.children) "setInScopeVariables" in ce && ce.setInScopeVariables(ne), ie(ce);
-    })(ee);
+    ee.setInScopeVariables(ne), registerVariables(ee, ne);
   }
   _createNewRepeatItem(ee, ne) {
     if (this.template = this.shadowRoot.querySelector("template"), !this.template) return null;
@@ -18260,18 +18046,18 @@ function createNodes(oe, ee, ne) {
   const ie = ee?.namespaceURI || null, se = createNamespaceResolver(oe, ne), ce = ee.ownerDocument, he = (Ee) => {
     const Se = Ee.trim();
     if (Se.startsWith("@")) {
-      const { name: Pe, value: Le } = extractValueTest(Se) ?? { name: Se, value: null }, $e = Pe.substring(1);
-      if ($e.startsWith("*:")) return { isValue: true, namespaceURI: null, localName: $e.substring(2) };
-      if ($e.includes(":")) {
-        const [Ue, Ge] = $e.split(":");
-        return { isValue: true, namespaceURI: Ue === "*" ? null : se(Ue) || null, localName: Ge, value: Le };
+      const { name: Fe, value: Le } = extractValueTest(Se) ?? { name: Se, value: null }, He = Fe.substring(1);
+      if (He.startsWith("*:")) return { isValue: true, namespaceURI: null, localName: He.substring(2) };
+      if (He.includes(":")) {
+        const [$e, Qe] = He.split(":");
+        return { isValue: true, namespaceURI: $e === "*" ? null : se($e) || null, localName: Qe, value: Le };
       }
-      return { isValue: true, namespaceURI: null, localName: $e, value: Le };
+      return { isValue: true, namespaceURI: null, localName: He, value: Le };
     }
     if (Se.startsWith("*:")) return { isValue: false, namespaceURI: ie, localName: Se.substring(2) };
     if (Se.includes(":")) {
-      const [Pe, Le] = Se.split(":");
-      return { isValue: false, namespaceURI: Pe === "*" ? ie : se(Pe) || ie, localName: Le };
+      const [Fe, Le] = Se.split(":");
+      return { isValue: false, namespaceURI: Fe === "*" ? ie : se(Fe) || ie, localName: Le };
     }
     return { isValue: false, namespaceURI: ie, localName: Se };
   }, de = splitSteps(oe).filter((Ee) => Ee.nameTest !== ".");
@@ -18280,82 +18066,82 @@ function createNodes(oe, ee, ne) {
   if (fe.nameTest && fe.nameTest !== "." && !fe.nameTest.trim().startsWith("@") && fe.predicates.length === 0 && ee.children) {
     const Ee = he(fe.nameTest);
     if (!Ee.isValue) {
-      const Se = Ee.namespaceURI || null, Pe = Array.from(ee.children).find((Le) => Le.localName === Ee.localName && (Le.namespaceURI || null) === Se);
-      if (Pe) {
+      const Se = Ee.namespaceURI || null, Fe = Array.from(ee.children).find((Le) => Le.localName === Ee.localName && (Le.namespaceURI || null) === Se);
+      if (Fe) {
         const Le = de.slice(1);
         if (!Le.length) return null;
-        const $e = Le.map((Ge) => `${Ge.nameTest}${Ge.predicates.map((et) => `[${et}]`).join("")}`).join("/"), Ue = createNodes($e, Pe, ne);
-        return Ue && ((Ue.nodeType === Node.ATTRIBUTE_NODE ? Ue.ownerElement : Ue.parentNode) || (Ue.nodeType === Node.ATTRIBUTE_NODE ? Pe.setAttributeNode(Ue) : typeof ne?._insertCreatedNode == "function" ? ne._insertCreatedNode(Ue, Pe) : Pe.appendChild(Ue))), Ue;
+        const He = Le.map((Qe) => `${Qe.nameTest}${Qe.predicates.map((nt) => `[${nt}]`).join("")}`).join("/"), $e = createNodes(He, Fe, ne);
+        return $e && (($e.nodeType === Node.ATTRIBUTE_NODE ? $e.ownerElement : $e.parentNode) || ($e.nodeType === Node.ATTRIBUTE_NODE ? Fe.setAttributeNode($e) : typeof ne?._insertCreatedNode == "function" ? ne._insertCreatedNode($e, Fe) : Fe.appendChild($e))), $e;
       }
     }
   }
-  const we = (Ee, Se, Pe) => {
-    const { nameTest: Le, predicates: $e } = Ee;
+  const we = (Ee, Se, Fe) => {
+    const { nameTest: Le, predicates: He } = Ee;
     if (!Le || Le === ".") return { action: "continue", element: Se };
-    const Ue = he(Le);
-    if (!isValidName(Ue.localName)) return console.warn(`Creating node for the XPath ${oe} failed because the part ${Ue.localName} is not a valid Name.`), { action: "abort" };
-    if (Ue.isValue) {
+    const $e = he(Le);
+    if (!isValidName($e.localName)) return console.warn(`Creating node for the XPath ${oe} failed because the part ${$e.localName} is not a valid Name.`), { action: "abort" };
+    if ($e.isValue) {
       if (!Se) {
-        if (Pe && Ue.value !== null) return { action: "abort" };
-        const et = ce.createAttribute(Ue.localName);
-        return et.value = Ue.value ?? "", { action: "return", attr: et };
+        if (Fe && $e.value !== null) return { action: "abort" };
+        const nt = ce.createAttribute($e.localName);
+        return nt.value = $e.value ?? "", { action: "return", attr: nt };
       }
-      return Pe && Ue.value !== null ? { action: "abort" } : (Se.setAttribute(Ue.localName, Ue.value ?? ""), { action: "continue", element: Se });
+      return Fe && $e.value !== null ? { action: "abort" } : (Se.setAttribute($e.localName, $e.value ?? ""), { action: "continue", element: Se });
     }
-    const Ge = Ue.namespaceURI ? ce.createElementNS(Ue.namespaceURI, Ue.localName) : ce.createElement(Ue.localName);
-    for (const et of $e) {
-      const Ke = parsePredicate(et);
-      if (!Ke) return console.warn(`Creating node for the XPath ${oe} failed because the part ${et} could not be processed.`), { action: "abort" };
-      if (Ke.form === "valueTest") if (Ke.found.name.startsWith("@")) {
-        const at = Ke.found.name.substring(1), Ct = at.includes(":") ? at.split(":")[1] : at;
-        Ge.setAttribute(Ct, Ke.found.value);
+    const Qe = $e.namespaceURI ? ce.createElementNS($e.namespaceURI, $e.localName) : ce.createElement($e.localName);
+    for (const nt of He) {
+      const it = parsePredicate(nt);
+      if (!it) return console.warn(`Creating node for the XPath ${oe} failed because the part ${nt} could not be processed.`), { action: "abort" };
+      if (it.form === "valueTest") if (it.found.name.startsWith("@")) {
+        const ut = it.found.name.substring(1), Ct = ut.includes(":") ? ut.split(":")[1] : ut;
+        Qe.setAttribute(Ct, it.found.value);
       } else {
-        const at = he(Ke.found.name);
-        if (!isValidName(at.localName)) return console.warn(`Creating node for the XPath ${oe} failed because the part ${et} could not be processed.`), { action: "abort" };
-        Ge.appendChild(ce.createElementNS(at.namespaceURI, Ke.found.name)).append(Ke.found.value);
+        const ut = he(it.found.name);
+        if (!isValidName(ut.localName)) return console.warn(`Creating node for the XPath ${oe} failed because the part ${nt} could not be processed.`), { action: "abort" };
+        Qe.appendChild(ce.createElementNS(ut.namespaceURI, it.found.name)).append(it.found.value);
       }
       else {
-        const Fe = Ke.found;
-        let at = Ge;
-        for (const St of Fe) {
-          const rn = we(St, at, false);
+        const Be = it.found;
+        let ut = Qe;
+        for (const St of Be) {
+          const rn = we(St, ut, false);
           if (rn.action === "abort") return rn;
-          rn.action === "continue" && (at = rn.element);
+          rn.action === "continue" && (ut = rn.element);
         }
-        const { comparison: Ct } = Ke;
+        const { comparison: Ct } = it;
         if (Ct && Ct.operator === "=") {
           let St = Ct.value;
           if (Ct.kind === "expression") {
-            let Ye = [];
+            let Je = [];
             try {
-              Ye = evaluateXPathToStrings(Ct.value, ee, ne);
+              Je = evaluateXPathToStrings(Ct.value, ee, ne);
             } catch {
-              Ye = [];
+              Je = [];
             }
-            if (!Ye.length) return console.warn(`Creating node for the XPath ${oe} failed because ${Ct.value} in ${et} does not select anything.`), { action: "abort" };
-            if (St = String(Ye[0] ?? ""), St === "") return { action: "abort" };
+            if (!Je.length) return console.warn(`Creating node for the XPath ${oe} failed because ${Ct.value} in ${nt} does not select anything.`), { action: "abort" };
+            if (St = String(Je[0] ?? ""), St === "") return { action: "abort" };
           }
-          const rn = Fe[Fe.length - 1];
-          rn.nameTest.startsWith("@") ? at.setAttribute(he(rn.nameTest).localName, St) : at.textContent = St;
+          const rn = Be[Be.length - 1];
+          rn.nameTest.startsWith("@") ? ut.setAttribute(he(rn.nameTest).localName, St) : ut.textContent = St;
         }
       }
     }
-    return Se && Se.appendChild(Ge), Se = Ge, { action: "continue", element: Ge };
+    return Se && Se.appendChild(Qe), Se = Qe, { action: "continue", element: Qe };
   };
-  let be = null, Ne = null;
+  let be = null, Te = null;
   for (const Ee of de) {
     const Se = we(Ee, be, true);
     switch (Se.action) {
       case "abort":
         return null;
       case "return":
-        return Se.attr ?? Ne;
+        return Se.attr ?? Te;
       case "continue":
-        be || (Ne = Se.element), be = Se.element;
+        be || (Te = Se.element), be = Se.element;
         break;
     }
   }
-  return Ne;
+  return Te;
 }
 const VOLATILE_EXPR = /\$|\?|\b(?:index|event|depends|context|current|element|log|logtree|parse|fore-attr|local-date|local-dateTime|position|last|random|uuid|id|doc|collection|unparsed-text)\s*\(|\bcurrent-(?:date|time|dateTime)|\b(?!(?:fn|math|map|array|xs|xf|xsl)\b)[\w-]+:[\w-]+\s*\(/;
 class TemplateDependencyTracker {
@@ -18387,7 +18173,7 @@ class TemplateDependencyTracker {
   }
   createFacade() {
     const ee = /* @__PURE__ */ new Set();
-    return { facade: new DependencyNotifyingDomFacade((ie) => ee.add(ie), null, { touchOrigin: true }), touched: ee };
+    return { facade: new DependencyNotifyingDomFacade((ie) => ee.add(ie), { touchOrigin: true }), touched: ee };
   }
   _isObserved(ee) {
     const ne = ee.nodeType === Node.ATTRIBUTE_NODE ? ee.ownerElement : ee;
@@ -18419,7 +18205,7 @@ class TemplateDependencyTracker {
 const dirtyStates = { CLEAN: "clean", DIRTY: "dirty" }, Zt = class Zt2 extends HTMLElement {
   constructor() {
     super();
-    Vt(this, "_onSlotChange", async (ne2) => {
+    zt(this, "_onSlotChange", async (ne2) => {
       const ie2 = ne2.currentTarget;
       if (!(ie2 instanceof HTMLSlotElement) || this.inited) return;
       try {
@@ -18439,15 +18225,13 @@ const dirtyStates = { CLEAN: "clean", DIRTY: "dirty" }, Zt = class Zt2 extends H
       if (!he.inited) {
         console.info(`%cFore running ... ${this.id ? "#" + this.id : ""}`, "background:#64b5f6; color:white; padding:.5rem; display:inline-block; white-space: nowrap; border-radius:0.3rem;width:100%;");
         const de = /* @__PURE__ */ new Map();
-        (function ge(we) {
-          for (const be of we.children) "setInScopeVariables" in be && be.setInScopeVariables(de), ge(be);
-        })(this), he.inScopeVariables = de;
+        registerVariables(this, de), he.inScopeVariables = de;
         const fe = Array.from(this.querySelectorAll("fx-functionlib"));
         await Promise.all(fe.map((ge) => ge.readyPromise || Promise.resolve())), this.debugInfo.modelConstructStartedAt = performance.now(), await he.modelConstruct(), this.debugInfo.modelConstructDoneAt = performance.now(), console.log("varbindings ", this._instanceVarBindings), this._handleModelConstructDone();
       }
       this._createRepeatsFromAttributes(), this.inited = true;
     });
-    this.version = "Version: 5.2.0 - built on 2026-10-28", this.model = null, this.inited = false, this._initGatesPromise = null, this._warnedWaitForDeprecation = false, this._srcLoadPromise = null, this.addEventListener("message", this._displayMessage), this.addEventListener("error", this._logError), this.addEventListener("warn", this._displayWarning), window.addEventListener("compute-exception", (se) => {
+    this.version = "Version: 5.3.0 - built on 2026-12-09", this.model = null, this.inited = false, this._initGatesPromise = null, this._warnedWaitForDeprecation = false, this._srcLoadPromise = null, this.addEventListener("message", this._displayMessage), this.addEventListener("error", this._logError), this.addEventListener("warn", this._displayWarning), window.addEventListener("compute-exception", (se) => {
       console.error("circular dependency: ", se);
     }), this.ready = false, this.storedTemplateExpressionByNode = /* @__PURE__ */ new Map(), this._templateTracker = new TemplateDependencyTracker(() => (this.getModel?.()?.instances ?? []).map((se) => se.instanceData)), this.outermostHandler = null, this.copiedElements = /* @__PURE__ */ new WeakSet(), this.dirtyState = dirtyStates.CLEAN, this.showConfirmation = false, this.isRefreshPhase = false, this.batchedNotifications = /* @__PURE__ */ new Set();
     const ne = `
@@ -18919,8 +18703,25 @@ const dirtyStates = { CLEAN: "clean", DIRTY: "dirty" }, Zt = class Zt2 extends H
         }
         this._processTemplateExpression({ node: ne, expr: this.storedTemplateExpressionByNode.get(ne) });
       }
+      this._updateOutputValues();
     } finally {
       this._templateTracker.end();
+    }
+  }
+  _updateOutputValues() {
+    const ne = this._templateTracker;
+    for (const ie of this.querySelectorAll("fx-output[value]")) {
+      if (ie.closest("fx-fore") !== this || ie.closest("[nonrelevant]") || typeof ie.updateValue != "function") continue;
+      const se = ie.getAttribute("value");
+      if (!ne.canTrack(se, ie)) {
+        ie.updateValue();
+        continue;
+      }
+      const ce = [getInScopeContext(ie, se)];
+      if (!ne.isFresh(ie, ce)) {
+        const { facade: he, touched: de } = ne.createFacade();
+        ie.updateValue(he, ce[0]), ne.record(ie, ce, de);
+      }
     }
   }
   _processTemplateExpression(ne) {
@@ -18943,8 +18744,8 @@ const dirtyStates = { CLEAN: "clean", DIRTY: "dirty" }, Zt = class Zt2 extends H
     if (ie.nodeType === Node.ATTRIBUTE_NODE) {
       const Se = ie.ownerElement;
       if (Se && Se.localName === "fx-insert" && ie.name === "origin") {
-        const Pe = String(ie.value ?? "").trim();
-        if (Pe.startsWith("{") && Pe.endsWith("}") || Pe.startsWith("[") && Pe.endsWith("]")) return;
+        const Fe = String(ie.value ?? "").trim();
+        if (Fe.startsWith("{") && Fe.endsWith("}") || Fe.startsWith("[") && Fe.endsWith("]")) return;
       }
     }
     const se = ie.nodeType === Node.ATTRIBUTE_NODE ? ie.ownerElement : ie.nodeType === Node.TEXT_NODE ? ie.parentElement || ie.parentNode : ie, ce = se && se.nodeType === Node.ELEMENT_NODE ? se : this, he = this._templateTracker, de = he.canTrack(String(ne ?? ""), ce);
@@ -18953,16 +18754,19 @@ const dirtyStates = { CLEAN: "clean", DIRTY: "dirty" }, Zt = class Zt2 extends H
       if (fe = (String(ne ?? "").match(/{[^}]*}/g) || []).map((Se) => Se === "{}" ? null : getInScopeContext(ie, Se.substring(1, Se.length - 1))), he.isFresh(ie, fe)) return;
       ({ facade: we, touched: ge } = he.createFacade());
     }
-    let be = !de, Ne = -1;
+    let be = !de, Te = -1;
     const Ee = String(ne ?? "").replace(/{[^}]*}/g, (Se) => {
-      if (Ne += 1, Se === "{}") return Se;
-      const Pe = Se.substring(1, Se.length - 1);
-      let Le = fe ? fe[Ne] : getInScopeContext(ie, Pe);
+      if (Te += 1, Se === "{}") return Se;
+      const Fe = Se.substring(1, Se.length - 1);
+      let Le = fe ? fe[Te] : getInScopeContext(ie, Fe);
       if (!Le && Zt2._isNameOfNonrelevantElement(ie) && (Le = this.getModel().getDefaultContext()), !Le) return be = true, Se;
+      this.templateTextNode = ie.nodeType === Node.TEXT_NODE && ie.parentNode === this ? ie : null;
       try {
-        return evaluateXPathToString(Pe, Le, ce, we);
-      } catch ($e) {
-        return console.warn("ignoring unparseable expr", $e), be = true, Se;
+        return evaluateXPathToString(Fe, Le, ce, we);
+      } catch (He) {
+        return console.warn("ignoring unparseable expr", He), be = true, Se;
+      } finally {
+        this.templateTextNode = null;
       }
     });
     if (be ? he.forget(ie) : he.record(ie, fe, ge), ie.nodeType === Node.ATTRIBUTE_NODE) {
@@ -19064,33 +18868,33 @@ const dirtyStates = { CLEAN: "clean", DIRTY: "dirty" }, Zt = class Zt2 extends H
       if (de) {
         const fe = (be) => {
           if (!be || be.nodeType !== Node.ELEMENT_NODE) return null;
-          let Ne = be;
-          for (; Ne.parentNode && Ne.parentNode !== ie; ) Ne = Ne.parentNode;
-          return Ne.parentNode === ie && Ne !== ne ? Ne : null;
+          let Te = be;
+          for (; Te.parentNode && Te.parentNode !== ie; ) Te = Te.parentNode;
+          return Te.parentNode === ie && Te !== ne ? Te : null;
         }, ge = (be) => {
-          const Ne = be.ref, Ee = /^(?:[\w.-]+:)?([\w.-]+)$/.exec(Ne || ""), Se = Ee ? Array.from(ie.children).filter((Pe) => Pe !== ne && Pe.localName === Ee[1]) : null;
+          const Te = be.ref, Ee = /^(?:[\w.-]+:)?([\w.-]+)$/.exec(Te || ""), Se = Ee ? Array.from(ie.children).filter((Fe) => Fe !== ne && Fe.localName === Ee[1]) : null;
           if (Se && Se.length === 0) return [];
-          if (Se && !Ne.includes(":")) return Se;
+          if (Se && !Te.includes(":")) return Se;
           try {
-            return evaluateXPathToNodes(Ne, ie, be).filter((Pe) => Pe !== ne && Pe.parentNode === ie);
+            return evaluateXPathToNodes(Te, ie, be).filter((Fe) => Fe !== ne && Fe.parentNode === ie);
           } catch {
             return [];
           }
         }, we = (be) => {
           if (be.nodeName !== "FX-BIND") return [];
-          const Ne = [];
+          const Te = [];
           return Array.isArray(be.nodeset) && be.nodeset.forEach((Ee) => {
             const Se = fe(Ee);
-            Se && !Ne.includes(Se) && Ne.push(Se);
-          }), Ne.length ? Ne : ge(be);
+            Se && !Te.includes(Se) && Te.push(Se);
+          }), Te.length ? Te : ge(be);
         };
         for (let be = de.previousElementSibling; be; be = be.previousElementSibling) {
-          const Ne = we(be);
-          if (Ne.length) return Ne[Ne.length - 1];
+          const Te = we(be);
+          if (Te.length) return Te[Te.length - 1];
         }
         for (let be = de.nextElementSibling; be; be = be.nextElementSibling) {
-          const Ne = we(be);
-          if (Ne.length) return Ne[0].previousSibling;
+          const Te = we(be);
+          if (Te.length) return Te[0].previousSibling;
         }
         if (de.previousElementSibling) return ne.previousElementSibling;
       }
@@ -19119,8 +18923,8 @@ const dirtyStates = { CLEAN: "clean", DIRTY: "dirty" }, Zt = class Zt2 extends H
       if (Ee.nodeType) return Ee;
       if (Array.isArray(Ee)) return Ee.find((Se) => Se && ie(Se) && Se.nodeType) || null;
       if (typeof Ee.length == "number" && typeof Ee.item == "function") for (let Se = 0; Se < Ee.length; Se += 1) {
-        const Pe = Ee.item(Se);
-        if (Pe && ie(Pe) && Pe.nodeType) return Pe;
+        const Fe = Ee.item(Se);
+        if (Fe && ie(Fe) && Fe.nodeType) return Fe;
       }
       return null;
     }, fe = (Ee) => {
@@ -19132,52 +18936,52 @@ const dirtyStates = { CLEAN: "clean", DIRTY: "dirty" }, Zt = class Zt2 extends H
       if (typeof Ee[Symbol.iterator] == "function") for (const Se of Ee) return !(Se && ie(Se) && Se.nodeType);
       return false;
     }, ge = (Ee) => se(Ee.nodeset) || Ee.nodeName === "FX-REPEAT" && fe(Ee.nodeset) ? true : he(Ee.ref) ? !!(typeof Ee.getModelItem == "function" ? Ee.getModelItem() : null)?.node : false, we = (Ee, Se) => {
-      const Pe = typeof Ee.getInScopeContext == "function" ? de(Ee.getInScopeContext()) : null;
-      if (Pe) return Pe;
+      const Fe = typeof Ee.getInScopeContext == "function" ? de(Ee.getInScopeContext()) : null;
+      if (Fe) return Fe;
       const Le = de(getInScopeContext(Ee, "."));
       if (Le) return Le;
-      const $e = de(getInScopeContext(Ee, Ee.ref));
-      return $e || de(Se);
+      const He = de(getInScopeContext(Ee, Ee.ref));
+      return He || de(Se);
     }, be = Array.from(ne.querySelectorAll("fx-control[ref],fx-upload[ref],fx-group[ref],fx-repeat[ref], fx-switch[ref], fx-output[ref]")).filter((Ee) => {
       if (Ee.nodeName !== "FX-REPEAT") return true;
       const Se = String(Ee.getAttribute("ref") || "").trim();
       return Se.startsWith("(") ? false : ce(Se);
     });
     ne.matches && ne.matches("fx-repeatitem") && de(ne.nodeset) && be.unshift(ne), console.log("_initData", be);
-    let Ne = false;
+    let Te = false;
     for (let Ee = 0; Ee < be.length; Ee++) {
       const Se = be[Ee];
       if (!Se.matches("fx-repeatitem") && !Se.parentNode.closest("fx-control") && Se.evalInContext(), Se.nodeName === "FX-REPEAT" && fe(Se.nodeset) || ge(Se) || !ce(Se.ref) || Se.closest("fx-fore") !== this) continue;
-      const Pe = be[Ee - 1];
-      if (Pe && Pe.contains(Se)) {
-        const Fe = de(Pe.nodeset) || de(this.getModel().getDefaultContext()), at = we(Se, Fe), Ct = Se.ref, St = this._createNodes(Ct, at || Fe);
-        if (!St || !Fe) continue;
-        if (Ne = true, !this._isNodeAlreadyAttached(St)) if (St.nodeType === Node.ATTRIBUTE_NODE) Fe.setAttributeNode(St);
+      const Fe = be[Ee - 1];
+      if (Fe && Fe.contains(Se)) {
+        const Be = de(Fe.nodeset) || de(this.getModel().getDefaultContext()), ut = we(Se, Be), Ct = Se.ref, St = this._createNodes(Ct, ut || Be);
+        if (!St || !Be) continue;
+        if (Te = true, !this._isNodeAlreadyAttached(St)) if (St.nodeType === Node.ATTRIBUTE_NODE) Be.setAttributeNode(St);
         else {
-          const rn = this._findReferenceNodeForNewElement(St, Fe, null);
-          rn ? rn.after(St) : Fe.prepend(St);
+          const rn = this._findReferenceNodeForNewElement(St, Be, null);
+          rn ? rn.after(St) : Be.prepend(St);
         }
         Se.evalInContext(), Se.nodeName !== "FX-REPEAT" && Se.getModelItem()?.bind?.evalInContext();
         continue;
       }
       const Le = XPathUtil.getParentBindingElement(Se);
-      let $e = null, Ue;
-      !Le || !Le.nodeset ? Ue = this.getModel().getDefaultContext() : Ue = de(Le.nodeset) || this.getModel().getDefaultContext();
-      for (let Fe = Ee - 1; Fe > 0; --Fe) {
-        const at = be[Fe];
-        if (!(at.nodeset && !("nodeType" in at.nodeset)) && XPathUtil.getParentBindingElement(at) === Le) {
-          const Ct = at.getModelItem?.()?.node, St = Ct?.nodeType === Node.ATTRIBUTE_NODE ? Ct.ownerElement : Ct;
-          if (St && Ue?.contains && !Ue.contains(St)) continue;
-          $e = at;
+      let He = null, $e;
+      !Le || !Le.nodeset ? $e = this.getModel().getDefaultContext() : $e = de(Le.nodeset) || this.getModel().getDefaultContext();
+      for (let Be = Ee - 1; Be > 0; --Be) {
+        const ut = be[Be];
+        if (!(ut.nodeset && !("nodeType" in ut.nodeset)) && XPathUtil.getParentBindingElement(ut) === Le) {
+          const Ct = ut.getModelItem?.()?.node, St = Ct?.nodeType === Node.ATTRIBUTE_NODE ? Ct.ownerElement : Ct;
+          if (St && $e?.contains && !$e.contains(St)) continue;
+          He = ut;
           break;
         }
       }
-      const Ge = Se.ref, et = we(Se, Ue), Ke = this._createNodes(Ge, et || Ue);
-      if (Ke) {
-        if (Ne = true, !this._isNodeAlreadyAttached(Ke)) if (Ke.nodeType === Node.ATTRIBUTE_NODE) Ue.setAttributeNode(Ke);
+      const Qe = Se.ref, nt = we(Se, $e), it = this._createNodes(Qe, nt || $e);
+      if (it) {
+        if (Te = true, !this._isNodeAlreadyAttached(it)) if (it.nodeType === Node.ATTRIBUTE_NODE) $e.setAttributeNode(it);
         else {
-          let Fe = this._findReferenceNodeForNewElement(Ke, Ue, $e);
-          Fe ? Fe.nodeType === Node.DOCUMENT_NODE ? Fe.firstElementChild.append(Ke) : Fe.after(Ke) : Ue.prepend(Ke);
+          let Be = this._findReferenceNodeForNewElement(it, $e, He);
+          Be ? Be.nodeType === Node.DOCUMENT_NODE ? Be.firstElementChild.append(it) : Be.after(it) : $e.prepend(it);
         }
         if (Se.evalInContext(), Se.getModelItem()?.bind?.evalInContext(), !ge(Se)) {
           console.warn("create-nodes: could not resolve bound after node creation, skipping", Se);
@@ -19185,7 +18989,7 @@ const dirtyStates = { CLEAN: "clean", DIRTY: "dirty" }, Zt = class Zt2 extends H
         }
       }
     }
-    if (Ne && ne !== this && this.getModel().querySelector("fx-bind")) {
+    if (Te && ne !== this && this.getModel().querySelector("fx-bind")) {
       const Ee = this.getModel(), Se = Ee._initDataRoot;
       if (Ee._initDataDepth = (Ee._initDataDepth || 0) + 1, Ee._initDataDepth > 5) console.warn("create-nodes: giving up after repeated node creation, check the refs", ne);
       else {
@@ -19277,7 +19081,7 @@ const dirtyStates = { CLEAN: "clean", DIRTY: "dirty" }, Zt = class Zt2 extends H
     }), this.repeatsFromAttributesCreated = true;
   }
 };
-Vt(Zt, "outermostHandler", null), Vt(Zt, "draggedItem", null), Vt(Zt, "messageAppearances", { toast: {}, banner: { gravity: "top", position: "center", close: true } }), Vt(Zt, "_initEventState", /* @__PURE__ */ new WeakMap());
+zt(Zt, "outermostHandler", null), zt(Zt, "draggedItem", null), zt(Zt, "messageAppearances", { toast: {}, banner: { gravity: "top", position: "center", close: true } }), zt(Zt, "_initEventState", /* @__PURE__ */ new WeakMap());
 let FxFore = Zt;
 customElements.get("fx-fore") || customElements.define("fx-fore", FxFore);
 class Relevance {
@@ -19336,7 +19140,12 @@ class FxSubmission extends ForeElementMixin {
     `;
   }
   async submit() {
-    this._updateCycleDeferredToChain = false, await Fore.dispatch(this, "submit", { submission: this }), await this._submit();
+    this._updateCycleDeferredToChain = false, await Fore.dispatch(this, "submit", { submission: this });
+    try {
+      await this._submit();
+    } finally {
+      this.parameters.clear();
+    }
   }
   async _submit() {
     console.info(`🚀 #${this.id}`), this.evalInContext();
@@ -19361,7 +19170,7 @@ class FxSubmission extends ForeElementMixin {
         const fe = se === "html" && he?.nodeType ? this._cloneHtmlPayload(he) : this._parse(ce, ie);
         await this._handleResponse(fe, ne, "application/xml");
       }
-      console.log("### <<<<< submit-done >>>>>"), await Fore.dispatch(this, "submit-done", {}), this.parameters.clear();
+      console.log("### <<<<< submit-done >>>>>"), await Fore.dispatch(this, "submit-done", {});
       return;
     }
     if (ne.startsWith("localStore:")) {
@@ -19369,7 +19178,7 @@ class FxSubmission extends ForeElementMixin {
         this.replace = "instance";
         const fe = ne.substring(ne.indexOf(":") + 1), ge = localStorage.getItem(fe);
         if (!ge) {
-          Fore.dispatch(this, "submit-error", { status: 400, message: `Error reading key ${fe} from localstorage` }), this.parameters.clear();
+          Fore.dispatch(this, "submit-error", { status: 400, message: `Error reading key ${fe} from localstorage` });
           return;
         }
         const we = this._parse(ge, ie);
@@ -19415,10 +19224,6 @@ class FxSubmission extends ForeElementMixin {
       await Fore.dispatch(this, "submit-done", {});
     } catch (fe) {
       Fore.dispatch(this, "submit-error", { status: 500, error: fe.message });
-    } finally {
-      this.parameters.clear();
-      const fe = document.querySelector("[download]");
-      fe && document.body.removeChild(fe);
     }
   }
   _cloneHtmlPayload(ee) {
@@ -19509,6 +19314,9 @@ class FxSubmission extends ForeElementMixin {
     if (this.instance ? ee = this.model.getInstance(this.instance) : ee = this.model.getInstance("default"), !ee) throw new Error(`target instance not found: ${ee}`);
     return ee;
   }
+  _responseToText(ee) {
+    return typeof ee == "string" ? ee : ee?.nodeType ? new XMLSerializer().serializeToString(ee) : JSON.stringify(ee) ?? "";
+  }
   async _handleResponse(ee, ne, ie, se) {
     const ce = this._getTargetInstance();
     if (this.replace === "instance") {
@@ -19544,7 +19352,9 @@ class FxSubmission extends ForeElementMixin {
       if (!he) throw new Error(`${this.id} needs to specify "target" attribute`);
       he = this.evaluateAttributeTemplateExpression(he, this);
       const de = document.createElement("a");
-      de.setAttribute("download", he), de.setAttribute("href", `data:${ie},${encodeURIComponent(ee)}`), document.body.appendChild(de), de.click();
+      de.setAttribute("download", he);
+      const fe = ee instanceof Blob ? URL.createObjectURL(ee) : null;
+      de.setAttribute("href", fe || `data:${ie},${encodeURIComponent(this._responseToText(ee))}`), document.body.appendChild(de), de.click(), de.remove(), fe && setTimeout(() => URL.revokeObjectURL(fe), 6e4);
       return;
     }
     if ((this.replace === "all" || this.replace === "target") && !(isSameOrigin(ne) && isSameOrigin(se || ne))) {
@@ -19554,10 +19364,12 @@ class FxSubmission extends ForeElementMixin {
     }
     if (this.replace === "all") {
       let he = this._getProperty("target");
-      if (he && (he = this.evaluateAttributeTemplateExpression(he, this)), he && he === "_blank") {
-        const de = window.open("", "_blank");
-        de.document.write(`<pre>${ee}</pre>`), de.document.close();
-      } else document.open(), document.write(ee), document.close(), window.location.href = ne;
+      he && (he = this.evaluateAttributeTemplateExpression(he, this));
+      const de = ee instanceof Blob ? await ee.text() : this._responseToText(ee);
+      if (he && he === "_blank") {
+        const fe = window.open("", "_blank"), ge = typeof ee == "string" ? de : de.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        fe.document.write(`<pre>${ge}</pre>`), fe.document.close();
+      } else document.open(), document.write(de), document.close(), window.location.href = ne;
       return;
     }
     if (this.replace === "target") {
@@ -19566,8 +19378,8 @@ class FxSubmission extends ForeElementMixin {
       const de = document.querySelector(he);
       if (de) {
         if (ie && ie.startsWith("text/html") && (de.innerHTML = ee), this.responseMediatype && this.responseMediatype.startsWith("image/svg")) {
-          const fe = URL.createObjectURL(ee);
-          de.src = fe;
+          const fe = ee?.nodeType ? new Blob([this._responseToText(ee)], { type: "image/svg+xml" }) : ee, ge = URL.createObjectURL(fe);
+          de.src = ge;
         }
       } else Fore.dispatch(this, "submit-error", { message: `targetNode for selector ${he} not found` });
       return;
@@ -19606,7 +19418,9 @@ class FxVariable extends ForeElementMixin {
       try {
         this.valueQuery = this.getAttribute("value") || this.valueQuery || "";
         const ee = getInScopeContext(this, this.valueQuery), ne = evaluateXPath(this.valueQuery, ee, this, this._precedingVariables());
-        this._rawValues = ne, this._value = typedValueFactory$1(ne, domFacade), this.value = this._value;
+        this._rawValues = ne;
+        const ie = ne.map((se) => se?.__jsonlens__ ? se.value : se);
+        this._value = typedValueFactory$1(ie, domFacade), this.value = this._value;
       } finally {
         this._isRefreshing = false;
       }
@@ -19677,7 +19491,7 @@ class AbstractControl extends UIElement {
         return;
       }
       if (this.modelItem = this.getModelItem(), this.modelItem instanceof ModelItem) {
-        if (this.attachObserver(), this.hasAttribute("as") && this.getAttribute("as") === "node" ? (this.modelItem.node = this.nodeset, this.value = this.modelItem.node) : this.value = this.modelItem.value, await this.updateWidgetValue(), this.handleModelItemProperties(), this.getOwnerForm().initialRun && Fore.dispatch(this, "init", {}), !this.getOwnerForm().ready || !(this.localName === "fx-control" || this.localName === "fx-upload")) return;
+        if (this.attachObserver(), this.hasAttribute("as") && this.getAttribute("as") === "node" ? (this.modelItem.node = this.nodeset, this.value = this.modelItem.node) : this.value = this.modelItem.value, await this.updateWidgetValue(), !this.isConnected || (this.handleModelItemProperties(), this.getOwnerForm().initialRun && Fore.dispatch(this, "init", {}), !this.getOwnerForm().ready) || !(this.localName === "fx-control" || this.localName === "fx-upload")) return;
         isDifferent(this.oldVal, ne, this.value) && (this.getModel(), Fore.dispatch(this, "value-changed", { path: this.modelItem.path, value: this.modelItem.value, oldvalue: ne, instanceId: this.modelItem.instanceId, foreId: this.getOwnerForm().id }));
       }
     }
@@ -19698,9 +19512,9 @@ class AbstractControl extends UIElement {
   }
   handleRequired() {
     this.widget = this.getWidget();
-    const ee = this.isRequired(), { bind: ne } = this.modelItem, ie = typeof ne?.hasAttribute == "function" && ne.hasAttribute("required");
+    const ee = this.isRequired(), ne = this.modelItem.binds.some((ie) => typeof ie?.hasAttribute == "function" && ie.hasAttribute("required"));
     if (!this.modelItem.required) {
-      ie && (this.widget.removeAttribute("required"), this.removeAttribute("required"), this._isNativeFormWidget(this.widget) || this.widget.removeAttribute("aria-required"), ee !== this.modelItem.required && this._dispatchEvent("optional"));
+      ne && (this.widget.removeAttribute("required"), this.removeAttribute("required"), this._isNativeFormWidget(this.widget) || this.widget.removeAttribute("aria-required"), ee !== this.modelItem.required && this._dispatchEvent("optional"));
       return;
     }
     (this.visited || this.force) && (this.modelItem.value === "" ? (this.classList.add("isEmpty"), this._toggleValid(false)) : (this.classList.remove("isEmpty"), this._toggleValid(true))), this.widget.setAttribute("required", ""), this.setAttribute("required", ""), this._isNativeFormWidget(this.widget) || this.widget.setAttribute("aria-required", "true"), ee !== this.modelItem.required && this._dispatchEvent("required");
@@ -19731,22 +19545,28 @@ class AbstractControl extends UIElement {
   }
   handleValid() {
     const ee = this.modelItem.value !== "", ie = this.modelItem.required ? ee : true, se = this.modelItem.nativeValid !== false, ce = this.modelItem.constraint && ie && se;
-    if (this.isValid() !== ce) if (ce) this._dispatchEvent("valid"), this.setAttribute("valid", ""), this.removeAttribute("invalid"), this.classList.remove("isEmpty");
-    else {
-      if (this.setAttribute("invalid", ""), this.removeAttribute("valid"), this.modelItem.alerts.length !== 0) {
-        const he = this.querySelector("fx-alert");
-        if (he) he.id = he.id || `fx-alert-${Fore.createUUID()}`, this._addDescribedBy(he.id);
-        else {
-          const { alerts: de } = this.modelItem;
-          de.forEach((fe) => {
-            const ge = document.createElement("fx-alert");
-            ge.id = ge.id || `fx-alert-${Fore.createUUID()}`, ge.innerHTML = fe, this.appendChild(ge), this._addDescribedBy(ge.id);
-          });
-        }
-      }
-      this._dispatchEvent("invalid");
+    this.isValid() !== ce && (ce ? (this._dispatchEvent("valid"), this.setAttribute("valid", ""), this.removeAttribute("invalid"), this.classList.remove("isEmpty")) : (this.setAttribute("invalid", ""), this.removeAttribute("valid"), this._syncModelAlerts(), this._dispatchEvent("invalid"))), !ce && this.isValid() === false && this._syncModelAlerts(), this._syncAriaInvalid();
+  }
+  _syncModelAlerts() {
+    const { alerts: ee } = this.modelItem;
+    if (ee.length === 0) return;
+    const ne = [...this.querySelectorAll("fx-alert")].filter((ce) => !ce.hasAttribute("data-model-alert"));
+    if (ne.length !== 0) {
+      ne.forEach((ce) => {
+        ce.id = ce.id || `fx-alert-${Fore.createUUID()}`, this._addDescribedBy(ce.id);
+      });
+      return;
     }
-    this._syncAriaInvalid();
+    const ie = [...this.querySelectorAll("fx-alert[data-model-alert]")];
+    if (ie.length === ee.length && ie.every((ce, he) => ce.innerHTML === ee[he])) return;
+    const se = this.getWidget?.() || this.widget;
+    ie.forEach((ce) => {
+      const he = (se?.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean);
+      se?.setAttribute("aria-describedby", he.filter((de) => de !== ce.id).join(" ")), ce.remove();
+    }), ee.forEach((ce) => {
+      const he = document.createElement("fx-alert");
+      he.id = `fx-alert-${Fore.createUUID()}`, he.setAttribute("data-model-alert", ""), he.innerHTML = ce, this.appendChild(he), this._addDescribedBy(he.id);
+    });
   }
   handleRelevant() {
     const ee = this.modelItem.node, ne = this.isEnabled();
@@ -19885,7 +19705,7 @@ class FxControl extends AbstractControl {
       de.keyCode === 13 && (de.preventDefault(), this.setValue(this._getValueOfWidget()));
     }), this.updateEvent = "blur");
     const he = () => {
-      this.setValue(this._getValueOfWidget()), this.getModel()?.getEffectiveUndoManager()?.endCoalescingSession();
+      this.setValue(this._getValueOfWidget()), this.getModel()?.getEffectiveUndoManager()?.endCoalescingSession(), this.modelItem && this.getOwnerForm()?.ready && this.handleValid();
     };
     this.debounceDelay ? (ce.addEventListener(this.updateEvent, debounce(this, () => {
       this.setValue(this._getValueOfWidget());
@@ -20047,6 +19867,11 @@ class FxControl extends AbstractControl {
     }
     await Fore.refreshChildren(this, ee);
   }
+  _setWidgetVariable(ee, ne) {
+    [this, ...this.querySelectorAll("*")].forEach((ie) => {
+      ie.inScopeVariables?.set(ee, ne);
+    });
+  }
   _ensureDataSrcInstance(ee, ne) {
     const ie = this.getModel();
     let se = Array.from(ie.children).find((ce) => ce.localName === "fx-instance" && ce.getAttribute("data-src") === ee);
@@ -20075,7 +19900,7 @@ class FxControl extends AbstractControl {
     if (!ne) return;
     const ie = ee.getAttribute("data-id") || "src";
     if (this._dataSrcUrl === ne) return;
-    this._dataSrcUrl = ne, this.inScopeVariables.has(ie) || this.inScopeVariables.set(ie, ee.getAttribute("data-type") === "json" ? [] : typedValueFactory([], domFacade));
+    this._dataSrcUrl = ne, this.inScopeVariables.has(ie) || this._setWidgetVariable(ie, ee.getAttribute("data-type") === "json" ? [] : typedValueFactory([], domFacade));
     const se = this._ensureDataSrcInstance(ne, ee.getAttribute("data-type"));
     try {
       if (await (se._loadPromise ?? Promise.resolve()), !se.hasAttribute("xpath-default-namespace")) {
@@ -20083,7 +19908,7 @@ class FxControl extends AbstractControl {
         fe && se.setAttribute("xpath-default-namespace", fe);
       }
       const ce = se.getDefaultContext();
-      this.inScopeVariables.set(ie, se.type === "json" ? ce : typedValueFactory([ce], domFacade)), this.boundInitialized = false, this.refresh(true);
+      this._setWidgetVariable(ie, se.type === "json" ? ce : typedValueFactory([ce], domFacade)), this.boundInitialized = false, this.refresh(true);
     } catch {
       Fore.dispatch(this, "error", { origin: this, message: `control couldn't load data-src '${ne}'`, level: "Error" });
     }
@@ -20224,18 +20049,11 @@ class FxGroup extends FxContainer {
   handleModelItemProperties() {
     this.handleRelevant();
   }
-  initializeChildren(ee) {
-    Array.from(ee.children).forEach((ie) => {
-      Fore.isUiElement(ie.nodeName) ? ie.init(this.model) : ie.children.length !== 0 && Array.from(ie.children).forEach((ce) => {
-        this.initializeChildren(ce);
-      });
-    }), console.groupEnd();
-  }
   async refresh(ee) {
     return super.refresh(ee), Fore.refreshChildren(this, !!ee);
   }
   activate() {
-    console.log("fx-group.activate() called"), this.removeAttribute("on-demand"), this.style.display = "", this.isBound() && this.refresh(true), Fore.dispatch(this, "show-group", {});
+    this.removeAttribute("on-demand"), this.style.display = "", this.isBound() && this.refresh(true), Fore.dispatch(this, "show-group", {});
   }
 }
 customElements.get("fx-group") || window.customElements.define("fx-group", FxGroup);
@@ -20542,54 +20360,54 @@ const html$1 = freeze(["a", "abbr", "acronym", "address", "area", "article", "as
 };
 function createDOMPurify() {
   let oe = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : getGlobal();
-  const ee = (Je) => createDOMPurify(Je);
+  const ee = (We) => createDOMPurify(We);
   if (ee.version = "3.4.17", ee.removed = [], !oe || !oe.document || oe.document.nodeType !== NODE_TYPE.document || !oe.Element) return ee.isSupported = false, ee;
   let ne = oe.document;
   const ie = ne, se = ie.currentScript;
   oe.DocumentFragment;
   const ce = oe.HTMLTemplateElement, he = oe.Node, de = oe.Element, fe = oe.NodeFilter;
   oe.NamedNodeMap === void 0 && (oe.NamedNodeMap || oe.MozNamedAttrMap), oe.HTMLFormElement;
-  const ge = oe.DOMParser, we = oe.trustedTypes, be = de.prototype, Ne = lookupGetter(be, "cloneNode"), Ee = lookupGetter(be, "remove"), Se = lookupGetter(be, "removeAttributeNode"), Pe = lookupGetter(be, "nextSibling"), Le = lookupGetter(be, "childNodes"), $e = lookupGetter(be, "parentNode"), Ue = lookupGetter(be, "shadowRoot"), Ge = lookupGetter(be, "attributes"), et = he && he.prototype ? lookupGetter(he.prototype, "nodeType") : null, Ke = he && he.prototype ? lookupGetter(he.prototype, "nodeName") : null, Fe = he && he.prototype ? lookupGetter(he.prototype, "ownerDocument") : null, at = function(Ce) {
-    return et ? et(Ce) : Ce.nodeType;
+  const ge = oe.DOMParser, we = oe.trustedTypes, be = de.prototype, Te = lookupGetter(be, "cloneNode"), Ee = lookupGetter(be, "remove"), Se = lookupGetter(be, "removeAttributeNode"), Fe = lookupGetter(be, "nextSibling"), Le = lookupGetter(be, "childNodes"), He = lookupGetter(be, "parentNode"), $e = lookupGetter(be, "shadowRoot"), Qe = lookupGetter(be, "attributes"), nt = he && he.prototype ? lookupGetter(he.prototype, "nodeType") : null, it = he && he.prototype ? lookupGetter(he.prototype, "nodeName") : null, Be = he && he.prototype ? lookupGetter(he.prototype, "ownerDocument") : null, ut = function(Ce) {
+    return nt ? nt(Ce) : Ce.nodeType;
   }, Ct = function(Ce) {
-    return Ke ? Ke(Ce) : Ce.nodeName;
+    return it ? it(Ce) : Ce.nodeName;
   }, St = lookupAccessor(be, "namespaceURI"), rn = function(Ce) {
     return St ? St(Ce) : Ce.namespaceURI;
   };
   if (typeof ce == "function") {
-    const Je = ne.createElement("template");
-    Je.content && Je.content.ownerDocument && (ne = Je.content.ownerDocument);
+    const We = ne.createElement("template");
+    We.content && We.content.ownerDocument && (ne = We.content.ownerDocument);
   }
-  let Ye, Qe = "", Mr, Ie = false, Tr = 0;
+  let Je, Ye = "", Mr, Ie = false, Tr = 0;
   const Nr = function() {
     if (Tr > 0) throw typeErrorCreate('A configured TRUSTED_TYPES_POLICY callback (createHTML or createScriptURL) must not call DOMPurify.sanitize, as that causes infinite recursion. Do not pass a policy whose callbacks wrap DOMPurify as TRUSTED_TYPES_POLICY; see the "DOMPurify and Trusted Types" section of the README.');
   }, Dn = function(Ce) {
     Nr(), Tr++;
     try {
-      return Ye.createHTML(Ce);
+      return Je.createHTML(Ce);
     } finally {
       Tr--;
     }
   }, Dt = function(Ce) {
     Nr(), Tr++;
     try {
-      return Ye.createScriptURL(Ce);
+      return Je.createScriptURL(Ce);
     } finally {
       Tr--;
     }
   }, hs = function() {
     return Ie || (Mr = _createTrustedTypesPolicy(we, se), Ie = true), Mr;
-  }, wn = ne, gn = wn.implementation, sr = wn.createNodeIterator, ds = wn.createDocumentFragment, Ze = wn.getElementsByTagName, ut = ie.importNode;
+  }, wn = ne, gn = wn.implementation, sr = wn.createNodeIterator, ds = wn.createDocumentFragment, Ke = wn.getElementsByTagName, ct = ie.importNode;
   let ft = _createHooksMap();
-  ee.isSupported = typeof entries == "function" && typeof $e == "function" && gn && gn.createHTMLDocument !== void 0;
-  const Gt = MUSTACHE_EXPR, Cr = ERB_EXPR, Mn = TMPLIT_EXPR, Te = DATA_ATTR, Xt = ARIA_ATTR, mn = IS_SCRIPT_OR_DATA, Ws = ATTR_WHITESPACE, or = CUSTOM_ELEMENT;
-  let ps = IS_ALLOWED_URI, qt = null;
+  ee.isSupported = typeof entries == "function" && typeof He == "function" && gn && gn.createHTMLDocument !== void 0;
+  const Ht = MUSTACHE_EXPR, Cr = ERB_EXPR, Mn = TMPLIT_EXPR, Ne = DATA_ATTR, jt = ARIA_ATTR, mn = IS_SCRIPT_OR_DATA, Ws = ATTR_WHITESPACE, or = CUSTOM_ELEMENT;
+  let ps = IS_ALLOWED_URI, Xt = null;
   const Ln = addToSet({}, [...html$1, ...svg$1, ...svgFilters, ...mathMl$1, ...text]);
   let Lt = null;
   const fs = addToSet({}, [...html, ...svg, ...mathMl, ...xml]);
-  let Fn = Object.seal(create(null, { tagNameCheck: { writable: true, configurable: false, enumerable: true, value: null }, attributeNameCheck: { writable: true, configurable: false, enumerable: true, value: null }, allowCustomizedBuiltInElements: { writable: true, configurable: false, enumerable: true, value: false } })), Lr = null, cn = null;
+  let Bn = Object.seal(create(null, { tagNameCheck: { writable: true, configurable: false, enumerable: true, value: null }, attributeNameCheck: { writable: true, configurable: false, enumerable: true, value: null }, allowCustomizedBuiltInElements: { writable: true, configurable: false, enumerable: true, value: false } })), Lr = null, cn = null;
   const An = Object.seal(create(null, { tagCheck: { writable: true, configurable: false, enumerable: true, value: null }, attributeCheck: { writable: true, configurable: false, enumerable: true, value: null } }));
-  let Sr = true, Zr = true, $n = false, en = true, Bn = false, ar = true, yt = false, zn = false, lr = null, Ir = null, ei = false, tn = false, xi = false, Ft = false, It = true, Or = false;
+  let Sr = true, Zr = true, $n = false, en = true, Fn = false, ar = true, yt = false, zn = false, lr = null, Ir = null, ei = false, tn = false, xi = false, Bt = false, It = true, Or = false;
   const Ai = "user-content-";
   let Un = true, ti = false, cr = null, Rn = {}, Qn = null;
   const $r = addToSet({}, ["annotation-xml", "audio", "colgroup", "desc", "foreignobject", "head", "iframe", "math", "mi", "mn", "mo", "ms", "mtext", "noembed", "noframes", "noscript", "plaintext", "script", "selectedcontent", "style", "svg", "template", "thead", "title", "video", "xmp"]);
@@ -20605,75 +20423,75 @@ function createDOMPurify() {
   const Vn = addToSet({}, ["title", "style", "font", "a", "script"]);
   let vn = null;
   const Ni = ["application/xhtml+xml", "text/html"], Ci = "text/html";
-  let Kt = null, Fr = null;
+  let Yt = null, Br = null;
   const Si = ne.createElement("form"), Js = function(Ce) {
     return Ce instanceof RegExp || Ce instanceof Function;
   }, Gr = function() {
     let Ce = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : {};
-    if (Fr && Fr === Ce) return;
-    (!Ce || typeof Ce != "object") && (Ce = {}), Ce = clone(Ce), vn = Ni.indexOf(Ce.PARSER_MEDIA_TYPE) === -1 ? Ci : Ce.PARSER_MEDIA_TYPE, Kt = vn === "application/xhtml+xml" ? stringToString : stringToLowerCase, qt = _resolveSetOption(Ce, "ALLOWED_TAGS", Ln, { transform: Kt }), Lt = _resolveSetOption(Ce, "ALLOWED_ATTR", fs, { transform: Kt }), Dr = _resolveSetOption(Ce, "ALLOWED_NAMESPACES", ln, { transform: stringToString }), Ur = _resolveSetOption(Ce, "ADD_URI_SAFE_ATTR", ni, { transform: Kt, base: ni }), ms = _resolveSetOption(Ce, "ADD_DATA_URI_TAGS", gs, { transform: Kt, base: gs }), Qn = _resolveSetOption(Ce, "FORBID_CONTENTS", $r, { transform: Kt }), Lr = _resolveSetOption(Ce, "FORBID_TAGS", clone({}), { transform: Kt }), cn = _resolveSetOption(Ce, "FORBID_ATTR", clone({}), { transform: Kt }), Rn = objectHasOwnProperty(Ce, "USE_PROFILES") ? Ce.USE_PROFILES && typeof Ce.USE_PROFILES == "object" ? clone(Ce.USE_PROFILES) : Ce.USE_PROFILES : false, Sr = Ce.ALLOW_ARIA_ATTR !== false, Zr = Ce.ALLOW_DATA_ATTR !== false, $n = Ce.ALLOW_UNKNOWN_PROTOCOLS || false, en = Ce.ALLOW_SELF_CLOSE_IN_ATTR !== false, Bn = Ce.SAFE_FOR_TEMPLATES || false, ar = Ce.SAFE_FOR_XML !== false, yt = Ce.WHOLE_DOCUMENT || false, tn = Ce.RETURN_DOM || false, xi = Ce.RETURN_DOM_FRAGMENT || false, Ft = Ce.RETURN_TRUSTED_TYPE || false, ei = Ce.FORCE_BODY || false, It = Ce.SANITIZE_DOM !== false, Or = Ce.SANITIZE_NAMED_PROPS || false, Un = Ce.KEEP_CONTENT !== false, ti = Ce.IN_PLACE || false, ps = isRegex(Ce.ALLOWED_URI_REGEXP) ? Ce.ALLOWED_URI_REGEXP : IS_ALLOWED_URI, hn = typeof Ce.NAMESPACE == "string" ? Ce.NAMESPACE : un, Zn = _resolveObjectOption(Ce, "MATHML_TEXT_INTEGRATION_POINTS", () => addToSet({}, Hr)), Ti = _resolveObjectOption(Ce, "HTML_INTEGRATION_POINTS", () => addToSet({}, Ei));
+    if (Br && Br === Ce) return;
+    (!Ce || typeof Ce != "object") && (Ce = {}), Ce = clone(Ce), vn = Ni.indexOf(Ce.PARSER_MEDIA_TYPE) === -1 ? Ci : Ce.PARSER_MEDIA_TYPE, Yt = vn === "application/xhtml+xml" ? stringToString : stringToLowerCase, Xt = _resolveSetOption(Ce, "ALLOWED_TAGS", Ln, { transform: Yt }), Lt = _resolveSetOption(Ce, "ALLOWED_ATTR", fs, { transform: Yt }), Dr = _resolveSetOption(Ce, "ALLOWED_NAMESPACES", ln, { transform: stringToString }), Ur = _resolveSetOption(Ce, "ADD_URI_SAFE_ATTR", ni, { transform: Yt, base: ni }), ms = _resolveSetOption(Ce, "ADD_DATA_URI_TAGS", gs, { transform: Yt, base: gs }), Qn = _resolveSetOption(Ce, "FORBID_CONTENTS", $r, { transform: Yt }), Lr = _resolveSetOption(Ce, "FORBID_TAGS", clone({}), { transform: Yt }), cn = _resolveSetOption(Ce, "FORBID_ATTR", clone({}), { transform: Yt }), Rn = objectHasOwnProperty(Ce, "USE_PROFILES") ? Ce.USE_PROFILES && typeof Ce.USE_PROFILES == "object" ? clone(Ce.USE_PROFILES) : Ce.USE_PROFILES : false, Sr = Ce.ALLOW_ARIA_ATTR !== false, Zr = Ce.ALLOW_DATA_ATTR !== false, $n = Ce.ALLOW_UNKNOWN_PROTOCOLS || false, en = Ce.ALLOW_SELF_CLOSE_IN_ATTR !== false, Fn = Ce.SAFE_FOR_TEMPLATES || false, ar = Ce.SAFE_FOR_XML !== false, yt = Ce.WHOLE_DOCUMENT || false, tn = Ce.RETURN_DOM || false, xi = Ce.RETURN_DOM_FRAGMENT || false, Bt = Ce.RETURN_TRUSTED_TYPE || false, ei = Ce.FORCE_BODY || false, It = Ce.SANITIZE_DOM !== false, Or = Ce.SANITIZE_NAMED_PROPS || false, Un = Ce.KEEP_CONTENT !== false, ti = Ce.IN_PLACE || false, ps = isRegex(Ce.ALLOWED_URI_REGEXP) ? Ce.ALLOWED_URI_REGEXP : IS_ALLOWED_URI, hn = typeof Ce.NAMESPACE == "string" ? Ce.NAMESPACE : un, Zn = _resolveObjectOption(Ce, "MATHML_TEXT_INTEGRATION_POINTS", () => addToSet({}, Hr)), Ti = _resolveObjectOption(Ce, "HTML_INTEGRATION_POINTS", () => addToSet({}, Ei));
     const Me = _resolveObjectOption(Ce, "CUSTOM_ELEMENT_HANDLING", () => create(null));
-    if (Fn = create(null), objectHasOwnProperty(Me, "tagNameCheck") && Js(Me.tagNameCheck) && (Fn.tagNameCheck = Me.tagNameCheck), objectHasOwnProperty(Me, "attributeNameCheck") && Js(Me.attributeNameCheck) && (Fn.attributeNameCheck = Me.attributeNameCheck), objectHasOwnProperty(Me, "allowCustomizedBuiltInElements") && typeof Me.allowCustomizedBuiltInElements == "boolean" && (Fn.allowCustomizedBuiltInElements = Me.allowCustomizedBuiltInElements), seal(Fn), Bn && (Zr = false), xi && (tn = true), Rn && (qt = addToSet({}, text), Lt = create(null), Rn.html === true && (addToSet(qt, html$1), addToSet(Lt, html)), Rn.svg === true && (addToSet(qt, svg$1), addToSet(Lt, svg), addToSet(Lt, xml)), Rn.svgFilters === true && (addToSet(qt, svgFilters), addToSet(Lt, svg), addToSet(Lt, xml)), Rn.mathMl === true && (addToSet(qt, mathMl$1), addToSet(Lt, mathMl), addToSet(Lt, xml))), An.tagCheck = null, An.attributeCheck = null, objectHasOwnProperty(Ce, "ADD_TAGS") && (typeof Ce.ADD_TAGS == "function" ? An.tagCheck = Ce.ADD_TAGS : arrayIsArray(Ce.ADD_TAGS) && (qt === Ln && (qt = clone(qt)), addToSet(qt, Ce.ADD_TAGS, Kt))), objectHasOwnProperty(Ce, "ADD_ATTR") && (typeof Ce.ADD_ATTR == "function" ? An.attributeCheck = Ce.ADD_ATTR : arrayIsArray(Ce.ADD_ATTR) && (Lt === fs && (Lt = clone(Lt)), addToSet(Lt, Ce.ADD_ATTR, Kt))), objectHasOwnProperty(Ce, "ADD_FORBID_CONTENTS") && arrayIsArray(Ce.ADD_FORBID_CONTENTS) && (Qn === $r && (Qn = clone(Qn)), addToSet(Qn, Ce.ADD_FORBID_CONTENTS, Kt)), Un && (qt["#text"] = true), yt && addToSet(qt, ["html", "head", "body"]), qt.table && (addToSet(qt, ["tbody"]), delete Lr.tbody), Ce.TRUSTED_TYPES_POLICY) {
+    if (Bn = create(null), objectHasOwnProperty(Me, "tagNameCheck") && Js(Me.tagNameCheck) && (Bn.tagNameCheck = Me.tagNameCheck), objectHasOwnProperty(Me, "attributeNameCheck") && Js(Me.attributeNameCheck) && (Bn.attributeNameCheck = Me.attributeNameCheck), objectHasOwnProperty(Me, "allowCustomizedBuiltInElements") && typeof Me.allowCustomizedBuiltInElements == "boolean" && (Bn.allowCustomizedBuiltInElements = Me.allowCustomizedBuiltInElements), seal(Bn), Fn && (Zr = false), xi && (tn = true), Rn && (Xt = addToSet({}, text), Lt = create(null), Rn.html === true && (addToSet(Xt, html$1), addToSet(Lt, html)), Rn.svg === true && (addToSet(Xt, svg$1), addToSet(Lt, svg), addToSet(Lt, xml)), Rn.svgFilters === true && (addToSet(Xt, svgFilters), addToSet(Lt, svg), addToSet(Lt, xml)), Rn.mathMl === true && (addToSet(Xt, mathMl$1), addToSet(Lt, mathMl), addToSet(Lt, xml))), An.tagCheck = null, An.attributeCheck = null, objectHasOwnProperty(Ce, "ADD_TAGS") && (typeof Ce.ADD_TAGS == "function" ? An.tagCheck = Ce.ADD_TAGS : arrayIsArray(Ce.ADD_TAGS) && (Xt === Ln && (Xt = clone(Xt)), addToSet(Xt, Ce.ADD_TAGS, Yt))), objectHasOwnProperty(Ce, "ADD_ATTR") && (typeof Ce.ADD_ATTR == "function" ? An.attributeCheck = Ce.ADD_ATTR : arrayIsArray(Ce.ADD_ATTR) && (Lt === fs && (Lt = clone(Lt)), addToSet(Lt, Ce.ADD_ATTR, Yt))), objectHasOwnProperty(Ce, "ADD_FORBID_CONTENTS") && arrayIsArray(Ce.ADD_FORBID_CONTENTS) && (Qn === $r && (Qn = clone(Qn)), addToSet(Qn, Ce.ADD_FORBID_CONTENTS, Yt)), Un && (Xt["#text"] = true), yt && addToSet(Xt, ["html", "head", "body"]), Xt.table && (addToSet(Xt, ["tbody"]), delete Lr.tbody), Ce.TRUSTED_TYPES_POLICY) {
       if (typeof Ce.TRUSTED_TYPES_POLICY.createHTML != "function") throw typeErrorCreate('TRUSTED_TYPES_POLICY configuration option must provide a "createHTML" hook.');
       if (typeof Ce.TRUSTED_TYPES_POLICY.createScriptURL != "function") throw typeErrorCreate('TRUSTED_TYPES_POLICY configuration option must provide a "createScriptURL" hook.');
-      const Xe = Ye;
-      Ye = Ce.TRUSTED_TYPES_POLICY;
+      const je = Je;
+      Je = Ce.TRUSTED_TYPES_POLICY;
       try {
-        Qe = Dn("");
-      } catch (qe) {
-        throw Ye = Xe, qe;
+        Ye = Dn("");
+      } catch (Xe) {
+        throw Je = je, Xe;
       }
-    } else Ce.TRUSTED_TYPES_POLICY === null ? (Ye = void 0, Qe = "") : (Ye === void 0 && (Ye = hs()), Ye && typeof Qe == "string" && (Qe = Dn("")));
-    freeze && freeze(Ce), Fr = Ce;
-  }, Wn = addToSet({}, [...svg$1, ...svgFilters, ...svgDisallowed]), ys = addToSet({}, [...mathMl$1, ...mathMlDisallowed]), _s = function(Ce, Me, Xe) {
-    return Me.namespaceURI === un ? Ce === "svg" : Me.namespaceURI === an ? Ce === "svg" && (Xe === "annotation-xml" || Zn[Xe]) : !!Wn[Ce];
-  }, Hn = function(Ce, Me, Xe) {
-    return Me.namespaceURI === un ? Ce === "math" : Me.namespaceURI === ri ? Ce === "math" && Ti[Xe] : !!ys[Ce];
-  }, ii = function(Ce, Me, Xe) {
-    return Me.namespaceURI === ri && !Ti[Xe] || Me.namespaceURI === an && !Zn[Xe] ? false : !ys[Ce] && (Vn[Ce] || !Wn[Ce]);
+    } else Ce.TRUSTED_TYPES_POLICY === null ? (Je = void 0, Ye = "") : (Je === void 0 && (Je = hs()), Je && typeof Ye == "string" && (Ye = Dn("")));
+    freeze && freeze(Ce), Br = Ce;
+  }, Wn = addToSet({}, [...svg$1, ...svgFilters, ...svgDisallowed]), ys = addToSet({}, [...mathMl$1, ...mathMlDisallowed]), _s = function(Ce, Me, je) {
+    return Me.namespaceURI === un ? Ce === "svg" : Me.namespaceURI === an ? Ce === "svg" && (je === "annotation-xml" || Zn[je]) : !!Wn[Ce];
+  }, Hn = function(Ce, Me, je) {
+    return Me.namespaceURI === un ? Ce === "math" : Me.namespaceURI === ri ? Ce === "math" && Ti[je] : !!ys[Ce];
+  }, ii = function(Ce, Me, je) {
+    return Me.namespaceURI === ri && !Ti[je] || Me.namespaceURI === an && !Zn[je] ? false : !ys[Ce] && (Vn[Ce] || !Wn[Ce]);
   }, ur = function(Ce) {
-    const Me = rn(Ce), Xe = stringToLowerCase(Ct(Ce)), qe = $e(Ce);
-    let lt, mt;
-    return qe && at(qe) === NODE_TYPE.element ? (lt = { namespaceURI: rn(qe) }, mt = stringToLowerCase(Ct(qe))) : (lt = { namespaceURI: hn }, mt = "template"), Dr[Me] ? Me === ri ? _s(Xe, lt, mt) : Me === an ? Hn(Xe, lt, mt) : Me === un ? ii(Xe, lt, mt) : !!(vn === "application/xhtml+xml" && Dr[Me]) : false;
+    const Me = rn(Ce), je = stringToLowerCase(Ct(Ce)), Xe = He(Ce);
+    let at, mt;
+    return Xe && ut(Xe) === NODE_TYPE.element ? (at = { namespaceURI: rn(Xe) }, mt = stringToLowerCase(Ct(Xe))) : (at = { namespaceURI: hn }, mt = "template"), Dr[Me] ? Me === ri ? _s(je, at, mt) : Me === an ? Hn(je, at, mt) : Me === un ? ii(je, at, mt) : !!(vn === "application/xhtml+xml" && Dr[Me]) : false;
   }, Tn = function(Ce) {
     arrayPush(ee.removed, { element: Ce });
     try {
-      $e(Ce).removeChild(Ce);
+      He(Ce).removeChild(Ce);
     } catch {
-      if (Ee(Ce), !$e(Ce)) throw typeErrorCreate("a node selected for removal could not be detached from its tree and cannot be safely returned; refusing to sanitize in place");
+      if (Ee(Ce), !He(Ce)) throw typeErrorCreate("a node selected for removal could not be detached from its tree and cannot be safely returned; refusing to sanitize in place");
     }
-  }, ws = function(Ce, Me, Xe) {
+  }, ws = function(Ce, Me, je) {
     try {
       Se(Ce, Me);
     } catch {
       try {
-        Ce.removeAttribute(Xe);
+        Ce.removeAttribute(je);
       } catch {
       }
     }
   }, Nn = function(Ce) {
     Ii(Ce);
     const Me = Le(Ce);
-    Me && arrayForEach(arraySlice(Me), (qe) => {
+    Me && arrayForEach(arraySlice(Me), (Xe) => {
       try {
-        Ee(qe);
+        Ee(Xe);
       } catch {
       }
     });
-    const Xe = at(Ce) === NODE_TYPE.element ? Ge(Ce) : null;
-    if (Xe) for (let qe = Xe.length - 1; qe >= 0; --qe) {
-      const lt = Xe[qe], mt = lt && lt.name;
-      typeof mt == "string" && ws(Ce, lt, mt);
+    const je = ut(Ce) === NODE_TYPE.element ? Qe(Ce) : null;
+    if (je) for (let Xe = je.length - 1; Xe >= 0; --Xe) {
+      const at = je[Xe], mt = at && at.name;
+      typeof mt == "string" && ws(Ce, at, mt);
     }
-  }, Gn = function(Ce, Me, Xe) {
-    if (!Xe) try {
-      Xe = Me.getAttributeNode(Ce);
+  }, Gn = function(Ce, Me, je) {
+    if (!je) try {
+      je = Me.getAttributeNode(Ce);
     } catch {
-      Xe = null;
+      je = null;
     }
-    arrayPush(ee.removed, { attribute: Xe || null, from: Me });
+    arrayPush(ee.removed, { attribute: je || null, from: Me });
     try {
-      Xe ? Se(Me, Xe) : Me.removeAttribute(Ce);
+      je ? Se(Me, je) : Me.removeAttribute(Ce);
     } catch {
       try {
         Me.removeAttribute(Ce);
@@ -20688,211 +20506,211 @@ function createDOMPurify() {
       Me.setAttribute(Ce, "");
     } catch {
     }
-  }, Pn = function(Ce) {
-    const Me = Ge(Ce);
-    if (Me) for (let Xe = Me.length - 1; Xe >= 0; --Xe) {
-      const qe = Me[Xe], lt = qe && qe.name;
-      typeof lt != "string" || Lt[Kt(lt)] || ws(Ce, qe, lt);
+  }, kn = function(Ce) {
+    const Me = Qe(Ce);
+    if (Me) for (let je = Me.length - 1; je >= 0; --je) {
+      const Xe = Me[je], at = Xe && Xe.name;
+      typeof at != "string" || Lt[Yt(at)] || ws(Ce, Xe, at);
     }
   }, bn = function(Ce, Me) {
-    let Xe = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : false;
-    const qe = [Ce];
-    for (; qe.length > 0; ) {
-      const lt = qe.pop();
-      if (Me(lt) === false) continue;
-      if (Xe && at(lt) === NODE_TYPE.element) {
-        const Ot = Ue(lt);
-        hr(Ot) && qe.push(Ot);
+    let je = arguments.length > 2 && arguments[2] !== void 0 ? arguments[2] : false;
+    const Xe = [Ce];
+    for (; Xe.length > 0; ) {
+      const at = Xe.pop();
+      if (Me(at) === false) continue;
+      if (je && ut(at) === NODE_TYPE.element) {
+        const Ot = $e(at);
+        hr(Ot) && Xe.push(Ot);
       }
-      const mt = Le(lt);
-      if (mt) for (let Ot = mt.length - 1; Ot >= 0; --Ot) qe.push(mt[Ot]);
+      const mt = Le(at);
+      if (mt) for (let Ot = mt.length - 1; Ot >= 0; --Ot) Xe.push(mt[Ot]);
     }
   }, Ii = function(Ce) {
     bn(Ce, (Me) => {
-      at(Me) === NODE_TYPE.element && Pn(Me);
+      ut(Me) === NODE_TYPE.element && kn(Me);
     });
   }, Oi = function(Ce) {
     const Me = [];
-    return bn(Ce, (Xe) => {
-      Me.push(Xe);
+    return bn(Ce, (je) => {
+      Me.push(je);
     }, true), Me;
   }, er = function(Ce, Me) {
-    const Xe = setCreate();
-    arrayForEach(Oi(Ce), (qe) => {
-      at(qe) === NODE_TYPE.element && setAdd(Xe, qe);
-    }), arrayForEach(Me, (qe) => {
-      at(qe) === NODE_TYPE.element && !setHas(Xe, qe) && Pn(qe);
+    const je = setCreate();
+    arrayForEach(Oi(Ce), (Xe) => {
+      ut(Xe) === NODE_TYPE.element && setAdd(je, Xe);
+    }), arrayForEach(Me, (Xe) => {
+      ut(Xe) === NODE_TYPE.element && !setHas(je, Xe) && kn(Xe);
     });
-  }, jt = function(Ce, Me) {
-    let Xe = false;
-    return arrayForEach(ee.removed, (qe) => {
-      qe.element && (Xe = Xe || qe.element === Ce, Ii(qe.element));
-    }), er(Ce, Me), Xe;
+  }, Gt = function(Ce, Me) {
+    let je = false;
+    return arrayForEach(ee.removed, (Xe) => {
+      Xe.element && (je = je || Xe.element === Ce, Ii(Xe.element));
+    }), er(Ce, Me), je;
   }, Di = 8, vs = function(Ce, Me) {
-    const Xe = cr;
-    let qe = null;
-    const lt = () => (qe || (qe = setCreate(), arrayForEach(Me, (mt) => {
-      setAdd(qe, mt);
-    })), qe);
+    const je = cr;
+    let Xe = null;
+    const at = () => (Xe || (Xe = setCreate(), arrayForEach(Me, (mt) => {
+      setAdd(Xe, mt);
+    })), Xe);
     for (let mt = 0; ; mt++) {
       const Ot = Oi(Ce), nn = [Ce];
       let Jn = false;
       if (arrayForEach(Ot, (dn) => {
-        at(dn) === NODE_TYPE.documentFragment ? arrayPush(nn, dn) : !Jn && !setHas(Xe, dn) && (Jn = setHas(lt(), dn));
+        ut(dn) === NODE_TYPE.documentFragment ? arrayPush(nn, dn) : !Jn && !setHas(je, dn) && (Jn = setHas(at(), dn));
       }), !Jn) return;
       if (mt >= Di) throw typeErrorCreate("the tree kept changing during in-place sanitization; refusing to return it");
       arrayForEach(nn, (dn, gt) => {
-        Fi(dn, gt > 0, Ce, lt());
+        Bi(dn, gt > 0, Ce, at());
       });
     }
-  }, Fi = function(Ce, Me, Xe, qe) {
-    const lt = bs(Ce);
+  }, Bi = function(Ce, Me, je, Xe) {
+    const at = bs(Ce);
     let mt;
-    for (; mt = lt.nextNode(); ) !setHas(qe, mt) || setHas(cr, mt) || (Me && jn(ft.uponSanitizeShadowNode, mt, null), Ts(mt, Xe), Ns(mt, Xe), hr(mt.content) && si(mt.content));
+    for (; mt = at.nextNode(); ) !setHas(Xe, mt) || setHas(cr, mt) || (Me && jn(ft.uponSanitizeShadowNode, mt, null), Ts(mt, je), Ns(mt, je), hr(mt.content) && si(mt.content));
   }, Uo = function(Ce) {
     cr && setAdd(cr, Ce);
-  }, Ks = function(Ce, Me) {
+  }, Ys = function(Ce, Me) {
     return ar ? Ce === "patchsrc" ? true : Ce === "for" && Me !== "label" && Me !== "output" : false;
-  }, Br = function(Ce) {
+  }, Fr = function(Ce) {
     ar && bn(Ce, (Me) => {
-      const Xe = at(Me);
-      if (Xe === NODE_TYPE.processingInstruction || Xe === NODE_TYPE.comment && regExpTest(COMMENT_MARKUP_PROBE, Me.data)) {
+      const je = ut(Me);
+      if (je === NODE_TYPE.processingInstruction || je === NODE_TYPE.comment && regExpTest(COMMENT_MARKUP_PROBE, Me.data)) {
         try {
           Ee(Me);
         } catch {
         }
         return false;
       }
-      if (Xe === NODE_TYPE.element) {
-        const qe = Me, lt = Kt(Ct(Me));
+      if (je === NODE_TYPE.element) {
+        const Xe = Me, at = Yt(Ct(Me));
         try {
-          qe.hasAttribute && qe.hasAttribute("patchsrc") && qe.removeAttribute("patchsrc"), qe.hasAttribute && qe.hasAttribute("for") && Ks("for", lt) && qe.removeAttribute("for");
+          Xe.hasAttribute && Xe.hasAttribute("patchsrc") && Xe.removeAttribute("patchsrc"), Xe.hasAttribute && Xe.hasAttribute("for") && Ys("for", at) && Xe.removeAttribute("for");
         } catch {
         }
       }
       return true;
     });
-  }, Ys = function(Ce) {
-    let Me = null, Xe = null;
+  }, Ks = function(Ce) {
+    let Me = null, je = null;
     if (ei) Ce = "<remove></remove>" + Ce;
     else {
       const mt = stringMatch(Ce, /^[\r\n\t ]+/);
-      Xe = mt && mt[0];
+      je = mt && mt[0];
     }
     vn === "application/xhtml+xml" && hn === un && (Ce = '<html xmlns="http://www.w3.org/1999/xhtml"><head></head><body>' + Ce + "</body></html>");
-    const qe = Ye ? Dn(Ce) : Ce;
+    const Xe = Je ? Dn(Ce) : Ce;
     if (hn === un) try {
-      Me = new ge().parseFromString(qe, vn);
+      Me = new ge().parseFromString(Xe, vn);
     } catch {
     }
     if (!Me || !Me.documentElement) {
       Me = gn.createDocument(hn, "template", null);
       try {
-        Me.documentElement.innerHTML = En ? Qe : qe;
+        Me.documentElement.innerHTML = En ? Ye : Xe;
       } catch {
       }
     }
-    const lt = Me.body || Me.documentElement;
-    return Ce && Xe && lt.insertBefore(ne.createTextNode(Xe), lt.childNodes[0] || null), hn === un ? Ze.call(Me, yt ? "html" : "body")[0] : yt ? Me.documentElement : lt;
+    const at = Me.body || Me.documentElement;
+    return Ce && je && at.insertBefore(ne.createTextNode(je), at.childNodes[0] || null), hn === un ? Ke.call(Me, yt ? "html" : "body")[0] : yt ? Me.documentElement : at;
   }, bs = function(Ce) {
-    const Me = Fe ? Fe(Ce) : Ce.ownerDocument;
+    const Me = Be ? Be(Ce) : Ce.ownerDocument;
     return sr.call(Me || Ce, Ce, fe.SHOW_ELEMENT | fe.SHOW_COMMENT | fe.SHOW_TEXT | fe.SHOW_PROCESSING_INSTRUCTION | fe.SHOW_CDATA_SECTION, null);
-  }, Bi = function(Ce) {
-    return Ce = stringReplace(Ce, Gt, " "), Ce = stringReplace(Ce, Cr, " "), Ce = stringReplace(Ce, Mn, " "), Ce;
+  }, Fi = function(Ce) {
+    return Ce = stringReplace(Ce, Ht, " "), Ce = stringReplace(Ce, Cr, " "), Ce = stringReplace(Ce, Mn, " "), Ce;
   }, xs = function(Ce) {
     var Me;
     Qs(Ce);
-    const Xe = (Me = Ce.querySelectorAll) === null || Me === void 0 ? void 0 : Me.call(Ce, "template");
-    Xe && arrayForEach(Xe, (qe) => {
-      hr(qe.content) && xs(qe.content);
+    const je = (Me = Ce.querySelectorAll) === null || Me === void 0 ? void 0 : Me.call(Ce, "template");
+    je && arrayForEach(je, (Xe) => {
+      hr(Xe.content) && xs(Xe.content);
     });
   }, Qs = function(Ce) {
     Ce.normalize();
-    const Me = Fe ? Fe(Ce) : Ce.ownerDocument, Xe = sr.call(Me || Ce, Ce, fe.SHOW_TEXT | fe.SHOW_COMMENT | fe.SHOW_CDATA_SECTION | fe.SHOW_PROCESSING_INSTRUCTION, null);
-    let qe = Xe.nextNode();
-    for (; qe; ) qe.data = Bi(qe.data), qe = Xe.nextNode();
+    const Me = Be ? Be(Ce) : Ce.ownerDocument, je = sr.call(Me || Ce, Ce, fe.SHOW_TEXT | fe.SHOW_COMMENT | fe.SHOW_CDATA_SECTION | fe.SHOW_PROCESSING_INSTRUCTION, null);
+    let Xe = je.nextNode();
+    for (; Xe; ) Xe.data = Fi(Xe.data), Xe = je.nextNode();
   }, Ri = function(Ce) {
-    const Me = Ke ? Ke(Ce) : null;
-    return typeof Me != "string" || Kt(Me) !== "form" ? false : typeof Ce.nodeName != "string" || typeof Ce.textContent != "string" || typeof Ce.removeChild != "function" || Ce.attributes !== Ge(Ce) || typeof Ce.removeAttribute != "function" || typeof Ce.removeAttributeNode != "function" || typeof Ce.getAttributeNode != "function" || typeof Ce.setAttribute != "function" || typeof Ce.namespaceURI != "string" || typeof Ce.insertBefore != "function" || typeof Ce.hasChildNodes != "function" || Ce.nodeType !== et(Ce) || Ce.childNodes !== Le(Ce);
+    const Me = it ? it(Ce) : null;
+    return typeof Me != "string" || Yt(Me) !== "form" ? false : typeof Ce.nodeName != "string" || typeof Ce.textContent != "string" || typeof Ce.removeChild != "function" || Ce.attributes !== Qe(Ce) || typeof Ce.removeAttribute != "function" || typeof Ce.removeAttributeNode != "function" || typeof Ce.getAttributeNode != "function" || typeof Ce.setAttribute != "function" || typeof Ce.namespaceURI != "string" || typeof Ce.insertBefore != "function" || typeof Ce.hasChildNodes != "function" || Ce.nodeType !== nt(Ce) || Ce.childNodes !== Le(Ce);
   }, hr = function(Ce) {
-    if (!et || typeof Ce != "object" || Ce === null) return false;
+    if (!nt || typeof Ce != "object" || Ce === null) return false;
     try {
-      return et(Ce) === NODE_TYPE.documentFragment;
+      return nt(Ce) === NODE_TYPE.documentFragment;
     } catch {
       return false;
     }
   }, jr = function(Ce) {
-    if (!et || typeof Ce != "object" || Ce === null) return false;
+    if (!nt || typeof Ce != "object" || Ce === null) return false;
     try {
-      return typeof et(Ce) == "number";
+      return typeof nt(Ce) == "number";
     } catch {
       return false;
     }
   };
-  function jn(Je, Ce, Me) {
-    Je.length !== 0 && arrayForEach(Je, (Xe) => {
-      Xe.call(ee, Ce, Me, Fr);
+  function jn(We, Ce, Me) {
+    We.length !== 0 && arrayForEach(We, (je) => {
+      je.call(ee, Ce, Me, Br);
     });
   }
   const Zs = function(Ce, Me) {
-    return !!(ar && Ce.hasChildNodes() && !jr(Ce.firstElementChild) && regExpTest(ELEMENT_MARKUP_PROBE, Ce.textContent) && regExpTest(ELEMENT_MARKUP_PROBE, Ce.innerHTML) || ar && LITERAL_TEXT_ELEMENTS[Me] && at(Ce) === NODE_TYPE.element && rn(Ce) === un && (jr(Ce.firstElementChild) || typeof Ce.textContent == "string" && regExpTest(ELEMENT_MARKUP_PROBE, Ce.textContent)) || Ce.nodeType === NODE_TYPE.processingInstruction || ar && Ce.nodeType === NODE_TYPE.comment && regExpTest(COMMENT_MARKUP_PROBE, Ce.data));
+    return !!(ar && Ce.hasChildNodes() && !jr(Ce.firstElementChild) && regExpTest(ELEMENT_MARKUP_PROBE, Ce.textContent) && regExpTest(ELEMENT_MARKUP_PROBE, Ce.innerHTML) || ar && LITERAL_TEXT_ELEMENTS[Me] && ut(Ce) === NODE_TYPE.element && rn(Ce) === un && (jr(Ce.firstElementChild) || typeof Ce.textContent == "string" && regExpTest(ELEMENT_MARKUP_PROBE, Ce.textContent)) || Ce.nodeType === NODE_TYPE.processingInstruction || ar && Ce.nodeType === NODE_TYPE.comment && regExpTest(COMMENT_MARKUP_PROBE, Ce.data));
   }, tr = function(Ce, Me) {
     if (Ce instanceof RegExp) return regExpTest(Ce, Me);
     if (Ce instanceof Function) {
-      for (var Xe = arguments.length, qe = new Array(Xe > 2 ? Xe - 2 : 0), lt = 2; lt < Xe; lt++) qe[lt - 2] = arguments[lt];
-      return !!Ce(Me, ...qe);
+      for (var je = arguments.length, Xe = new Array(je > 2 ? je - 2 : 0), at = 2; at < je; at++) Xe[at - 2] = arguments[at];
+      return !!Ce(Me, ...Xe);
     }
     return false;
-  }, As = function(Ce, Me, Xe) {
-    if (!Lr[Me] && to(Me) && tr(Fn.tagNameCheck, Me)) return false;
+  }, As = function(Ce, Me, je) {
+    if (!Lr[Me] && to(Me) && tr(Bn.tagNameCheck, Me)) return false;
     if (Un && !Qn[Me] && !Qn[stringToLowerCase(Me)]) {
-      const qe = $e(Ce), lt = Le(Ce);
-      if (lt && qe) {
-        const mt = lt.length;
+      const Xe = He(Ce), at = Le(Ce);
+      if (at && Xe) {
+        const mt = at.length;
         for (let Ot = mt - 1; Ot >= 0; --Ot) {
-          const nn = Ce === Xe ? Ne(lt[Ot], true) : lt[Ot];
-          qe.insertBefore(nn, Pe(Ce));
+          const nn = Ce === je ? Te(at[Ot], true) : at[Ot];
+          Xe.insertBefore(nn, Fe(Ce));
         }
       }
     }
     return Tn(Ce), true;
-  }, Es = function(Ce, Me, Xe, qe) {
-    return Ce.length === 0 ? Me : Me === Xe || Me === qe ? clone(Me) : Me;
+  }, Es = function(Ce, Me, je, Xe) {
+    return Ce.length === 0 ? Me : Me === je || Me === Xe ? clone(Me) : Me;
   }, dr = function(Ce, Me) {
-    return Ce === Me || $e(Ce) !== null ? false : (ti && Ii(Ce), true);
+    return Ce === Me || He(Ce) !== null ? false : (ti && Ii(Ce), true);
   }, Ts = function(Ce, Me) {
     if (Uo(Ce), jn(ft.beforeSanitizeElements, Ce, null), dr(Ce, Me)) return true;
     if (Ri(Ce)) return Tn(Ce), true;
-    const Xe = Kt(Ct(Ce));
-    if (qt = Es(ft.uponSanitizeElement, qt, Ln, lr), jn(ft.uponSanitizeElement, Ce, { tagName: Xe, allowedTags: qt }), dr(Ce, Me)) return true;
-    if (Zs(Ce, Xe)) return Tn(Ce), true;
-    if (Lr[Xe] || !(An.tagCheck instanceof Function && An.tagCheck(Xe)) && !qt[Xe]) {
-      const qe = As(Ce, Xe, Me);
-      return qe === false && (jn(ft.afterSanitizeElements, Ce, null), dr(Ce, Me)) ? true : qe;
+    const je = Yt(Ct(Ce));
+    if (Xt = Es(ft.uponSanitizeElement, Xt, Ln, lr), jn(ft.uponSanitizeElement, Ce, { tagName: je, allowedTags: Xt }), dr(Ce, Me)) return true;
+    if (Zs(Ce, je)) return Tn(Ce), true;
+    if (Lr[je] || !(An.tagCheck instanceof Function && An.tagCheck(je)) && !Xt[je]) {
+      const Xe = As(Ce, je, Me);
+      return Xe === false && (jn(ft.afterSanitizeElements, Ce, null), dr(Ce, Me)) ? true : Xe;
     }
-    if (at(Ce) === NODE_TYPE.element && !ur(Ce) || (Xe === "noscript" || Xe === "noembed" || Xe === "noframes") && regExpTest(FALLBACK_TAG_CLOSE, Ce.innerHTML)) return Tn(Ce), true;
-    if (Bn && Ce.nodeType === NODE_TYPE.text) {
-      const qe = Bi(Ce.textContent);
-      Ce.textContent !== qe && (arrayPush(ee.removed, { element: Ce.cloneNode() }), Ce.textContent = qe);
+    if (ut(Ce) === NODE_TYPE.element && !ur(Ce) || (je === "noscript" || je === "noembed" || je === "noframes") && regExpTest(FALLBACK_TAG_CLOSE, Ce.innerHTML)) return Tn(Ce), true;
+    if (Fn && Ce.nodeType === NODE_TYPE.text) {
+      const Xe = Fi(Ce.textContent);
+      Ce.textContent !== Xe && (arrayPush(ee.removed, { element: Ce.cloneNode() }), Ce.textContent = Xe);
     }
     return jn(ft.afterSanitizeElements, Ce, null), dr(Ce, Me);
-  }, eo = function(Ce, Me, Xe) {
-    if (cn[Me] || Ks(Me, Ce) || It && (Me === "id" || Me === "name") && (Xe in ne || Xe in Si)) return false;
-    const qe = Lt[Me] || An.attributeCheck instanceof Function && An.attributeCheck(Me, Ce);
-    return Zr && regExpTest(Te, Me) || Sr && regExpTest(Xt, Me) ? true : qe ? Ur[Me] || regExpTest(ps, stringReplace(Xe, Ws, "")) || (Me === "src" || Me === "xlink:href" || Me === "href") && Ce !== "script" && stringIndexOf(Xe, "data:") === 0 && ms[Ce] || $n && !regExpTest(mn, stringReplace(Xe, Ws, "")) ? true : !Xe : to(Ce) && tr(Fn.tagNameCheck, Ce) && tr(Fn.attributeNameCheck, Me, Ce) || Me === "is" && Fn.allowCustomizedBuiltInElements && tr(Fn.tagNameCheck, Xe);
+  }, eo = function(Ce, Me, je) {
+    if (cn[Me] || Ys(Me, Ce) || It && (Me === "id" || Me === "name") && (je in ne || je in Si)) return false;
+    const Xe = Lt[Me] || An.attributeCheck instanceof Function && An.attributeCheck(Me, Ce);
+    return Zr && regExpTest(Ne, Me) || Sr && regExpTest(jt, Me) ? true : Xe ? Ur[Me] || regExpTest(ps, stringReplace(je, Ws, "")) || (Me === "src" || Me === "xlink:href" || Me === "href") && Ce !== "script" && stringIndexOf(je, "data:") === 0 && ms[Ce] || $n && !regExpTest(mn, stringReplace(je, Ws, "")) ? true : !je : to(Ce) && tr(Bn.tagNameCheck, Ce) && tr(Bn.attributeNameCheck, Me, Ce) || Me === "is" && Bn.allowCustomizedBuiltInElements && tr(Bn.tagNameCheck, je);
   }, Ho = addToSet({}, ["annotation-xml", "color-profile", "font-face", "font-face-format", "font-face-name", "font-face-src", "font-face-uri", "missing-glyph"]), to = function(Ce) {
     return !Ho[stringToLowerCase(Ce)] && regExpTest(or, Ce);
-  }, Go = function(Ce, Me, Xe, qe) {
-    if (Ye && typeof we == "object" && typeof we.getAttributeType == "function" && !Xe) switch (we.getAttributeType(Ce, Me)) {
+  }, Go = function(Ce, Me, je, Xe) {
+    if (Je && typeof we == "object" && typeof we.getAttributeType == "function" && !je) switch (we.getAttributeType(Ce, Me)) {
       case "TrustedHTML":
-        return Dn(qe);
+        return Dn(Xe);
       case "TrustedScriptURL":
-        return Dt(qe);
+        return Dt(Xe);
     }
-    return qe;
-  }, jo = function(Ce, Me, Xe, qe) {
+    return Xe;
+  }, jo = function(Ce, Me, je, Xe) {
     try {
-      return Xe ? Ce.setAttributeNS(Xe, Me, qe) : Ce.setAttribute(Me, qe), Ri(Ce) ? (Tn(Ce), false) : true;
+      return je ? Ce.setAttributeNS(je, Me, Xe) : Ce.setAttribute(Me, Xe), Ri(Ce) ? (Tn(Ce), false) : true;
     } catch {
       return Gn(Me, Ce), false;
     }
@@ -20900,21 +20718,21 @@ function createDOMPurify() {
     return ar && regExpTest(/((--!?|])>)|<\/(style|script|title|xmp|textarea|noscript|iframe|noembed|noframes)/i, Me) ? true : stringToLowerCase(Ce) === "attributename" && stringMatch(Me, "href") !== null;
   }, Ns = function(Ce, Me) {
     if (jn(ft.beforeSanitizeAttributes, Ce, null), dr(Ce, Me)) return;
-    const Xe = Ce.attributes;
-    if (!Xe || Ri(Ce)) return;
+    const je = Ce.attributes;
+    if (!je || Ri(Ce)) return;
     Lt = Es(ft.uponSanitizeAttribute, Lt, fs, Ir);
-    const qe = { attrName: "", attrValue: "", keepAttr: true, allowedAttributes: Lt, forceKeepAttr: void 0 };
-    let lt = Xe.length;
-    const mt = Kt(Ce.nodeName);
-    for (; lt--; ) {
-      const Ot = Xe[lt], nn = Ot.name, Jn = Ot.namespaceURI, dn = Ot.value, gt = Kt(nn), xn = dn;
+    const Xe = { attrName: "", attrValue: "", keepAttr: true, allowedAttributes: Lt, forceKeepAttr: void 0 };
+    let at = je.length;
+    const mt = Yt(Ce.nodeName);
+    for (; at--; ) {
+      const Ot = je[at], nn = Ot.name, Jn = Ot.namespaceURI, dn = Ot.value, gt = Yt(nn), xn = dn;
       let yn = nn === "value" ? xn : stringTrim(xn), Wt = false;
-      if (qe.attrName = gt, qe.attrValue = yn, qe.keepAttr = true, qe.forceKeepAttr = void 0, jn(ft.uponSanitizeAttribute, Ce, qe), yn = qe.attrValue, Or && (gt === "id" || gt === "name") && stringIndexOf(yn, Ai) !== 0 && (Gn(nn, Ce, Ot), yn = Ai + yn, Wt = true), no(nn, yn)) {
+      if (Xe.attrName = gt, Xe.attrValue = yn, Xe.keepAttr = true, Xe.forceKeepAttr = void 0, jn(ft.uponSanitizeAttribute, Ce, Xe), yn = Xe.attrValue, Or && (gt === "id" || gt === "name") && stringIndexOf(yn, Ai) !== 0 && (Gn(nn, Ce, Ot), yn = Ai + yn, Wt = true), no(nn, yn)) {
         Gn(nn, Ce, Ot);
         continue;
       }
-      if (!qe.forceKeepAttr) {
-        if (!qe.keepAttr) {
+      if (!Xe.forceKeepAttr) {
+        if (!Xe.keepAttr) {
           Gn(nn, Ce, Ot);
           continue;
         }
@@ -20922,7 +20740,7 @@ function createDOMPurify() {
           Gn(nn, Ce, Ot);
           continue;
         }
-        if (Bn && (yn = Bi(yn)), !eo(mt, gt, yn)) {
+        if (Fn && (yn = Fi(yn)), !eo(mt, gt, yn)) {
           Gn(nn, Ce, Ot);
           continue;
         }
@@ -20932,102 +20750,102 @@ function createDOMPurify() {
     jn(ft.afterSanitizeAttributes, Ce, null), dr(Ce, Me);
   }, si = function(Ce) {
     let Me = null;
-    const Xe = bs(Ce);
-    for (jn(ft.beforeSanitizeShadowDOM, Ce, null); Me = Xe.nextNode(); ) if (jn(ft.uponSanitizeShadowNode, Me, null), Ts(Me, Ce), Ns(Me, Ce), hr(Me.content) && si(Me.content), at(Me) === NODE_TYPE.element) {
-      const qe = Ue(Me);
-      hr(qe) && (Cs(qe), si(qe));
+    const je = bs(Ce);
+    for (jn(ft.beforeSanitizeShadowDOM, Ce, null); Me = je.nextNode(); ) if (jn(ft.uponSanitizeShadowNode, Me, null), Ts(Me, Ce), Ns(Me, Ce), hr(Me.content) && si(Me.content), ut(Me) === NODE_TYPE.element) {
+      const Xe = $e(Me);
+      hr(Xe) && (Cs(Xe), si(Xe));
     }
-    Bn && Qs(Ce), jn(ft.afterSanitizeShadowDOM, Ce, null);
+    Fn && Qs(Ce), jn(ft.afterSanitizeShadowDOM, Ce, null);
   }, Cs = function(Ce) {
     const Me = [{ node: Ce, shadow: null }];
     for (; Me.length > 0; ) {
-      const Xe = Me.pop();
-      if (Xe.shadow) {
-        si(Xe.shadow);
+      const je = Me.pop();
+      if (je.shadow) {
+        si(je.shadow);
         continue;
       }
-      const qe = Xe.node, lt = at(qe) === NODE_TYPE.element, mt = Le(qe);
+      const Xe = je.node, at = ut(Xe) === NODE_TYPE.element, mt = Le(Xe);
       if (mt) for (let Ot = mt.length - 1; Ot >= 0; --Ot) Me.push({ node: mt[Ot], shadow: null });
-      if (lt) {
-        const Ot = Ke ? Ke(qe) : null;
-        if (typeof Ot == "string" && Kt(Ot) === "template") {
-          const nn = qe.content;
+      if (at) {
+        const Ot = it ? it(Xe) : null;
+        if (typeof Ot == "string" && Yt(Ot) === "template") {
+          const nn = Xe.content;
           hr(nn) && Me.push({ node: nn, shadow: null });
         }
       }
-      if (lt) {
-        const Ot = Ue(qe);
+      if (at) {
+        const Ot = $e(Xe);
         hr(Ot) && Me.push({ node: null, shadow: Ot }, { node: Ot, shadow: null });
       }
     }
   };
-  return ee.sanitize = function(Je) {
-    let Ce = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : {}, Me = null, Xe = null, qe = null, lt = null;
-    if (En = !Je, En && (Je = "<!-->"), typeof Je != "string" && !jr(Je) && (Je = stringifyValue(Je), typeof Je != "string")) throw typeErrorCreate("dirty is not a string, aborting");
-    if (!ee.isSupported) return Je;
-    zn ? (qt = lr, Lt = Ir) : Gr(Ce), (ft.uponSanitizeElement.length > 0 || ft.uponSanitizeAttribute.length > 0) && (qt = clone(qt)), ft.uponSanitizeAttribute.length > 0 && (Lt = clone(Lt)), ee.removed = [];
-    const mt = ti && typeof Je != "string" && jr(Je);
+  return ee.sanitize = function(We) {
+    let Ce = arguments.length > 1 && arguments[1] !== void 0 ? arguments[1] : {}, Me = null, je = null, Xe = null, at = null;
+    if (En = !We, En && (We = "<!-->"), typeof We != "string" && !jr(We) && (We = stringifyValue(We), typeof We != "string")) throw typeErrorCreate("dirty is not a string, aborting");
+    if (!ee.isSupported) return We;
+    zn ? (Xt = lr, Lt = Ir) : Gr(Ce), (ft.uponSanitizeElement.length > 0 || ft.uponSanitizeAttribute.length > 0) && (Xt = clone(Xt)), ft.uponSanitizeAttribute.length > 0 && (Lt = clone(Lt)), ee.removed = [];
+    const mt = ti && typeof We != "string" && jr(We);
     let Ot = [];
     const nn = cr;
     if (mt) {
-      Br(Je);
-      const gt = Ct(Je);
+      Fr(We);
+      const gt = Ct(We);
       if (typeof gt == "string") {
-        const xn = Kt(gt);
-        if (!qt[xn] || Lr[xn]) throw Nn(Je), typeErrorCreate("root node is forbidden and cannot be sanitized in-place");
+        const xn = Yt(gt);
+        if (!Xt[xn] || Lr[xn]) throw Nn(We), typeErrorCreate("root node is forbidden and cannot be sanitized in-place");
       }
-      if (Ri(Je)) throw Nn(Je), typeErrorCreate("root node is clobbered and cannot be sanitized in-place");
-      Ot = Oi(Je), cr = setCreate();
-    } else if (jr(Je)) Me = Ys("<!---->"), Xe = Me.ownerDocument.importNode(Je, true), Xe.nodeType === NODE_TYPE.element && Xe.nodeName === "BODY" || Xe.nodeName === "HTML" ? Me = Xe : Me.appendChild(Xe), Cs(Me);
+      if (Ri(We)) throw Nn(We), typeErrorCreate("root node is clobbered and cannot be sanitized in-place");
+      Ot = Oi(We), cr = setCreate();
+    } else if (jr(We)) Me = Ks("<!---->"), je = Me.ownerDocument.importNode(We, true), je.nodeType === NODE_TYPE.element && je.nodeName === "BODY" || je.nodeName === "HTML" ? Me = je : Me.appendChild(je), Cs(Me);
     else {
-      if (!tn && !Bn && !yt && Je.indexOf("<") === -1) return Ye && Ft ? Dn(Je) : Je;
-      if (Me = Ys(Je), !Me) return tn ? null : Ft ? Qe : "";
+      if (!tn && !Fn && !yt && We.indexOf("<") === -1) return Je && Bt ? Dn(We) : We;
+      if (Me = Ks(We), !Me) return tn ? null : Bt ? Ye : "";
     }
     Me && ei && Tn(Me.firstChild);
-    const Jn = mt ? Je : Me;
+    const Jn = mt ? We : Me;
     try {
-      mt && Cs(Je);
+      mt && Cs(We);
       const gt = bs(Jn);
-      for (; qe = gt.nextNode(); ) Ts(qe, Jn), Ns(qe, Jn), hr(qe.content) && si(qe.content);
-      mt && vs(Je, Ot);
+      for (; Xe = gt.nextNode(); ) Ts(Xe, Jn), Ns(Xe, Jn), hr(Xe.content) && si(Xe.content);
+      mt && vs(We, Ot);
     } catch (gt) {
-      throw mt && (Nn(Je), jt(Je, Ot)), gt;
+      throw mt && (Nn(We), Gt(We, Ot)), gt;
     } finally {
       cr = nn;
     }
     if (mt) {
-      if (jt(Je, Ot)) throw typeErrorCreate("a node selected for removal could not be safely returned; refusing to sanitize in place");
-      return Bn && xs(Je), Je;
+      if (Gt(We, Ot)) throw typeErrorCreate("a node selected for removal could not be safely returned; refusing to sanitize in place");
+      return Fn && xs(We), We;
     }
     if (tn) {
-      if (Bn && xs(Me), xi) for (lt = ds.call(Me.ownerDocument); Me.firstChild; ) lt.appendChild(Me.firstChild);
-      else lt = Me;
-      return (Lt.shadowroot || Lt.shadowrootmode) && (lt = ut.call(ie, lt, true)), lt;
+      if (Fn && xs(Me), xi) for (at = ds.call(Me.ownerDocument); Me.firstChild; ) at.appendChild(Me.firstChild);
+      else at = Me;
+      return (Lt.shadowroot || Lt.shadowrootmode) && (at = ct.call(ie, at, true)), at;
     }
     let dn = yt ? Me.outerHTML : Me.innerHTML;
-    return yt && qt["!doctype"] && Me.ownerDocument && Me.ownerDocument.doctype && Me.ownerDocument.doctype.name && regExpTest(DOCTYPE_NAME, Me.ownerDocument.doctype.name) && (dn = "<!DOCTYPE " + Me.ownerDocument.doctype.name + `>
-` + dn), Bn && (dn = Bi(dn)), Ye && Ft ? Dn(dn) : dn;
+    return yt && Xt["!doctype"] && Me.ownerDocument && Me.ownerDocument.doctype && Me.ownerDocument.doctype.name && regExpTest(DOCTYPE_NAME, Me.ownerDocument.doctype.name) && (dn = "<!DOCTYPE " + Me.ownerDocument.doctype.name + `>
+` + dn), Fn && (dn = Fi(dn)), Je && Bt ? Dn(dn) : dn;
   }, ee.setConfig = function() {
-    let Je = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : {};
-    Gr(Je), zn = true, lr = qt, Ir = Lt;
+    let We = arguments.length > 0 && arguments[0] !== void 0 ? arguments[0] : {};
+    Gr(We), zn = true, lr = Xt, Ir = Lt;
   }, ee.clearConfig = function() {
-    Fr = null, zn = false, lr = null, Ir = null, Ye = Mr, Qe = "";
-  }, ee.isValidAttribute = function(Je, Ce, Me) {
-    Fr || Gr({});
-    const Xe = Kt(Je), qe = Kt(Ce);
-    return typeof Me == "string" && (no(Ce, Me) || !en && regExpTest(SELF_CLOSING_TAG, Me)) ? false : eo(Xe, qe, Me);
-  }, ee.addHook = function(Je, Ce) {
-    typeof Ce == "function" && objectHasOwnProperty(ft, Je) && arrayPush(ft[Je], Ce);
-  }, ee.removeHook = function(Je, Ce) {
-    if (objectHasOwnProperty(ft, Je)) {
+    Br = null, zn = false, lr = null, Ir = null, Je = Mr, Ye = "";
+  }, ee.isValidAttribute = function(We, Ce, Me) {
+    Br || Gr({});
+    const je = Yt(We), Xe = Yt(Ce);
+    return typeof Me == "string" && (no(Ce, Me) || !en && regExpTest(SELF_CLOSING_TAG, Me)) ? false : eo(je, Xe, Me);
+  }, ee.addHook = function(We, Ce) {
+    typeof Ce == "function" && objectHasOwnProperty(ft, We) && arrayPush(ft[We], Ce);
+  }, ee.removeHook = function(We, Ce) {
+    if (objectHasOwnProperty(ft, We)) {
       if (Ce !== void 0) {
-        const Me = arrayLastIndexOf(ft[Je], Ce);
-        return Me === -1 ? void 0 : arraySplice(ft[Je], Me, 1)[0];
+        const Me = arrayLastIndexOf(ft[We], Ce);
+        return Me === -1 ? void 0 : arraySplice(ft[We], Me, 1)[0];
       }
-      return arrayPop(ft[Je]);
+      return arrayPop(ft[We]);
     }
-  }, ee.removeHooks = function(Je) {
-    objectHasOwnProperty(ft, Je) && (ft[Je] = []);
+  }, ee.removeHooks = function(We) {
+    objectHasOwnProperty(ft, We) && (ft[We] = []);
   }, ee.removeAllHooks = function() {
     ft = _createHooksMap();
   }, ee;
@@ -21075,14 +20893,22 @@ class FxOutput extends AbstractControl {
     se.addEventListener("slotchange", ce), ce();
   }
   async refresh() {
-    this.ref && await super.refresh(), this.valueAttr && (this.value = this.getValue(), await this.updateWidgetValue());
+    this.ref && await super.refresh(), this.isConnected && this.valueAttr && (this.value = this.getValue(), await this.updateWidgetValue());
   }
-  getValue() {
+  async updateValue(ee = null, ne = void 0) {
+    if (!this.valueAttr || !this.shadowRoot.getElementById("value")) return;
+    const ie = this.getValue(ee, ne);
+    this._shownAs(ie) !== this._shown && (this.value = ie, await this.updateWidgetValue());
+  }
+  _shownAs(ee) {
+    return ee?.nodeType ? new XMLSerializer().serializeToString(ee) : ee;
+  }
+  getValue(ee = null, ne = void 0) {
     try {
-      const ee = getInScopeContext(this, this.valueAttr);
-      return this.hasAttribute("html") ? evaluateXPath(this.valueAttr, ee, this)[0] : evaluateXPathToStrings(this.valueAttr, ee, this)[0];
-    } catch (ee) {
-      console.error(ee), Fore.dispatch(this, "error", { message: ee });
+      const ie = ne ?? getInScopeContext(this, this.valueAttr);
+      return this.hasAttribute("html") ? evaluateXPath(this.valueAttr, ie, this, {}, {}, ee)[0] : evaluateXPathToStrings(this.valueAttr, ie, this, ee)[0];
+    } catch (ie) {
+      console.error(ie), Fore.dispatch(this, "error", { message: ie });
     }
     return null;
   }
@@ -21097,6 +20923,7 @@ class FxOutput extends AbstractControl {
     this.setAttribute("readonly", "readonly");
   }
   async updateWidgetValue() {
+    this._shown = this._shownAs(this.value);
     const ee = this.shadowRoot.getElementById("value");
     if (ee.innerHTML = "", this.mediatype === "html") {
       const ne = this.modelItem?.node ?? this.value;
@@ -21213,8 +21040,8 @@ class FxRepeat extends withDraggability(UIElement) {
       if (this.getOwnerForm().id !== de.foreId) return;
       const ge = this.getOwnerForm(), we = de?.insertedParent, be = de?.insertedNodes;
       if (!!de?.isJson || !!we?.__jsonlens__ || !!be?.__jsonlens__ || !!be?.parent?.__jsonlens__) {
-        const Ke = this._sameJsonContainer(de?.ref), Fe = this._matchesJsonParent(de);
-        if (!Ke && !Fe) return;
+        const it = this._sameJsonContainer(de?.ref), Be = this._matchesJsonParent(de);
+        if (!it && !Be) return;
         this._handleJsonInserted(de);
         return;
       }
@@ -21222,15 +21049,15 @@ class FxRepeat extends withDraggability(UIElement) {
       this._evalNodeset();
       const Se = this.nodeset.length;
       if (Ee === Se) return;
-      const Pe = de.insertedNodes, Le = this.nodeset.indexOf(Pe) + 1, $e = Le - 1, Ue = Array.from(this.querySelectorAll(":scope > fx-repeat-item, :scope > fx-repeatitem, :scope > .repeat-item")), Ge = this._sizeLimit === 1 / 0 || $e >= this._windowStart && $e < this._renderTarget, et = this._virtual && $e < this._windowStart;
-      if (Ge) {
-        const Ke = $e - this._windowStart, Fe = this._createNewRepeatItem(), at = Ue[Ke] ?? this._sentinel ?? null;
-        this.insertBefore(Fe, at), Fe.index = Le, this._initVariables(Fe), Fe.nodeset = Pe;
-        for (let St = Ke; St < Ue.length; ++St) Ue[St].index += 1;
+      const Fe = de.insertedNodes, Le = this.nodeset.indexOf(Fe) + 1, He = Le - 1, $e = Array.from(this.querySelectorAll(":scope > fx-repeat-item, :scope > fx-repeatitem, :scope > .repeat-item")), Qe = this._sizeLimit === 1 / 0 || He >= this._windowStart && He < this._renderTarget, nt = this._virtual && He < this._windowStart;
+      if (Qe) {
+        const it = He - this._windowStart, Be = this._createNewRepeatItem(), ut = $e[it] ?? this._sentinel ?? null;
+        this.insertBefore(Be, ut), Be.index = Le, this._initVariables(Be), Be.nodeset = Fe;
+        for (let St = it; St < $e.length; ++St) $e[St].index += 1;
         this._renderTarget += 1, this._virtual && this._renderTarget - this._windowStart > this._sizeLimit && this._evictFromBottom(1), this._syncSentinels(), this.opNum++;
-        let Ct = FxBind.createModelItem(this.ref, Pe, Fe, this.opNum);
-        Ct = this.getModel().registerModelItem(Ct), Fe.modelItem = Ct, this._createModelItemsRecursively(Fe, Ct), ge.scanForNewTemplateExpressionsNextRefresh(Fe), ge.addToBatchedNotifications(Fe);
-      } else if (et) {
+        let Ct = FxBind.createModelItem(this.ref, Fe, Be, this.opNum);
+        Ct = this.getModel().registerModelItem(Ct), Be.modelItem = Ct, this._createModelItemsRecursively(Be, Ct), ge.scanForNewTemplateExpressionsNextRefresh(Be), ge.addToBatchedNotifications(Be);
+      } else if (nt) {
         this._windowStart += 1, this._renderTarget += 1, this._reindexRenderedRows(), this._syncSentinels(), this.index >= Le && (this.index += 1);
         return;
       }
@@ -21306,14 +21133,14 @@ class FxRepeat extends withDraggability(UIElement) {
     se = Math.max(1, Math.min(se, he));
     const de = se - 1, fe = this._sizeLimit === 1 / 0 || de >= this._windowStart && de < this._renderTarget, ge = this._virtual && de < this._windowStart;
     if (fe) {
-      const we = de - this._windowStart, Ne = ie()[we] ?? this._sentinel ?? null, Ee = this._createNewRepeatItem();
-      Ee.index = de + 1, this._initVariables(Ee), Ee.nodeset = this.nodeset[de], this.insertBefore(Ee, Ne), ne.registerLazyElement(Ee), ne.createNodes && ne.initData(Ee), ne.scanForNewTemplateExpressionsNextRefresh(Ee), ne.addToBatchedNotifications(Ee), this._renderTarget += 1, this._virtual && this._renderTarget - this._windowStart > this._sizeLimit && this._evictFromBottom(1), this._syncSentinels();
+      const we = de - this._windowStart, Te = ie()[we] ?? this._sentinel ?? null, Ee = this._createNewRepeatItem();
+      Ee.index = de + 1, this._initVariables(Ee), Ee.nodeset = this.nodeset[de], this.insertBefore(Ee, Te), ne.registerLazyElement(Ee), ne.createNodes && ne.initData(Ee), ne.scanForNewTemplateExpressionsNextRefresh(Ee), ne.addToBatchedNotifications(Ee), this._renderTarget += 1, this._virtual && this._renderTarget - this._windowStart > this._sizeLimit && this._evictFromBottom(1), this._syncSentinels();
       const Se = ie();
-      for (let Pe = we + 1; Pe < Se.length; Pe++) {
-        const Le = Se[Pe], $e = this._windowStart + Pe;
-        Le.index = $e + 1;
-        const Ue = this.nodeset[$e];
-        Le.nodeset !== Ue && (Le.nodeset = Ue, ne.createNodes && ne.initData(Le)), ne.addToBatchedNotifications(Le);
+      for (let Fe = we + 1; Fe < Se.length; Fe++) {
+        const Le = Se[Fe], He = this._windowStart + Fe;
+        Le.index = He + 1;
+        const $e = this.nodeset[He];
+        Le.nodeset !== $e && (Le.nodeset = $e, ne.createNodes && ne.initData(Le)), ne.addToBatchedNotifications(Le);
       }
     } else if (ge) {
       this._windowStart += 1, this._renderTarget += 1, this._reindexRenderedRows(), this._syncSentinels(), this.index >= se && (this.index += 1);
@@ -21360,10 +21187,10 @@ class FxRepeat extends withDraggability(UIElement) {
       if (!se || typeof se.path != "string" || !ne?.path) return;
       const ce = ne.path, he = ce.match(/_(\d+)$/);
       if (!he) return;
-      const de = he[1], fe = (Ee) => Ee.replace(/^instance\('([^']+)'\)\//, (Se, Pe) => `$${Pe}/`), ge = fe(ce).replace(/_\d+$/, "");
+      const de = he[1], fe = (Ee) => Ee.replace(/^instance\('([^']+)'\)\//, (Se, Fe) => `$${Fe}/`), ge = fe(ce).replace(/_\d+$/, "");
       if (!fe(se.path).startsWith(ge)) return;
-      const Ne = /^instance\('/.test(se.path) ? ge.replace(/^\$([A-Za-z0-9_-]+)\//, "instance('$1')/") : ge;
-      se.path.startsWith(`${Ne}_`) || this.getModel()._setModelItemPath(se, `${Ne}_${de}${se.path.slice(Ne.length)}`);
+      const Te = /^instance\('/.test(se.path) ? ge.replace(/^\$([A-Za-z0-9_-]+)\//, "instance('$1')/") : ge;
+      se.path.startsWith(`${Te}_`) || this.getModel()._setModelItemPath(se, `${Te}_${de}${se.path.slice(Te.length)}`);
     };
     Array.from(ee.children).forEach((se) => {
       const ce = ne, he = se && (se.classList && se.classList.contains("widget") || typeof Fore < "u" && Fore.isWidget && Fore.isWidget(se) || se.tagName && ["INPUT", "SELECT", "TEXTAREA", "OPTION", "DATALIST"].includes(se.tagName)), de = se?.tagName === "FX-REPEAT";
@@ -21393,13 +21220,13 @@ class FxRepeat extends withDraggability(UIElement) {
     let ge = 0, we = 0;
     for (const Ee of se) if (Ee < this._windowStart) ge += 1;
     else if (Ee < this._renderTarget) {
-      const Se = Ee - this._windowStart, Pe = fe[Se];
-      if (Pe) {
+      const Se = Ee - this._windowStart, Fe = fe[Se];
+      if (Fe) {
         try {
-          ne?.unRegisterLazyElement?.(Pe);
+          ne?.unRegisterLazyElement?.(Fe);
         } catch {
         }
-        Pe.remove(), we += 1;
+        Fe.remove(), we += 1;
       }
     }
     this._evalNodeset(), this._windowStart = Math.max(0, this._windowStart - ge), this._renderTarget = this._windowStart + (fe.length - we);
@@ -21409,11 +21236,11 @@ class FxRepeat extends withDraggability(UIElement) {
       Ee > 0 && this._renderTarget < be && this._slideWindowDown(Ee);
     }
     this._syncSentinels();
-    const Ne = ie();
-    for (let Ee = 0; Ee < Ne.length; Ee++) {
-      const Se = Ne[Ee], Pe = this._windowStart + Ee;
-      Se.index = Pe + 1;
-      const Le = Array.isArray(this.nodeset) ? this.nodeset[Pe] : null;
+    const Te = ie();
+    for (let Ee = 0; Ee < Te.length; Ee++) {
+      const Se = Te[Ee], Fe = this._windowStart + Ee;
+      Se.index = Fe + 1;
+      const Le = Array.isArray(this.nodeset) ? this.nodeset[Fe] : null;
       Se.nodeset !== Le && (Se.nodeset = Le, ne?.createNodes && ne.initData(Se)), ne?.addToBatchedNotifications?.(Se);
     }
     if (be === 0) {
@@ -21510,15 +21337,15 @@ class FxRepeat extends withDraggability(UIElement) {
     if (ie === ne) return;
     const se = Math.min(ne - ie, this._maxEvictBatch()), ce = ne - se, he = this._findSentinelRoot() || document.scrollingElement || document.documentElement, de = he ? he.scrollTop : 0, fe = this.getOwnerForm(), ge = this._topSentinel && this._topSentinel.nextSibling || this.firstElementChild || this._sentinel || null, we = [];
     for (let Se = ce; Se < ne; Se += 1) {
-      const Pe = this._createNewRepeatItem();
-      this.insertBefore(Pe, ge), this._initVariables(Pe), Pe.nodeset = this.nodeset[Se], Pe.index = Se + 1, fe.createNodes && fe.initData(Pe), fe.scanForNewTemplateExpressionsNextRefresh(Pe), fe.registerLazyElement(Pe), Pe.refresh(true), Fore.dispatch(this, "item-created", { nodeset: Pe.nodeset, pos: Se + 1 }), we.push(Pe);
+      const Fe = this._createNewRepeatItem();
+      this.insertBefore(Fe, ge), this._initVariables(Fe), Fe.nodeset = this.nodeset[Se], Fe.index = Se + 1, fe.createNodes && fe.initData(Fe), fe.scanForNewTemplateExpressionsNextRefresh(Fe), fe.registerLazyElement(Fe), Fe.refresh(true), Fore.dispatch(this, "item-created", { nodeset: Fe.nodeset, pos: Se + 1 }), we.push(Fe);
     }
     if (this._windowStart = ce, this._reindexRenderedRows(), we.length > 0 && he) {
       const Se = we[we.length - 1].getBoundingClientRect().bottom - we[0].getBoundingClientRect().top;
       he.scrollTop = de + Se;
     }
-    const be = this._renderTarget - this._windowStart, Ne = Math.max(0, be - this._sizeLimit);
-    Ne > 0 && this._evictFromBottom(Ne), this._syncSentinels();
+    const be = this._renderTarget - this._windowStart, Te = Math.max(0, be - this._sizeLimit);
+    Te > 0 && this._evictFromBottom(Te), this._syncSentinels();
     const Ee = ce - ie;
     Ee > 0 && requestAnimationFrame(() => this._slideWindowUp(Ee));
   }
@@ -21631,93 +21458,93 @@ class FxRepeat extends withDraggability(UIElement) {
     let he;
     for (; (he = ce.exec(ne)) !== null; ) he[1] && se.push(he[1]);
     if (se.length === 0) return;
-    const de = (be) => be == null || /\s/.test(be) || be === "," || be === ")" || be === "]" || be === "+" || be === "-" || be === "*" || be === "=" || be === ">" || be === "<" || be === "!" || be === "|" || be === "&", fe = /* @__PURE__ */ new Set(), ge = (be, Ne) => {
-      if (!be.slice(Ne).match(/^instance\s*\(/)) return null;
-      let Ee = Ne, Se = false, Pe = false, Le = 0;
+    const de = (be) => be == null || /\s/.test(be) || be === "," || be === ")" || be === "]" || be === "+" || be === "-" || be === "*" || be === "=" || be === ">" || be === "<" || be === "!" || be === "|" || be === "&", fe = /* @__PURE__ */ new Set(), ge = (be, Te) => {
+      if (!be.slice(Te).match(/^instance\s*\(/)) return null;
+      let Ee = Te, Se = false, Fe = false, Le = 0;
       for (; Ee < be.length; ) {
-        const Ge = be[Ee];
-        if (Ge === "'" && !Pe) {
+        const Qe = be[Ee];
+        if (Qe === "'" && !Fe) {
           Se = !Se, Ee += 1;
           continue;
         }
-        if (Ge === '"' && !Se) {
-          Pe = !Pe, Ee += 1;
+        if (Qe === '"' && !Se) {
+          Fe = !Fe, Ee += 1;
           continue;
         }
-        if (Se || Pe) {
+        if (Se || Fe) {
           Ee += 1;
           continue;
         }
-        if (Ge === "(") Le += 1;
-        else if (Ge === ")" && (Le -= 1, Le === 0)) break;
+        if (Qe === "(") Le += 1;
+        else if (Qe === ")" && (Le -= 1, Le === 0)) break;
         Ee += 1;
       }
       if (Ee >= be.length) return null;
-      let $e = Ee + 1;
-      for (; $e < be.length && /\s/.test(be[$e]); ) $e += 1;
-      if (be[$e] !== "?") return null;
-      $e += 1;
-      let Ue = 0;
-      for (Se = false, Pe = false; $e < be.length; ) {
-        const Ge = be[$e];
-        if (Ge === "'" && !Pe) {
-          Se = !Se, $e += 1;
+      let He = Ee + 1;
+      for (; He < be.length && /\s/.test(be[He]); ) He += 1;
+      if (be[He] !== "?") return null;
+      He += 1;
+      let $e = 0;
+      for (Se = false, Fe = false; He < be.length; ) {
+        const Qe = be[He];
+        if (Qe === "'" && !Fe) {
+          Se = !Se, He += 1;
           continue;
         }
-        if (Ge === '"' && !Se) {
-          Pe = !Pe, $e += 1;
+        if (Qe === '"' && !Se) {
+          Fe = !Fe, He += 1;
           continue;
         }
-        if (Se || Pe) {
-          $e += 1;
+        if (Se || Fe) {
+          He += 1;
           continue;
         }
-        if (Ge === "[") Ue += 1;
-        else if (Ge === "]") if (Ue > 0) Ue -= 1;
+        if (Qe === "[") $e += 1;
+        else if (Qe === "]") if ($e > 0) $e -= 1;
         else break;
-        if (Ue === 0 && de(Ge)) break;
-        $e += 1;
+        if ($e === 0 && de(Qe)) break;
+        He += 1;
       }
-      return { raw: be.slice(Ne, $e), end: $e };
-    }, we = (be, Ne) => {
-      if (be[Ne] !== "$") return null;
-      let Ee = Ne + 1;
+      return { raw: be.slice(Te, He), end: He };
+    }, we = (be, Te) => {
+      if (be[Te] !== "$") return null;
+      let Ee = Te + 1;
       if (!/[A-Za-z_]/.test(be[Ee] || "")) return null;
       for (Ee += 1; Ee < be.length && /[\w.-]/.test(be[Ee]); ) Ee += 1;
-      const Se = be.slice(Ne + 1, Ee);
-      let Pe = Ee;
-      for (; Pe < be.length && /\s/.test(be[Pe]); ) Pe += 1;
-      const Le = be[Pe];
-      if (Le !== "?" && Le !== "." && Le !== "/") return { raw: be.slice(Ne, Ee), end: Ee, varName: Se, tail: "" };
-      Le === "." && be[Pe + 1] === "?" && (Pe += 1);
-      let $e = Pe, Ue = 0, Ge = false, et = false;
-      for (; $e < be.length; ) {
-        const Ke = be[$e];
-        if (Ke === "'" && !et) {
-          Ge = !Ge, $e += 1;
+      const Se = be.slice(Te + 1, Ee);
+      let Fe = Ee;
+      for (; Fe < be.length && /\s/.test(be[Fe]); ) Fe += 1;
+      const Le = be[Fe];
+      if (Le !== "?" && Le !== "." && Le !== "/") return { raw: be.slice(Te, Ee), end: Ee, varName: Se, tail: "" };
+      Le === "." && be[Fe + 1] === "?" && (Fe += 1);
+      let He = Fe, $e = 0, Qe = false, nt = false;
+      for (; He < be.length; ) {
+        const it = be[He];
+        if (it === "'" && !nt) {
+          Qe = !Qe, He += 1;
           continue;
         }
-        if (Ke === '"' && !Ge) {
-          et = !et, $e += 1;
+        if (it === '"' && !Qe) {
+          nt = !nt, He += 1;
           continue;
         }
-        if (Ge || et) {
-          $e += 1;
+        if (Qe || nt) {
+          He += 1;
           continue;
         }
-        if (Ke === "[") Ue += 1;
-        else if (Ke === "]") if (Ue > 0) Ue -= 1;
+        if (it === "[") $e += 1;
+        else if (it === "]") if ($e > 0) $e -= 1;
         else break;
-        if (Ue === 0 && $e !== Pe && de(Ke)) break;
-        $e += 1;
+        if ($e === 0 && He !== Fe && de(it)) break;
+        He += 1;
       }
-      return { raw: be.slice(Ne, $e), end: $e, varName: Se, tail: be.slice(Pe, $e) };
+      return { raw: be.slice(Te, He), end: He, varName: Se, tail: be.slice(Fe, He) };
     };
     for (const be of se) {
-      const Ne = String(be ?? "");
+      const Te = String(be ?? "");
       let Ee = false, Se = false;
-      for (let Pe = 0; Pe < Ne.length; Pe += 1) {
-        const Le = Ne[Pe];
+      for (let Fe = 0; Fe < Te.length; Fe += 1) {
+        const Le = Te[Fe];
         if (Le === "'" && !Se) {
           Ee = !Ee;
           continue;
@@ -21727,26 +21554,26 @@ class FxRepeat extends withDraggability(UIElement) {
           continue;
         }
         if (Ee || Se) continue;
-        const $e = ge(Ne, Pe);
-        if ($e && $e.raw && $e.raw.includes("?")) {
-          fe.add($e.raw.trim()), Pe = $e.end - 1;
+        const He = ge(Te, Fe);
+        if (He && He.raw && He.raw.includes("?")) {
+          fe.add(He.raw.trim()), Fe = He.end - 1;
           continue;
         }
-        const Ue = we(Ne, Pe);
-        if (Ue && Ue.tail && (Ue.tail.startsWith("?") || Ue.tail.startsWith("/"))) {
-          const Ge = Ue.varName, { tail: et } = Ue, Ke = Ge === "default" ? `instance()${et.startsWith("?"), et}` : `instance('${Ge}')${et}`;
-          fe.add(Ke.trim()), Pe = Ue.end - 1;
+        const $e = we(Te, Fe);
+        if ($e && $e.tail && ($e.tail.startsWith("?") || $e.tail.startsWith("/"))) {
+          const Qe = $e.varName, { tail: nt } = $e, it = Qe === "default" ? `instance()${nt.startsWith("?"), nt}` : `instance('${Qe}')${nt}`;
+          fe.add(it.trim()), Fe = $e.end - 1;
         }
       }
     }
     if (fe.size !== 0) {
       for (const be of fe) try {
-        const Ne = evaluateXPath(be, ee, this);
+        const Te = evaluateXPath(be, ee, this);
         let Ee = null;
-        if (Array.isArray(Ne)) {
-          const Pe = Ne[0];
-          Ee = Array.isArray(Pe) ? Pe[0] : Pe;
-        } else Ee = Ne;
+        if (Array.isArray(Te)) {
+          const Fe = Te[0];
+          Ee = Array.isArray(Fe) ? Fe[0] : Fe;
+        } else Ee = Te;
         if (!Ee) continue;
         const Se = FxModel.lazyCreateModelItem(ie, be, Ee, this);
         Se && typeof Se.addObserver == "function" && (this._jsonPredicateDeps.has(Se) || (Se.addObserver(this), this._jsonPredicateDeps.add(Se)));
@@ -21757,7 +21584,10 @@ class FxRepeat extends withDraggability(UIElement) {
   }
   _evalNodeset() {
     const ee = getInScopeContext(this.getAttributeNode("ref") || this, this.ref);
-    if (!ee) return;
+    if (!ee) {
+      this.nodeset || (this.nodeset = []);
+      return;
+    }
     this.mutationObserver && ee.nodeName && this.mutationObserver.observe(ee, { childList: true, subtree: true });
     let ne = null, ie = null;
     this._refNeedsDependencyTracking() && (ne = /* @__PURE__ */ new Set(), ie = new DependencyNotifyingDomFacade((ce) => ne.add(ce)));
@@ -21788,28 +21618,28 @@ class FxRepeat extends withDraggability(UIElement) {
     if (this._sizeLimit === 1 / 0) this._renderTarget = de, this._windowStart = 0;
     else if (!this._virtual) de > fe ? this._renderTarget = Math.min(Math.max(this._renderTarget, this._sizeLimit), de) : this._renderTarget = Math.min(this._renderTarget, de);
     else {
-      const Ne = Math.max(0, Math.min(this._windowStart, Math.max(0, de - this._sizeLimit)));
-      this._windowStart = Ne, this._renderTarget = Math.min(de, Ne + this._sizeLimit);
+      const Te = Math.max(0, Math.min(this._windowStart, Math.max(0, de - this._sizeLimit)));
+      this._windowStart = Te, this._renderTarget = Math.min(de, Te + this._sizeLimit);
     }
-    this._windowStart !== ie && (se.forEach((Ne) => {
-      Ne.parentNode.removeChild(Ne), this.getOwnerForm().unRegisterLazyElement(Ne);
+    this._windowStart !== ie && (se.forEach((Te) => {
+      Te.parentNode.removeChild(Te), this.getOwnerForm().unRegisterLazyElement(Te);
     }), ce = 0);
     const ge = this._renderTarget - this._windowStart;
-    if (ge < ce) for (let Ne = ce; Ne > ge; Ne -= 1) {
-      const Ee = se[Ne - 1];
+    if (ge < ce) for (let Te = ce; Te > ge; Te -= 1) {
+      const Ee = se[Te - 1];
       Ee.parentNode.removeChild(Ee), this.getOwnerForm().unRegisterLazyElement(Ee);
     }
-    if (se = this.querySelectorAll(":scope > fx-repeatitem"), ce = se.length, ge > ce) for (let Ne = ce + 1; Ne <= ge; Ne += 1) {
-      const Ee = this._materializeRepeatItem(this._windowStart + Ne);
+    if (se = this.querySelectorAll(":scope > fx-repeatitem"), ce = se.length, ge > ce) for (let Te = ce + 1; Te <= ge; Te += 1) {
+      const Ee = this._materializeRepeatItem(this._windowStart + Te);
       this.getOwnerForm().createNodes && this.getOwnerForm().initData(Ee), this.getOwnerForm().scanForNewTemplateExpressionsNextRefresh(Ee), Ee.refresh(true);
     }
     se = this.querySelectorAll(":scope > fx-repeatitem"), ce = se.length;
-    for (let Ne = 0; Ne < ce; Ne += 1) {
-      const Ee = se[Ne], Se = this._windowStart + Ne;
+    for (let Te = 0; Te < ce; Te += 1) {
+      const Ee = se[Te], Se = this._windowStart + Te;
       this.getOwnerForm().registerLazyElement(Ee), Ee.nodeset !== this.nodeset[Se] && (Ee.nodeset = this.nodeset[Se], this.getOwnerForm().createNodes && this.getOwnerForm().initData(Ee)), Ee.index = Se + 1;
     }
-    this._syncSentinels(), (!this.getOwnerForm().lazyRefresh || ee) && await Fore.refreshChildren(this, ee);
-    const be = (Ne) => Array.isArray(Ne) ? Ne[this.index - 1] : Ne;
+    if (this._syncSentinels(), (!this.getOwnerForm().lazyRefresh || ee) && await Fore.refreshChildren(this, ee), !this.isConnected) return;
+    const be = (Te) => Array.isArray(Te) ? Te[this.index - 1] : Te;
     this.setIndex(this.index, be(ne) !== be(this.nodeset));
   }
   _initTemplate() {
@@ -21889,9 +21719,7 @@ class FxRepeat extends withDraggability(UIElement) {
   }
   _initVariables(ee) {
     const ne = new Map(this.inScopeVariables);
-    ne.__inheritedNames = new Set(ne.keys()), ee.setInScopeVariables(ne), (function ie(se) {
-      for (const ce of se.children) "setInScopeVariables" in ce && ce.setInScopeVariables(ne), ce.tagName !== "FX-REPEAT" && ie(ce);
-    })(ee);
+    ne.__inheritedNames = new Set(ne.keys()), ee.setInScopeVariables(ne), registerVariables(ee, ne, (ie) => ie.tagName === "FX-REPEAT");
   }
   _clone() {
     const ee = this.template || this.shadowRoot && this.shadowRoot.querySelector("template") || this.querySelector("template");
@@ -22276,7 +22104,9 @@ class FxDialog extends HTMLElement {
     return { id: String };
   }
   constructor() {
-    super(), this.attachShadow({ mode: "open" });
+    super(), this.attachShadow({ mode: "open" }), this._closeOnEscape = (ee) => {
+      ee.key === "Escape" && this.close();
+    };
   }
   connectedCallback() {
     const ee = `
@@ -22296,7 +22126,7 @@ class FxDialog extends HTMLElement {
     this.shadowRoot.innerHTML = this.render(ee), this.id = this.getAttribute("id");
     const ne = this.querySelector(".close-dialog");
     ne && ne.addEventListener("click", () => {
-      this.classList.remove("show");
+      window.removeEventListener("keyup", this._closeOnEscape), this.classList.remove("show");
     }), this.setAttribute("role", "dialog"), this.setAttribute("aria-modal", "false"), this.focus();
   }
   render(ee) {
@@ -22307,13 +22137,14 @@ class FxDialog extends HTMLElement {
       <slot></slot>
     `;
   }
+  disconnectedCallback() {
+    window.removeEventListener("keyup", this._closeOnEscape);
+  }
   showModal() {
-    window.addEventListener("keyup", (ee) => {
-      ee.key === "Escape" && this.hide();
-    }, { once: true }), this.classList.add("show");
+    window.addEventListener("keyup", this._closeOnEscape), this.classList.add("show");
   }
   async close() {
-    await Fore.fadeOutElement(this, 400), this.classList.remove("show");
+    window.removeEventListener("keyup", this._closeOnEscape), await Fore.fadeOutElement(this, 400), this.classList.remove("show");
   }
 }
 customElements.get("fx-dialog") || customElements.define("fx-dialog", FxDialog);
@@ -22435,30 +22266,34 @@ class FxUpload extends AbstractControl {
                 ${ee}
             </style>
             ${this.renderHTML(this.ref)}
-        `, this.widget = this.getWidget(), this._renderLabel(), this.addEventListener("mousedown", (ie) => {
-      !Fore.isWidget(ie.target) && !ie.target?.classList.contains("fx-hint") && ie.preventDefault(), this.widget.focus();
-    });
-    const ne = this.widget;
-    this.debounceDelay ? ne.addEventListener(this.updateEvent, debounce(this, () => {
-      this._importUploadedContent();
-    }, this.debounceDelay)) : ne.addEventListener(this.updateEvent, async (ie) => {
-      this._importUploadedContent(ie);
-    }), this.boundInitialized = false, this.fileNameExpr = this.getAttribute("filename"), this.mimetypeExpr = this.getAttribute("mimetype");
+        `, this.widget = this.getWidget(), this._renderLabel(), this.addEventListener("mousedown", (ne) => {
+      !Fore.isWidget(ne.target) && !ne.target?.classList.contains("fx-hint") && ne.preventDefault(), this.widget.focus();
+    }), this.widget, this.widget.addEventListener(this.updateEvent, (ne) => this._importUploadedContent(ne)), this.boundInitialized = false, this.fileNameExpr = this.getAttribute("filename"), this.mimetypeExpr = this.getAttribute("mimetype");
   }
   async _importUploadedContent(ee) {
-    console.log("_importUploadedContent", ee);
     const ne = ee.target.files[0];
-    this.evalInContext();
-    const ie = evaluateXPathToFirstNode(this.fileNameExpr, this.nodeset, this.getOwnerForm());
-    ie && (this.fileName = ie.nodeValue = ne.name), this.mimetype = ne.type;
-    const se = evaluateXPathToFirstNode(this.mimetypeExpr, this.nodeset, this.getOwnerForm());
-    se && (se.nodeValue = this.mimetype);
-    let ce = await this._readFile(ne);
-    console.log("content", ce), ne.type.endsWith("xml") && (ce = new DOMParser().parseFromString(ce, "application/xml").firstElementChild), this.setValue(ce);
+    if (!ne) return;
+    if (this.evalInContext(), this.getModelItem()?.readonly) {
+      console.warn("attempt to change readonly node", this.getModelItem());
+      return;
+    }
+    let ie = await this._readFile(ne);
+    if (ne.type.endsWith("xml")) {
+      const he = new DOMParser().parseFromString(ie, "application/xml");
+      if (he.getElementsByTagName("parsererror").length) {
+        Fore.dispatch(this, "error", { message: `fx-upload: '${ne.name}' is not well-formed XML` });
+        return;
+      }
+      ie = he.documentElement;
+    }
+    const se = evaluateXPathToFirstNode(this.fileNameExpr, this.nodeset, this.getOwnerForm());
+    se && (this.fileName = se.nodeValue = ne.name), this.mimetype = ne.type;
+    const ce = evaluateXPathToFirstNode(this.mimetypeExpr, this.nodeset, this.getOwnerForm());
+    ce && (ce.nodeValue = this.mimetype), this.setValue(ie);
   }
   async _readFile(ee) {
     return new Promise((ne, ie) => {
-      const se = new FileReader(), ce = ee.type.startsWith("text/"), he = ce ? "readAsText" : "readAsDataURL";
+      const se = new FileReader(), ce = ee.type.startsWith("text/") || ee.type.endsWith("xml"), he = ce ? "readAsText" : "readAsDataURL";
       se.onload = () => {
         const { result: de } = se;
         if (ce) ne(de);
@@ -22470,6 +22305,10 @@ class FxUpload extends AbstractControl {
     });
   }
   setValue(ee) {
+    if (this.getModelItem()?.readonly) {
+      console.warn("attempt to change readonly node", this.getModelItem());
+      return;
+    }
     const ne = this.getModel(), ie = ne?.getEffectiveUndoManager();
     ie?.beginCapture(), this.value = ee;
     const se = this.getModelItem();
@@ -22478,11 +22317,7 @@ class FxUpload extends AbstractControl {
       const ce = this.nodeset.ownerDocument.createCDATASection(ee);
       this.nodeset.textContent = "", this.nodeset.append(ce);
     } else this.nodeset.textContent = "", this.nodeset.append(ee);
-    if (this.getAttribute("class") ? this.classList.add("visited") : this.setAttribute("class", "visited"), se?.readonly) {
-      console.warn("attempt to change readonly node", se), ie?.discard();
-      return;
-    }
-    Fore.dispatch(this, "value-changed", { path: this.modelItem.path, value: this.modelItem.value, oldvalue: "", instanceId: this.modelItem.instanceId, foreId: this.getOwnerForm().id }), ne.updateModel(), this.getOwnerForm().refresh(true), ie?.commit(se?.node);
+    this.getAttribute("class") ? this.classList.add("visited") : this.setAttribute("class", "visited"), Fore.dispatch(this, "value-changed", { path: this.modelItem.path, value: this.modelItem.value, oldvalue: "", instanceId: this.modelItem.instanceId, foreId: this.getOwnerForm().id }), ne.updateModel(), this.getOwnerForm().refresh(true), ie?.commit(se?.node);
   }
   renderHTML(ee) {
     return `
@@ -22502,21 +22337,6 @@ class FxUpload extends AbstractControl {
   async refresh(ee) {
     super.refresh(ee), Fore.refreshChildren(this, ee);
   }
-  evalLabel(ee, ne, ie) {
-    const se = ee.substring(1, ee.length - 1);
-    if (!se) return;
-    const ce = evaluateXPathToString(se, ne, this);
-    ie.textContent = ce;
-  }
-  createEntry() {
-    return this.template.content.firstElementChild.cloneNode(true);
-  }
-  _getValueAttribute(ee) {
-    let ne;
-    return Array.from(ee.attributes).forEach((ie) => {
-      ie.value.indexOf("{") !== -1 && (ne = ie);
-    }), ne;
-  }
 }
 customElements.get("fx-upload") || window.customElements.define("fx-upload", FxUpload);
 async function wait(oe) {
@@ -22527,24 +22347,25 @@ class AbstractAction extends ForeElementMixin {
     return { ...super.properties, defaultAction: { type: String }, delay: { type: Number }, detail: { type: Object }, event: { type: Object }, handler: { type: Object }, ifExpr: { type: String }, iterateExpr: { type: String }, needsUpdate: { type: Boolean }, observer: { type: Object }, phase: { type: String }, propagate: { type: String }, target: { type: String }, whileExpr: { type: String } };
   }
   constructor() {
-    super(), this.detail = {}, this.needsUpdate = false;
+    super(), this.detail = {}, this.needsUpdate = false, this._eventBinding = null;
   }
   disconnectedCallback() {
+    this._removeUpdateListener();
   }
   connectedCallback() {
     super.connectedCallback(), this.setAttribute("inert", "true"), this.style.display = "none", this.propagate = this.hasAttribute("propagate") ? this.getAttribute("propagate") : "continue", this.repeatContext = void 0, this.hasAttribute("event") && (this.event = this.getAttribute("event")), this.hasAttribute("default-action") ? this.defaultAction = this.getAttribute("default-action") : this.hasAttribute("defaultAction") ? this.defaultAction = this.getAttribute("defaultAction") : this.defaultAction = "perform", this.hasAttribute("phase") ? this.phase = this.getAttribute("phase") : this.phase = "default", this.ifExpr = this.hasAttribute("if") ? this.getAttribute("if") : null, this.whileExpr = this.hasAttribute("while") ? this.getAttribute("while") : null, this.delay = this.hasAttribute("delay") ? Number(this.getAttribute("delay")) : 0, this.iterateExpr = this.hasAttribute("iterate") ? this.getAttribute("iterate") : null, this._addUpdateListener();
   }
   _addUpdateListener() {
-    if (this.target = this.getAttribute("target"), this.target) if (this.target === "#window") window.addEventListener(this.event, (ee) => this.execute(ee), { capture: this.phase === "capture" });
-    else if (this.target === "#document") document.addEventListener(this.event, (ee) => this.execute(ee), { capture: this.phase === "capture" });
-    else {
-      if (this.targetElement = resolveId(this.target, this), !this.targetElement) return;
-      this?.targetElement.addEventListener(this.event, (ee) => this.execute(ee), { capture: this.phase === "capture" });
-    }
-    else {
-      if (this.targetElement = this.parentNode, !this.targetElement || this.targetElement.nodeType !== Node.ELEMENT_NODE) return;
-      this.targetElement.addEventListener(this.event, (ee) => this.execute(ee), { capture: this.phase === "capture" });
-    }
+    this._removeUpdateListener(), this.target = this.getAttribute("target");
+    let ee;
+    if (this.target === "#window" ? ee = window : this.target === "#document" ? ee = document : this.target ? (this.targetElement = resolveId(this.target, this), ee = this.targetElement) : (this.targetElement = this.parentNode, this.targetElement?.nodeType === Node.ELEMENT_NODE && (ee = this.targetElement)), !ee) return;
+    const ne = this.event, ie = (ce) => this.execute(ce), se = this.phase === "capture";
+    ee.addEventListener(ne, ie, { capture: se }), this._eventBinding = { node: ee, type: ne, listener: ie, capture: se };
+  }
+  _removeUpdateListener() {
+    if (!this._eventBinding) return;
+    const { node: ee, type: ne, listener: ie, capture: se } = this._eventBinding;
+    ee.removeEventListener(ne, ie, { capture: se }), this._eventBinding = null;
   }
   getActionDebugDetail(ee = {}) {
     const ne = (ie) => {
@@ -22671,7 +22492,7 @@ class AbstractAction extends ForeElementMixin {
     Fore.dispatch(this, "action-performed", this.getActionDebugDetail({ phase: "after" }));
   }
 }
-Vt(AbstractAction, "dataChanged", false), customElements.get("abstract-action") || window.customElements.define("abstract-action", AbstractAction);
+zt(AbstractAction, "dataChanged", false), customElements.get("abstract-action") || window.customElements.define("abstract-action", AbstractAction);
 class FxAppend extends AbstractAction {
   static get properties() {
     return { ...AbstractAction.properties, ref: { type: String }, repeat: { type: String }, clear: { type: String } };
@@ -22698,12 +22519,6 @@ class FxAppend extends AbstractAction {
     const ee = resolveId(this.repeat, this);
     Fore.dispatch(ee, "index-changed", { index: ee.nodeset.length });
   }
-  _clear(ee) {
-    let ne = ee.firstChild;
-    const ie = ee.attributes;
-    for (let se = 0; se < ie.length; se += 1) ie[se].value = "";
-    for (; ne; ) ne.nodeType === 1 && ne.hasAttributes() && (ne.textContent = ""), this._clear(ne), ne = ne.nextSibling;
-  }
   _generateInstance(ee, ne) {
     if (ee.nodeType === 1 && ee.hasAttribute("ref")) {
       const ie = ee.getAttribute("ref");
@@ -22715,9 +22530,6 @@ class FxAppend extends AbstractAction {
       for (let se = 0; se < ie.length; se += 1) this._generateInstance(ie[se], ne);
     }
     return ne;
-  }
-  getInstanceId() {
-    return this.ref.startsWith("instance(") ? "not implemented" : "default";
   }
 }
 customElements.get("fx-append") || window.customElements.define("fx-append", FxAppend);
@@ -22736,9 +22548,9 @@ class FxDelete extends AbstractAction {
     let we = null;
     for (const be of de) {
       if (!be || be.nodeType === Node.DOCUMENT_NODE || be.nodeType === Node.DOCUMENT_FRAGMENT_NODE || fe && be === fe) continue;
-      const Ne = be.nodeType === Node.ATTRIBUTE_NODE ? be.ownerElement : be.parentNode;
-      if (Ne && this._deleteXmlNode(Ne, be)) {
-        ge.push(be), we = Ne;
+      const Te = be.nodeType === Node.ATTRIBUTE_NODE ? be.ownerElement : be.parentNode;
+      if (Te && this._deleteXmlNode(Te, be)) {
+        ge.push(be), we = Te;
         try {
           be.localName && ce?.signalChangeToElement?.(be.localName);
         } catch {
@@ -22763,12 +22575,12 @@ class FxDelete extends AbstractAction {
   async _performJsonDelete(ee, ne, ie, se, ce) {
     const he = this._resolveJsonNodeset(ee, ne, ie);
     if (this.nodeset = he, !he || he.length === 0) return this.needsUpdate = true, [];
-    const de = Array.from(he).map((Ne) => Ne && typeof Ne.keyOrIndex == "number" ? Ne.keyOrIndex : -1).filter((Ne) => Ne >= 0), fe = he?.[0]?.parent || null, ge = this._jsonNodesetPath(he);
+    const de = Array.from(he).map((Te) => Te && typeof Te.keyOrIndex == "number" ? Te.keyOrIndex : -1).filter((Te) => Te >= 0), fe = he?.[0]?.parent || null, ge = this._jsonNodesetPath(he);
     this.dispatchEvent(new CustomEvent("execute-action", { composed: true, bubbles: true, cancelable: true, detail: { action: this, event: this.event, path: ge, isJson: true } }));
     const we = this._deleteJsonNodes(he);
     if (!we || we.length === 0) return this.needsUpdate = true, [];
     const be = this._buildRepeatContainerRef(ee, se, fe);
-    return await Fore.dispatch(ie, "deleted", { ref: be, path: ge, deletedNodes: we, deletedIndexes0: de, instanceId: se, parent: fe, foreId: ce?.id, isJson: true }), this.needsUpdate = true, we.map((Ne) => typeof Ne.getPath == "function" ? Ne.getPath() : "").filter(Boolean);
+    return await Fore.dispatch(ie, "deleted", { ref: be, path: ge, deletedNodes: we, deletedIndexes0: de, instanceId: se, parent: fe, foreId: ce?.id, isJson: true }), this.needsUpdate = true, we.map((Te) => typeof Te.getPath == "function" ? Te.getPath() : "").filter(Boolean);
   }
   _isJsonNode(ee) {
     return !!ee && ee.__jsonlens__ === true;
@@ -22782,24 +22594,24 @@ class FxDelete extends AbstractAction {
     const se = (be) => {
       const Ee = String(be ?? "").trim().match(/^index\s*\(\s*(['"])(.*?)\1\s*\)\s*$/);
       if (!Ee) return null;
-      const Se = Ee[2], Pe = this.getOwnerForm();
-      if (!Pe) return 1;
+      const Se = Ee[2], Fe = this.getOwnerForm();
+      if (!Fe) return 1;
       let Le = null;
       try {
-        Le = Pe.querySelector(`#${CSS.escape(Se)}`);
+        Le = Fe.querySelector(`#${CSS.escape(Se)}`);
       } catch {
-        Le = Pe.querySelector(`#${Se}`);
+        Le = Fe.querySelector(`#${Se}`);
       }
       if (!Le) return 1;
-      const $e = Le.getAttribute("index");
-      let Ue = Number($e);
-      return (!Number.isFinite(Ue) || Ue < 1) && (Ue = Number(Le.index)), Number.isFinite(Ue) && Ue >= 1 ? Ue : 1;
+      const He = Le.getAttribute("index");
+      let $e = Number(He);
+      return (!Number.isFinite($e) || $e < 1) && ($e = Number(Le.index)), Number.isFinite($e) && $e >= 1 ? $e : 1;
     }, ce = (be) => {
-      const Ne = String(be ?? "").trim();
-      if (/^\d+$/.test(Ne)) return Number(Ne);
-      const Ee = se(Ne);
+      const Te = String(be ?? "").trim();
+      if (/^\d+$/.test(Te)) return Number(Te);
+      const Ee = se(Te);
       if (Ee !== null) return Ee;
-      const Se = Number(Ne);
+      const Se = Number(Te);
       return Number.isFinite(Se) ? Se : null;
     };
     if (ee === ".") return this._isJsonNode(ne) ? [ne] : this._isJsonNode(ie?.nodeset) ? [ie.nodeset] : [];
@@ -22816,15 +22628,15 @@ class FxDelete extends AbstractAction {
         continue;
       }
       if (typeof be == "string") {
-        const Ne = be.match(/^(.*?)\[(.+)\]$/);
-        if (Ne) {
-          const Ee = Ne[1].trim(), Se = Ne[2].trim(), Pe = Ee ? typeof we.get == "function" ? we.get(Ee) : null : we;
-          if (!Pe) return [];
-          if (!Array.isArray(Pe.value)) return [];
+        const Te = be.match(/^(.*?)\[(.+)\]$/);
+        if (Te) {
+          const Ee = Te[1].trim(), Se = Te[2].trim(), Fe = Ee ? typeof we.get == "function" ? we.get(Ee) : null : we;
+          if (!Fe) return [];
+          if (!Array.isArray(Fe.value)) return [];
           const Le = ce(Se);
           if (!Number.isFinite(Le) || Le < 1) return [];
-          const $e = Le - 1;
-          we = Pe.get($e) || null;
+          const He = Le - 1;
+          we = Fe.get(He) || null;
           continue;
         }
         we = typeof we.get == "function" ? we.get(be) : null;
@@ -22869,8 +22681,8 @@ class FxDelete extends AbstractAction {
         if (Array.isArray(de.value)) {
           const we = ge.map((Ee) => typeof Ee.keyOrIndex == "number" ? Ee.keyOrIndex : -1).filter((Ee) => Ee >= 0).sort((Ee, Se) => Se - Ee);
           if (we.length === 0) continue;
-          const be = new Set(we), Ne = de.value.filter((Ee, Se) => !be.has(Se));
-          typeof de.set == "function" ? de.set(Ne) : we.forEach((Ee) => de.value.splice(Ee, 1)), ge.forEach((Ee) => {
+          const be = new Set(we), Te = de.value.filter((Ee, Se) => !be.has(Se));
+          typeof de.set == "function" ? de.set(Te) : we.forEach((Ee) => de.value.splice(Ee, 1)), ge.forEach((Ee) => {
             ie.push(Ee);
             try {
               ne?.removeModelItem?.(Ee);
@@ -22880,13 +22692,13 @@ class FxDelete extends AbstractAction {
           continue;
         }
         if (de.value && typeof de.value == "object") {
-          const we = ge.map((Ne) => typeof Ne.keyOrIndex == "string" ? Ne.keyOrIndex : null).filter(Boolean);
+          const we = ge.map((Te) => typeof Te.keyOrIndex == "string" ? Te.keyOrIndex : null).filter(Boolean);
           if (we.length === 0) continue;
           const be = { ...de.value };
-          we.forEach((Ne) => delete be[Ne]), typeof de.set == "function" ? de.set(be) : we.forEach((Ne) => delete de.value[Ne]), ge.forEach((Ne) => {
-            ie.push(Ne);
+          we.forEach((Te) => delete be[Te]), typeof de.set == "function" ? de.set(be) : we.forEach((Te) => delete de.value[Te]), ge.forEach((Te) => {
+            ie.push(Te);
             try {
-              ne?.removeModelItem?.(Ne);
+              ne?.removeModelItem?.(Te);
             } catch {
             }
           });
@@ -22920,40 +22732,6 @@ class FxSetfocus extends AbstractAction {
   }
 }
 customElements.get("fx-setfocus") || window.customElements.define("fx-setfocus", FxSetfocus);
-class JSONLens {
-  constructor(ee, ne = []) {
-    this.root = ee, this.path = ne;
-  }
-  _resolveParent() {
-    const ee = this.path[this.path.length - 1];
-    return [this.path.slice(0, -1).reduce((se, ce) => se?.[ce], this.root), ee];
-  }
-  get() {
-    return this.path.reduce((ee, ne) => ee?.[ne], this.root);
-  }
-  set(ee) {
-    const [ne, ie] = this._resolveParent();
-    ne !== void 0 && (ne[ie] = ee);
-  }
-  delete() {
-    const [ee, ne] = this._resolveParent();
-    Array.isArray(ee) ? ee.splice(ne, 1) : ee && typeof ee == "object" && delete ee[ne];
-  }
-  insert(ee, ne = null) {
-    const ie = this.get();
-    if (Array.isArray(ie)) ne === null || ne >= ie.length ? ie.push(ee) : ie.splice(ne, 0, ee);
-    else if (ie && typeof ie == "object") {
-      if (typeof ne != "string") throw new Error("Inserting into an object requires a string key.");
-      ie[ne] = ee;
-    } else throw new Error("Target is not insertable (must be object or array).");
-  }
-  lensForChild(ee) {
-    return new JSONLens(this.root, this.path.concat(ee));
-  }
-  pathString() {
-    return `/${this.path.map((ee) => typeof ee == "number" ? `[${ee}]` : ee).join("/")}`;
-  }
-}
 class FxInsert extends AbstractAction {
   static get properties() {
     return { ...super.properties, at: { type: Number }, position: { type: String }, origin: { type: Object }, keepValues: { type: Boolean } };
@@ -23054,12 +22832,6 @@ class FxInsert extends AbstractAction {
     }
     return "";
   }
-  _jsonNodeToLensSteps(ee) {
-    const ne = [];
-    let ie = ee;
-    for (; ie && ie.parent !== null && ie.keyOrIndex !== null && ie.keyOrIndex !== void 0; ) ne.unshift(ie.keyOrIndex), ie = ie.parent;
-    return ne;
-  }
   _resolveRepeatElement() {
     return this && this.nodeType === Node.ELEMENT_NODE && typeof this.closest == "function" ? this.closest("fx-repeat") : null;
   }
@@ -23068,64 +22840,54 @@ class FxInsert extends AbstractAction {
     if (!ie || !ie.__jsonlens__) throw new Error("fx-insert JSON mode: ref did not resolve to a JSON lens node");
     let se = ie, ce = 0;
     if (!Array.isArray(se.value) && se.parent && Array.isArray(se.parent.value)) {
-      const Ge = se;
-      se = Ge.parent;
-      const et = typeof Ge.keyOrIndex == "number" ? Ge.keyOrIndex : se.value.length;
-      this.position === "before" ? ce = et : ce = et + 1;
+      const $e = se;
+      se = $e.parent;
+      const Qe = typeof $e.keyOrIndex == "number" ? $e.keyOrIndex : se.value.length;
+      this.position === "before" ? ce = Qe : ce = Qe + 1;
     } else {
       if (!Array.isArray(se.value)) throw new Error("fx-insert JSON mode: target is not an array");
-      const Ge = se.value.length;
+      const $e = se.value.length;
       if (this.hasAttribute("at")) {
-        const et = this.getAttribute("at");
-        let Ke;
-        /^\s*-?\d+(?:\.\d+)?\s*$/.test(et) ? Ke = Number(et) : Ke = Number(evaluateXPathToNumber(et, ee, this)), (Number.isNaN(Ke) || Ke < 1) && (Ke = 1);
-        const Fe = Math.min(Ge, Math.max(0, Ke - 1));
-        this.position === "after" ? ce = Math.min(Ge, Fe + 1) : ce = Fe;
-      } else this.position === "first" ? ce = 0 : (this.position, ce = Ge);
+        const Qe = this.getAttribute("at");
+        let nt;
+        /^\s*-?\d+(?:\.\d+)?\s*$/.test(Qe) ? nt = Number(Qe) : nt = Number(evaluateXPathToNumber(Qe, ee, this)), (Number.isNaN(nt) || nt < 1) && (nt = 1);
+        const it = Math.min($e, Math.max(0, nt - 1));
+        this.position === "after" ? ce = Math.min($e, it + 1) : ce = it;
+      } else this.position === "first" ? ce = 0 : (this.position, ce = $e);
     }
     const he = this.getAttribute("at"), de = this._matchIndexRepeatId(he), fe = de ? this._resolveRepeatById(de, ne) : null, ge = this._resolveRepeatElement(), we = fe || ge;
     if (we) {
-      const Ge = ce + 1;
-      if (we.setAttribute("index", String(Ge)), typeof we.setIndex == "function") try {
-        we.setIndex(Ge);
+      const $e = ce + 1;
+      if (we.setAttribute("index", String($e)), typeof we.setIndex == "function") try {
+        we.setIndex($e);
       } catch {
       }
     }
-    let be = null, Ne = false;
-    if (this.origin) if (Ne = true, this._isJsonLiteral(this.origin)) be = this._parseJsonLiteral(this.origin);
+    let be = null, Te = false;
+    if (this.origin) if (Te = true, this._isJsonLiteral(this.origin)) be = this._parseJsonLiteral(this.origin);
     else {
-      const Ge = this._isJsonLensRef(this.origin) ? this._resolveJsonRefToNode(this.origin) : evaluateXPathToFirstNode(this.origin, ee, this);
-      Ge && Ge.__jsonlens__ ? be = this._deepClone(Ge.value) : (be = null, Ne = false);
+      const $e = this._isJsonLensRef(this.origin) ? this._resolveJsonRefToNode(this.origin) : evaluateXPathToFirstNode(this.origin, ee, this);
+      $e && $e.__jsonlens__ ? be = this._deepClone($e.value) : (be = null, Te = false);
     }
     else {
-      const Ge = this.getAttribute("template");
-      if (Ge) {
-        const et = this._getTemplateElementById(Ge), Ke = this._tryParseJsonFromTemplateEl(et, `template="${Ge}"`);
-        Ke !== null && (be = Ke, Ne = true);
+      const $e = this.getAttribute("template");
+      if ($e) {
+        const Qe = this._getTemplateElementById($e), nt = this._tryParseJsonFromTemplateEl(Qe, `template="${$e}"`);
+        nt !== null && (be = nt, Te = true);
       }
       if (be === null) {
-        const et = this._getInlineTemplateElement(), Ke = this._tryParseJsonFromTemplateEl(et, "inline <template>");
-        Ke !== null && (be = Ke, Ne = true);
+        const Qe = this._getInlineTemplateElement(), nt = this._tryParseJsonFromTemplateEl(Qe, "inline <template>");
+        nt !== null && (be = nt, Te = true);
       }
     }
     if (be === null) {
-      const Ge = se.value.length;
-      Ge > 0 ? be = this._deepClone(se.value[Ge - 1]) : be = {}, Ne = false;
+      const $e = se.value.length;
+      $e > 0 ? be = this._deepClone(se.value[$e - 1]) : be = {}, Te = false;
     }
-    const Ee = this.keepValues || Ne ? this._deepClone(be) : this._clearJsonValues(be), Se = XPathUtil.resolveInstance(this, this.ref), Le = this.getModel().getInstance(Se);
-    if (se && typeof se.insert == "function") se.insert(Ee, ce);
-    else {
-      const Ge = this._jsonNodeToLensSteps(se);
-      new JSONLens(Le.instanceData, Ge).insert(Ee, ce);
-      const Ke = Array.isArray(se.value) ? se.value.slice() : [];
-      typeof se.set == "function" ? se.set(Ke) : (se.value = Ke, typeof se._buildChildren == "function" && se._buildChildren());
-    }
-    if (Array.isArray(se.value) && Array.isArray(se.children) && se.children.length !== se.value.length) {
-      const Ge = se.value.slice();
-      typeof se.set == "function" ? se.set(Ge) : typeof se._buildChildren == "function" && se._buildChildren();
-    }
-    const $e = se.children?.[ce] || null, Ue = $e?.getPath ? $e.getPath() : "";
-    return await Fore.dispatch(Le, "insert", { insertedNodes: $e, insertedParent: se, ref: this.ref, location: $e, position: this.position, instanceId: Se, foreId: ne.id, index: ce + 1, xpath: Ue }), this.dispatchEvent(new CustomEvent("index-changed", { composed: true, bubbles: true, detail: { insertedNodes: $e, index: ce + 1 } })), this.needsUpdate = true, [Ue];
+    const Ee = this.keepValues || Te ? this._deepClone(be) : this._clearJsonValues(be), Se = XPathUtil.resolveInstance(this, this.ref), Fe = this.getModel().getInstance(Se);
+    se.insert(Ee, ce);
+    const Le = se.children?.[ce] || null, He = Le?.getPath ? Le.getPath() : "";
+    return await Fore.dispatch(Fe, "insert", { insertedNodes: Le, insertedParent: se, ref: this.ref, location: Le, position: this.position, instanceId: Se, foreId: ne.id, index: ce + 1, xpath: He }), this.dispatchEvent(new CustomEvent("index-changed", { composed: true, bubbles: true, detail: { insertedNodes: Le, index: ce + 1 } })), this.needsUpdate = true, [He];
   }
   _cloneOriginSequence(ee, ne) {
     let ie;
@@ -23193,15 +22955,15 @@ class FxInsert extends AbstractAction {
     this.hasAttribute("context") && ([ne] = evaluateXPathToNodes(this.getAttribute("context"), ce, this), ee = ce), this.hasAttribute("ref") && (ee ? ie = evaluateXPathToNodes(this.ref, ee, this) : (ee = getInScopeContext(this.getAttributeNode("ref"), this.ref), ie = evaluateXPathToNodes(this.ref, ee, this)));
     const we = this._cloneOriginSequence(ee, ie);
     if (!we) return;
-    let be, Ne;
-    if (ie.length === 0) if (ne) be = this._getOrCreateParentOfEmptyTarget(ne), be.appendChild(we), se.signalChangeToElement(be.localName), se.signalChangeToElement(we.localName), Ne = 1;
+    let be, Te;
+    if (ie.length === 0) if (ne) be = this._getOrCreateParentOfEmptyTarget(ne), be.appendChild(we), se.signalChangeToElement(be.localName), se.signalChangeToElement(we.localName), Te = 1;
     else if (!ee && this.getOwnerForm().createNodes) {
-      const Pe = this.getOwnerForm().querySelector(this.origin);
-      ee = getInScopeContext(Pe, Pe.ref), be = ee, ee.appendChild(we), Ne = ee.length - 1;
-    } else be = this._getOrCreateParentOfEmptyTarget(ee), be.appendChild(we), Ne = 1;
-    else this.hasAttribute("at") ? (Ne = evaluateXPathToNumber(this.getAttribute("at"), ee, this), be = ie[Ne - 1]) : (Ne = ie.length, be = ie[ie.length - 1]), be || (Ne = 1, be = ie, Ne = evaluateXPathToNumber("count(preceding::*)", ie, this.getOwnerForm()) + 1), this.position && this.position === "before" && (be.parentNode.insertBefore(we, be), se.signalChangeToElement(be.parentNode.localName), se.signalChangeToElement(we.localName)), this.position && this.position === "after" && (Ne += 1, this.hasAttribute("context") && this.hasAttribute("ref") ? (ee.append(we), se.signalChangeToElement(be.localName), se.signalChangeToElement(we.localName)) : this.hasAttribute("context") ? (Ne = 1, be.prepend(we), se.signalChangeToElement(be.localName), se.signalChangeToElement(we.localName)) : (be.insertAdjacentElement("afterend", we), se.signalChangeToElement(be.localName), se.signalChangeToElement(we.localName)));
+      const Fe = this.getOwnerForm().querySelector(this.origin);
+      ee = getInScopeContext(Fe, Fe.ref), be = ee, ee.appendChild(we), Te = ee.length - 1;
+    } else be = this._getOrCreateParentOfEmptyTarget(ee), be.appendChild(we), Te = 1;
+    else this.hasAttribute("at") ? (Te = evaluateXPathToNumber(this.getAttribute("at"), ee, this), be = ie[Te - 1]) : (Te = ie.length, be = ie[ie.length - 1]), be || (Te = 1, be = ie, Te = evaluateXPathToNumber("count(preceding::*)", ie, this.getOwnerForm()) + 1), this.position && this.position === "before" && (be.parentNode.insertBefore(we, be), se.signalChangeToElement(be.parentNode.localName), se.signalChangeToElement(we.localName)), this.position && this.position === "after" && (Te += 1, this.hasAttribute("context") && this.hasAttribute("ref") ? (ee.append(we), se.signalChangeToElement(be.localName), se.signalChangeToElement(we.localName)) : this.hasAttribute("context") ? (Te = 1, be.prepend(we), se.signalChangeToElement(be.localName), se.signalChangeToElement(we.localName)) : (be.insertAdjacentElement("afterend", we), se.signalChangeToElement(be.localName), se.signalChangeToElement(we.localName)));
     const Ee = getPath(be, de), Se = Fore.getDomNodeIndexString(we);
-    return this.dispatchEvent(new CustomEvent("execute-action", { composed: true, bubbles: true, cancelable: true, detail: { action: this, event: this.event, path: Se } })), await Fore.dispatch(fe, "insert", { insertedNodes: we, insertedParent: be.parentNode, ref: this.ref, location: be, position: this.position, instanceId: de, foreId: se.id, index: Ne, xpath: Ee }), this.dispatchEvent(new CustomEvent("index-changed", { composed: true, bubbles: true, detail: { insertedNodes: we, index: Ne } })), this.needsUpdate = true, [Ee];
+    return this.dispatchEvent(new CustomEvent("execute-action", { composed: true, bubbles: true, cancelable: true, detail: { action: this, event: this.event, path: Se } })), await Fore.dispatch(fe, "insert", { insertedNodes: we, insertedParent: be.parentNode, ref: this.ref, location: be, position: this.position, instanceId: de, foreId: se.id, index: Te, xpath: Ee }), this.dispatchEvent(new CustomEvent("index-changed", { composed: true, bubbles: true, detail: { insertedNodes: we, index: Te } })), this.needsUpdate = true, [Ee];
   }
   _cloneTargetSequence(ee) {
     return Array.isArray(ee) && ee.length !== 0 ? ee[ee.length - 1].cloneNode(true) : !Array.isArray(ee) && ee ? ee.cloneNode(true) : null;
@@ -23210,11 +22972,11 @@ class FxInsert extends AbstractAction {
     super.actionPerformed();
   }
   _clear(ee) {
-    const ne = ee.attributes;
-    for (let se = 0; se < ne.length; se += 1) ne[se].value = "";
-    ee.textContent && (ee.textContent = "");
-    let ie = ee.firstChild;
-    for (; ie; ) ie.nodeType === 1 && ie.hasAttributes() && (ie.textContent = ""), this._clear(ie), ie = ie.nextSibling;
+    Array.from(ee.attributes).filter((ne) => ne.namespaceURI !== "http://www.w3.org/2000/xmlns/").forEach((ne) => {
+      ne.value = "";
+    }), Array.from(ee.childNodes).forEach((ne) => {
+      ne.nodeType === Node.ELEMENT_NODE ? this._clear(ne) : (ne.nodeType === Node.TEXT_NODE || ne.nodeType === Node.CDATA_SECTION_NODE) && ne.remove();
+    });
   }
 }
 customElements.get("fx-insert") || window.customElements.define("fx-insert", FxInsert);
@@ -23285,8 +23047,17 @@ class FxCopy extends AbstractAction {
     else throw new Error('fx-copy must specify a "ref" attribute');
     this.to = this.getAttribute("to");
   }
-  perform() {
-    super.perform(), this.nodeset.nodeType === Node.ATTRIBUTE_NODE ? navigator.clipboard.writeText(this.nodeset.nodeValue) : navigator.clipboard.writeText(this.nodeset);
+  async perform() {
+    await super.perform();
+    const ee = FxCopy._toText(this.nodeset);
+    if (ee === null) {
+      console.warn(`fx-copy: ref '${this.ref}' matches nothing`);
+      return;
+    }
+    await navigator.clipboard.writeText(ee);
+  }
+  static _toText(ee) {
+    return ee == null ? null : ee.__jsonlens__ ? FxCopy._toText(ee.value) : ee.nodeType === Node.ELEMENT_NODE || ee.nodeType === Node.DOCUMENT_NODE ? new XMLSerializer().serializeToString(ee) : ee.nodeType ? ee.nodeValue : typeof ee == "object" ? JSON.stringify(ee) : String(ee);
   }
 }
 customElements.get("fx-copy") || window.customElements.define("fx-copy", FxCopy);
@@ -23325,8 +23096,8 @@ class FxMessage extends AbstractAction {
     if (this.hasAttribute("value")) {
       const ee = this.getAttribute("value");
       try {
-        const ne = getInScopeContext(this, ee);
-        return evaluateXPathToString(ee, ne, this);
+        const ne = getInScopeContext(this, ee), ie = evaluateXPathToString(ee, ne, this, null, null);
+        if (ie !== null) return ie;
       } catch (ne) {
         console.error(ne), Fore.dispatch(this, "error", { message: ne });
       }
@@ -23492,8 +23263,8 @@ class FxRefresh extends AbstractAction {
     if (this.hasAttribute("control")) {
       const ee = this.getAttribute("control");
       console.log(`### <<<<< refresh() control '${ee}' >>>>>`);
-      let ne = resolveId(ee, this);
-      ne || (ne = document.querySelector(`#${ee}`)), ne && Fore.isUiElement(ne.nodeName) && typeof ne.refresh == "function" && ne.refresh(true);
+      const ne = resolveId(ee, this);
+      ne || console.warn(`fx-refresh: no control with id '${ee}' found`), ne && Fore.isUiElement(ne.nodeName) && typeof ne.refresh == "function" && ne.refresh(true);
       return;
     }
     this.getOwnerForm().refresh();
@@ -23637,10 +23408,17 @@ class FxHide extends AbstractAction {
 }
 customElements.get("fx-hide") || window.customElements.define("fx-hide", FxHide);
 class FxReload extends AbstractAction {
+  constructor() {
+    super(), this._onReload = () => this._reloadPage();
+  }
   connectedCallback() {
-    super.connectedCallback && super.connectedCallback(), this.addEventListener("reload", () => {
-      window.location.reload();
-    }, { once: true });
+    super.connectedCallback && super.connectedCallback(), this.addEventListener("reload", this._onReload, { once: true });
+  }
+  disconnectedCallback() {
+    super.disconnectedCallback(), this.removeEventListener("reload", this._onReload);
+  }
+  _reloadPage() {
+    window.location.reload();
   }
   async perform() {
     this.dispatchEvent(new CustomEvent("execute-action", { composed: true, bubbles: true, cancelable: true, detail: { action: this, event: this.event } })), await Fore.dispatch(this, "reload", {});
@@ -23726,9 +23504,6 @@ class FxLoad extends AbstractAction {
             </style>
             ${this.renderHTML()}`;
   }
-  disconnectedCallback() {
-    this.targetElement.removeEventListener(this.event, (ee) => this.execute(ee));
-  }
   renderHTML() {
     return `
         <slot></slot>
@@ -23740,19 +23515,19 @@ class FxLoad extends AbstractAction {
     if (ee) {
       const ie = ee.content.cloneNode(true), se = document.importNode(ie, true);
       if (this.attachTo.startsWith("#")) {
-        const ce = this.attachTo.substring(1), he = resolveId(ce, this);
-        for (; he.firstChild; ) he.removeChild(he.firstChild);
+        const ce = this._resolveTarget();
+        if (!ce) return;
         if (this.awaitEvent) {
-          let de;
-          const fe = new Promise((we) => {
-            de = we;
-          }), ge = () => {
-            de(), he.removeEventListener(this.awaitEvent, ge);
+          let he;
+          const de = new Promise((we) => {
+            he = we;
+          }), fe = this.replace ? ce.parentNode : ce, ge = () => {
+            he(), fe.removeEventListener(this.awaitEvent, ge);
           };
-          this.replace ? this.parentNode.replaceChild(se, he) : he.appendChild(se), he.addEventListener(this.awaitEvent, ge), await fe, this.needsUpdate = true, Fore.dispatch(this, "loaded", { attachPoint: this.attachTo, content: se });
+          fe.addEventListener(this.awaitEvent, ge), this._insert(ce, se), await de, this.needsUpdate = true, Fore.dispatch(this, "loaded", { attachPoint: this.attachTo, content: se });
           return;
         }
-        he.appendChild(se), this.needsUpdate = true;
+        this._insert(ce, se), this.needsUpdate = true;
       }
       Fore.dispatch(this, "loaded", {});
       return;
@@ -23770,11 +23545,18 @@ class FxLoad extends AbstractAction {
       warnUnsafeNavigationBlocked(this, ne), Fore.dispatch(this, "error", { message: `fx-load: refusing to navigate to non-http(s) url '${ne}'` });
       return;
     }
-    this.attachTo === "_blank" && window.open(ne), this.attachTo === "_self" && (window.location.href = ne);
+    if (this.attachTo === "_blank" || this.attachTo === "_self") {
+      this.attachTo === "_blank" ? window.open(ne) : window.location.href = ne, Fore.dispatch(this, "loaded", { url: this.url });
+      return;
+    }
     try {
       const ie = await fetch(ne, { method: "GET", mode: "cors", credentials: "same-origin", headers: { "Content-Type": "text/html" } });
       if (this.attachTo.startsWith("#") && !isSameOrigin(ie.url || ne)) {
         warnCrossOriginBlocked(this, ie.url), Fore.dispatch(this, "error", { message: `fx-load: refusing to attach content redirected to cross-origin url '${ie.url}'. Please file an issue at https://github.com/Jinntec/Fore with your usecase.` });
+        return;
+      }
+      if (!ie.ok) {
+        Fore.dispatch(this, "error", { message: `fx-load: loading '${ne}' failed with status ${ie.status}` });
         return;
       }
       const se = await ie.text();
@@ -23782,6 +23564,13 @@ class FxLoad extends AbstractAction {
     } catch (ie) {
       throw new Error(`failed loading data ${ie}`);
     }
+  }
+  _resolveTarget() {
+    const ee = resolveId(this.attachTo.substring(1), this);
+    return ee || Fore.dispatch(this, "error", { message: `fx-load: no element found for attach-to="${this.attachTo}"` }), ee;
+  }
+  _insert(ee, ne) {
+    this.replace ? ee.replaceWith(ne) : ee.replaceChildren(ne);
   }
   _attachToElement(ee) {
     let ne;
@@ -23792,29 +23581,15 @@ class FxLoad extends AbstractAction {
       Fore.dispatch(this, "error", { message: "parsing of content as HTML failed" });
     }
     if (this.attachTo.startsWith("_") || this.attachTo.startsWith("#") || Fore.dispatch(this, "error", { message: 'valid values for "attach-to" start with "_" or "#"' }), this.attachTo.startsWith("#")) {
-      const ie = this.attachTo.substring(1), se = resolveId(ie, this);
-      if (se.innerHTML = "", ne.querySelector("fx-fore")) {
-        se.append(ne.querySelector("fx-fore").cloneNode(true));
+      const ie = this._resolveTarget();
+      if (!ie) return;
+      const se = ne.querySelector("fx-fore") ?? ne.querySelector("body")?.firstElementChild;
+      if (!se) {
+        Fore.dispatch(this, "error", { message: "fx-load: the loaded document has no content" });
         return;
       }
-      const ce = ne.querySelector("body").cloneNode(true);
-      se.appendChild(ce.firstElementChild);
+      this._insert(ie, se.cloneNode(true));
     }
-  }
-  _evaluateUrlExpression() {
-    const ee = this.getAttribute("url");
-    if (!ee) throw new Error("url not specified");
-    return ee.replace(/{[^}]*}/g, (ie) => {
-      if (ie === "{}") return ie;
-      const se = ie.substring(1, ie.length - 1), ce = getInScopeContext(this, se);
-      if (!ce) return console.warn("no inscope context for ", this), ie;
-      const he = XPathUtil.getInstanceId(se), de = he ? this.getModel().getInstance(he) : this.getModel().getDefaultInstance();
-      try {
-        return evaluateXPathToString(se, ce, this, null, de);
-      } catch (fe) {
-        return console.warn("ignoring unparseable url", fe), ie;
-      }
-    });
   }
 }
 customElements.get("fx-load") || window.customElements.define("fx-load", FxLoad);
@@ -23852,7 +23627,7 @@ class FxCall extends AbstractAction {
     super.perform(), this.action && await this._callAction(), this.fn && this._callFunction();
   }
   async _callAction() {
-    const ee = document.querySelector(`#${this.action}`);
+    const ee = resolveId(this.action, this);
     ee ? await ee.perform() : Fore.dispatch(this, "error", { origin: this, message: `Action '${this.action}' not found`, expr: getDocPath(this), level: "Error" });
   }
   _callFunction() {
@@ -23902,14 +23677,21 @@ class FxSetattribute extends AbstractAction {
 }
 customElements.get("fx-setattribute") || window.customElements.define("fx-setattribute", FxSetattribute);
 class FxConstructDone extends FxAction {
+  constructor() {
+    super(), this._model = null, this._onConstructDone = this._onConstructDone.bind(this);
+  }
   connectedCallback() {
     if (super.connectedCallback(), console.log("parentNode", this.parentNode), this.parentNode.nodeName !== "FX-MODEL") {
       Fore.dispatch(this, "error", { message: "parent is not a model" });
       return;
     }
-    this.parentNode.addEventListener("model-construct-done", (ee) => {
-      super.perform();
-    });
+    this._model = this.parentNode, this._model.addEventListener("model-construct-done", this._onConstructDone);
+  }
+  disconnectedCallback() {
+    super.disconnectedCallback(), this._model?.removeEventListener("model-construct-done", this._onConstructDone), this._model = null;
+  }
+  _onConstructDone() {
+    super.perform();
   }
 }
 customElements.get("fx-construct-done") || window.customElements.define("fx-construct-done", FxConstructDone);
@@ -24061,11 +23843,11 @@ function registerFunction(oe, ee) {
   oe.signature === null && console.error("signature is a required attribute");
   const ne = oe.type ?? "text/xpath", ie = oe.signature.match(/(?:(?<prefix>[a-zA-Z_\-][a-zA-Z0-9_\-]*):)?(?<localName>[a-zA-Z_\-][a-zA-Z0-9_\-]*\s*)\((?<params>(?:[^()]*|\([^()]*\))*)\)\s*(?:as\s+(?<returnType>.*))?/);
   if (!ie) throw new Error(`Function signature ${oe.signature} could not be parsed`);
-  const { prefix: se, localName: ce, params: he, returnType: de } = ie.groups, fe = se === "local" || !se ? { namespaceURI: "http://www.w3.org/2005/xquery-local-functions", localName: ce } : `${se}:${ce}`, ge = he ? he.split(",").map((Ne) => Ne.trim()).filter(Boolean).map((Ne) => {
-    const Ee = Ne.match(/(?<variableName>\$[^\s]+)(?:\sas\s(?<varType>[^\s]+))/);
-    if (!Ee) throw new Error(`Param ${Ne} could not be parsed`);
-    const { variableName: Se, varType: Pe } = Ee.groups;
-    return { variableName: Se, variableType: Pe || "item()*" };
+  const { prefix: se, localName: ce, params: he, returnType: de } = ie.groups, fe = se === "local" || !se ? { namespaceURI: "http://www.w3.org/2005/xquery-local-functions", localName: ce } : `${se}:${ce}`, ge = he ? he.split(",").map((Te) => Te.trim()).filter(Boolean).map((Te) => {
+    const Ee = Te.match(/(?<variableName>\$[^\s]+)(?:\sas\s(?<varType>[^\s]+))/);
+    if (!Ee) throw new Error(`Param ${Te} could not be parsed`);
+    const { variableName: Se, varType: Fe } = Ee.groups;
+    return { variableName: Se, variableType: Fe || "item()*" };
   }) : [], we = ge.length, be = _makeFunctionKey(fe, we);
   if (_registeredFunctionKeys.has(be)) {
     se || _ensureGlobalUnprefixedName(ce);
@@ -24075,18 +23857,18 @@ function registerFunction(oe, ee) {
     case "text/javascript": {
       if (typeof oe.implementation == "function") {
         const Ee = oe.implementation;
-        registerCustomXPathFunction(fe, ge.map((Se) => Se.variableType), de || "item()*", (Se, ...Pe) => Ee.apply(ee.getInScopeContext(), [...Pe, ee.getOwnerForm()]));
+        registerCustomXPathFunction(fe, ge.map((Se) => Se.variableType), de || "item()*", (Se, ...Fe) => Ee.apply(ee.getInScopeContext(), [...Fe, ee.getOwnerForm()]));
         break;
       }
-      const Ne = new Function("_domFacade", ...ge.map((Ee) => Ee.variableName), "form", oe.functionBody);
-      registerCustomXPathFunction(fe, ge.map((Ee) => Ee.variableType), de || "item()*", (...Ee) => Ne.apply(ee.getInScopeContext(), [...Ee, ee.getOwnerForm()]));
+      const Te = new Function("_domFacade", ...ge.map((Ee) => Ee.variableName), "form", oe.functionBody);
+      registerCustomXPathFunction(fe, ge.map((Ee) => Ee.variableType), de || "item()*", (...Ee) => Te.apply(ee.getInScopeContext(), [...Ee, ee.getOwnerForm()]));
       break;
     }
     case "text/xquf":
     case "text/xquery":
     case "text/xpath": {
-      const Ne = ge.map((Pe) => createTypedValueFactory(Pe.variableType)), Ee = ne === "text/xpath" ? "XPath3.1" : ne === "text/xquery" ? "XQuery3.1" : "XQueryUpdate3.1", Se = (Pe, ...Le) => evaluateXPath(oe.functionBody, ee.getInScopeContext(), ee.getOwnerForm(), ge.reduce(($e, Ue, Ge) => ($e[Ue.variableName.replace("$", "")] = Ne[Ge](Le[Ge], Pe), $e), {}), { language: Ee });
-      registerCustomXPathFunction(fe, ge.map((Pe) => Pe.variableType), de || "item()*", Se);
+      const Te = ge.map((Fe) => createTypedValueFactory(Fe.variableType)), Ee = ne === "text/xpath" ? "XPath3.1" : ne === "text/xquery" ? "XQuery3.1" : "XQueryUpdate3.1", Se = (Fe, ...Le) => evaluateXPath(oe.functionBody, ee.getInScopeContext(), ee.getOwnerForm(), ge.reduce((He, $e, Qe) => (He[$e.variableName.replace("$", "")] = Te[Qe](Le[Qe], Fe), He), {}), { language: Ee });
+      registerCustomXPathFunction(fe, ge.map((Fe) => Fe.variableType), de || "item()*", Se);
       break;
     }
     default:
@@ -24157,8 +23939,8 @@ class FxFunctionlib extends ForeElementMixin {
     _functionLibLoadCache.set(de, be);
     try {
       await be;
-    } catch (Ne) {
-      _functionLibLoadCache.delete(de), console.error(`fx-functionlib: Loading function library at ${ee} failed.`, Ne);
+    } catch (Te) {
+      _functionLibLoadCache.delete(de), console.error(`fx-functionlib: Loading function library at ${ee} failed.`, Te);
     } finally {
       this._resolveLoading(void 0);
     }
@@ -24489,8 +24271,8 @@ class FxLens extends HTMLElement {
       we.addEventListener("toggle", () => {
         const be = we.getAttribute("data-key");
         if (!be) return;
-        const Ne = this._readOpenInstanceKeys(), Ee = Ne.indexOf(be), Se = we.hasAttribute("open");
-        Se && Ee === -1 && Ne.push(be), !Se && Ee !== -1 && Ne.splice(Ee, 1), localStorage.setItem("lens-panels-keys", JSON.stringify(Ne)), Se ? this._renderInstancePanelIfNeeded(we, true) : this._clearInstancePanel(we);
+        const Te = this._readOpenInstanceKeys(), Ee = Te.indexOf(be), Se = we.hasAttribute("open");
+        Se && Ee === -1 && Te.push(be), !Se && Ee !== -1 && Te.splice(Ee, 1), localStorage.setItem("lens-panels-keys", JSON.stringify(Te)), Se ? this._renderInstancePanelIfNeeded(we, true) : this._clearInstancePanel(we);
       });
     }), this.update(false), this.resizer = this.querySelector(".resizer"), this.resizer?.addEventListener("mousedown", (we) => {
       this.isResizing = true, this.lastX = we.clientX, this.lastWidth = this.offsetWidth, document.addEventListener("mousemove", this._onMouseMove), document.addEventListener("mouseup", this._onMouseUp);
@@ -24602,8 +24384,8 @@ class FxLens extends HTMLElement {
           ge.addEventListener("toggle", () => {
             const we = ge.getAttribute("data-key");
             if (!we) return;
-            const be = this._readOpenInstanceKeys(), Ne = be.indexOf(we), Ee = ge.hasAttribute("open");
-            Ee && Ne === -1 && be.push(we), !Ee && Ne !== -1 && be.splice(Ne, 1), localStorage.setItem("lens-panels-keys", JSON.stringify(be)), Ee ? this._renderInstancePanelIfNeeded(ge, true) : this._clearInstancePanel(ge);
+            const be = this._readOpenInstanceKeys(), Te = be.indexOf(we), Ee = ge.hasAttribute("open");
+            Ee && Te === -1 && be.push(we), !Ee && Te !== -1 && be.splice(Te, 1), localStorage.setItem("lens-panels-keys", JSON.stringify(be)), Ee ? this._renderInstancePanelIfNeeded(ge, true) : this._clearInstancePanel(ge);
           });
         });
       }
@@ -24905,12 +24687,12 @@ class FxMinimap extends HTMLElement {
       } catch {
         return;
       }
-      ce.fillStyle = we, ce.beginPath(), be.forEach((Ne) => {
-        if (typeof Ne.checkVisibility == "function") {
-          if (!Ne.checkVisibility()) return;
-        } else if (Ne.offsetWidth === 0 && Ne.offsetHeight === 0) return;
-        if (Ne.parentElement && Ne.parentElement.closest(ge) || getComputedStyle(Ne).position === "fixed") return;
-        const Se = this._scaledRect(this._toContentCoords(Ne.getBoundingClientRect()));
+      ce.fillStyle = we, ce.beginPath(), be.forEach((Te) => {
+        if (typeof Te.checkVisibility == "function") {
+          if (!Te.checkVisibility()) return;
+        } else if (Te.offsetWidth === 0 && Te.offsetHeight === 0) return;
+        if (Te.parentElement && Te.parentElement.closest(ge) || getComputedStyle(Te).position === "fixed") return;
+        const Se = this._scaledRect(this._toContentCoords(Te.getBoundingClientRect()));
         ce.rect(Se.x, Se.y, Se.w, Se.h);
       }), ce.fill();
     });
@@ -26465,7 +26247,7 @@ class FxDebugger extends HTMLElement {
   renderActionEventDetail(ee) {
     const ne = this.parseEventDetailSummary(ee.detailSummary);
     if (!ne) return `<code>${this.escape(ee.detailSummary)}</code>`;
-    const ie = ne.action || ne.actionClass || "action", se = ne.phase || (ee.type === "action-start" ? "start" : ee.type === "action-end" || ee.type === "action-performed" ? "end" : ""), ce = ne.event ? `event=${ne.event}` : "", he = ne.ref ? `ref=${ne.ref}` : "", de = ne.target ? `target=${ne.target}` : "", fe = ne.origin ? `origin=${ne.origin}` : "", ge = ne.submission ? `submission=${ne.submission}` : "", we = ne.control ? `control=${ne.control}` : "", be = ne.ownerFore ? `fore=${ne.ownerFore}` : "", Ne = ne.needsUpdate === true ? "needsUpdate=true" : "", Ee = ne.success === false ? "success=false" : "", Se = [ce, he, de, fe, ge, we, be, Ne, Ee].filter(Boolean);
+    const ie = ne.action || ne.actionClass || "action", se = ne.phase || (ee.type === "action-start" ? "start" : ee.type === "action-end" || ee.type === "action-performed" ? "end" : ""), ce = ne.event ? `event=${ne.event}` : "", he = ne.ref ? `ref=${ne.ref}` : "", de = ne.target ? `target=${ne.target}` : "", fe = ne.origin ? `origin=${ne.origin}` : "", ge = ne.submission ? `submission=${ne.submission}` : "", we = ne.control ? `control=${ne.control}` : "", be = ne.ownerFore ? `fore=${ne.ownerFore}` : "", Te = ne.needsUpdate === true ? "needsUpdate=true" : "", Ee = ne.success === false ? "success=false" : "", Se = [ce, he, de, fe, ge, we, be, Te, Ee].filter(Boolean);
     return `
       <div class="fx-debugger__action-detail">
         <span class="fx-debugger__action-pill">${this.escape(String(ie))}</span>
