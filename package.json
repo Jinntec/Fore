@@ -1,6 +1,6 @@
 {
   "name": "@jinntec/fore",
-  "version": "5.2.0",
+  "version": "5.3.0",
   "description": "Fore - declarative user interfaces in plain HTML",
   "main": "./dist/fore.js",
   "module": "./dist/fore.js",
