@@ -94,7 +94,8 @@ class ZoteroAutocomplete extends HTMLElement {
             }
         } else {
             // normal immediate init
-            queueMicrotask(() => this._notifyValueChanged());
+            // No initial notification: nothing changed yet, and an event here would mark the
+            // form as modified (and re-set the node to '') without any user input.
             const initVal = this.getAttribute('value');
             if (initVal) this.value = initVal;
         }
@@ -160,9 +161,8 @@ class ZoteroAutocomplete extends HTMLElement {
             // Apply now with full resolution (fetch bib if needed)
             this._pendingValue = null;
             this.value = start;
-        } else {
-            this._notifyValueChanged();
         }
+        // no else: an empty start value is not a change, so do not notify (see connectedCallback)
         // cleanup listeners
         if (this._readyHandler) {
             document.removeEventListener('ready', this._readyHandler);
@@ -180,8 +180,8 @@ class ZoteroAutocomplete extends HTMLElement {
         // v is TAG
         const tag = String(v || '').trim();
         if (!tag) {
+            // programmatic reset (e.g. Fore pushing an empty value): do not echo it back
             this.clear();
-            this._notifyValueChanged();
             return;
         }
 

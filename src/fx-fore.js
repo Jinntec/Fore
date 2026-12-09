@@ -2299,6 +2299,15 @@ export class FxFore extends HTMLElement {
       if (isResolvedBound(bound)) {
         continue;
       }
+      // `no-create`: leave this node out of create-nodes. The same goes for controls inside a
+      // `no-create` element whose node does not exist, as creating them would create that node too.
+      if (bound.hasAttribute('no-create')) {
+        continue;
+      }
+      const noCreateAncestor = bound.parentElement?.closest('[no-create]');
+      if (noCreateAncestor && !isResolvedBound(noCreateAncestor)) {
+        continue;
+      }
       if (!isCreateNodesCandidate(bound.ref)) {
         continue;
       }
@@ -2376,6 +2385,10 @@ export class FxFore extends HTMLElement {
           const siblingNode = siblingOrDescendant.getModelItem?.()?.node;
           const siblingElement =
             siblingNode?.nodeType === Node.ATTRIBUTE_NODE ? siblingNode.ownerElement : siblingNode;
+          if (!siblingElement && siblingOrDescendant.hasAttribute('no-create')) {
+            // never materialized, so it is no anchor for the order either
+            continue;
+          }
           if (
             siblingElement &&
             parentNodeset?.contains &&

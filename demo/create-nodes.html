@@ -111,6 +111,46 @@
       </fx-fore>
     </template>
   </demo-snippet>
+
+  <h2>Leaving nodes out with <code>no-create</code></h2>
+  <p>Some nodes are rarely needed and showing a control for each of them would clutter the page
+    (think of the many <code>0..*</code> lists in a FHIR resource). Add <code>no-create</code> to a
+    bound element and <code>create-nodes</code> skips it: the node is only created when you ask for it.</p>
+  <p>The <code>fx-repeat</code> below starts out empty, while the surrounding group and its add button remain.
+    Controls inside a <code>no-create</code> element do not create its node either, as long as it does not exist.
+    The <code>note</code> control is created as usual.</p>
+
+  <demo-snippet>
+    <template>
+      <fx-fore create-nodes>
+        <fx-model>
+          <fx-instance type="html">
+            <data>
+              <patient>
+                <name>Jane</name>
+                <telecoms></telecoms>
+              </patient>
+            </data>
+          </fx-instance>
+        </fx-model>
+
+        <fx-group ref="patient">
+          <fx-control ref="name"><label>Name</label></fx-control>
+          <fx-control ref="note"><label>Note (created)</label></fx-control>
+          <fieldset>
+            <legend>Telecoms (optional)</legend>
+            <fx-repeat id="telecoms" ref="telecoms/telecom" no-create>
+              <template>
+                <fx-control ref="."><label>Telecom</label></fx-control>
+                <fx-trigger><button>remove</button><fx-delete ref="."></fx-delete></fx-trigger>
+              </template>
+            </fx-repeat>
+            <fx-trigger><button>add telecom</button><fx-insert ref="telecoms/telecom" origin="#telecoms"></fx-insert></fx-trigger>
+          </fieldset>
+        </fx-group>
+      </fx-fore>
+    </template>
+  </demo-snippet>
   <fx-lens></fx-lens>
 </div>
 <script src="./demo.js" type="module"></script>
