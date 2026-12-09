@@ -1315,7 +1315,7 @@ function propsFields(src, isNew) {
     }
     const type = widgetType(src);
     if (type === 'src') {
-      f.push({ key: 'src', label: 'src', kind: 'text', value: src.getAttribute('src'), required: true, hint: 'The widget is the form in this file. It is edited there.' });
+      f.push({ key: 'src', label: 'src', kind: 'text', value: src.getAttribute('src'), required: true, open: !!state.base, hint: state.base ? 'The widget is the form in this file. It is edited there.' : 'The widget is the form in this file. This page has no address, so the file cannot be found from here.' });
     } else {
       f.push({ key: 'type', label: 'type', kind: 'select', value: type, options: type in WIDGETS ? Object.keys(WIDGETS) : [...Object.keys(WIDGETS), type] });
     }
@@ -1771,7 +1771,7 @@ function fieldsHtml(fields) {
     const [key, ...shownFor] = x.showWhen ?? [];
     const when = x.showWhen ? ` data-show="${key}=${shownFor.join('|')}" ${shownFor.includes(String(fields.find(y => y.key === key)?.value)) ? '' : 'hidden'}` : '';
     const picker = x.pick ? pickerHtml(x.key, x.pick, refChain(up(pending.src))) : '';
-    return `${head}<label class="f"${when}>${x.label}${x.required ? ' <b>*</b>' : ''}${input}${picker}${x.hint ? `<small>${x.hint}</small>` : ''}${x.validate ? `<small class="err" data-err="${x.key}"></small>` : ''}</label>`;
+    return `${head}<label class="f"${when}>${x.label}${x.required ? ' <b>*</b>' : ''}${input}${picker}${x.hint ? `<small>${x.hint}</small>` : ''}${x.validate ? `<small class="err" data-err="${x.key}"></small>` : ''}</label>${x.open ? '<button type="button" class="link" data-open-src>Open that file in a new tab</button>' : ''}`;
   }).join('');
 }
 
@@ -2071,6 +2071,12 @@ form.addEventListener('click', e => {
   if (e.target.id === 'cancelProps') {
     dlg.close('cancel');
     return settle();
+  }
+  // the form behind a src is edited in a tab of its own: this page, and what is not saved of it, stays as it is
+  if (e.target.closest?.('[data-open-src]')) {
+    const file = new URL(form.elements.src.value.trim(), state.base).href;
+    window.open(`${location.pathname}?open=${encodeURIComponent(file)}`, '_blank');
+    return;
   }
   const tab = e.target.closest?.('[data-tab]');
   if (tab && pending?.settings) showTab(tab.dataset.tab);

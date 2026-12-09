@@ -65,6 +65,19 @@ describe('studio: a control with src', () => {
     cy.get('#cancelProps').click();
   });
 
+  it('opens the file of the form in a tab of its own, and leaves this page alone', () => {
+    cy.window().then(win => cy.stub(win, 'open').as('open'));
+    cy.get('#propsForm [data-open-src]').click();
+    cy.get('@open').should('have.been.calledOnce');
+    cy.get('@open').then(stub => {
+      const [url, target] = (stub as any).firstCall.args;
+      expect(decodeURIComponent(url)).to.match(/\?open=http.*\/demo\/date-parts\/date\.html$/);
+      expect(target).to.equal('_blank');
+    });
+    cy.get('#propsForm').should('be.visible');
+    cy.get('#cancelProps').click();
+  });
+
   it('is made required by a rule, and keeps its widget', () => {
     fill({ required: true });
     apply();

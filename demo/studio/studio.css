@@ -135,3 +135,5 @@ dialog button { font: inherit; padding: .35rem .9rem; border-radius: .5rem; bord
 .notice span { flex: 1; overflow-wrap: anywhere; }
 .notice button { border: 0; background: none; cursor: pointer; }
 #propsForm select.pick { font-size: .78rem; color: var(--muted); }
+
+#propsForm button.link { align-self: flex-start; margin: -.2rem 0 .5rem; padding: 0; border: 0; background: none; color: var(--accent, #2563eb); font: inherit; font-size: .85em; text-decoration: underline; cursor: pointer; }
