@@ -19,6 +19,31 @@ describe('studio: settings of the form (the gear)', () => {
       cy.get('#tools #gear').should('not.exist');
     });
 
+    it('keeps the heading, the tabs and the buttons in view, and scrolls the tab', () => {
+      gear().click();
+      cy.get('#propsForm [data-tab="fx-bind"]').click();
+      for (let i = 0; i < 6; i++) cy.get('#propsForm [data-add="bind"]').click();
+      cy.get('#propsForm').then($f => {
+        const form = $f[0];
+        const section = form.querySelector('section:not([hidden])') as HTMLElement;
+        expect(section.scrollHeight, 'the tab is longer than its space').to.be.greaterThan(section.clientHeight);
+        expect(getComputedStyle(section).overflowY).to.equal('auto');
+        expect(form.scrollHeight, 'the dialog itself does not scroll').to.be.at.most(form.clientHeight + 1);
+      });
+      cy.get('#propsForm h3').should('be.visible');
+      cy.get('#applyProps').should('be.visible');
+      cy.get('#cancelProps').click();
+    });
+
+    it('names the form in the heading by its id', () => {
+      gear().click();
+      fill({ id: 'orders' });
+      apply();
+      gear().click();
+      cy.get('#propsForm h3').should('have.text', 'Fore#orders');
+      cy.get('#cancelProps').click();
+    });
+
     it('tells what to type, and what the switches do', () => {
       gear().click();
       cy.get('#propsForm [name="init-on"]').should('have.attr', 'placeholder', 'event to trigger init');
@@ -32,7 +57,7 @@ describe('studio: settings of the form (the gear)', () => {
     it('opens the settings with a click on the form itself', () => {
       cy.get('#propsForm').should('not.be.visible');
       clickAt('fx-fore', 0.5, 0.97);
-      cy.get('#propsForm h3').should('have.text', 'Edit form');
+      cy.get('#propsForm h3').should('have.text', 'Fore');
       cy.get('#cancelProps').click();
     });
 
@@ -47,7 +72,7 @@ describe('studio: settings of the form (the gear)', () => {
 
     it('opens the form dialog with the attribute names as labels', () => {
       gear().click();
-      cy.get('#propsForm h3').should('have.text', 'Edit form');
+      cy.get('#propsForm h3').should('have.text', 'Fore');
       cy.get('#propsForm .tagline').should('contain.text', '<fx-fore');
       for (const a of ['id', 'init-on', 'init-on-target', 'ignore-expressions', 'create-nodes', 'show-confirmation', 'strict'])
         cy.get(`#propsForm [name="${a}"]`).should('exist');

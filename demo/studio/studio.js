@@ -1633,7 +1633,7 @@ function showSettings(fore) {
   for (const r of rows.instance) r.link = r.id;
   pending = { src: fore, isNew: false, kind: 'form', done: false, fields, settings: true, rows };
   rows.bind = bindRows();
-  form.innerHTML = `<h3>Edit form</h3><code class="tagline" title="The element this is about">${esc(tagLabel(fore))}</code>
+  form.innerHTML = `<h3>${esc(fore.id ? `Fore#${fore.id}` : 'Fore')}</h3><code class="tagline" title="The element this is about">${esc(tagLabel(fore))}</code>
     <nav class="tabs"><button type="button" data-tab="fx-fore" class="on">fx-fore</button><button type="button" data-tab="fx-instance">fx-instance <b data-count="instance"></b></button><button type="button" data-tab="fx-bind">fx-bind <b data-count="bind"></b></button><button type="button" data-tab="fx-submission">fx-submission <b data-count="submission"></b></button></nav>
     <section data-panel="fx-fore">${fieldsHtml(fields)}</section>
     <section data-panel="fx-instance" hidden><div data-list="instance">${rows.instance.map(instanceCard).join('')}</div><button type="button" class="addrow" data-add="instance">＋ fx-instance</button></section>

@@ -67,7 +67,11 @@ dialog button { font: inherit; padding: .35rem .9rem; border-radius: .5rem; bord
 #propsForm .tabs button.on { color: var(--accent); border-bottom-color: var(--accent); }
 #propsForm .tabs b { font-weight: 600; background: var(--accent-soft); color: var(--accent); border-radius: 1rem; padding: 0 .4rem; font-size: .7rem; }
 #propsForm .tabs b:empty { display: none; }
-#propsForm section { display: grid; gap: .8rem; align-content: start; min-height: 28rem; } /* the same height on every tab: the dialog does not jump when the tab changes */
+/* with tabs: heading, tabs and buttons stay where they are, and the tab scrolls. The same height on every tab, so the dialog does not jump. */
+#propsForm:has(.tabs) { display: flex; flex-direction: column; height: min(38rem, 90vh); max-height: none; overflow: hidden; }
+#propsForm:has(.tabs) > * { flex: none; }
+#propsForm section { display: grid; gap: .8rem; align-content: start; }
+#propsForm:has(.tabs) > section { flex: 1 1 auto; min-height: 0; overflow: auto; padding: .2rem .3rem .2rem 0; }
 #propsForm section[hidden] { display: none; }
 #propsForm .card { display: grid; gap: .55rem; margin: 0; padding: .8rem; border: 1px solid var(--line); border-radius: .7rem; }
 #propsForm .card[hidden] { display: none; }

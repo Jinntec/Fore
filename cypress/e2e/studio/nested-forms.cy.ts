@@ -41,6 +41,7 @@ describe('studio: a form inside a form', () => {
 
   it('opens the settings of the inner form with a click on it, not those of the outer one', () => {
     clickAt('#inner', 0.5, 0.97);
+    cy.get('#propsForm h3').should('have.text', 'Fore#inner');
     cy.get('#propsForm .tagline').should('contain.text', 'id="inner"');
     cy.get('#cancelProps').click();
   });
@@ -48,6 +49,7 @@ describe('studio: a form inside a form', () => {
   it('opens the settings of a form that sits in a wrapping element, and does not select the wrapper', () => {
     cy.get('#propsForm').should('not.be.visible');
     clickAt('#outer', 0.5, 0.97);
+    cy.get('#propsForm h3').should('have.text', 'Fore#outer');
     cy.get('#propsForm .tagline').should('contain.text', 'id="outer"');
     cy.get('#cancelProps').click();
     cy.get('#tools').should('have.class', 'root');
