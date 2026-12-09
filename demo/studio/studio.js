@@ -847,6 +847,25 @@ function remove(id) {
 
 /* ---------- rendering ---------- */
 
+/**
+ * A copy of a repeat's template to look at: layout only. Its controls are not bound to anything (their refs are meant
+ * for a row, and would be evaluated against the wrong node), and a repeat inside it is a plain box with its template.
+ * It keeps the studio's ids, so that a click in it finds the source element.
+ */
+function templateCopy(t) {
+  const box = t.ownerDocument.createElement('div');
+  box.className = 'fs-template';
+  box.append(...[...t.content.childNodes].map(n => n.cloneNode(true)));
+  for (let inner; (inner = box.querySelector('fx-repeat')); ) {
+    const tpl = [...inner.children].find(k => k.localName === 'template');
+    inner.replaceWith(tpl ? templateCopy(tpl) : t.ownerDocument.createElement('div'));
+  }
+  for (const e of box.querySelectorAll('*')) {
+    for (const a of ['ref', 'bind', 'as', 'context', 'src', 'initial', 'value', 'nodeset']) e.removeAttribute(a);
+  }
+  return box;
+}
+
 function buildHtml() {
   const c = state.doc.documentElement.cloneNode(true);
   for (const n of c.querySelectorAll('script[src], link[href]')) {
@@ -860,6 +879,15 @@ function buildHtml() {
   for (const inc of [...elements(c)].filter(e => e.localName === 'fx-include' && [...e.children].some(isPartTemplate))) {
     for (const a of ['src', 'selector', 'event', 'target', 'reload']) inc.removeAttribute(a);
     inc.setAttribute('immediate', '');
+  }
+  // A repeat shows its template once: the first row stands for it (the rows after it only repeat it). A repeat without
+  // rows shows a copy of the template instead, placed last so that a row, when there is one, is found first.
+  if (state.edit) {
+    for (const r of [...elements(c)].filter(e => e.localName === 'fx-repeat')) {
+      const t = [...r.children].find(k => k.localName === 'template');
+      if (!t) continue;
+      r.append(templateCopy(t));
+    }
   }
   // collapsed sections hide what is to be edited; clicks are blocked in edit mode, so they could not be opened
   if (state.edit) for (const d of [...elements(c)].filter(e => ['details', 'dialog'].includes(e.localName))) d.setAttribute('open', '');
@@ -940,7 +968,11 @@ function render() {
   syncChrome();
 }
 
-const liveOf = id => frame.contentDocument?.querySelector(`[data-fs="${id}"]`);
+/** the element of the shown page for a source element. A repeat shows its template twice (a row, and a copy for when it has no row): the one in view is meant. */
+const liveOf = id => {
+  const all = frame.contentDocument?.querySelectorAll(`[data-fs="${id}"]`) ?? [];
+  return [...all].find(e => e.getClientRects().length) ?? all[0] ?? null;
+};
 
 const BASE_CSS = `
 body.fs-edit { padding: 1rem; }
@@ -957,6 +989,9 @@ body.fs-edit fx-switch { display: block; margin: .6rem 0; padding: .5rem; border
 body.fs-edit fx-switch > fx-case { display: block !important; margin: .5rem 0; padding: .4rem .8rem; border: 1px dashed #5b4bff55; border-radius: .5rem; }
 body.fs-edit fx-switch > fx-trigger { display: inline-block; margin-right: .4rem; }
 body.fs-edit dialog { position: static; display: block; margin: .6rem 0; width: auto; max-width: none; padding: .6rem 1rem; border: 1px dashed #5b4bff88; border-radius: .6rem; }
+body.fs-edit fx-repeat > fx-repeatitem:not(:first-of-type) { display: none !important; }
+body.fs-edit fx-repeat:has(> fx-repeatitem) > .fs-template { display: none; }
+body.fs-edit fx-repeat > .fs-template { display: block; padding: .5rem; border: 1px dashed #5b4bff55; border-radius: .5rem; }
 body.fs-edit * { cursor: default; }
 `;
 
