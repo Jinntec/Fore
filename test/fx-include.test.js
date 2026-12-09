@@ -490,7 +490,7 @@ describe('fx-include', () => {
         const el = await fixture(html`
             <fx-fore>
                 <fx-model>
-                    <fx-instance src="/base/test/empty-document.xml"></fx-instance>
+                    <fx-instance src="/test/empty-document.xml"></fx-instance>
                     <fx-instance id="texts" type="json">{"greeting": "hello"}</fx-instance>
                 </fx-model>
                 <button id="load" type="button">Load</button>
@@ -522,7 +522,7 @@ describe('fx-include', () => {
                 xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2"
             >
                 <fx-model>
-                    <fx-instance src="/base/test/data/ubl-empty.xml"></fx-instance>
+                    <fx-instance src="/test/data/ubl-empty.xml"></fx-instance>
                 </fx-model>
                 <fx-group id="outer" ref=".">
                     <fx-include immediate>

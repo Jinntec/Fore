@@ -6,6 +6,7 @@ import {
   evaluateXPathToNodes,
 } from './xpath-evaluation.js';
 import { XPathUtil } from './xpath-util.js';
+import { prettifyXml } from './functions/common-function.js';
 import { isSameOrigin, warnCrossOriginBlocked } from './same-origin.js';
 
 /**
@@ -229,12 +230,8 @@ export class Fore {
     return String(input ?? '').replace(/{[^}]*}/g, match => {
       if (match === '{}') return match;
       const naked = match.substring(1, match.length - 1);
-      try {
-        return evaluateXPathToString(naked, contextNode, formElement);
-      } catch (error) {
-        console.warn('ignoring unparseable expr', error);
-        return match;
-      }
+      // a failing expression is reported by an 'error' event and stays as written
+      return evaluateXPathToString(naked, contextNode, formElement, null, match);
     });
   }
 
@@ -403,6 +400,9 @@ export class Fore {
       if (element.nodeName.toUpperCase() === 'FX-FORE') {
         break;
       }
+      // the form, or this part of it, may have been removed while an earlier element was refreshing
+      // eslint-disable-next-line no-continue
+      if (!element.isConnected) continue;
 
       if (Fore.isUiElement(element.nodeName) && typeof element.refresh === 'function') {
         /** @type {import('./ui/UIElement.js').UIElement} */
@@ -435,16 +435,10 @@ export class Fore {
   }
 
   static copyDom(inputElement) {
-    console.time('convert');
     const target = new DOMParser().parseFromString('<fx-fore></fx-fore>', 'text/html');
-    console.log('copyDom new doc', target);
-    console.log('copyDom new body', target.body);
-    console.log('copyDom new body', target.querySelector('fx-fore'));
     const newFore = target.querySelector('fx-fore');
     this.convertFromSimple(inputElement, newFore);
     newFore.removeAttribute('convert');
-    console.log('converted', newFore);
-    console.timeEnd('convert');
     return newFore;
   }
 
@@ -452,29 +446,23 @@ export class Fore {
     const children = startElement.childNodes;
     if (children) {
       Array.from(children).forEach(node => {
-        const lookFor = `FX-${node.nodeName.toUpperCase()}`;
-        if (
-          Fore.MODEL_ELEMENTS.includes(lookFor) ||
-          Fore.UI_ELEMENTS.includes(lookFor) ||
-          Fore.ACTION_ELEMENTS.includes(lookFor)
-        ) {
-          const conv = targetElement.ownerDocument.createElement(lookFor);
-          console.log('conv', node, conv);
-          targetElement.appendChild(conv);
-          Fore.copyAttributes(node, conv);
-          Fore.convertFromSimple(node, conv);
-        } else {
-          if (node.nodeType === Node.TEXT_NODE) {
-            const copied = targetElement.ownerDocument.createTextNode(node.textContent);
-            targetElement.appendChild(copied);
-          }
+        if (node.nodeType === Node.TEXT_NODE) {
+          const copied = targetElement.ownerDocument.createTextNode(node.textContent);
+          targetElement.appendChild(copied);
+        }
 
-          if (node.nodeType === Node.ELEMENT_NODE) {
-            const copied = targetElement.ownerDocument.createElement(node.nodeName);
-            targetElement.appendChild(copied);
-            Fore.copyAttributes(node, targetElement);
-            Fore.convertFromSimple(node, copied);
-          }
+        if (node.nodeType === Node.ELEMENT_NODE) {
+          const foreName = `FX-${node.nodeName.toUpperCase()}`;
+          const isForeElement =
+            Fore.MODEL_ELEMENTS.includes(foreName) ||
+            Fore.isUiElement(foreName) ||
+            Fore.isActionElement(foreName);
+          const copied = targetElement.ownerDocument.createElement(
+            isForeElement ? foreName : node.nodeName,
+          );
+          targetElement.appendChild(copied);
+          Fore.copyAttributes(node, copied);
+          Fore.convertFromSimple(node, copied);
         }
       });
     }
@@ -605,52 +593,12 @@ export class Fore {
     // console.log('!!! DISPATCH_DONE', eventName);
   }
 
+  /**
+   * @param {string} xml serialized XML
+   * @returns {string} the XML pretty-printed, or unchanged if it cannot be parsed
+   */
   static formatXml(xml) {
-    const reg = /(>)(<)(\/*)/g;
-    const wsexp = / *(.*) +\n/g;
-    const contexp = /(<.+>)(.+\n)/g;
-    xml = xml.replace(reg, '$1\n$2$3').replace(wsexp, '$1\n').replace(contexp, '$1\n$2');
-    let formatted = '';
-    const lines = xml.split('\n');
-    let indent = 0;
-    let lastType = 'other';
-    // 4 types of tags - single, closing, opening, other (text, doctype, comment) - 4*4 = 16 transitions
-    const transitions = {
-      'single->single': 0,
-      'single->closing': -1,
-      'single->opening': 0,
-      'single->other': 0,
-      'closing->single': 0,
-      'closing->closing': -1,
-      'closing->opening': 0,
-      'closing->other': 0,
-      'opening->single': 1,
-      'opening->closing': 0,
-      'opening->opening': 1,
-      'opening->other': 1,
-      'other->single': 0,
-      'other->closing': -1,
-      'other->opening': 0,
-      'other->other': 0,
-    };
-
-    for (let i = 0; i < lines.length; i++) {
-      const ln = lines[i];
-      const single = Boolean(ln.match(/<.+\/>/)); // is this line a single tag? ex. <br />
-      const closing = Boolean(ln.match(/<\/.+>/)); // is this a closing tag? ex. </a>
-      const opening = Boolean(ln.match(/<[^!].*>/)); // is this even a tag (that's not <!something>)
-      const type = single ? 'single' : closing ? 'closing' : opening ? 'opening' : 'other';
-      const fromTo = `${lastType}->${type}`;
-      lastType = type;
-      let padding = '';
-
-      indent += transitions[fromTo];
-      for (let j = 0; j < indent; j++) {
-        padding += '    ';
-      }
-
-      formatted += `${padding + ln}\n`;
-    }
+    return prettifyXml(xml);
   }
 
   static stringifiedComponent(element) {

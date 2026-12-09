@@ -1,13 +1,8 @@
 import XfAbstractControl from './abstract-control.js';
-import {
-  evaluateXPath,
-  evaluateXPathToString,
-  evaluateXPathToFirstNode,
-} from '../xpath-evaluation.js';
+import { evaluateXPathToFirstNode } from '../xpath-evaluation.js';
 import getInScopeContext from '../getInScopeContext.js';
 import { Fore } from '../fore.js';
 import { ModelItem } from '../modelitem.js';
-import { debounce } from '../events.js';
 import { FxModel } from '../fx-model.js';
 
 const WIDGETCLASS = 'widget';
@@ -91,35 +86,34 @@ export default class FxUpload extends XfAbstractControl {
     // console.log('widget ', this.widget);
     const listenOn = this.widget; // default: usually listening on widget
 
-    // ### convenience marker event
-    if (this.debounceDelay) {
-      listenOn.addEventListener(
-        this.updateEvent,
-        debounce(
-          this,
-          () => {
-            // console.log('eventlistener ', this.updateEvent);
-            // console.info('handling Event:', event.type, listenOn);
-            this._importUploadedContent();
-          },
-          this.debounceDelay,
-        ),
-      );
-    } else {
-      listenOn.addEventListener(this.updateEvent, async event => {
-        this._importUploadedContent(event);
-      });
-    }
+    this.widget.addEventListener(this.updateEvent, event => this._importUploadedContent(event));
     this.boundInitialized = false;
     this.fileNameExpr = this.getAttribute('filename');
     this.mimetypeExpr = this.getAttribute('mimetype');
   }
 
   async _importUploadedContent(event) {
-    console.log('_importUploadedContent', event);
     const file = event.target.files[0];
+    if (!file) return; // the file selection was cancelled
 
     this.evalInContext();
+    if (this.getModelItem()?.readonly) {
+      console.warn('attempt to change readonly node', this.getModelItem());
+      return;
+    }
+
+    let content = await this._readFile(file);
+    if (file.type.endsWith('xml')) {
+      const uploadedXML = new DOMParser().parseFromString(content, 'application/xml');
+      if (uploadedXML.getElementsByTagName('parsererror').length) {
+        Fore.dispatch(this, 'error', {
+          message: `fx-upload: '${file.name}' is not well-formed XML`,
+        });
+        return;
+      }
+      content = uploadedXML.documentElement;
+    }
+
     // update file ref
     const fileNode = evaluateXPathToFirstNode(this.fileNameExpr, this.nodeset, this.getOwnerForm());
     if (fileNode) {
@@ -137,16 +131,7 @@ export default class FxUpload extends XfAbstractControl {
       mimetypeNode.nodeValue = this.mimetype;
     }
 
-    let content = await this._readFile(file);
-    // const setval = this.shadowRoot.getElementById('setvalue');
-    console.log('content', content);
-    if (file.type.endsWith('xml')) {
-      const uploadedXML = new DOMParser().parseFromString(content, 'application/xml');
-      content = uploadedXML.firstElementChild;
-    }
     this.setValue(content);
-    // // this.value=content;
-    // return content;
   }
 
   async _readFile(file) {
@@ -154,7 +139,7 @@ export default class FxUpload extends XfAbstractControl {
       const reader = new FileReader();
 
       // Determine how to read the file based on MIME type
-      const isTextFile = file.type.startsWith('text/');
+      const isTextFile = file.type.startsWith('text/') || file.type.endsWith('xml');
       const readMethod = isTextFile ? 'readAsText' : 'readAsDataURL';
 
       reader.onload = () => {
@@ -184,6 +169,10 @@ export default class FxUpload extends XfAbstractControl {
    * @param val the new value to be set
    */
   setValue(val) {
+    if (this.getModelItem()?.readonly) {
+      console.warn('attempt to change readonly node', this.getModelItem());
+      return;
+    }
     const model = this.getModel();
     const undoManager = model?.getEffectiveUndoManager();
     undoManager?.beginCapture();
@@ -210,12 +199,6 @@ export default class FxUpload extends XfAbstractControl {
       this.classList.add('visited');
     } else {
       this.setAttribute('class', 'visited');
-    }
-
-    if (modelitem?.readonly) {
-      console.warn('attempt to change readonly node', modelitem);
-      undoManager?.discard();
-      return; // do nothing when modelItem is readonly
     }
 
     // const setval = this.shadowRoot.getElementById('setvalue');
@@ -289,36 +272,6 @@ export default class FxUpload extends XfAbstractControl {
     super.refresh(force);
     // ### if we find a ref on control we have a 'select' control of some kind
     Fore.refreshChildren(this, force);
-  }
-
-  evalLabel(optionLabel, node, newEntry) {
-    const labelExpr = optionLabel.substring(1, optionLabel.length - 1);
-    if (!labelExpr) return;
-
-    const label = evaluateXPathToString(labelExpr, node, this);
-    newEntry.textContent = label;
-  }
-
-  createEntry() {
-    return this.template.content.firstElementChild.cloneNode(true);
-    // const content = this.template.content.firstElementChild.cloneNode(true);
-    // return content;
-    // const newEntry = document.importNode(content, true);
-    // this.template.parentNode.appendChild(newEntry);
-    // return newEntry;
-  }
-
-  // eslint-disable-next-line class-methods-use-this
-  _getValueAttribute(element) {
-    let result;
-    Array.from(element.attributes).forEach(attribute => {
-      const attrVal = attribute.value;
-      if (attrVal.indexOf('{') !== -1) {
-        // console.log('avt found ', attribute);
-        result = attribute;
-      }
-    });
-    return result;
   }
 }
 if (!customElements.get('fx-upload')) {

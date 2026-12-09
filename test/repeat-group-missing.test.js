@@ -31,7 +31,7 @@ const root = el => el.getModel().instances[0].instanceData.documentElement;
 
 describe('create-nodes: group with a missing element inside a repeat item', () => {
   it('creates the group element in the line, not its children in the root', async () => {
-    const el = fixtureFor('/base/test/data/repeat-group-missing.xml');
+    const el = fixtureFor('/test/data/repeat-group-missing.xml');
     await oneEvent(el, 'ready');
 
     const rootKids = Array.from(root(el).children).map(c => c.localName);
@@ -51,7 +51,7 @@ describe('create-nodes: same content loaded via fx-include (lazy section)', () =
     const el = fixtureSync(html`
       <fx-fore xmlns:c="urn:test:c" create-nodes="create-nodes">
         <fx-model>
-          <fx-instance src="/base/test/data/repeat-group-missing.xml"></fx-instance>
+          <fx-instance src="/test/data/repeat-group-missing.xml"></fx-instance>
         </fx-model>
         <fx-include immediate>
           <template>

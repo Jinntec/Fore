@@ -17,7 +17,7 @@ describe('multi-step refs', () => {
         xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2"
       >
         <fx-model>
-          <fx-instance src="/base/test/data/ubl.xml"> </fx-instance>
+          <fx-instance src="/test/data/ubl.xml"> </fx-instance>
         </fx-model>
 
         <section>
@@ -53,7 +53,7 @@ describe('multi-step refs', () => {
         xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2"
       >
         <fx-model>
-          <fx-instance src="/base/test/data/ubl.xml"> </fx-instance>
+          <fx-instance src="/test/data/ubl.xml"> </fx-instance>
         </fx-model>
 
         <section>
@@ -90,7 +90,7 @@ describe('multi-step refs', () => {
         xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2"
       >
         <fx-model>
-          <fx-instance src="/base/test/data/ubl.xml"> </fx-instance>
+          <fx-instance src="/test/data/ubl.xml"> </fx-instance>
         </fx-model>
 
         <section>

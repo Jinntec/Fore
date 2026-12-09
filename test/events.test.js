@@ -1,3 +1,4 @@
+import '../index.js';
 import {
   html, fixtureSync, expect, oneEvent,
 } from '@open-wc/testing';

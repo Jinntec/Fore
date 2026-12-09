@@ -1,3 +1,4 @@
+import '../index.js';
 /* eslint-disable no-unused-expressions */
 import { html, oneEvent, fixtureSync, expect } from '@open-wc/testing';
 
@@ -213,7 +214,7 @@ describe('instance Tests', () => {
     const el = await fixtureSync(html`
                 <fx-fore>
                     <fx-model id="model1">
-                        <fx-instance src="base/test/instance1.xml"></fx-instance>
+                        <fx-instance src="/test/instance1.xml"></fx-instance>
                         <fx-bind ref="greeting"</fx-bind>
                     </fx-model>
                 </fx-fore>
@@ -238,7 +239,7 @@ describe('instance Tests', () => {
           <fx-instance
             id="instance-1"
             xpath-default-namespace="http://www.example.com/"
-            src="base/test/instance-namespace.xml"
+            src="/test/instance-namespace.xml"
           ></fx-instance>
         </fx-model>
 
@@ -260,7 +261,7 @@ describe('instance Tests', () => {
     const el = await fixtureSync(html`
       <fx-fore>
         <fx-model id="model1">
-          <fx-instance src="base/test/instance1.xml"></fx-instance>
+          <fx-instance src="/test/instance1.xml"></fx-instance>
         </fx-model>
       </fx-fore>
     `);
@@ -275,7 +276,7 @@ describe('instance Tests', () => {
     const el = await fixtureSync(html`
       <fx-fore>
         <fx-model id="model1">
-          <fx-instance src="base/test/automobiles.json" type="json"></fx-instance>
+          <fx-instance src="/test/automobiles.json" type="json"></fx-instance>
         </fx-model>
       </fx-fore>
     `);
@@ -314,7 +315,7 @@ describe('instance Tests', () => {
     const el = await fixtureSync(html`
       <fx-fore>
         <fx-model id="model1">
-          <fx-instance src="base/test/automobiles.json" type="json"></fx-instance>
+          <fx-instance src="/test/automobiles.json" type="json"></fx-instance>
         </fx-model>
       </fx-fore>
     `);
@@ -659,7 +660,7 @@ describe('xml instance (real documents, no inline markup)', () => {
     const el = await fixtureSync(html`
       <fx-fore>
         <fx-model>
-          <fx-instance src="base/test/instance1.xml"></fx-instance>
+          <fx-instance src="/test/instance1.xml"></fx-instance>
         </fx-model>
       </fx-fore>
     `);
@@ -679,7 +680,7 @@ describe('xml instance (real documents, no inline markup)', () => {
     const el = await fixtureSync(html`
       <fx-fore>
         <fx-model>
-          <fx-instance src="base/test/instance-xml-fidelity.xml"></fx-instance>
+          <fx-instance src="/test/instance-xml-fidelity.xml"></fx-instance>
         </fx-model>
       </fx-fore>
     `);

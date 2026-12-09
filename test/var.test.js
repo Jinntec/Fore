@@ -16,7 +16,7 @@ describe('var Tests', () => {
             </data>
           </fx-instance>
         </fx-model>
-        <fx-var name="my-var" value="counter + 2">
+        <fx-var name="my-var" value="counter + 2"></fx-var>
         <span id="output">{$my-var}</span>
       </fx-fore>
     `);

@@ -269,7 +269,7 @@ describe('fx-control with select tests', () => {
           <fx-instance type="html">
             <data><selected></selected></data>
           </fx-instance>
-          <fx-instance id="data" src="base/test/instance-namespace.xml">
+          <fx-instance id="data" src="/test/instance-namespace.xml">
             <data> </data>
           </fx-instance>
         </fx-model>

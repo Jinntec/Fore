@@ -10,17 +10,26 @@ import { Fore } from '../fore.js';
  * @demo demo/project.html
  */
 export class FxReload extends AbstractAction {
+  constructor() {
+    super();
+    this._onReload = () => this._reloadPage();
+  }
+
   connectedCallback() {
     if (super.connectedCallback) {
       super.connectedCallback();
     }
-    this.addEventListener(
-      'reload',
-      () => {
-        window.location.reload();
-      },
-      { once: true },
-    );
+    this.addEventListener('reload', this._onReload, { once: true });
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this.removeEventListener('reload', this._onReload);
+  }
+
+  // eslint-disable-next-line class-methods-use-this
+  _reloadPage() {
+    window.location.reload();
   }
 
   async perform() {

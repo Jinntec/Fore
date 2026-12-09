@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- UI strings. 'en' is the fallback for missing keys. -->
+<i18n>
+    <lang code="en" name="English">
+        <s key="title">Book an expert</s>
+        <s key="step1">Interests</s>
+        <s key="step2">Date &amp; time</s>
+        <s key="step3">Your details</s>
+        <s key="step4">Checkout</s>
+        <s key="discuss-hint">Describe your issue or interest.</s>
+        <s key="interests-h">What do you need help with?</s>
+        <s key="interests-p">Pick one or more topics. We will show the experts who cover them.</s>
+        <s key="date-h">Choose a date and time</s>
+        <s key="timezone">Your timezone</s>
+        <s key="no-slots">No free slots on this day.</s>
+        <s key="pick-day">Select a highlighted day to see the available experts and times.</s>
+        <s key="available">available</s>
+        <s key="per-hour">per session</s>
+        <s key="local-time">their time</s>
+        <s key="details-h">Your details</s>
+        <s key="name">Name</s>
+        <s key="email">Email</s>
+        <s key="notes">What would you like to discuss?</s>
+        <s key="invalid-email">Please enter a valid email address.</s>
+        <s key="checkout-h">Review and pay</s>
+        <s key="expert">Expert</s>
+        <s key="when">When</s>
+        <s key="price">Price</s>
+        <s key="pay">Pay with Stripe</s>
+        <s key="back">Back</s>
+        <s key="next">Next</s>
+        <s key="done-h">Thank you, your booking is confirmed</s>
+        <s key="done-p">We have sent the details and the meeting link to your email address.</s>
+        <s key="new-booking">Book another session</s>
+        <s key="language">Language</s>
+        <s key="attachments">Attachments</s>
+        <s key="attachments-hint">Optional: documents or screenshots that help the expert prepare.</s>
+        <s key="file">File</s>
+        <s key="add-file">Add file</s>
+        <s key="remove">Remove</s>
+        <s key="terms-accept">I have read and accept the terms and conditions and the cancellation policy.</s>
+        <s key="terms-read">Read the terms</s>
+        <s key="terms-text">Sessions can be cancelled or moved free of charge up to 24 hours before the start. Later
+            cancellations are charged in full. Placeholder text - replace with your actual terms and conditions.
+        </s>
+        <s key="group-technology">Technologies</s>
+        <s key="group-product">Products</s>
+        <s key="goto-step">Go to step</s>
+        <s key="gr  oup-interest">Interests</s>
+        <s key="payment-h">Payment method</s>
+        <s key="pay-card">Card (Stripe)</s>
+        <s key="pay-card-hint">Pay now, the booking is confirmed immediately.</s>
+        <s key="pay-invoice">Invoice</s>
+        <s key="pay-invoice-hint">We send you an invoice by email.</s>
+        <s key="invoice-terms">The invoice must be paid before the booked date,</s>
+        <s key="billing-company">Company (optional)</s>
+        <s key="billing-address">Billing address</s>
+        <s key="billing-vat">VAT ID (optional)</s>
+        <s key="book-invoice">Book and request invoice</s>
+        <s key="done-invoice-p">Your invoice and the meeting details have been sent to your email address.</s>
+    </lang>
+    <lang code="de" name="Deutsch">
+        <s key="title">Experten buchen</s>
+        <s key="step1">Interessen</s>
+        <s key="step2">Datum &amp; Zeit</s>
+        <s key="step3">Ihre Angaben</s>
+        <s key="step4">Bezahlen</s>
+        <s key="discuss-hint">Beschreiben Sie Ihr Anliegen oder Interesse.</s>
+        <s key="interests-h">Wobei brauchen Sie Unterstützung?</s>
+        <s key="interests-p">Wählen Sie ein oder mehrere Themen. Wir zeigen Ihnen die passenden Expertinnen und
+            Experten.
+        </s>
+        <s key="date-h">Datum und Uhrzeit wählen</s>
+        <s key="timezone">Ihre Zeitzone</s>
+        <s key="no-slots">An diesem Tag sind keine Termine frei.</s>
+        <s key="pick-day">Wählen Sie einen markierten Tag, um verfügbare Personen und Zeiten zu sehen.</s>
+        <s key="available">verfügbar</s>
+        <s key="per-hour">pro Termin</s>
+        <s key="local-time">dort</s>
+        <s key="details-h">Ihre Angaben</s>
+        <s key="name">Name</s>
+        <s key="email">E-Mail</s>
+        <s key="notes">Was möchten Sie besprechen?</s>
+        <s key="invalid-email">Bitte geben Sie eine gültige E-Mail-Adresse ein.</s>
+        <s key="checkout-h">Prüfen und bezahlen</s>
+        <s key="expert">Experte</s>
+        <s key="when">Wann</s>
+        <s key="price">Preis</s>
+        <s key="pay">Mit Stripe bezahlen</s>
+        <s key="back">Zurück</s>
+        <s key="next">Weiter</s>
+        <s key="done-h">Vielen Dank, Ihre Buchung ist bestätigt</s>
+        <s key="done-p">Wir haben Ihnen die Details und den Link zum Termin per E-Mail gesendet.</s>
+        <s key="new-booking">Weiteren Termin buchen</s>
+        <s key="language">Sprache</s>
+        <s key="attachments">Anhänge</s>
+        <s key="attachments-hint">Optional: Dokumente oder Screenshots, die der Expertin oder dem Experten bei der
+            Vorbereitung helfen.
+        </s>
+        <s key="file">Datei</s>
+        <s key="add-file">Datei hinzufügen</s>
+        <s key="remove">Entfernen</s>
+        <s key="terms-accept">Ich habe die Allgemeinen Geschäftsbedingungen und die Stornobedingungen gelesen und
+            akzeptiere sie.
+        </s>
+        <s key="terms-read">Bedingungen lesen</s>
+        <s key="terms-text">Termine können bis 24 Stunden vor Beginn kostenlos storniert oder verschoben werden. Spätere
+            Stornierungen werden voll berechnet. Platzhaltertext - durch die tatsächlichen Bedingungen ersetzen.
+        </s>
+        <s key="group-technology">Technologien</s>
+        <s key="group-product">Produkte</s>
+        <s key="goto-step">Zu Schritt</s>
+        <s key="group-interest">Interessen</s>
+        <s key="payment-h">Zahlungsart</s>
+        <s key="pay-card">Karte (Stripe)</s>
+        <s key="pay-card-hint">Jetzt zahlen, die Buchung ist sofort bestätigt.</s>
+        <s key="pay-invoice">Rechnung</s>
+        <s key="pay-invoice-hint">Wir senden Ihnen eine Rechnung per E-Mail.</s>
+        <s key="invoice-terms">Die Rechnung muss vor dem gebuchten Termin bezahlt werden,</s>
+        <s key="billing-company">Firma (optional)</s>
+        <s key="billing-address">Rechnungsadresse</s>
+        <s key="billing-vat">USt-IdNr. (optional)</s>
+        <s key="book-invoice">Buchen und Rechnung anfordern</s>
+        <s key="done-invoice-p">Rechnung und Termindetails wurden an Ihre E-Mail-Adresse gesendet.</s>
+    </lang>
+    <lang code="fr" name="Français">
+        <s key="title">Réserver un expert</s>
+        <s key="step1">Intérêts</s>
+        <s key="step2">Date et heure</s>
+        <s key="step3">Vos coordonnées</s>
+        <s key="step4">Paiement</s>
+        <s key="interests-h">Sur quoi avez-vous besoin d'aide ?</s>
+        <s key="interests-p">Choisissez un ou plusieurs sujets. Nous vous montrerons les experts qui les couvrent.</s>
+        <s key="date-h">Choisissez une date et une heure</s>
+        <s key="timezone">Votre fuseau horaire</s>
+        <s key="no-slots">Aucun créneau libre ce jour-là.</s>
+        <s key="pick-day">Sélectionnez un jour en surbrillance pour voir les experts et les horaires.</s>
+        <s key="available">disponible</s>
+        <s key="per-hour">par séance</s>
+        <s key="local-time">chez eux</s>
+        <s key="details-h">Vos coordonnées</s>
+        <s key="name">Nom</s>
+        <s key="email">E-mail</s>
+        <s key="notes">De quoi souhaitez-vous parler ?</s>
+        <s key="invalid-email">Veuillez saisir une adresse e-mail valide.</s>
+        <s key="checkout-h">Vérifier et payer</s>
+        <s key="expert">Expert</s>
+        <s key="when">Quand</s>
+        <s key="price">Prix</s>
+        <s key="pay">Payer avec Stripe</s>
+        <s key="back">Retour</s>
+        <s key="next">Suivant</s>
+        <s key="done-h">Merci, votre réservation est confirmée</s>
+        <s key="done-p">Nous vous avons envoyé les détails et le lien de la réunion par e-mail.</s>
+        <s key="new-booking">Réserver une autre séance</s>
+        <s key="language">Langue</s>
+        <s key="attachments">Pièces jointes</s>
+        <s key="attachments-hint">Facultatif : documents ou captures d'écran pour aider l'expert à se préparer.</s>
+        <s key="file">Fichier</s>
+        <s key="add-file">Ajouter un fichier</s>
+        <s key="remove">Supprimer</s>
+        <s key="terms-accept">J'ai lu et j'accepte les conditions générales et les conditions d'annulation.</s>
+        <s key="terms-read">Lire les conditions</s>
+        <s key="terms-text">Les séances peuvent être annulées ou déplacées sans frais jusqu'à 24 heures avant le début.
+            Les annulations tardives sont facturées en totalité. Texte provisoire - à remplacer par vos conditions
+            réelles.
+        </s>
+        <s key="group-technology">Technologies</s>
+        <s key="group-product">Produits</s>
+        <s key="goto-step">Aller à l'étape</s>
+        <s key="group-interest">Intérêts</s>
+        <s key="payment-h">Mode de paiement</s>
+        <s key="pay-card">Carte (Stripe)</s>
+        <s key="pay-card-hint">Payez maintenant, la réservation est confirmée immédiatement.</s>
+        <s key="pay-invoice">Facture</s>
+        <s key="pay-invoice-hint">Nous vous envoyons une facture par e-mail.</s>
+        <s key="invoice-terms">La facture doit être réglée avant la date réservée,</s>
+        <s key="billing-company">Société (facultatif)</s>
+        <s key="billing-address">Adresse de facturation</s>
+        <s key="billing-vat">N° de TVA (facultatif)</s>
+        <s key="book-invoice">Réserver et demander la facture</s>
+        <s key="done-invoice-p">La facture et les détails de la séance ont été envoyés à votre adresse e-mail.</s>
+    </lang>
+</i18n>

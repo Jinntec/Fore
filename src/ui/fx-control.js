@@ -190,6 +190,9 @@ export default class FxControl extends XfAbstractControl {
     const onBlur = () => {
       this.setValue(this._getValueOfWidget());
       this.getModel()?.getEffectiveUndoManager()?.endCoalescingSession();
+      // leaving a field marks it visited: an unchanged value that is invalid (eg. an initial
+      // one) triggers no update cycle, so show its validity state here
+      if (this.modelItem && this.getOwnerForm()?.ready) this.handleValid();
     };
 
     if (this.debounceDelay) {
@@ -725,6 +728,15 @@ export default class FxControl extends XfAbstractControl {
    * @returns {import('../fx-instance.js').FxInstance}
    * @private
    */
+  /**
+   * Binds a variable for the control and everything in it (the `data-src` of its widget).
+   */
+  _setWidgetVariable(name, value) {
+    [this, ...this.querySelectorAll('*')].forEach(element => {
+      element.inScopeVariables?.set(name, value);
+    });
+  }
+
   _ensureDataSrcInstance(url, type) {
     const model = this.getModel();
     let instEl = Array.from(model.children).find(
@@ -813,7 +825,7 @@ export default class FxControl extends XfAbstractControl {
     // gracefully on an empty nodeset. If the URL changes later the previous binding stays until the
     // new document is there, so the widget keeps its entries meanwhile.
     if (!this.inScopeVariables.has(varName)) {
-      this.inScopeVariables.set(
+      this._setWidgetVariable(
         varName,
         widget.getAttribute('data-type') === 'json' ? [] : typedValueFactory([], fontoDomFacade),
       );
@@ -838,7 +850,7 @@ export default class FxControl extends XfAbstractControl {
 
       // ### a JSON document is bound as the JSON node itself (lookups like `$src?*`), XML as typed node
       const context = instEl.getDefaultContext();
-      this.inScopeVariables.set(
+      this._setWidgetVariable(
         varName,
         instEl.type === 'json' ? context : typedValueFactory([context], fontoDomFacade),
       );
@@ -958,7 +970,7 @@ export default class FxControl extends XfAbstractControl {
         // updateEntry() does not know about (e.g. a `name="{$qno}"` on a generated
         // radio input). Flag them for scanning on the next fx-fore refresh, the same
         // way fx-repeat does for newly rendered repeat items.
-        this.getOwnerForm()?.scanForNewTemplateExpressionsNextRefresh();
+        this.getOwnerForm()?.scanForNewTemplateExpressionsNextRefresh(this);
       }
 
       if (this.valueProp === 'selectedOptions') {

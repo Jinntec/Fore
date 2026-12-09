@@ -27,7 +27,7 @@ describe('initData sibling on-demand creation (#321 follow-up)', () => {
         xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2"
       >
         <fx-model>
-          <fx-instance src="/base/test/data/ubl-invoice-ondemand-empty.xml"></fx-instance>
+          <fx-instance src="/test/data/ubl-invoice-ondemand-empty.xml"></fx-instance>
           <fx-bind ref="cac:InvoiceLine/cbc:InvoicedQuantity" required="true()"></fx-bind>
           <fx-bind ref="*/cbc:DocumentCurrencyCode" required="true()"></fx-bind>
         </fx-model>
@@ -88,7 +88,7 @@ describe('initData sibling on-demand creation (#321 follow-up)', () => {
         xmlns:cbc="urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2"
       >
         <fx-model>
-          <fx-instance src="/base/test/data/ubl-invoice-ondemand-empty.xml"></fx-instance>
+          <fx-instance src="/test/data/ubl-invoice-ondemand-empty.xml"></fx-instance>
         </fx-model>
 
         <fx-group id="outer" ref="instance()">

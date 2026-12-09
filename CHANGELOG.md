@@ -3,6 +3,94 @@
 All notable changes to this project are documented here, one section per published release.
 Entries are sourced from the project's GitHub release notes. For full commit-level diffs between any two versions, see https://github.com/Jinntec/Fore/releases or compare tags directly, e.g. `https://github.com/Jinntec/Fore/compare/vX.Y.Z...vA.B.C`.
 
+## [5.3.0] - 2026-12-09
+
+### new
+
+* multiple `fx-bind` elements on the same node are supported. Their `constraint`, `required`, `relevant` and `readonly` facets are combined, and alerts stay in sync
+* `whitespace` on `fx-bind` normalizes string values: `preserve`, `remove`, `trim`, `collapse` or `normalize`
+* `fx-var` is visible to plain HTML following it, and to following siblings and their descendants in Fore elements and in text directly inside `fx-fore`
+* lookups on variables (`$name?key`) now work in all XPath evaluations. `$default` and `$<instance-id>` are handed to FontoXPath as plain data
+* `method="urlencoded-post"` on `fx-submission` posts the relevant data urlencoded, like a classic HTML form
+* `fx-setattribute` accepts a name template (`name="{xpath}"`), `fx-delete` can remove attribute nodes, `fx-insertchild` creates an element by name (`child="name"`) in the parent's namespace, and `default-action` is accepted next to `defaultAction`
+* referring to an instance a nested `fx-fore` cannot see is reported by an error event, and the form finishes loading. Before it crashed with `Cannot read properties of null`
+* the element grammar in `fore-tree.json` has attribute groups and generated docs (`npm run docs:tree`)
+
+### fixes
+
+* `fx-submission` with `validate="true"` now validates only the submitted data (the `ref` subtree, or the default instance root without a `ref`) instead of the whole model. Invalid nodes elsewhere no longer block the submission. JSON instances still validate the whole model. `authoring-check` flags an empty `ref=""` on `fx-submission`
+* namespaces resolve by the type of the referenced instance. Unprefixed names in an XPath into a `src`-loaded XML instance no longer resolve to the XHTML namespace when the context node belongs to an HTML instance (#380)
+* `fx-output` values update when the data they read changes
+* elements that were removed while a form was still starting or refreshing are no longer refreshed, which threw errors
+* `fx-call` and `fx-refresh` resolve ids with `resolveId` and no longer reach actions or controls of other forms. `fx-load` honours `replace` for URLs and templates without `await` and reports a missing `attach-to` target. `fx-message` shows its text content if `value` cannot be evaluated
+* event listeners of disconnected actions are removed
+* `fx-connection` connects once the model is ready, reconnects when re-inserted, starts the heartbeat with each connection and removes listeners from a replaced socket
+* `fx-insert` keeps the element structure when it clears an XML node (repeated children were dropped without `keep-values`) and no longer blanks namespace declarations
+* numbers and booleans stay typed in JSON predicates, so comparing with a number is no longer a type error
+* dependency tracking: template expressions whose input did not change are skipped, attribute contexts of templates are tracked, detached nodes are guarded against, and the dependency facade can navigate from an attribute to its element
+* text-node bindings no longer overwrite sibling content
+* `evaluateTemplateString`, `copyDom` and `formatXml` are fixed, and XML is pretty-printed without `XSLTProcessor`
+* initial values are displayed
+
+### internal
+
+* unit tests run with Vitest in browser mode instead of Karma. Coverage is measured for unit and Cypress tests and checked in CI
+* dependency lockfiles are updated for known vulnerabilities and unused dependencies are removed
+
+## [5.2.0] - 2026-10-21
+
+### fixes
+
+* addresses a number of XSS vectors where `innerHTML` was written to with user-supplied data. Please update to this version when you can
+
+### new
+
+* `<fx-output mediatype="html">` accepts an `unsafe` attribute, which circumvents any sanitation. Only use this when the content is not user-supplied
+
+## [5.1.0] - 2026-10-20
+
+### new
+
+* `initial` on `fx-bind` provides a one-time value for newly created nodes (XForms 2.0)
+* `static` on `fx-instance` asserts no binds read the instance - replacing it via submission skips the model update cycle
+* create-nodes: support path comparisons in predicates (`a/b = 'x'`, `@c = /expr`) - the path is created and the compared value is set
+* create-nodes: support refs rooted at `$default` or `/*` - created below the document element
+* create-nodes: honor bind order for node insertion, skip out-of-parent order anchors
+* create-nodes: create nodes for `fx-output` and rebuild the model after creating nodes in a sub-tree
+* JSON lenses: resolve simple axis paths (`.`, `..`, `*`, `name`, with numeric predicates like `*[2]`)
+* template expressions in `fx-upload` `label` are evaluated and update on attribute change
+* template expressions in labels of non-relevant elements are evaluated (for `fx-control-menu` on-demand controls)
+* `fx-include` evaluates template expressions in inserted content immediately
+* `data-src` URLs with template expressions (e.g. `codes.{instance('i18n')?lang}.json`) are resolved correctly
+
+### fixes
+
+* calculate must not depend on its own node - fixes `Cyclic` error on full recalculation breaking new repeat rows
+* rebuild keeps lens-backed (JSON) synthetic model items - controls on JSON instances (e.g. language switch) no longer lose their model item
+* bind-empty-context: handle empty in-scope context in child and grandchild bindings
+* create-nodes: fix default context resolution
+* create-nodes: don't anchor new elements on a previous control outside the parent
+* create-nodes: fix insertion for empty repeats, preserve predicate values
+* `fx-include` waits for `fx-fore` readiness before handling events
+* `fx-insert` with multi-step refs creates missing parent steps
+* `fx-send` propagates `_replacedInstanceUnbound` for correct update behavior
+* `fx-submission` with `replace="instance"` on a `static` instance only refreshes UI
+* `fx-control` `data-src` handles empty nodesets gracefully, re-binds on new data
+* stale instances in `data-src` lookups are fixed
+
+### performance
+
+* model item lookup pre-filters binds by last step name - skips binds whose ref can't match
+* `initData` scoped to subtree for repeat items and `fx-include` content
+* `fx-repeat` builds row template from `<template>` instead of cloning last materialized row
+
+### chores
+
+* new `date-parts` demo: sub-fore editing parts of a complex node (e.g. YYYY-MM-DD date)
+* new `initial.html` demo
+* many new and adapted tests
+* updated bundle
+
 ## [5.0.0] - 2026-10-05
 
 ### breaking

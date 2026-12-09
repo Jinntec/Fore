@@ -81,7 +81,7 @@ describe('issue #373 - facet recompute after submit-done setvalue', () => {
           <fx-submission
             id="s-load"
             method="get"
-            url="/base/test/answer.xml"
+            url="/test/answer.xml"
             replace="instance"
             instance="recipes"
           >
@@ -134,7 +134,7 @@ describe('issue #373 - facet recompute after submit-done setvalue', () => {
           <fx-submission
             id="s-load2"
             method="get"
-            url="/base/test/answer.xml"
+            url="/test/answer.xml"
             replace="instance"
             instance="recipes"
           >

@@ -1,6 +1,6 @@
 import '../fx-model.js';
 import { AbstractAction } from './abstract-action.js';
-import { evaluateXPath } from '../xpath-evaluation.js';
+import { evaluateXPath, resolveId } from '../xpath-evaluation.js';
 import { Fore } from '../fore.js';
 import getInScopeContext from '../getInScopeContext.js';
 import { getDocPath } from '../xpath-path.js';
@@ -60,7 +60,7 @@ export default class FxCall extends AbstractAction {
     /**
      * @type {import('./fx-action.js').FxAction}
      */
-    const action = document.querySelector(`#${this.action}`);
+    const action = resolveId(this.action, this);
     if (action) {
       await action.perform();
     } else {

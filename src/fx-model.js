@@ -94,6 +94,7 @@ export class FxModel extends HTMLElement {
     this.changed = [];
     /** true if any fx-bind of the current rebuild has an `initial` expression */
     this._hasInitial = false;
+    this._hasWhitespace = false;
     /** @type {Set<string>} paths of model items whose `initial` was already applied */
     this._initialDone = new Set();
 
@@ -562,7 +563,7 @@ export class FxModel extends HTMLElement {
       if (mi.state) mi.state = {};
     };
 
-    const retarget = (target, source) => {
+    const retarget = (target, source, merge = false) => {
       // point to current backing node/lens
       if (source.lens) {
         this._setModelItemTarget(target, { lens: source.lens });
@@ -572,7 +573,16 @@ export class FxModel extends HTMLElement {
 
       // keep metadata current
       if (source.ref) target.ref = source.ref;
-      if (source.bind) target.bind = source.bind;
+      if (source.bind) {
+        target.bind = source.bind;
+        // a node bound by several fx-binds collects all of them; the first registration
+        // after a rebuild starts the list afresh
+        if (merge) {
+          if (!target.binds.includes(source.bind)) target.binds.push(source.bind);
+        } else {
+          target.binds = [source.bind];
+        }
+      }
       if (source.instanceId) target.instanceId = source.instanceId;
       if (source.fore) target.fore = source.fore;
 
@@ -612,7 +622,7 @@ export class FxModel extends HTMLElement {
     }
 
     // Re-target canonical item
-    retarget(existing, modelItem);
+    retarget(existing, modelItem, true);
     return existing;
   }
   /**
@@ -781,6 +791,7 @@ export class FxModel extends HTMLElement {
     this._modelItemsByKey = new Map();
     this.binds = [];
     this._hasInitial = false;
+    this._hasWhitespace = false;
     // issue #125: subset of `binds` whose ref predicate reads another node - see
     // refPredicateNeedsRebuild(), which is scanned on every action-driven update and
     // should stay proportional to this (presumably rare) subset, not every bind.
@@ -827,6 +838,45 @@ export class FxModel extends HTMLElement {
   }
 
   /**
+   * XForms 2.0 `whitespace` bind property (`preserve` | `remove` | `trim` | `collapse` |
+   * `normalize`). Rewrites the string value of simple-content nodes, silently: the items are
+   * either in `changed` (and get refreshed anyway) or processed in the initial full pass.
+   * Whitespace is any character with Unicode property WSpace=Y.
+   *
+   * @param {ModelItem[]} items
+   */
+  _applyWhitespace(items) {
+    const WS = '[\\t\\n\\v\\f\\r \\u0085\\u00A0\\u1680\\u2000-\\u200A\\u2028\\u2029\\u202F\\u205F\\u3000]';
+    const ops = {
+      remove: v => v.replace(new RegExp(`${WS}+`, 'g'), ''),
+      trim: v => v.replace(new RegExp(`^${WS}+|${WS}+$`, 'g'), ''),
+      collapse: v => v.replace(new RegExp(`${WS}+`, 'g'), ' '),
+      normalize: v =>
+        v.replace(new RegExp(`${WS}+`, 'g'), ' ').replace(new RegExp(`^ | $`, 'g'), ''),
+    };
+    items.forEach(mi => {
+      const mode = mi.binds?.find(b => b.whitespace)?.whitespace;
+      const op = ops[mode];
+      if (!op) return; // `preserve` or unknown
+      const { node } = mi;
+      if (node) {
+        // simpleContent only
+        if (node.nodeType === Node.ELEMENT_NODE && node.children.length !== 0) return;
+        const old = node.nodeType === Node.ATTRIBUTE_NODE ? node.nodeValue : node.textContent;
+        const value = op(old);
+        if (value === old) return;
+        if (node.nodeType === Node.ATTRIBUTE_NODE) node.nodeValue = value;
+        else node.textContent = value;
+      } else if (mi.lens) {
+        const old = mi.lens.get();
+        if (typeof old !== 'string') return;
+        const value = op(old);
+        if (value !== old) mi.lens.set(value);
+      }
+    });
+  }
+
+  /**
    * XForms 2.0 `initial` bind property: evaluates the expression once per model item (tracked by
    * path in `_initialDone`, which survives rebuilds), overwriting any existing value. A failing
    * expression yields the empty string.
@@ -839,7 +889,7 @@ export class FxModel extends HTMLElement {
    */
   _applyInitial() {
     this.modelItems.forEach(mi => {
-      const expr = mi.bind?.initial;
+      const expr = mi.binds.find(b => b.initial)?.initial;
       if (!expr || !mi.path || this._initialDone.has(mi.path)) return;
       this._initialDone.add(mi.path);
 
@@ -929,6 +979,11 @@ export class FxModel extends HTMLElement {
     }
 
     this._refreshModelVariables();
+
+    // XForms 2.0 `whitespace`: normalize values before anything is calculated from them
+    if (this._hasWhitespace) {
+      this._applyWhitespace(this.changed.length !== 0 ? this.changed : this.modelItems);
+    }
 
     this.computes = 0;
 
@@ -1078,7 +1133,11 @@ export class FxModel extends HTMLElement {
     }
 
     if (modelItem && typeof path === 'string') {
-      const expr = modelItem.bind ? modelItem.bind[property] : null;
+      // calculate (and initial) belong to one bind; take the first bind declaring it
+      const expr =
+        property === 'calculate'
+          ? modelItem.binds.find(b => b.calculate)?.calculate
+          : modelItem.bind?.[property];
       const context = modelItem.node || modelItem.lens;
 
       if (property === 'calculate') {
@@ -1093,8 +1152,18 @@ export class FxModel extends HTMLElement {
         modelItem.notify(); // Notify observers directly
       } else if (property !== 'constraint' && property !== 'type') {
         // ### re-compute the Boolean value of all facets expect 'constraint' and 'type' which are handled in revalidate()
-        if (expr) {
-          const compute = evaluateXPathToBoolean(expr, context, this);
+        // Several binds on one node: relevant needs all to be true, required and readonly
+        // only one (a calculated node is always readonly).
+        const exprs = modelItem.getFacetExpressions(property);
+        if (exprs.length !== 0) {
+          const test = e => evaluateXPathToBoolean(e, context, this);
+          let compute;
+          if (property === 'relevant') {
+            compute = exprs.every(test);
+          } else {
+            compute = exprs.some(test);
+            if (property === 'readonly' && modelItem.binds.some(b => b.calculate)) compute = true;
+          }
           modelItem[property] = compute;
           // modelItem.notify(); // Notify observers directly
           this.fore.addToBatchedNotifications(modelItem);
@@ -1149,61 +1218,68 @@ export class FxModel extends HTMLElement {
    * todo: run browser validation API
    *
    */
-  revalidate() {
+  /**
+   * Recomputes validity (`constraint`, `required` and native widget validity).
+   *
+   * @param {Node} [scope] if given, only model items for `scope` and its descendants (and
+   *   attributes of those) are validated. Used by `fx-submission` to validate just the data it
+   *   submits. Without a scope the whole model is validated.
+   * @returns {boolean} whether everything validated is valid
+   */
+  revalidate(scope = null) {
     this.debugInfo.revalidateCount += 1;
     if (this.modelItems.length === 0) return true;
+
+    const inScope = node => {
+      if (!scope) return true;
+      if (!node) return false;
+      if (node === scope) return true;
+      // model items of JSON instances are no DOM nodes and can't be inside a DOM scope
+      if (typeof node.nodeType !== 'number') return false;
+      const element = node.nodeType === Node.ATTRIBUTE_NODE ? node.ownerElement : node;
+      return !!element && scope.contains(element);
+    };
 
     // reset submission validation
     // this.parentNode.classList.remove('submit-validation-failed')
     let valid = true;
     this.modelItems.forEach(modelItem => {
+      if (!inScope(modelItem.node)) return;
       // console.log('validating node ', modelItem.node);
-      const { bind } = modelItem;
-      if (bind) {
-        /*
-                        todo: investigate why bind is an element when created in fx-bind.init() and an fx-bind object when
-                          created lazily.
-                        */
-        if (typeof bind.hasAttribute === 'function' && bind.hasAttribute('constraint')) {
-          const constraint = bind.getAttribute('constraint');
-          if (constraint && modelItem.node) {
-            const compute = evaluateXPathToBoolean(constraint, modelItem.node, this);
-            // console.log('modelItem validity computed: ', compute);
-            modelItem.constraint = compute;
-            // this.formElement.addToRefresh(modelItem); // let fore know that modelItem needs refresh
-            modelItem.notify(); // Notify observers directly
-            if (!compute) {
-              valid = false;
-            }
+      // A node may be bound by several fx-binds: all constraints have to be true, one
+      // required is enough.
+      const binds = modelItem.binds.filter(b => typeof b.hasAttribute === 'function');
+      if (binds.length !== 0) {
+        const constraints = binds.map(b => b.getAttribute('constraint')).filter(Boolean);
+        if (constraints.length !== 0 && modelItem.node) {
+          const failing = binds.filter(b => {
+            const c = b.getAttribute('constraint');
+            return c && !evaluateXPathToBoolean(c, modelItem.node, this);
+          });
+          const compute = failing.length === 0;
+          if (constraints.length > 1 && !compute) {
+            // several constraints: alert only for the ones that fail (plus binds without constraint)
+            modelItem.cleanAlerts();
+            binds
+              .filter(b => failing.includes(b) || !b.getAttribute('constraint'))
+              .forEach(b => {
+                const alert = b.getAlert?.();
+                if (alert) modelItem.addAlert(alert);
+              });
+          }
+          modelItem.constraint = compute;
+          modelItem.notify(); // Notify observers directly
+          if (!compute) {
+            valid = false;
           }
         }
-        if (typeof bind.hasAttribute === 'function' && bind.hasAttribute('required')) {
-          const required = bind.getAttribute('required');
-          if (required) {
-            const compute = evaluateXPathToBoolean(required, modelItem.node, this);
-            // console.log('modelItem required computed: ', compute);
-            modelItem.required = compute;
-            // this.formElement.addToRefresh(modelItem); // let fore know that modelItem needs refresh
-            modelItem.notify(); // Notify observers directly
-            if (modelItem.required && !modelItem.node.textContent) {
-              /*
-              console.log(
-                'node is required but has no value ',
-                XPathUtil.getDocPath(modelItem.node),
-              );
-*/
-              valid = false;
-            }
-            // if (!compute) valid = false;
-            /*
-                                    if (!this.modelConstructed) {
-                                      // todo: get alert from attribute or child element
-                                      const alert = bind.getAlert();
-                                      if (alert) {
-                                        modelItem.addAlert(alert);
-                                      }
-                                    }
-                        */
+        const requireds = binds.map(b => b.getAttribute('required')).filter(Boolean);
+        if (requireds.length !== 0) {
+          const compute = requireds.some(r => evaluateXPathToBoolean(r, modelItem.node, this));
+          modelItem.required = compute;
+          modelItem.notify(); // Notify observers directly
+          if (modelItem.required && !modelItem.node.textContent) {
+            valid = false;
           }
         }
       }
@@ -1213,7 +1289,7 @@ export class FxModel extends HTMLElement {
     // Use querySelector instead of getWidget() to avoid DOM mutation (getWidget creates a
     // fallback input if none exists).
     this.fore.querySelectorAll('fx-control').forEach(control => {
-      if (!control.modelItem) return;
+      if (!control.modelItem || !inScope(control.modelItem.node)) return;
       const widget = control.querySelector('.widget, input');
       if (!widget?.validity) return;
       const nativeValid = this._getNativeValidity(widget);

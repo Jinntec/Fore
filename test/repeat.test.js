@@ -976,7 +976,7 @@ describe('repeat progressive rendering (size)', () => {
         <fx-model id="record">
           <fx-instance
             xpath-default-namespace="http://example.org/tasks"
-            src="base/test/append-namespace.xml"
+            src="/test/append-namespace.xml"
           ></fx-instance>
         </fx-model>
         <fx-repeat id="todos" ref="task">

@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Expert cards. Add an <expert> to offer another person; availability is configured
+  separately in calendar.xml (by @id). Texts carry xml:lang, 'en' is the fallback.
+-->
+<experts>
+    <tags>
+        <tag id="annotations" group="technology">
+            <label xml:lang="en">Annotations</label>
+            <label xml:lang="de">Annotationen</label>
+        </tag>
+        <tag id="xml" group="technology">
+            <label xml:lang="en">XML</label>
+        </tag>
+        <tag id="jats" group="technology">
+            <label xml:lang="en">JATS</label>
+        </tag>
+        <tag id="OpenAPI" group="technology">
+            <label xml:lang="en">OpenAPI</label>
+        </tag>
+        <tag id="tei" group="technology">
+            <label xml:lang="en">TEI</label>
+        </tag>
+        <tag id="apps" group="technology">
+            <label xml:lang="en">Web Applications</label>
+        </tag>
+        <tag id="components" group="technology">
+            <label xml:lang="en">Web Components</label>
+        </tag>
+        <tag id="xquery" group="technology">
+            <label xml:lang="en">XQuery/XPath</label>
+        </tag>
+
+        <tag id="existdb" group="product">
+            <label xml:lang="en">eXist-db</label>
+            <label xml:lang="de">eXist-db</label>
+            <label xml:lang="fr">eXist-db</label>
+        </tag>
+
+        <tag id="fore" group="product">
+            <label xml:lang="en">Fore</label>
+            <label xml:lang="de">Fore</label>
+            <label xml:lang="fr">Fore</label>
+        </tag>
+        <tag id="jinks" group="product">
+            <label xml:lang="en">Jinks</label>
+        </tag>
+        <tag id="opm" group="product">
+            <label xml:lang="en">OPM</label>
+        </tag>
+        <tag id="tei-publisher" group="product">
+            <label xml:lang="en">TEI Publisher</label>
+            <label xml:lang="de">TEI Publisher</label>
+            <label xml:lang="fr">TEI Publisher</label>
+        </tag>
+
+        <tag id="editions" group="interest">
+            <label xml:lang="en">Digital editions</label>
+            <label xml:lang="de">Digitale Editionen</label>
+            <label xml:lang="fr">Éditions numériques</label>
+        </tag>
+        <tag id="publishing" group="interest">
+            <label xml:lang="en">Publishing</label>
+            <label xml:lang="de">Publizieren</label>
+            <label xml:lang="fr">Publication</label>
+        </tag>
+    </tags>
+
+    <expert id="e1" color="#2a6f97">
+        <name>Ingrid Sandberg</name>
+        <timezone>Europe/Stockholm</timezone>
+        <price currency="EUR">120</price>
+        <expertise ref="fore"/>
+        <expertise ref="components"/>
+        <expertise ref="xml"/>
+        <title xml:lang="en">Frontend architect</title>
+        <title xml:lang="de">Frontend-Architektin</title>
+        <title xml:lang="fr">Architecte frontend</title>
+        <bio xml:lang="en">Designs declarative UIs with Fore and builds custom controls. Happy to review your forms and plan a move away from hand-written JavaScript.</bio>
+        <bio xml:lang="de">Entwirft deklarative Oberflächen mit Fore und baut eigene Controls. Schaut gern über Ihre Formulare und plant den Abschied von handgeschriebenem JavaScript.</bio>
+        <bio xml:lang="fr">Conçoit des interfaces déclaratives avec Fore et développe des contrôles sur mesure. Revoit volontiers vos formulaires et prépare la sortie du JavaScript écrit à la main.</bio>
+    </expert>
+
+    <expert id="e2" color="#8a5a44">
+        <name>Matthias Brandt</name>
+        <timezone>Europe/Berlin</timezone>
+        <price currency="EUR">140</price>
+        <expertise ref="xml"/>
+        <expertise ref="xquery"/>
+        <expertise ref="existdb"/>
+        <expertise ref="tei-publisher"/>
+        <expertise ref="tei"/>
+        <expertise ref="publishing"/>
+        <title xml:lang="en">XML &amp; database engineer</title>
+        <title xml:lang="de">XML- und Datenbank-Entwickler</title>
+        <title xml:lang="fr">Ingénieur XML et bases de données</title>
+        <bio xml:lang="en">XQuery, indexing and application design on eXist-db. Has shipped TEI Publisher based platforms for archives and libraries.</bio>
+        <bio xml:lang="de">XQuery, Indexierung und Anwendungsdesign auf eXist-db. Hat TEI-Publisher-Plattformen für Archive und Bibliotheken umgesetzt.</bio>
+        <bio xml:lang="fr">XQuery, indexation et conception d'applications sur eXist-db. A livré des plateformes TEI Publisher pour archives et bibliothèques.</bio>
+    </expert>
+
+    <expert id="e3" color="#6a4c93">
+        <name>Priya Raman</name>
+        <timezone>America/New_York</timezone>
+        <price currency="USD">150</price>
+        <expertise ref="tei"/>
+        <expertise ref="editions"/>
+        <expertise ref="publishing"/>
+        <expertise ref="xml"/>
+        <title xml:lang="en">Digital humanities consultant</title>
+        <title xml:lang="de">Beraterin für Digital Humanities</title>
+        <title xml:lang="fr">Consultante en humanités numériques</title>
+        <bio xml:lang="en">Guides editorial projects from encoding guidelines to publication. Specialises in ODD customisation and long-term preservation.</bio>
+        <bio xml:lang="de">Begleitet Editionsprojekte von der Kodierrichtlinie bis zur Publikation. Spezialisiert auf ODD-Anpassung und Langzeitarchivierung.</bio>
+        <bio xml:lang="fr">Accompagne les projets éditoriaux, des règles d'encodage à la publication. Spécialisée dans la personnalisation ODD et la conservation à long terme.</bio>
+    </expert>
+
+    <expert id="e4" color="#2d6a4f">
+        <name>Kenji Mori</name>
+        <timezone>Asia/Tokyo</timezone>
+        <price currency="JPY">18000</price>
+        <expertise ref="components"/>
+        <expertise ref="fore"/>
+        <expertise ref="existdb"/>
+        <title xml:lang="en">Full-stack developer</title>
+        <title xml:lang="de">Full-Stack-Entwickler</title>
+        <title xml:lang="fr">Développeur full-stack</title>
+        <bio xml:lang="en">Connects Fore frontends to eXist-db and REST backends. Available for early-morning calls from Europe.</bio>
+        <bio xml:lang="de">Verbindet Fore-Frontends mit eXist-db und REST-Backends. Für frühe Termine aus europäischer Sicht verfügbar.</bio>
+        <bio xml:lang="fr">Connecte des frontends Fore à eXist-db et à des backends REST. Disponible pour des appels tôt le matin depuis l'Europe.</bio>
+    </expert>
+</experts>

@@ -79,16 +79,15 @@
                                    url="#echo"
                                    method="POST"
                                    replace="instance">
-<!--                        <fx-action event="submit"></fx-action>-->
-                        <fx-submit>
+                        <fx-action event="submit">
                             <fx-message>Going to submit</fx-message>
-                        </fx-submit>
-                        <fx-submit-done>
+                        </fx-action>
+                        <fx-action event="submit-done">
                             <fx-message>All went well</fx-message>
-                        </fx-submit-done>
-                        <fx-submit-error>
+                        </fx-action>
+                        <fx-action event="submit-error">
                             <fx-message>Well - we got a problem</fx-message>
-                        </fx-submit-error>
+                        </fx-action>
                     </fx-submission>
 
                 </fx-model>
@@ -100,10 +99,10 @@
 
                     <fx-control ref="greeting">
                         <label>Data:</label>
-                        <fx-value-changed>
+                        <fx-action event="value-changed">
                             <fx-message>value has changed</fx-message>
                             <fx-message>value is {.}</fx-message>
-                        </fx-value-changed>
+                        </fx-action>
                     </fx-control>
 
                     <fx-trigger>

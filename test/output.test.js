@@ -213,7 +213,7 @@ describe('fx-output Tests', () => {
     const el = await fixtureSync(html`
       <fx-fore>
         <fx-model>
-          <fx-instance src="base/test/payload.xml"> </fx-instance>
+          <fx-instance src="/test/payload.xml"> </fx-instance>
         </fx-model>
         <fx-output ref="//div" mediatype="html"></fx-output>
       </fx-fore>
@@ -241,7 +241,7 @@ describe('fx-output Tests', () => {
     const el = await fixtureSync(html`
       <fx-fore>
         <fx-model>
-          <fx-instance id="j" type="json" src="base/test/payload.json"> </fx-instance>
+          <fx-instance id="j" type="json" src="/test/payload.json"> </fx-instance>
         </fx-model>
         <fx-output ref="instance('j')?html" mediatype="html"></fx-output>
       </fx-fore>
@@ -267,7 +267,7 @@ describe('fx-output Tests', () => {
     const el = await fixtureSync(html`
       <fx-fore>
         <fx-model>
-          <fx-instance id="j" type="json" src="base/test/payload.json"> </fx-instance>
+          <fx-instance id="j" type="json" src="/test/payload.json"> </fx-instance>
         </fx-model>
         <fx-output ref="instance('j')?html" mediatype="html" unsafe></fx-output>
       </fx-fore>

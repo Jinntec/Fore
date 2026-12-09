@@ -8,7 +8,7 @@ describe('template expressions in nonrelevant elements', () => {
     const el = fixtureSync(html`
       <fx-fore>
         <fx-model>
-          <fx-instance src="/base/test/data/predicate-repeat.xml"></fx-instance>
+          <fx-instance src="/test/data/predicate-repeat.xml"></fx-instance>
           <fx-instance type="json" id="lang">{"name": "Unit", "other": "Other"}</fx-instance>
         </fx-model>
         <fx-group id="g" ref="missing" aria-label="{instance('lang')?name}">

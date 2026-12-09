@@ -1,5 +1,6 @@
 import './fx-repeatitem.js';
 
+import { registerVariables } from '../variable-scope.js';
 import { Fore } from '../fore.js';
 import ForeElementMixin from '../ForeElementMixin.js';
 import { evaluateXPath, evaluateXPathToFirstNode } from '../xpath-evaluation.js';
@@ -323,7 +324,7 @@ export class FxRepeat extends withDraggability(UIElement, false) {
 
         this._createModelItemsRecursively(newRepeatItem, parentModelItem);
 
-        fore.scanForNewTemplateExpressionsNextRefresh();
+        fore.scanForNewTemplateExpressionsNextRefresh(newRepeatItem);
         fore.addToBatchedNotifications(newRepeatItem);
       } else if (beforeWindow) {
         // Zone A: inserted above the rendered window. The rendered rows are still correct
@@ -538,7 +539,7 @@ export class FxRepeat extends withDraggability(UIElement, false) {
       if (fore.createNodes) {
         fore.initData(newRepeatItem);
       }
-      fore.scanForNewTemplateExpressionsNextRefresh();
+      fore.scanForNewTemplateExpressionsNextRefresh(newRepeatItem);
       fore.addToBatchedNotifications(newRepeatItem);
 
       this._renderTarget += 1;
@@ -987,7 +988,7 @@ export class FxRepeat extends withDraggability(UIElement, false) {
       if (fore.createNodes) {
         fore.initData(newItem);
       }
-      fore.scanForNewTemplateExpressionsNextRefresh();
+      fore.scanForNewTemplateExpressionsNextRefresh(newItem);
       fore.registerLazyElement(newItem);
       newItem.refresh(true);
       Fore.dispatch(this, 'item-created', { nodeset: newItem.nodeset, pos: position });
@@ -1142,7 +1143,7 @@ export class FxRepeat extends withDraggability(UIElement, false) {
     for (let logicalIdx = oldEnd; logicalIdx < newEnd; logicalIdx += 1) {
       const newItem = this._materializeRepeatItem(logicalIdx + 1);
       if (fore.createNodes) fore.initData(newItem);
-      fore.scanForNewTemplateExpressionsNextRefresh();
+      fore.scanForNewTemplateExpressionsNextRefresh(newItem);
       fore.registerLazyElement(newItem);
       newItem.refresh(true);
       Fore.dispatch(this, 'item-created', { nodeset: newItem.nodeset, pos: logicalIdx + 1 });
@@ -1209,7 +1210,7 @@ export class FxRepeat extends withDraggability(UIElement, false) {
       newItem.nodeset = this.nodeset[logicalIdx];
       newItem.index = logicalIdx + 1;
       if (fore.createNodes) fore.initData(newItem);
-      fore.scanForNewTemplateExpressionsNextRefresh();
+      fore.scanForNewTemplateExpressionsNextRefresh(newItem);
       fore.registerLazyElement(newItem);
       newItem.refresh(true);
       Fore.dispatch(this, 'item-created', { nodeset: newItem.nodeset, pos: logicalIdx + 1 });
@@ -1272,7 +1273,7 @@ export class FxRepeat extends withDraggability(UIElement, false) {
     for (let li = newStart; li < newEnd; li += 1) {
       const newItem = this._materializeRepeatItem(li + 1);
       if (fore.createNodes) fore.initData(newItem);
-      fore.scanForNewTemplateExpressionsNextRefresh();
+      fore.scanForNewTemplateExpressionsNextRefresh(newItem);
       fore.registerLazyElement(newItem);
       newItem.refresh(true);
       Fore.dispatch(this, 'item-created', { nodeset: newItem.nodeset, pos: li + 1 });
@@ -1831,7 +1832,11 @@ export class FxRepeat extends withDraggability(UIElement, false) {
 
   _evalNodeset() {
     const inscope = getInScopeContext(this.getAttributeNode('ref') || this, this.ref);
-    if (!inscope) return;
+    if (!inscope) {
+      // nothing to repeat over
+      if (!this.nodeset) this.nodeset = [];
+      return;
+    }
 
     if (this.mutationObserver && inscope.nodeName) {
       this.mutationObserver.observe(inscope, {
@@ -1973,7 +1978,7 @@ export class FxRepeat extends withDraggability(UIElement, false) {
           this.getOwnerForm().initData(newItem);
         }
 
-        this.getOwnerForm().scanForNewTemplateExpressionsNextRefresh();
+        this.getOwnerForm().scanForNewTemplateExpressionsNextRefresh(newItem);
 
         newItem.refresh(true);
       }
@@ -2003,6 +2008,7 @@ export class FxRepeat extends withDraggability(UIElement, false) {
     if (!fore.lazyRefresh || force) {
       await Fore.refreshChildren(this, force);
     }
+    if (!this.isConnected) return; // removed in the meantime
 
     // Notify index() dependents only when THIS refresh changed the current item,
     // i.e. re-evaluating the nodeset put a different node at the current index.
@@ -2231,22 +2237,11 @@ export class FxRepeat extends withDraggability(UIElement, false) {
     // at the same level" (a real authoring error, still rejected).
     inScopeVariables.__inheritedNames = new Set(inScopeVariables.keys());
     newRepeatItem.setInScopeVariables(inScopeVariables);
-    (function registerVariables(node) {
-      for (const child of node.children) {
-        if ('setInScopeVariables' in child) {
-          child.setInScopeVariables(inScopeVariables);
-        }
-        // A nested <fx-repeat> (statically authored, or synthesized by <fx-repeat-ref>
-        // for recursion) owns registering variable scope for its own items once it
-        // materializes them - by the time this walk runs it may already have done so
-        // (custom-element upgrades, and so <fx-repeat-ref>'s synchronous synthesis, fire
-        // during the insertBefore() that precedes this call). Recursing into it here
-        // would re-register names its own descendants already hold, retargeting them to
-        // this (unrelated) map instead.
-        if (child.tagName === 'FX-REPEAT') continue;
-        registerVariables(child);
-      }
-    })(newRepeatItem);
+    // A nested <fx-repeat> (statically authored, or synthesized by <fx-repeat-ref> for
+    // recursion) registers the scope of its own items once it materializes them - by now it may
+    // already have done so (custom-element upgrades, and so <fx-repeat-ref>'s synchronous
+    // synthesis, fire during the insertBefore() that precedes this call), so leave its content alone.
+    registerVariables(newRepeatItem, inScopeVariables, element => element.tagName === 'FX-REPEAT');
   }
 
   _clone() {

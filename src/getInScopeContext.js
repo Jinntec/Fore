@@ -30,11 +30,37 @@ function _getModelInContext(node) {
   return ownerForm.getModel();
 }
 
+/**
+ * The context of an instance, the default instance if `instanceId` is not given. A nested fx-fore
+ * only sees those instances of an outer one that are `shared`, so there may be none: that is reported
+ * by an 'error' event.
+ *
+ * @returns {*} null if there is no such instance
+ */
+function _getInstanceContext(node, ref, instanceId) {
+  const model = _getModelInContext(node);
+  const instance = instanceId ? model.getInstance(instanceId) : model.getDefaultInstance();
+  if (instance) return instance.getDefaultContext();
+
+  const element = _getElement(node);
+  element.dispatchEvent(
+    new CustomEvent('error', {
+      composed: false,
+      bubbles: true,
+      detail: {
+        origin: element,
+        message: `No ${instanceId ? `instance '${instanceId}'` : 'default instance'} for '${ref}'. Instances of an outer fx-fore have to be 'shared' to be visible here.`,
+        expr: ref,
+        level: 'Error',
+      },
+    }),
+  );
+  return null;
+}
+
 function _getInitialContext(node, ref) {
   const parentBind = XPathUtil.getClosest('[ref]', node);
   const localFore = XPathUtil.getClosest('fx-fore', node);
-
-  const model = _getModelInContext(node);
 
   if (parentBind !== null) {
     /*
@@ -44,18 +70,15 @@ function _getInitialContext(node, ref) {
     if (localFore === parentBindFore) {
       return parentBind.nodeset;
     }
-    return model.getDefaultInstance().getDefaultContext();
+    return _getInstanceContext(node, ref);
   }
 
   if (XPathUtil.isAbsolutePath(ref)) {
     const instanceId = XPathUtil.getInstanceId(ref, node);
-    if (instanceId) {
-      return model.getInstance(instanceId).getDefaultContext();
-    }
-    return model.getDefaultInstance().getDefaultContext();
+    return _getInstanceContext(node, ref, instanceId);
   }
   // should always return default context if all other fails
-  return model.getDefaultInstance().getDefaultContext();
+  return _getInstanceContext(node, ref);
 }
 
 /**

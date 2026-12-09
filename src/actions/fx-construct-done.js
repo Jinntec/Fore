@@ -10,6 +10,12 @@ import { Fore } from '../fore.js';
  * @demo demo/index.html
  */
 export class FxConstructDone extends FxAction {
+  constructor() {
+    super();
+    this._model = null;
+    this._onConstructDone = this._onConstructDone.bind(this);
+  }
+
   connectedCallback() {
     // eslint-disable-next-line wc/guard-super-call
     super.connectedCallback();
@@ -18,9 +24,18 @@ export class FxConstructDone extends FxAction {
       Fore.dispatch(this, 'error', { message: 'parent is not a model' });
       return;
     }
-    this.parentNode.addEventListener('model-construct-done', e => {
-      super.perform();
-    });
+    this._model = this.parentNode;
+    this._model.addEventListener('model-construct-done', this._onConstructDone);
+  }
+
+  disconnectedCallback() {
+    super.disconnectedCallback();
+    this._model?.removeEventListener('model-construct-done', this._onConstructDone);
+    this._model = null;
+  }
+
+  _onConstructDone() {
+    super.perform();
   }
 }
 if (!customElements.get('fx-construct-done')) {
