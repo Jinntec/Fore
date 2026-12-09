@@ -3,11 +3,39 @@
 All notable changes to this project are documented here, one section per published release.
 Entries are sourced from the project's GitHub release notes. For full commit-level diffs between any two versions, see https://github.com/Jinntec/Fore/releases or compare tags directly, e.g. `https://github.com/Jinntec/Fore/compare/vX.Y.Z...vA.B.C`.
 
-## [Unreleased]
+## [5.3.0] - 2026-12-09
+
+### new
+
+* multiple `fx-bind` elements on the same node are supported. Their `constraint`, `required`, `relevant` and `readonly` facets are combined, and alerts stay in sync
+* `whitespace` on `fx-bind` normalizes string values: `preserve`, `remove`, `trim`, `collapse` or `normalize`
+* `fx-var` is visible to plain HTML following it, and to following siblings and their descendants in Fore elements and in text directly inside `fx-fore`
+* lookups on variables (`$name?key`) now work in all XPath evaluations. `$default` and `$<instance-id>` are handed to FontoXPath as plain data
+* `method="urlencoded-post"` on `fx-submission` posts the relevant data urlencoded, like a classic HTML form
+* `fx-setattribute` accepts a name template (`name="{xpath}"`), `fx-delete` can remove attribute nodes, `fx-insertchild` creates an element by name (`child="name"`) in the parent's namespace, and `default-action` is accepted next to `defaultAction`
+* referring to an instance a nested `fx-fore` cannot see is reported by an error event, and the form finishes loading. Before it crashed with `Cannot read properties of null`
+* the element grammar in `fore-tree.json` has attribute groups and generated docs (`npm run docs:tree`)
 
 ### fixes
 
 * `fx-submission` with `validate="true"` now validates only the submitted data (the `ref` subtree, or the default instance root without a `ref`) instead of the whole model. Invalid nodes elsewhere no longer block the submission. JSON instances still validate the whole model. `authoring-check` flags an empty `ref=""` on `fx-submission`
+* namespaces resolve by the type of the referenced instance. Unprefixed names in an XPath into a `src`-loaded XML instance no longer resolve to the XHTML namespace when the context node belongs to an HTML instance (#380)
+* `fx-output` values update when the data they read changes
+* elements that were removed while a form was still starting or refreshing are no longer refreshed, which threw errors
+* `fx-call` and `fx-refresh` resolve ids with `resolveId` and no longer reach actions or controls of other forms. `fx-load` honours `replace` for URLs and templates without `await` and reports a missing `attach-to` target. `fx-message` shows its text content if `value` cannot be evaluated
+* event listeners of disconnected actions are removed
+* `fx-connection` connects once the model is ready, reconnects when re-inserted, starts the heartbeat with each connection and removes listeners from a replaced socket
+* `fx-insert` keeps the element structure when it clears an XML node (repeated children were dropped without `keep-values`) and no longer blanks namespace declarations
+* numbers and booleans stay typed in JSON predicates, so comparing with a number is no longer a type error
+* dependency tracking: template expressions whose input did not change are skipped, attribute contexts of templates are tracked, detached nodes are guarded against, and the dependency facade can navigate from an attribute to its element
+* text-node bindings no longer overwrite sibling content
+* `evaluateTemplateString`, `copyDom` and `formatXml` are fixed, and XML is pretty-printed without `XSLTProcessor`
+* initial values are displayed
+
+### internal
+
+* unit tests run with Vitest in browser mode instead of Karma. Coverage is measured for unit and Cypress tests and checked in CI
+* dependency lockfiles are updated for known vulnerabilities and unused dependencies are removed
 
 ## [5.2.0] - 2026-10-21
 
