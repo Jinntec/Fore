@@ -6,6 +6,7 @@ import {
   cancel,
   chooseTile,
   clickAt,
+  deselect,
   data,
   fill,
   open,
@@ -46,8 +47,7 @@ describe('studio: basics', () => {
 
   it('goes back to the page-level toolbar when nothing is selected', () => {
     add('text', { label: 'Name' });
-    clickAt('fx-fore', 0.5, 0.9);
-    cy.get('#tools').should('have.class', 'root');
+    deselect();
     cy.get('#del').should('not.be.visible');
   });
 
@@ -319,14 +319,14 @@ describe('studio: a new page', () => {
     });
 
     it('into the section after clicking empty space, where nothing is selected', () => {
-      clickAt('fx-fore', 0.5, 0.97);
+      deselect();
       cy.get('#tools').should('have.class', 'root');
       add('text', { label: 'Name' });
       cy.then(() => expect(outline()).to.equal('fs-card[h:My form,name]'));
     });
 
     it('into the section, whatever kind of component is added', () => {
-      clickAt('fx-fore', 0.5, 0.97);
+      deselect();
       add('cols2');
       add('paragraph', { text: 'Hello' });
       cy.then(() => expect(outline()).to.equal('fs-card[h:My form,fs-cols-2[p]]'));
@@ -342,7 +342,7 @@ describe('studio: a new page', () => {
       open(EMPTY_PAGE);
       add('heading', { text: 'A' });
       add('group', { title: 'S' });
-      clickAt('fx-fore', 0.5, 0.97);
+      deselect();
       add('text', { label: 'Name' });
       cy.then(() => expect(outline()).to.equal('h:A | fs-card[h:S] | group[name]'));
     });
@@ -571,9 +571,9 @@ describe('studio: what may stand directly in a form', () => {
     add('heading', { text: 'Title' });
     add('paragraph', { text: 'Intro' });
     add('group', { title: 'S' });
-    clickAt('fx-fore', 0.5, 0.97);
+    deselect();
     add('cols2');
-    clickAt('fx-fore', 0.5, 0.97);
+    deselect();
     add('repeat', { name: 'orders' });
     cy.then(() =>
       expect(outline()).to.equal(

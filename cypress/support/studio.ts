@@ -132,6 +132,13 @@ export function clickAt(sel: string, fx = 0.5, fy = 0.5) {
 }
 
 /** select a whole element by clicking in its padding, away from its children */
+/** nothing selected: the click on the form itself asks for its settings, which are not wanted here */
+export function deselect() {
+  clickAt('fx-fore', 0.5, 0.97);
+  cy.get('#cancelProps').click();
+  cy.get('#tools').should('have.class', 'root');
+}
+
 export function select(sel: string, fx = 0.97, fy = 0.9) {
   clickAt(sel, fx, fy);
   cy.get('#tools').should('be.visible');

@@ -3,6 +3,7 @@ import { apply, binds, chooseTile, clickAt, fill, open, openContents, q, source 
 const PAGE = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>Nested forms</title></head>
 <body>
+<div class="wrap">
 <fx-fore id="outer">
   <fx-model>
     <fx-instance id="todos" shared type="html"><data><todo>one</todo></data></fx-instance>
@@ -13,6 +14,7 @@ const PAGE = `<!doctype html>
     <fx-group><h3>Inner</h3><fx-control ref="message"><label>Message</label></fx-control></fx-group>
   </fx-fore>
 </fx-fore>
+</div>
 </body></html>`;
 
 const edit = (sel: string) => {
@@ -35,6 +37,27 @@ describe('studio: a form inside a form', () => {
     offered().should('include', 'message').and('include', "instance('todos')/todo");
     offered().should(list => expect(list.join(' ')).to.not.contain('private'));
     cy.get('#cancelProps').click();
+  });
+
+  it('opens the settings of the inner form with a click on it, not those of the outer one', () => {
+    clickAt('#inner', 0.5, 0.97);
+    cy.get('#propsForm .tagline').should('contain.text', 'id="inner"');
+    cy.get('#cancelProps').click();
+  });
+
+  it('opens the settings of a form that sits in a wrapping element, and does not select the wrapper', () => {
+    cy.get('#propsForm').should('not.be.visible');
+    clickAt('#outer', 0.5, 0.97);
+    cy.get('#propsForm .tagline').should('contain.text', 'id="outer"');
+    cy.get('#cancelProps').click();
+    cy.get('#tools').should('have.class', 'root');
+  });
+
+  it('lets go of a selection with Escape', () => {
+    clickAt('#inner h3');
+    cy.get('#tools').should('not.have.class', 'root');
+    cy.get('body').type('{esc}');
+    cy.get('#tools').should('have.class', 'root');
   });
 
   it('binds a field to the shared data', () => {

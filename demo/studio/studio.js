@@ -992,6 +992,8 @@ body.fs-edit dialog { position: static; display: block; margin: .6rem 0; width: 
 body.fs-edit fx-repeat > fx-repeatitem:not(:first-of-type) { display: none !important; }
 body.fs-edit fx-repeat:has(> fx-repeatitem) > .fs-template { display: none; }
 body.fs-edit fx-repeat > .fs-template { display: block; padding: .5rem; border: 1px dashed #5b4bff55; border-radius: .5rem; }
+body.fs-edit fx-fore { border: 2px solid #0d9488aa; border-radius: .7rem; }
+body.fs-edit fx-fore fx-fore { margin: .6rem 0; }
 body.fs-edit * { cursor: default; }
 `;
 
@@ -1021,6 +1023,7 @@ function closestSelectable(node) {
     const h = e.closest?.('[data-fs]');
     if (!h) return null;
     const src = findById(h.getAttribute('data-fs'));
+    if (src?.localName === 'fx-fore') return null; // a form is not selected: what is around it is no business of a click in it
     if (selectable(src)) return h;
     e = h.parentElement;
   }
@@ -1147,6 +1150,9 @@ function onFrameLoad() {
     const t = dropTarget(e);
     state.cursor = t && { id: t.id, mode: t.mode };
     select(live ? live.getAttribute('data-fs') : null);
+    // a click on the form itself, not on anything in it, asks for the settings of that form
+    const host = !live && (e.target.nodeType === 1 ? e.target : e.target.parentElement)?.closest('fx-fore[data-fs]');
+    if (host && !dlg.open) openSettings(findById(host.getAttribute('data-fs')));
   }, true);
   d.addEventListener('dblclick', e => {
     e.preventDefault();
@@ -1299,14 +1305,13 @@ let pending = null; // {src, isNew, kind, done}
 /** what a form can be told on its own tag: attribute name and what it does (true: a plain on/off switch) */
 const FORE_ATTRS = [
   ['id', 'Names the form, for example to refer to it from elsewhere.'],
-  ['init-on', 'The form only starts when this event happens, like click. Empty: it starts right away.'],
-  ['init-on-target', 'Where to listen for init-on, like document. Empty: the form itself.'],
+  ['init-on', 'The form only starts when this event happens, like click. Empty: it starts right away.', 'event to trigger init'],
+  ['init-on-target', 'Where to listen for init-on, like document. Empty: the form itself.', 'CSS selector'],
   ['wait-for', 'Deprecated: use init-on="ready" and init-on-target instead.'],
-  ['ignore-expressions', 'Elements whose {…} text is not to be evaluated.'],
-  ['create-nodes', true],
-  ['show-confirmation', true],
-  ['strict', true],
-  ['refresh-on-view', true],
+  ['ignore-expressions', 'Elements whose {…} text is not to be evaluated.', 'CSS selector'],
+  ['create-nodes', 'Data nodes that a ref points to are created when they are missing.'],
+  ['show-confirmation', 'The browser asks before the page is left while there are unsaved changes.'],
+  ['strict', 'Errors of the form are shown on the page, not only in the console.'],
 ];
 
 /** what a field says about required or readonly: on (HTML, or true() in a bind), or an expression of its own */
@@ -1393,10 +1398,11 @@ function propsFields(src, isNew) {
       validate: v => (/^[A-Za-z_][\w.-]*$/.test(v.trim()) ? '' : 'Use a plain name.'),
     });
   } else if (src.localName === 'fx-fore') {
-    for (const [attr, hint] of FORE_ATTRS) {
+    const FLAGS = ['create-nodes', 'show-confirmation', 'strict'];
+    for (const [attr, hint, placeholder] of FORE_ATTRS) {
       if (attr === 'wait-for' && !src.hasAttribute(attr)) continue; // deprecated: only shown where it is already used
-      if (typeof hint === 'boolean') f.push({ key: attr, attr, label: attr, kind: 'check', value: src.hasAttribute(attr) });
-      else f.push({ key: attr, attr, label: attr, kind: 'text', value: src.getAttribute(attr) ?? '', hint });
+      if (FLAGS.includes(attr)) f.push({ key: attr, attr, label: attr, kind: 'check', value: src.hasAttribute(attr), hint });
+      else f.push({ key: attr, attr, label: attr, kind: 'text', value: src.getAttribute(attr) ?? '', hint, placeholder });
     }
   } else if (src.localName === 'fx-output') {
     f.push({ key: 'label', label: 'label', kind: 'text', value: label?.textContent ?? '', required: isNew });
@@ -1602,9 +1608,12 @@ function setMessage(sub, event, text, locked) {
   if (m.textContent.trim().replace(/[\r\n]/g, '') !== text) m.textContent = text;
 }
 
-function openSettings() {
-  const fore = rootFore();
+function openSettings(fore = rootFore()) {
   if (!fore) return;
+  inForm(fore, () => showSettings(fore));
+}
+
+function showSettings(fore) {
   const fields = propsFields(fore, false);
   const insts = kidsOf('fx-instance');
   const main = defaultOf(insts);
@@ -1791,7 +1800,7 @@ function applySettings(p, fore, s) {
   }
 }
 
-gear.onclick = openSettings;
+gear.onclick = () => openSettings();
 
 const ACTIONS = '<div class="actions"><button type="button" id="cancelProps">Cancel</button><button type="button" id="applyProps" class="primary">Apply</button></div>';
 
@@ -2277,9 +2286,9 @@ function applyProps(src, v, isNew) {
       if (a) v.alert ? (a.textContent = v.alert) : a.remove();
     }
   } else if (src.localName === 'fx-fore') {
-    for (const [attr, hint] of FORE_ATTRS) {
+    for (const [attr] of FORE_ATTRS) {
       if (!(attr in v)) continue;
-      if (typeof hint === 'boolean') v[attr] ? src.setAttribute(attr, '') : src.removeAttribute(attr);
+      if (['create-nodes', 'show-confirmation', 'strict'].includes(attr)) v[attr] ? src.setAttribute(attr, '') : src.removeAttribute(attr);
       else v[attr].trim() ? src.setAttribute(attr, v[attr].trim()) : src.removeAttribute(attr);
     }
   } else if (src.localName === 'fx-output') {
@@ -2519,7 +2528,9 @@ $('#grip').addEventListener('dragend', () => {
 function onKey(e) {
   if (document.querySelector('dialog[open]')) return; // keys belong to the dialog, and its editor
   const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
-  if ((e.metaKey || e.ctrlKey) && e.key === 'z') {
+  if (e.key === 'Escape' && !typing && state.selected) {
+    select(null); // clicking the form itself asks for its settings, so this is how nothing gets selected again
+  } else if ((e.metaKey || e.ctrlKey) && e.key === 'z') {
     e.preventDefault();
     e.shiftKey ? redo() : undo();
   } else if (!typing && state.selected && (e.key === 'Delete' || e.key === 'Backspace')) {

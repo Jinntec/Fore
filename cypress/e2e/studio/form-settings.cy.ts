@@ -1,4 +1,4 @@
-import { apply, clickAt, fill, open, ready, source, STUDIO, undo } from '../../support/studio';
+import { apply, clickAt, fill, frameDoc, open, ready, source, STUDIO, undo } from '../../support/studio';
 
 const gear = () => cy.get('#gear');
 const foreAttr = (name: string) => source().then(doc => doc.querySelector('fx-fore')!.getAttribute(name));
@@ -19,12 +19,39 @@ describe('studio: settings of the form (the gear)', () => {
       cy.get('#tools #gear').should('not.exist');
     });
 
+    it('tells what to type, and what the switches do', () => {
+      gear().click();
+      cy.get('#propsForm [name="init-on"]').should('have.attr', 'placeholder', 'event to trigger init');
+      cy.get('#propsForm [name="init-on-target"]').should('have.attr', 'placeholder', 'CSS selector');
+      cy.get('#propsForm [name="ignore-expressions"]').should('have.attr', 'placeholder', 'CSS selector');
+      for (const a of ['create-nodes', 'show-confirmation', 'strict'])
+        cy.get(`#propsForm [name="${a}"]`).closest('label').find('small').invoke('text').should('have.length.greaterThan', 15);
+      cy.get('#cancelProps').click();
+    });
+
+    it('opens the settings with a click on the form itself', () => {
+      cy.get('#propsForm').should('not.be.visible');
+      clickAt('fx-fore', 0.5, 0.97);
+      cy.get('#propsForm h3').should('have.text', 'Edit form');
+      cy.get('#cancelProps').click();
+    });
+
+    it('draws a border around a form', () => {
+      cy.wrap(null).should(() => {
+        const f = frameDoc().querySelector('fx-fore') as HTMLElement;
+        const style = frameDoc().defaultView!.getComputedStyle(f);
+        expect(style.borderTopWidth).to.equal('2px');
+        expect(style.borderTopColor).to.not.equal('rgba(0, 0, 0, 0)');
+      });
+    });
+
     it('opens the form dialog with the attribute names as labels', () => {
       gear().click();
       cy.get('#propsForm h3').should('have.text', 'Edit form');
       cy.get('#propsForm .tagline').should('contain.text', '<fx-fore');
-      for (const a of ['id', 'init-on', 'init-on-target', 'ignore-expressions', 'create-nodes', 'show-confirmation', 'strict', 'refresh-on-view'])
+      for (const a of ['id', 'init-on', 'init-on-target', 'ignore-expressions', 'create-nodes', 'show-confirmation', 'strict'])
         cy.get(`#propsForm [name="${a}"]`).should('exist');
+      cy.get('#propsForm [name="refresh-on-view"]').should('not.exist'); // deprecated
       cy.get('#propsForm [name="wait-for"]').should('not.exist'); // deprecated: only where already used
       cy.get('#cancelProps').click();
     });
