@@ -37,6 +37,9 @@ jobs:
               uses: actions/setup-node@v4
               with:
                   node-version: 22
+            - name: Install demo dependencies
+              run: npm ci
+              working-directory: demo
             - name: Install dependencies
               run: npm ci
             # compares with coverage-baseline.json; after adding tests, record the new numbers with
@@ -53,6 +56,9 @@ jobs:
     package:
         name: Package is consumable by bundlers
         runs-on: ubuntu-latest
+        # demo branch: the dev build produces dist/demo.js instead of dist/fore-dev.js, so the package
+        # cannot be verified here. The npm package is released from dev/master.
+        if: github.ref != 'refs/heads/demo'
         steps:
             - uses: actions/checkout@v4
             - name: Use Node.js 22
@@ -68,13 +74,16 @@ jobs:
         steps:
             - name: Checkout
               uses: actions/checkout@v4
-            # Install NPM dependencies, cache them correctly
+            # demo branch: the root install runs the demo build (prepare), which needs the demo
+            # dependencies - so they are installed first (npm run install-demos does it the other way round)
+            - name: Install demo dependencies
+              run: npm ci
+              working-directory: demo
+            # Install NPM dependencies (npm ci), cache them correctly
             # and run all Cypress tests
             - name: Cypress run
               uses: cypress-io/github-action@v6
               with:
-                install-command: |
-                  npm run install-demos
                 start: npm run start-cypress
     fore-codemirror:
         name: fore-codemirror build is up to date
