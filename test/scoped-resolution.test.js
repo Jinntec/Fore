@@ -322,7 +322,7 @@ describe('scoped resolution tests', () => {
           </fx-instance>
         </fx-model>
         <fx-group>
-          <fx-control ref="from" src="/base/test/email.html" initial="from">
+          <fx-control ref="from" src="/test/email.html" initial="from">
             <label>From</label>
             <fx-fore class="widget">
               <fx-model>
@@ -336,7 +336,7 @@ describe('scoped resolution tests', () => {
             </fx-fore>
           </fx-control>
 
-          <fx-control ref="to" src="/base/test/email.html" initial="to">
+          <fx-control ref="to" src="/test/email.html" initial="to">
             <label>To</label>
           </fx-control>
           <fx-control ref="subject">
@@ -402,7 +402,7 @@ describe('scoped resolution tests', () => {
       <fx-fore>
         <fx-model>
           <fx-instance
-            src="/base/test/HD025278.xml"
+            src="/test/HD025278.xml"
             xpath-default-namespace="http://www.tei-c.org/ns/1.0"
           ></fx-instance>
         </fx-model>

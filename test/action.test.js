@@ -1,3 +1,4 @@
+import '../index.js';
 import { html, fixtureSync, expect, oneEvent, elementUpdated } from '@open-wc/testing';
 
 import '../src/fx-instance.js';

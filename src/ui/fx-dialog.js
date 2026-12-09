@@ -15,6 +15,9 @@ export class FxDialog extends HTMLElement {
   constructor() {
     super();
     this.attachShadow({ mode: 'open' });
+    this._closeOnEscape = event => {
+      if (event.key === 'Escape') this.close();
+    };
   }
 
   connectedCallback() {
@@ -41,6 +44,7 @@ export class FxDialog extends HTMLElement {
     const closeBtn = this.querySelector('.close-dialog');
     if (closeBtn) {
       closeBtn.addEventListener('click', () => {
+        window.removeEventListener('keyup', this._closeOnEscape);
         this.classList.remove('show');
       });
     }
@@ -66,21 +70,17 @@ export class FxDialog extends HTMLElement {
     `;
   }
 
-  showModal() {
-    window.addEventListener(
-      'keyup',
-      e => {
-        if (e.key === 'Escape') {
-          this.hide();
-        }
-      },
-      { once: true },
-    );
+  disconnectedCallback() {
+    window.removeEventListener('keyup', this._closeOnEscape);
+  }
 
+  showModal() {
+    window.addEventListener('keyup', this._closeOnEscape);
     this.classList.add('show');
   }
 
   async close() {
+    window.removeEventListener('keyup', this._closeOnEscape);
     await Fore.fadeOutElement(this, 400);
     this.classList.remove('show');
   }

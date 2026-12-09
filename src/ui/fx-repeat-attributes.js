@@ -1,4 +1,5 @@
 import { Fore } from '../fore.js';
+import { registerVariables } from '../variable-scope.js';
 import { evaluateXPath } from '../xpath-evaluation.js';
 import getInScopeContext from '../getInScopeContext.js';
 import { XPathUtil } from '../xpath-util.js';
@@ -77,37 +78,6 @@ export class FxRepeatAttributes extends withDraggability(RepeatBase, false) {
    */
   getContextForRepeatItem(repeatItem) {
     return this._contextItemByRepeatItem.get(repeatItem);
-  }
-
-  /*
-  get repeatSize() {
-    return this.querySelectorAll(':scope > .fx-repeatitem').length;
-  }
-
-  set repeatSize(size) {
-    super.repeatSize = size;
-  }
-*/
-
-  async init() {
-    // ### there must be a single 'template' child
-
-    const inited = new Promise(resolve => {
-      // console.log('##### repeat-attributes init ', this.id);
-      // if(!this.inited) this.init();
-      // does not use this.evalInContext as it is expecting a nodeset instead of single node
-      this._evalNodeset();
-      // console.log('##### ',this.id, this.nodeset);
-
-      this._initTemplate();
-      // this._initRepeatItems();
-
-      this.setAttribute('index', this.index);
-      this.inited = true;
-      resolve('done');
-    });
-
-    return inited;
   }
 
   _deleteHandler(deleted) {
@@ -423,14 +393,7 @@ export class FxRepeatAttributes extends withDraggability(RepeatBase, false) {
   _initVariables(newRepeatItem) {
     const inScopeVariables = new Map(this.inScopeVariables);
     newRepeatItem.setInScopeVariables(inScopeVariables);
-    (function registerVariables(node) {
-      for (const child of node.children) {
-        if ('setInScopeVariables' in child) {
-          child.setInScopeVariables(inScopeVariables);
-        }
-        registerVariables(child);
-      }
-    })(newRepeatItem);
+    registerVariables(newRepeatItem, inScopeVariables);
   }
 
   /**

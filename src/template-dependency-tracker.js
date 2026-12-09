@@ -96,7 +96,7 @@ export class TemplateDependencyTracker {
   createFacade() {
     const touched = new Set();
     // a template that counts or lists children has to notice that one was added: report where steps start from too
-    const facade = new DependencyNotifyingDomFacade(node => touched.add(node), null, {
+    const facade = new DependencyNotifyingDomFacade(node => touched.add(node), {
       touchOrigin: true,
     });
     return { facade, touched };

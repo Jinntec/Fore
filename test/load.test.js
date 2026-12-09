@@ -10,7 +10,7 @@ describe('load Tests', () => {
   it.skip('loads a snippet of HTML into local div', async () => {
     const el = await fixtureSync(html`
         <fx-fore>
-            <fx-load event="ready" url="base/demo/load-snippet.html" attach-to="#thetarget"></fx-load>
+            <fx-load event="ready" url="/demo/load-snippet.html" attach-to="#thetarget"></fx-load>
             <div id="thetarget"></div>
         </fx-fore>
     `);

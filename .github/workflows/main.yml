@@ -6,6 +6,7 @@ jobs:
     test:
         name: Tests on node.js ${{ matrix.node-version }}
         runs-on: ubuntu-latest
+        timeout-minutes: 15
         strategy:
             matrix:
                 node-version:
@@ -25,4 +26,75 @@ jobs:
             - name: Build Fore
               run: npm run build
             - name: Run tests
-              run: npm test --headless
+              run: npm test
+    coverage:
+        name: Unit coverage does not drop
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        steps:
+            - uses: actions/checkout@v4
+            - name: Use Node.js 22
+              uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+            - name: Install dependencies
+              run: npm ci
+            # compares with coverage-baseline.json; after adding tests, record the new numbers with
+            # `npm run coverage:all -- --update-baseline`
+            - name: Check unit test coverage
+              run: npm run coverage -- --check
+            - name: Keep the coverage report
+              if: always()
+              uses: actions/upload-artifact@v4
+              with:
+                  name: coverage-summary
+                  path: coverage/summary.json
+                  if-no-files-found: ignore
+    package:
+        name: Package is consumable by bundlers
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+            - name: Use Node.js 22
+              uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+            - name: Install dependencies
+              run: npm ci
+            - name: Verify published package
+              run: npm run verify:package
+    cypress-run:
+        runs-on: ubuntu-22.04
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v4
+            # Install NPM dependencies, cache them correctly
+            # and run all Cypress tests
+            - name: Cypress run
+              uses: cypress-io/github-action@v6
+              with:
+                install-command: |
+                  npm run install-demos
+                start: npm run start-cypress
+    fore-codemirror:
+        name: fore-codemirror build is up to date
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+            - name: Use Node.js
+              uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+            # fore-codemirror is an isolated sub-project (own package.json/lockfile,
+            # esbuild-bundled, not part of Fore's own dependency tree or dist/fore*.js) - see
+            # demo/fore-codemirror/package.json and scripts/build.mjs. Its dist/ is checked in
+            # so demo pages can load it directly; this rebuilds it and fails if that commit
+            # drifted from src/, since nothing else in CI would ever notice.
+            - name: Install fore-codemirror dependencies
+              working-directory: demo/fore-codemirror
+              run: npm ci
+            - name: Build fore-codemirror
+              working-directory: demo/fore-codemirror
+              run: npm run build
+            - name: Fail if the committed dist/ is out of date
+              run: git diff --exit-code -- demo/fore-codemirror/dist

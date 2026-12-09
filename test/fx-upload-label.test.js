@@ -8,7 +8,7 @@ describe('fx-upload label', () => {
     const el = fixtureSync(html`
       <fx-fore>
         <fx-model>
-          <fx-instance src="/base/test/data/predicate-repeat.xml"></fx-instance>
+          <fx-instance src="/test/data/predicate-repeat.xml"></fx-instance>
           <fx-instance type="json" id="lang">{"label": "Attachment"}</fx-instance>
         </fx-model>
         <fx-upload id="up" ref="item[1]/v" label="{instance('lang')?label}"></fx-upload>

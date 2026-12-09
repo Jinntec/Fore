@@ -3,7 +3,9 @@ import { AbstractAction } from './abstract-action.js';
 
 /**
  * `fx-copy`
- * todo: demo + tests
+ * Copies what `ref` points to into the clipboard: elements and documents as XML, other nodes as
+ * their value, JSON objects and arrays as JSON.
+ *
  * @customElement
  */
 export default class FxCopy extends AbstractAction {
@@ -38,28 +40,27 @@ export default class FxCopy extends AbstractAction {
     this.to = this.getAttribute('to');
   }
 
-  perform() {
-    super.perform();
+  async perform() {
+    await super.perform();
 
-    if (this.nodeset.nodeType === Node.ATTRIBUTE_NODE) {
-      navigator.clipboard.writeText(this.nodeset.nodeValue);
-    } else {
-      navigator.clipboard.writeText(this.nodeset);
+    const text = FxCopy._toText(this.nodeset);
+    if (text === null) {
+      console.warn(`fx-copy: ref '${this.ref}' matches nothing`);
+      return;
     }
+    await navigator.clipboard.writeText(text);
   }
 
-  /*
-    setValue(modelItem, newVal) {
-        const item = modelItem;
-        if (!item) return;
-
-        if (item.value !== newVal) {
-            item.value = newVal;
-            this.getModel().changed.push(modelItem);
-            this.needsUpdate = true;
-        }
+  static _toText(value) {
+    if (value === null || value === undefined) return null;
+    if (value.__jsonlens__) return FxCopy._toText(value.value);
+    if (value.nodeType === Node.ELEMENT_NODE || value.nodeType === Node.DOCUMENT_NODE) {
+      return new XMLSerializer().serializeToString(value);
     }
-*/
+    if (value.nodeType) return value.nodeValue;
+    if (typeof value === 'object') return JSON.stringify(value);
+    return String(value);
+  }
 }
 
 if (!customElements.get('fx-copy')) {

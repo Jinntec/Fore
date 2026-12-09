@@ -7,7 +7,7 @@ describe('required marker', () => {
   async function build() {
     const style = document.createElement('link');
     style.rel = 'stylesheet';
-    style.href = '/base/resources/fore.css';
+    style.href = '/resources/fore.css';
     document.head.appendChild(style);
     await new Promise(r => {
       style.onload = r;

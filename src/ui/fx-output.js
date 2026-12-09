@@ -111,6 +111,7 @@ export class FxOutput extends XfAbstractControl {
     if (this.ref) {
       await super.refresh();
     }
+    if (!this.isConnected) return; // nothing to render into: removed, or never inserted
 
     // ### 2. Eval the value
     if (this.valueAttr) {
@@ -119,14 +120,36 @@ export class FxOutput extends XfAbstractControl {
     }
   }
 
-  getValue() {
+  /**
+   * Shows the current result of the `value` expression if it differs from what is shown. Unlike a
+   * `ref`, the expression is not bound to a model item that would notify about changes, so the
+   * fx-fore calls this in every refresh.
+   *
+   * @param {import('../DependencyNotifyingDomFacade.js').DependencyNotifyingDomFacade} [domFacade]
+   * @param {Node} [context] the context to evaluate in, if already known
+   */
+  async updateValue(domFacade = null, context = undefined) {
+    // not rendered yet: connectedCallback and the first refresh come first
+    if (!this.valueAttr || !this.shadowRoot.getElementById('value')) return;
+    const value = this.getValue(domFacade, context);
+    if (this._shownAs(value) === this._shown) return;
+    this.value = value;
+    await this.updateWidgetValue();
+  }
+
+  /** What is rendered for `value`: a node shown as HTML changes without becoming another node. */
+  _shownAs(value) {
+    return value?.nodeType ? new XMLSerializer().serializeToString(value) : value;
+  }
+
+  getValue(domFacade = null, context = undefined) {
     try {
-      const inscopeContext = getInScopeContext(this, this.valueAttr);
+      const inscopeContext = context ?? getInScopeContext(this, this.valueAttr);
       if (this.hasAttribute('html')) {
-        return evaluateXPath(this.valueAttr, inscopeContext, this)[0];
+        return evaluateXPath(this.valueAttr, inscopeContext, this, {}, {}, domFacade)[0];
       }
 
-      return evaluateXPathToStrings(this.valueAttr, inscopeContext, this)[0];
+      return evaluateXPathToStrings(this.valueAttr, inscopeContext, this, domFacade)[0];
     } catch (error) {
       console.error(error);
       Fore.dispatch(this, 'error', { message: error });
@@ -155,6 +178,7 @@ export class FxOutput extends XfAbstractControl {
   }
 
   async updateWidgetValue() {
+    this._shown = this._shownAs(this.value);
     const valueWrapper = this.shadowRoot.getElementById('value');
     valueWrapper.innerHTML = '';
 

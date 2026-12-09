@@ -59,10 +59,7 @@ describe('DependencyNotifyingDomFacade and attributes', () => {
 
     const touchedBy = (options, read) => {
       const touched = [];
-      read(
-        new DependencyNotifyingDomFacade(n => touched.push(n), null, options),
-        doc().documentElement,
-      );
+      read(new DependencyNotifyingDomFacade(n => touched.push(n), options), doc().documentElement);
       return touched.map(n => n.nodeName);
     };
 
@@ -95,11 +92,6 @@ describe('DependencyNotifyingDomFacade and attributes', () => {
       expect(
         touchedBy({ touchOrigin: true }, (f, d) => f.getAttribute(d, 'missing')),
       ).to.deep.equal(['d']);
-    });
-
-    it('keeps the option when delegating to an inner facade', () => {
-      const facade = new DependencyNotifyingDomFacade(() => {}, null, { touchOrigin: true });
-      expect(facade.withInner({})._touchOrigin).to.equal(true);
     });
   });
 });

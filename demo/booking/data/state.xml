@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Wizard state. checkout-url: endpoint creating the Stripe Checkout Session, 'mock' skips payment. -->
+<state>
+    <step>1</step>
+    <maxstep>1</maxstep>
+    <lang>en</lang>
+    <langsync/>
+    <tz>UTC</tz>
+    <year>2026</year>
+    <month>11</month>
+    <interests/>
+    <ids/>
+    <day/>
+    <nextgate/>
+    <paygate/>
+    <checkout-url>mock</checkout-url>
+    <order>
+        <expert/>
+        <slot/>
+        <name/>
+        <email/>
+        <notes/>
+        <attachments/>
+        <payment>stripe</payment><!-- stripe | invoice -->
+        <billing>
+            <company/>
+            <address/>
+            <vat/>
+        </billing>
+        <terms>false</terms>
+        <lang/>
+        <tz/>
+    </order>
+    <!-- origin for new attachments; content is the base64 (or text) of the uploaded file -->
+    <templates>
+        <attachment name="" type=""/>
+    </templates>
+</state>

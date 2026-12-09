@@ -89,7 +89,9 @@ class FxMessage extends AbstractAction {
       const valAttr = this.getAttribute('value');
       try {
         const inscopeContext = getInScopeContext(this, valAttr);
-        return evaluateXPathToString(valAttr, inscopeContext, this);
+        const result = evaluateXPathToString(valAttr, inscopeContext, this, null, null);
+        // null: it could not be evaluated, the text content stands in
+        if (result !== null) return result;
       } catch (error) {
         console.error(error);
         Fore.dispatch(this, 'error', { message: error });

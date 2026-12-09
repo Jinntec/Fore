@@ -16,7 +16,7 @@ async function setup() {
   const el = fixtureSync(`
     <fx-fore xmlns:cbc="urn:test:cbc">
       <fx-model>
-        <fx-instance src="/base/test/data/bind-empty-context.xml"></fx-instance>
+        <fx-instance src="/test/data/bind-empty-context.xml"></fx-instance>
         <fx-bind ref="cbc:p">
           <fx-bind ref="cbc:q" required="true()"><fx-bind ref="@id"></fx-bind></fx-bind>
         </fx-bind>

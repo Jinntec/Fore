@@ -28829,7 +28829,6 @@ var fore_tree_default = {
         ],
         severity: "error"
       },
-      note: '_evaluateUrlExpression() throws "url not specified" if absent - src/actions/fx-load.js:200.',
       inherits: [
         "foreElement",
         "action"
@@ -29162,12 +29161,6 @@ var fore_tree_default = {
         "fx-log-item",
         "fx-log-settings"
       ]
-    },
-    "fx-speech": {
-      attrs: {
-        mode: null
-      },
-      children: []
     },
     "fx-minimap": {
       attrs: {
@@ -29506,12 +29499,6 @@ var fore_tree_default = {
           open: "Reflected \u2014 toggled by clicking the drag handle; expands the panel"
         }
       },
-      "fx-speech": {
-        description: "Voice input component using the Web Speech API. Guides the user field-by-field through bound fx-control elements.",
-        attrs: {
-          mode: "Input mode (default 'guided')"
-        }
-      },
       "fx-setvalue": {
         description: "Sets the value of a bound data node.",
         attrs: {
@@ -29597,7 +29584,7 @@ var fore_tree_default = {
         attrs: {
           url: "URL to load",
           "attach-to": 'Target: element ID (prefixed #), "_self" (default) | "_blank", etc.',
-          replace: "Replace target content",
+          replace: "Replace the target element itself instead of its content",
           await: "Event name to wait for after loading"
         }
       },

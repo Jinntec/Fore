@@ -20,15 +20,6 @@ class FxGroup extends FxContainer {
       },
     };
   }
-  /*
-            init(model){
-                super.init(model);
-                console.log(this, this.modelItem);
-
-                // this.initializeChildren(this);
-            }
-        */
-
   constructor() {
     super();
     this.collapse = false;
@@ -54,41 +45,6 @@ class FxGroup extends FxContainer {
     this.handleRelevant();
   }
 
-  initializeChildren(node) {
-    const children = Array.from(node.children);
-    // console.log('_initializeChildren ', children);
-
-    children.forEach(child => {
-      // console.log('child ', child);
-
-      if (Fore.isUiElement(child.nodeName)) {
-        child.init(this.model);
-      } else if (child.children.length !== 0) {
-        const grantChildren = Array.from(child.children);
-        grantChildren.forEach(grantChild => {
-          this.initializeChildren(grantChild);
-        });
-      }
-    });
-    /*
-                if(Fore.isUiElement(node.nodeName)){
-                    const childElements = children.filter( action => Fore.isUiElement(action.nodeName));
-                    console.log('children ', childElements);
-                    console.group('init children');
-                    if(childElements.length > 0){
-                        childElements.forEach( child => {
-                            console.log('action ', child);
-                            child.init(this.model);
-                        });
-                    }
-                }else if(node){
-                    this._initializeChildren(node);
-                }
-        */
-
-    console.groupEnd();
-  }
-
   async refresh(force) {
     super.refresh(force);
     // Make the maybe filtered refresh an unconditional forced refresh: This fx-group changes the
@@ -96,12 +52,10 @@ class FxGroup extends FxContainer {
     return Fore.refreshChildren(this, !!force);
   }
 
-  // todo: this code should go
   /**
    * activates a control that uses 'on-demand' attribute
    */
   activate() {
-    console.log('fx-group.activate() called');
     this.removeAttribute('on-demand');
     this.style.display = '';
     if (this.isBound()) {

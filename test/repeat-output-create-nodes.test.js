@@ -13,7 +13,7 @@ describe('create-nodes: fx-output bound to a missing node', () => {
     const el = fixtureSync(html`
       <fx-fore xmlns:c="urn:test:c" create-nodes="create-nodes">
         <fx-model>
-          <fx-instance src="/base/test/data/repeat-output-missing.xml"></fx-instance>
+          <fx-instance src="/test/data/repeat-output-missing.xml"></fx-instance>
           <fx-bind ref="c:line/c:total" calculate="42"></fx-bind>
         </fx-model>
         <fx-repeat id="r" ref="c:line">

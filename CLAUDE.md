@@ -18,12 +18,28 @@ Fore is optimized for:
     - [Fore documentation](https://jinntec.github.io/fore-docs/tags/version-1.0.0/) — official element/attribute reference
     - [Fore demos](https://jinntec.github.io/Fore/doc/demos.html) - curated demos  
 
+## Commands
+
+```bash
+npm start                    # Dev server on port 8090 (Vite)
+npm run build                # Production bundles → dist/fore.js and dist/fore-dev.js
+npm test                     # Run unit tests once (Vitest in headless Chrome)
+npm run test:watch           # Watch mode
+npm run coverage             # Unit test line coverage (CI: -- --check against coverage-baseline.json)
+npm run coverage:all         # Unit + Cypress coverage; -- --update-baseline records the numbers
+npm run lint                 # ESLint + Prettier check
+npm run format               # Auto-fix ESLint + Prettier
+npm run lint:types           # TypeScript type checking via JSDoc
+npm run docs                 # Generate Web Component Analyzer docs
+npx cypress run              # Run Cypress e2e tests - requires npm start first
+```
+
 ## Testing
 
-* Unit tests are using karma and are under '/tests' directory.
+* Unit tests run with Vitest in browser mode (`vitest.config.js`, needs an installed Chrome) and are under the `test/` directory. Each file runs in its own page: import every component it uses (usually `../index.js`).
 * e2e tests are using cypress and are under 'cypress/e2e' directory and usually load one of the demo files from 'demo' directory.
 
-**Running a single test file**: `npm test -- --grep test/<file>.test.js` (the `grep` value replaces the `files` glob in `karma.conf.js`; globs like `test/foo/*` work too). For a single E2E spec: `npx cypress run --spec cypress/e2e/<spec>.cy.ts` (requires `npm start` first).
+**Running a single test file**: `npm test -- test/<file>.test.js` (any part of the path filters the files; `-t <name>` filters by test name). For a single E2E spec: `npx cypress run --spec cypress/e2e/<spec>.cy.ts` (requires `npm start` first).
 
 ## Architecture
 

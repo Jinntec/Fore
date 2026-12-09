@@ -8,7 +8,7 @@ describe('calculate that reads sibling nodes of the calculated node', () => {
     const el = fixtureSync(html`
       <fx-fore xmlns:c="urn:test:c">
         <fx-model>
-          <fx-instance src="/base/test/data/calc-self-dependency.xml"></fx-instance>
+          <fx-instance src="/test/data/calc-self-dependency.xml"></fx-instance>
           <!-- the shape the generator emits: several c:charge match, followed by a parenthesized step -->
           <fx-bind ref="c:line/c:total" calculate="sum((let $x := ../c:charge/c:amount/(if(string()) then . else 0) return if (exists($x)) then $x else 0))"></fx-bind>
         </fx-model>

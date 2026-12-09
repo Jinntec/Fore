@@ -10,7 +10,6 @@ import { Fore } from '../fore.js';
 import { getPath } from '../xpath-path.js';
 
 // JSON support
-import { JSONLens } from '../json/JSONLens.js';
 
 /**
  * `fx-insert`
@@ -182,17 +181,6 @@ export class FxInsert extends AbstractAction {
     return '';
   }
 
-  _jsonNodeToLensSteps(node) {
-    // Build JSONLens path array from a JSONNode by walking parents.
-    const steps = [];
-    let cur = node;
-    while (cur && cur.parent !== null && cur.keyOrIndex !== null && cur.keyOrIndex !== undefined) {
-      steps.unshift(cur.keyOrIndex);
-      cur = cur.parent;
-    }
-    return steps;
-  }
-
   _resolveRepeatElement() {
     // Don’t use XPathUtil.getClosest here: it can receive non-Elements and then `.matches()` explodes.
     return this && this.nodeType === Node.ELEMENT_NODE && typeof this.closest === 'function'
@@ -362,42 +350,11 @@ export class FxInsert extends AbstractAction {
         ? this._deepClone(templateValue)
         : this._clearJsonValues(templateValue);
 
-    // Mutate raw JSON via JSONLens
-    // Mutate JSON in a way that keeps JSONNode.children in sync
     const instanceId = XPathUtil.resolveInstance(this, this.ref);
-    const model = this.getModel();
-    const instance = model.getInstance(instanceId);
+    const instance = this.getModel().getInstance(instanceId);
 
-    // 1) BEST: use the JSONNode API if available (it should update children)
-    if (arrayNode && typeof arrayNode.insert === 'function') {
-      arrayNode.insert(newValue, insertIndex);
-    } else {
-      // 2) Fallback: mutate raw data via JSONLens
-      const steps = this._jsonNodeToLensSteps(arrayNode);
-      const lens = new JSONLens(instance.instanceData, steps);
-      lens.insert(newValue, insertIndex);
-
-      // Force the array node to notice the change and rebuild children:
-      // IMPORTANT: change reference so set() can't short-circuit on sameRef=true
-      const nextArr = Array.isArray(arrayNode.value) ? arrayNode.value.slice() : [];
-      if (typeof arrayNode.set === 'function') {
-        arrayNode.set(nextArr);
-      } else {
-        // last resort
-        arrayNode.value = nextArr;
-        if (typeof arrayNode._buildChildren === 'function') arrayNode._buildChildren();
-      }
-    }
-
-    // At this point, children MUST match value length
-    if (Array.isArray(arrayNode.value) && Array.isArray(arrayNode.children)) {
-      if (arrayNode.children.length !== arrayNode.value.length) {
-        // One more forced rebuild to be safe
-        const nextArr = arrayNode.value.slice();
-        if (typeof arrayNode.set === 'function') arrayNode.set(nextArr);
-        else if (typeof arrayNode._buildChildren === 'function') arrayNode._buildChildren();
-      }
-    }
+    // JSONNode keeps its children in sync with the raw data
+    arrayNode.insert(newValue, insertIndex);
 
     const insertedNode = arrayNode.children?.[insertIndex] || null;
 
@@ -443,7 +400,9 @@ export class FxInsert extends AbstractAction {
       try {
         if (this.origin.startsWith('#') && this.getOwnerForm().createNodes) {
           const repeat = this.getOwnerForm().querySelector(this.origin);
-          originSequenceClone = (repeat.getCreatedNodeset?.() ?? repeat.createdNodeset).cloneNode(true);
+          originSequenceClone = (repeat.getCreatedNodeset?.() ?? repeat.createdNodeset).cloneNode(
+            true,
+          );
           if (!originSequenceClone) {
             console.error(`createdNodeset for repeat ${this.origin} does not exist`);
           }
@@ -749,30 +708,26 @@ export class FxInsert extends AbstractAction {
   }
 
   /**
-   * clear all text nodes and attribute values to get a 'clean' template.
+   * clear all text nodes and attribute values to get a 'clean' template. Elements are kept, so the
+   * inserted node has the same structure as the one it was cloned from.
    * @param n
    * @private
    */
   _clear(n) {
-    const attrs = n.attributes;
+    // clear attrs, but leave namespace declarations alone
+    Array.from(n.attributes)
+      .filter(attr => attr.namespaceURI !== 'http://www.w3.org/2000/xmlns/')
+      .forEach(attr => {
+        attr.value = '';
+      });
 
-    // clear attrs
-    for (let i = 0; i < attrs.length; i += 1) {
-      attrs[i].value = '';
-    }
-    // clear text content
-    if (n.textContent) {
-      n.textContent = '';
-    }
-
-    let node = n.firstChild;
-    while (node) {
-      if (node.nodeType === 1 && node.hasAttributes()) {
-        node.textContent = '';
+    Array.from(n.childNodes).forEach(child => {
+      if (child.nodeType === Node.ELEMENT_NODE) {
+        this._clear(child);
+      } else if (child.nodeType === Node.TEXT_NODE || child.nodeType === Node.CDATA_SECTION_NODE) {
+        child.remove();
       }
-      this._clear(node);
-      node = node.nextSibling;
-    }
+    });
   }
 }
 

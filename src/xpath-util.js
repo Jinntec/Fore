@@ -234,15 +234,7 @@ export class XPathUtil {
       const variableName = refStr.match(/^\$(?<variableName>[a-zA-Z0-9\-_]+)/)?.groups
         ?.variableName;
 
-      let closestActualFormElement = boundElement;
-      while (closestActualFormElement && !('inScopeVariables' in closestActualFormElement)) {
-        closestActualFormElement =
-          closestActualFormElement.nodeType === Node.ATTRIBUTE_NODE
-            ? closestActualFormElement.ownerElement
-            : closestActualFormElement.parentNode;
-      }
-
-      const correspondingVariable = closestActualFormElement?.inScopeVariables?.get(variableName);
+      const correspondingVariable = XPathUtil.getVariableScope(boundElement)?.get(variableName);
       if (!correspondingVariable) return null;
 
       return this.getInstanceId(correspondingVariable.valueQuery, correspondingVariable);
@@ -268,6 +260,44 @@ export class XPathUtil {
 
     // No parent binding => top of scope. If ref wasn't explicit, default.
     return 'default';
+  }
+
+  /**
+   * The variables visible at an element or attribute.
+   *
+   * Fore elements are handed their variables (`inScopeVariables`). Plain HTML is not: it sees what
+   * the closest Fore element around it sees, plus the `fx-var` elements between the two that precede
+   * it or one of its ancestors.
+   *
+   * @param {Node} node
+   * @returns {Map<string, *>|undefined}
+   */
+  static getVariableScope(node) {
+    const declared = new Map();
+    let current = node?.nodeType === Node.ATTRIBUTE_NODE ? node.ownerElement : node;
+    // the text of the form itself that is being evaluated, see FxFore.evaluateTemplateExpression()
+    if (current?.nodeName === 'FX-FORE' && current.templateTextNode) {
+      current = current.templateTextNode;
+    }
+    while (current && !('inScopeVariables' in current) && current.nodeName !== 'FX-FORE') {
+      // getElementsByTagName is cheap: spare forms without variables the walk over the siblings
+      if (current.parentElement?.getElementsByTagName('fx-var').length) {
+        let sibling = current.previousElementSibling;
+        while (sibling) {
+          const name = sibling.nodeName === 'FX-VAR' ? sibling.getAttribute('name') : null;
+          // the nearest declaration wins
+          if (name && !declared.has(name)) declared.set(name, sibling);
+          sibling = sibling.previousElementSibling;
+        }
+      }
+      current = current.parentNode;
+    }
+    // what an outer form hands down to a nested one stays visible
+    while (current && !('inScopeVariables' in current)) {
+      current = current.parentNode;
+    }
+    if (!declared.size) return current?.inScopeVariables;
+    return new Map([...(current?.inScopeVariables ?? []), ...declared]);
   }
 
   /**

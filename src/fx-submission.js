@@ -120,7 +120,12 @@ export class FxSubmission extends ForeElementMixin {
     // action chain (see there); read + cleared by fx-send right after submit() resolves.
     this._updateCycleDeferredToChain = false;
     await Fore.dispatch(this, 'submit', { submission: this });
-    await this._submit();
+    try {
+      await this._submit();
+    } finally {
+      // `url` and `target` passed in by fx-send only apply to this submission
+      this.parameters.clear();
+    }
   }
 
   async _submit() {
@@ -205,7 +210,6 @@ export class FxSubmission extends ForeElementMixin {
       }
       console.log('### <<<<< submit-done >>>>>');
       await Fore.dispatch(this, 'submit-done', {});
-      this.parameters.clear();
       return;
     }
 
@@ -219,7 +223,6 @@ export class FxSubmission extends ForeElementMixin {
             status: 400,
             message: `Error reading key ${key} from localstorage`,
           });
-          this.parameters.clear();
           return;
         }
         const data = this._parse(stored, instance);
@@ -306,12 +309,6 @@ export class FxSubmission extends ForeElementMixin {
       await Fore.dispatch(this, 'submit-done', {});
     } catch (error) {
       Fore.dispatch(this, 'submit-error', { status: 500, error: error.message });
-    } finally {
-      this.parameters.clear();
-      const download = document.querySelector('[download]');
-      if (download) {
-        document.body.removeChild(download);
-      }
     }
   }
 
@@ -584,6 +581,18 @@ export class FxSubmission extends ForeElementMixin {
   }
 
   /**
+   * @param {Node|object|string} data a parsed response
+   * @returns {string} XML and HTML nodes serialized, JSON data as JSON
+   * @private
+   */
+  // eslint-disable-next-line class-methods-use-this
+  _responseToText(data) {
+    if (typeof data === 'string') return data;
+    if (data?.nodeType) return new XMLSerializer().serializeToString(data);
+    return JSON.stringify(data) ?? '';
+  }
+
+  /**
    * handles replacement of instance data from response data.
    *
    * Please note that data might be
@@ -689,9 +698,18 @@ export class FxSubmission extends ForeElementMixin {
       target = this.evaluateAttributeTemplateExpression(target, this);
       const downloadLink = document.createElement('a');
       downloadLink.setAttribute('download', target);
-      downloadLink.setAttribute('href', `data:${contentType},${encodeURIComponent(data)}`);
+      const objectUrl = data instanceof Blob ? URL.createObjectURL(data) : null;
+      downloadLink.setAttribute(
+        'href',
+        objectUrl || `data:${contentType},${encodeURIComponent(this._responseToText(data))}`,
+      );
       document.body.appendChild(downloadLink);
       downloadLink.click();
+      downloadLink.remove();
+      if (objectUrl) {
+        // the browser has to pick up the download before the url is revoked
+        setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
+      }
       return;
     }
 
@@ -713,13 +731,19 @@ export class FxSubmission extends ForeElementMixin {
       if (target) {
         target = this.evaluateAttributeTemplateExpression(target, this);
       }
+      // strings are written as they are, other responses have to be turned into text first
+      const text = data instanceof Blob ? await data.text() : this._responseToText(data);
       if (target && target === '_blank') {
         const win = window.open('', '_blank');
-        win.document.write(`<pre>${data}</pre>`);
+        const shown =
+          typeof data === 'string'
+            ? text
+            : text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        win.document.write(`<pre>${shown}</pre>`);
         win.document.close();
       } else {
         document.open();
-        document.write(data);
+        document.write(text);
         document.close();
         window.location.href = resolvedUrl;
       }
@@ -737,7 +761,11 @@ export class FxSubmission extends ForeElementMixin {
           targetNode.innerHTML = data;
         }
         if (this.responseMediatype && this.responseMediatype.startsWith('image/svg')) {
-          const objectURL = URL.createObjectURL(data);
+          // an SVG response has been parsed as XML
+          const image = data?.nodeType
+            ? new Blob([this._responseToText(data)], { type: 'image/svg+xml' })
+            : data;
+          const objectURL = URL.createObjectURL(image);
           targetNode.src = objectURL;
         }
       } else {

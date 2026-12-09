@@ -1,5 +1,6 @@
+import '../index.js';
 /* eslint-disable no-unused-expressions */
-import {html, oneEvent, fixtureSync, expect} from '@open-wc/testing';
+import {html, oneEvent, fixtureSync, expect, waitUntil} from '@open-wc/testing';
 
 import '../src/fx-fore.js';
 import '../src/fx-model.js';
@@ -209,8 +210,7 @@ describe('instance vars (JSON) Tests', () => {
         expect(el.querySelector('#inner-q').value).to.equal('inner');
     });
 
-    it('mixed XML + JSON: $default JSON works and filtering works; shared XML instance works in outer', async function () {
-        this.timeout(5000);
+    it('mixed XML + JSON: $default JSON works and filtering works; shared XML instance works in outer', async () => {
 
         const el = await fixtureSync(html`
             <fx-fore id="outer">
@@ -277,5 +277,28 @@ describe('instance vars (JSON) Tests', () => {
 
         const title = evaluateXPathToString('?title', filtered[0], el);
         expect(title).to.equal('Arrival');
+    });
+
+    it('reports a nested fore that refers to an instance it cannot see', async () => {
+        const errors = [];
+        const el = await fixtureSync(html`
+            <div>
+                <fx-fore>
+                    <fx-model>
+                        <fx-instance type="json">{"movies": [{"title": "Alien"}]}</fx-instance>
+                    </fx-model>
+                    <fx-fore>
+                        <fx-model></fx-model>
+                        <fx-repeat ref="$default?movies?*">
+                            <template><span class="t">{?title}</span></template>
+                        </fx-repeat>
+                    </fx-fore>
+                </fx-fore>
+            </div>
+        `);
+        el.addEventListener('error', e => errors.push(e.detail.message), true);
+
+        await waitUntil(() => errors.some(m => m.includes("No default instance for '$default?movies?*'")));
+        expect(el.querySelectorAll('.t')).to.have.length(0);
     });
 });

@@ -118,9 +118,13 @@ export class AbstractAction extends ForeElementMixin {
     super();
     this.detail = {};
     this.needsUpdate = false;
+    /** @type {{node: EventTarget, type: string, listener: EventListener, capture: boolean}|null} */
+    this._eventBinding = null;
   }
 
-  disconnectedCallback() {}
+  disconnectedCallback() {
+    this._removeUpdateListener();
+  }
 
   connectedCallback() {
     super.connectedCallback();
@@ -163,31 +167,34 @@ export class AbstractAction extends ForeElementMixin {
   }
 
   _addUpdateListener() {
+    this._removeUpdateListener();
     this.target = this.getAttribute('target');
-    if (this.target) {
-      if (this.target === '#window') {
-        window.addEventListener(this.event, e => this.execute(e), {
-          capture: this.phase === 'capture',
-        });
-      } else if (this.target === '#document') {
-        document.addEventListener(this.event, e => this.execute(e), {
-          capture: this.phase === 'capture',
-        });
-      } else {
-        this.targetElement = resolveId(this.target, this);
-        if (!this.targetElement) return; // does not or does not yet exist
-        this?.targetElement.addEventListener(this.event, e => this.execute(e), {
-          capture: this.phase === 'capture',
-        });
-      }
+    let node;
+    if (this.target === '#window') {
+      node = window;
+    } else if (this.target === '#document') {
+      node = document;
+    } else if (this.target) {
+      this.targetElement = resolveId(this.target, this);
+      node = this.targetElement; // might not (yet) exist
     } else {
       this.targetElement = this.parentNode;
-      if (!this.targetElement || this.targetElement.nodeType !== Node.ELEMENT_NODE) return;
-      this.targetElement.addEventListener(this.event, e => this.execute(e), {
-        capture: this.phase === 'capture',
-      });
-      // console.log('adding listener for ', this.event , ` to `, this);
+      if (this.targetElement?.nodeType === Node.ELEMENT_NODE) node = this.targetElement;
     }
+    if (!node) return;
+
+    const type = this.event;
+    const listener = e => this.execute(e);
+    const capture = this.phase === 'capture';
+    node.addEventListener(type, listener, { capture });
+    this._eventBinding = { node, type, listener, capture };
+  }
+
+  _removeUpdateListener() {
+    if (!this._eventBinding) return;
+    const { node, type, listener, capture } = this._eventBinding;
+    node.removeEventListener(type, listener, { capture });
+    this._eventBinding = null;
   }
 
   getActionDebugDetail(extra = {}) {

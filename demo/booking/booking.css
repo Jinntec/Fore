@@ -1,0 +1,797 @@
+:root {
+    --ink: #1d2433;
+    --muted: #66708a;
+    --line: #dde1ea;
+    --accent: #2a6f97;
+    --paper: #ffffff;
+    --wash: #f3f5f9;
+}
+
+body {
+    font-family: system-ui, sans-serif;
+    margin: 0;
+    background: var(--wash);
+    color: var(--ink);
+}
+
+fx-fore {
+    display: block;
+    max-width: 64rem;
+    margin: 2rem auto;
+    padding: 2rem;
+    background: var(--paper);
+    border-radius: 1rem;
+    box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.1);
+}
+
+.head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+}
+
+.head h1 {
+    margin: 0;
+    font-size: 1.6rem;
+}
+
+.langs fx-repeat {
+    display: flex;
+    gap: 0.25rem;
+}
+
+.langs button {
+    border: thin solid var(--line);
+    background: none;
+    border-radius: 0.4rem;
+    padding: 0.3rem 0.6rem;
+    font: inherit;
+    font-size: 0.8rem;
+    cursor: pointer;
+}
+
+.langs button.on {
+    background: var(--ink);
+    color: white;
+    border-color: var(--ink);
+}
+
+.progress {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.5rem;
+    margin: 1.5rem 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: step;
+}
+
+.progress li {
+    counter-increment: step;
+    border-top: 0.25rem solid var(--line);
+    padding-top: 0.5rem;
+    font-size: 0.85rem;
+    color: var(--muted);
+}
+
+.progress li::before {
+    content: counter(step) '. ';
+}
+
+.progress li.active,
+.progress li.done {
+    border-top-color: var(--ink);
+    color: var(--ink);
+}
+
+.progress li.active {
+    font-weight: 600;
+}
+
+fx-case {
+    display: none;
+}
+
+fx-case.selected-case {
+    display: block;
+    animation: page-in 240ms ease both;
+}
+
+@keyframes page-in {
+    from {
+        opacity: 0;
+        transform: translateX(1rem);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+.page {
+    padding: 1.25rem;
+    border: thin solid var(--line);
+    border-radius: 0.75rem;
+    background: #fbfcfe;
+    min-height: 20rem;
+}
+
+.page h2 {
+    margin-top: 0;
+}
+
+/* interests */
+.chips fx-repeat {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+}
+
+button.chip {
+    border: thin solid var(--line);
+    background: white;
+    border-radius: 999px;
+    padding: 0.55rem 1.1rem;
+    font: inherit;
+    cursor: pointer;
+}
+
+button.chip.on {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: white;
+}
+
+/* date & time */
+.tzrow {
+    margin-bottom: 1rem;
+}
+
+.schedule {
+    display: grid;
+    grid-template-columns: minmax(16rem, 20rem) 1fr;
+    gap: 1.5rem;
+    align-items: start;
+}
+
+@media (max-width: 48rem) {
+    .schedule {
+        grid-template-columns: 1fr;
+    }
+}
+
+.month {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.5rem;
+}
+
+.month button {
+    border: none;
+    background: none;
+    font-size: 1.4rem;
+    cursor: pointer;
+    padding: 0 0.6rem;
+}
+
+.grid fx-repeat {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 0.2rem;
+}
+
+.weekdays span {
+    text-align: center;
+    font-size: 0.75rem;
+    color: var(--muted);
+}
+
+fx-repeat > fx-repeatitem,
+fx-repeatitem {
+    display: contents;
+}
+
+button.day {
+    width: 100%;
+    aspect-ratio: 1;
+    border: thin solid transparent;
+    border-radius: 0.5rem;
+    background: none;
+    font: inherit;
+    cursor: pointer;
+}
+
+button.day.free {
+    background: #e6f0f7;
+    border-color: #b9d4e6;
+    font-weight: 600;
+}
+
+button.day.none {
+    color: #b4bac8;
+    cursor: default;
+}
+
+button.day.outside {
+    opacity: 0.4;
+}
+
+button.day.sel {
+    background: var(--accent);
+    color: white;
+    border-color: var(--accent);
+}
+
+.experts h3 {
+    margin: 0 0 0.75rem;
+    font-size: 1.05rem;
+}
+
+.hint {
+    color: var(--muted);
+}
+
+article.expert {
+    display: grid;
+    grid-template-columns: 3.2rem 1fr;
+    gap: 1rem;
+    padding: 1rem;
+    margin-bottom: 0.8rem;
+    background: white;
+    border: thin solid var(--line);
+    border-left: 0.3rem solid var(--accent);
+    border-radius: 0.6rem;
+}
+
+.avatar {
+    width: 3.2rem;
+    height: 3.2rem;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: var(--accent);
+    color: white;
+    font-weight: 700;
+}
+
+.expert h4 {
+    margin: 0;
+}
+
+.expert p {
+    margin: 0.25rem 0;
+}
+
+.role {
+    color: var(--muted);
+    font-size: 0.9rem;
+}
+
+.bio {
+    font-size: 0.9rem;
+}
+
+.tag {
+    display: inline-block;
+    margin: 0 0.3rem 0.3rem 0;
+    padding: 0.1rem 0.5rem;
+    border-radius: 999px;
+    background: var(--wash);
+    font-size: 0.75rem;
+}
+
+.times fx-repeat {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 0.4rem;
+}
+
+button.time {
+    border: thin solid var(--accent);
+    color: var(--accent);
+    background: white;
+    border-radius: 0.4rem;
+    padding: 0.35rem 0.7rem;
+    font: inherit;
+    cursor: pointer;
+}
+
+button.time.sel {
+    background: var(--accent);
+    color: white;
+}
+
+/* details + checkout */
+fx-control {
+    display: block;
+    margin-bottom: 1rem;
+}
+
+fx-control label {
+    display: block;
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin-bottom: 0.25rem;
+}
+
+fx-control input,
+fx-control textarea {
+    width: 100%;
+    max-width: 32rem;
+    box-sizing: border-box;
+    padding: 0.55rem 0.7rem;
+    border: thin solid var(--line);
+    border-radius: 0.4rem;
+    font: inherit;
+}
+
+.tzrow fx-control input {
+    max-width: 18rem;
+}
+
+fx-control.invalid input {
+    border-color: #c0392b;
+}
+
+fx-alert {
+    display: none;
+    color: #c0392b;
+    font-size: 0.85rem;
+}
+
+fx-control.invalid fx-alert {
+    display: block;
+}
+
+.summary {
+    display: grid;
+    grid-template-columns: 8rem 1fr;
+    gap: 0.6rem 1rem;
+}
+
+.summary dt {
+    color: var(--muted);
+}
+
+.summary dd {
+    margin: 0;
+}
+
+.summary small {
+    display: block;
+    color: var(--muted);
+}
+
+.total {
+    font-size: 1.4rem;
+    font-weight: 700;
+}
+
+/* buttons */
+.actions {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 1.5rem;
+}
+
+[data-step='1'] .back,
+[data-step='5'] .actions,
+[data-step='4'] .next {
+    visibility: hidden;
+}
+
+fx-trigger.pay {
+    margin-top: 1.5rem;
+}
+
+.actions button,
+fx-trigger.pay button,
+a.button {
+    display: inline-block;
+    border: none;
+    border-radius: 0.5rem;
+    padding: 0.75rem 1.25rem;
+    background: var(--ink);
+    color: white;
+    font: inherit;
+    cursor: pointer;
+    text-decoration: none;
+}
+
+fx-trigger.pay button {
+    background: #635bff;
+}
+
+fx-trigger.secondary button {
+    background: #dde1ea;
+    color: var(--ink);
+}
+
+.actions button[disabled] {
+    opacity: 0.35;
+    cursor: default;
+}
+
+.expert .info > fx-repeat {
+    display: flex;
+    flex-wrap: wrap;
+}
+
+/* attachments */
+.attachments {
+    margin-top: 1.5rem;
+    padding-top: 1rem;
+    border-top: thin solid var(--line);
+}
+
+.attachments h3 {
+    margin: 0;
+    font-size: 1rem;
+}
+
+.attachment {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 0.5rem 0;
+}
+
+.attachment fx-upload {
+    flex: 0 1 22rem;
+}
+
+
+.attachments fx-trigger.secondary button {
+    background: #dde1ea;
+    color: var(--ink);
+    border: none;
+    border-radius: 0.5rem;
+    padding: 0.5rem 0.9rem;
+    font: inherit;
+    cursor: pointer;
+}
+
+/* terms */
+.terms {
+    margin-top: 1.5rem;
+    max-width: 36rem;
+}
+
+.terms fx-control {
+    margin-bottom: 0.25rem;
+}
+
+.terms fx-control label {
+    display: inline;
+    color: var(--ink);
+    font-size: 1rem;
+}
+
+.terms fx-control input {
+    width: auto;
+    margin-right: 0.5rem;
+}
+
+.terms summary {
+    cursor: pointer;
+    color: var(--accent);
+    font-size: 0.9rem;
+}
+
+.terms details p {
+    color: var(--muted);
+    font-size: 0.9rem;
+}
+
+fx-trigger.pay[readonly] button,
+fx-trigger.pay button[disabled] {
+    opacity: 0.4;
+    cursor: default;
+}
+
+/* ---------- v2: colour accents, larger steps, grouped topics ---------- */
+:root {
+    --tech: #0f7b8a;
+    --tech-soft: #e0f3f5;
+    --product: #7a3fb0;
+    --product-soft: #efe5f8;
+    --ok: #2a9d5c;
+}
+
+fx-fore {
+    border-top: 0.35rem solid var(--accent);
+}
+
+.head h1 {
+    color: var(--accent);
+}
+
+/* steps: bigger, clickable once visited */
+.progress li {
+    padding-top: 0;
+    font-size: 1.1rem;
+    border-top-width: 0.3rem;
+}
+
+.progress li::before {
+    content: none;
+}
+
+.progress li fx-trigger {
+    display: block;
+}
+
+.progress li button {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 0.6rem 0 0.3rem;
+    border: none;
+    background: none;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    cursor: default;
+}
+
+.progress li .num {
+    display: inline-grid;
+    place-items: center;
+    width: 1.7rem;
+    height: 1.7rem;
+    border-radius: 50%;
+    background: var(--line);
+    color: var(--muted);
+    font-size: 0.95rem;
+    font-weight: 700;
+}
+
+.progress li.active {
+    border-top-color: var(--accent);
+    color: var(--accent);
+    font-weight: 700;
+}
+
+.progress li.active .num {
+    background: var(--accent);
+    color: white;
+}
+
+.progress li.done {
+    border-top-color: var(--ok);
+}
+
+.progress li.done .num {
+    background: var(--ok);
+    color: white;
+}
+
+.progress li.visited button {
+    cursor: pointer;
+}
+
+.progress li.visited:not(.active):hover {
+    color: var(--accent);
+}
+
+.progress li.locked {
+    color: var(--muted);
+}
+
+/* topics */
+.page h2 {
+    color: var(--ink);
+}
+
+h3.group {
+    margin: 1.25rem 0 0.5rem;
+    font-size: 0.8rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+h3.group.technology {
+    color: var(--tech);
+}
+
+h3.group.product {
+    color: var(--product);
+}
+
+.chips.technology button.chip {
+    border-color: var(--tech);
+    color: var(--tech);
+    background: var(--tech-soft);
+}
+
+.chips.product button.chip {
+    border-color: var(--product);
+    color: var(--product);
+    background: var(--product-soft);
+}
+
+.chips.technology button.chip.on {
+    background: var(--tech);
+    color: white;
+}
+
+.chips.product button.chip.on {
+    background: var(--product);
+    color: white;
+}
+
+button.chip.on::before {
+    content: '✓ ';
+}
+
+/* terms: checkbox left of the text */
+.terms fx-control.terms-check {
+    display: flex;
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+    align-items: flex-start;
+    gap: 0.6rem;
+}
+
+.terms fx-control.terms-check input {
+    margin: 0.25rem 0 0;
+}
+
+.terms fx-control.terms-check label {
+    margin: 0;
+}
+
+.terms {
+    padding: 0.9rem 1rem;
+    border-left: 0.3rem solid var(--accent);
+    background: #eef4f9;
+    border-radius: 0.4rem;
+}
+
+button.day.free {
+    background: #dcebf5;
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+button.day.sel {
+    color: white;
+}
+
+/* interests group */
+:root {
+    --interest: #b5651d;
+    --interest-soft: #fbeedd;
+}
+
+h3.group.interest {
+    color: var(--interest);
+}
+
+.chips.interest button.chip {
+    border-color: var(--interest);
+    color: var(--interest);
+    background: var(--interest-soft);
+}
+
+.chips.interest button.chip.on {
+    background: var(--interest);
+    color: white;
+}
+
+/* terms: long labels wrap inside the box instead of breaking out */
+.terms fx-control.terms-check {
+    max-width: 100%;
+}
+
+.terms fx-control.terms-check label {
+    flex: 1 1 0;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+/* logo */
+.brand {
+    --logo-h: 2.6rem;
+    display: flex;
+    align-items: baseline;
+    gap: 1.25rem;
+    min-width: 0;
+}
+
+/* the image is baseline-aligned by its bottom edge, but the wordmark's baseline is at y=78 of the
+   90 high viewBox (the "j" descends below it): shift the image down by the 12/90 difference */
+.brand img.logo {
+    height: var(--logo-h);
+    width: auto;
+    flex: none;
+    position: relative;
+    top: calc(var(--logo-h) * 12 / 90);
+}
+
+.brand h1 {
+    align-self: baseline;
+    padding-left: 1.25rem;
+    border-left: thin solid var(--line);
+}
+
+@media (max-width: 40rem) {
+    .head {
+        flex-wrap: wrap;
+    }
+
+    .brand {
+        gap: 0.75rem;
+    }
+
+    .brand h1 {
+        padding-left: 0.75rem;
+        font-size: 1.3rem;
+    }
+
+    .brand {
+        --logo-h: 2rem;
+    }
+}
+
+/* payment method */
+h3.paymethod-h {
+    margin: 1.5rem 0 0.5rem;
+    font-size: 1rem;
+}
+
+.paymethods {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+button.paymethod {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.15rem;
+    min-width: 14rem;
+    padding: 0.7rem 1rem;
+    border: 0.12rem solid var(--line);
+    border-radius: 0.6rem;
+    background: white;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+button.paymethod small {
+    color: var(--muted);
+}
+
+button.paymethod.on {
+    border-color: var(--accent);
+    background: #eef4f9;
+}
+
+button.paymethod.on strong::before {
+    content: '✓ ';
+    color: var(--accent);
+}
+
+.invoice-details {
+    margin-top: 1rem;
+    padding: 0.9rem 1rem 0.1rem;
+    border-left: 0.3rem solid var(--product);
+    border-radius: 0.4rem;
+    background: var(--product-soft);
+}
+
+.invoice-details[nonrelevant] {
+    display: none;
+}
+
+.invoice-terms {
+    margin-top: 0;
+}

@@ -467,7 +467,7 @@ describe('bind Tests', () => {
     const el = await fixtureSync(html`
       <fx-fore>
         <fx-model>
-          <fx-instance src="base/test/answer.xml"></fx-instance>
+          <fx-instance src="/test/answer.xml"></fx-instance>
         </fx-model>
         <fx-output ref="theAnswer"></fx-output>
       </fx-fore>

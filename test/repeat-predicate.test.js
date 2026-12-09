@@ -8,7 +8,7 @@ describe('fx-repeat with a value predicate in its ref', () => {
     const el = fixtureSync(html`
       <fx-fore create-nodes="create-nodes">
         <fx-model>
-          <fx-instance src="/base/test/data/predicate-repeat.xml"></fx-instance>
+          <fx-instance src="/test/data/predicate-repeat.xml"></fx-instance>
         </fx-model>
         <fx-repeat id="r-a" ref="item[kind = 'a']">
           <template>
