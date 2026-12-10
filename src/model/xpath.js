@@ -260,8 +260,6 @@ function _isSimpleLookupExpr(expr) {
       const inside = bm[2].trim();
       if (/^\d+$/.test(inside)) continue;
       if (_matchIndexExpr(inside)) continue;
-      // allow index("x") too
-      if (/^index\s*\(\s*(['"])(.*?)\1\s*\)\s*$/.test(inside)) continue;
       return false;
     }
   }

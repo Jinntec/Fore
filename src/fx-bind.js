@@ -3,7 +3,6 @@ import { sameNodes } from './model/model-state.js';
 import { expressionReferences } from './model/references.js';
 import ForeElementMixin from './ForeElementMixin.js';
 import {
-  evaluateXPathToBoolean,
   evaluateXPathToNodes,
   evaluateXPathToString,
 } from './xpath-evaluation.js';
@@ -62,22 +61,10 @@ export class FxBind extends ForeElementMixin {
       type: this.getAttribute('type'),
       whitespace: this.getAttribute('whitespace'),
 
-      modelItemCount: this._debugModelItemCount?.() || null,
     };
   }
 
-  _debugModelItemCount() {
-    const model = this.getModel?.();
-
-    if (!model || !Array.isArray(model.modelItems)) {
-      return 0;
-    }
-
-    return model.modelItems.filter(item => item?.bind === this).length;
-  }
-
   connectedCallback() {
-    // console.log('connectedCallback ', this);
     // this.id = this.hasAttribute('id')?this.getAttribute('id'):;
     this.constraint = this.getAttribute('constraint');
     this.ref = this.getAttribute('ref') || '.';
@@ -125,7 +112,7 @@ export class FxBind extends ForeElementMixin {
     if (this.whitespace) model._hasWhitespace = true;
 
     // ✅ Always evaluate nodeset first (XML + JSON)
-    this._evalInContext();
+    this.nodeset = this._select();
 
     // issue #125: such a bind is asked after changes whether it still selects the same nodes, even
     // one which currently selects none - it never gets a mainGraph entry to hang that on
@@ -160,7 +147,7 @@ export class FxBind extends ForeElementMixin {
       bindType: this.bindType,
       instanceId: XPathUtil.resolveInstance(this, this.ref),
       pathOf: getPath,
-      instanceIdOf: node => this.model.getInstanceIdForNode?.(node),
+      instanceIdOf: node => this.model.getInstanceIdForNode(node),
       references: (expr, node) =>
         this.model.cachedReferences(expr, node, () => this.getReferences(expr, node)),
     };
@@ -169,7 +156,6 @@ export class FxBind extends ForeElementMixin {
   _processChildren(model) {
     const childbinds = this.querySelectorAll(':scope > fx-bind');
     Array.from(childbinds).forEach(bind => {
-      // console.log('init child bind ', bind);
       bind.init(model);
     });
   }
@@ -216,13 +202,6 @@ export class FxBind extends ForeElementMixin {
     });
   }
 
-  /**
-   * overwrites
-   */
-  _evalInContext() {
-    this.nodeset = this._select();
-  }
-
   /** @returns {boolean} whether `ref` now selects other nodes than the ones of this bind */
   selectsOtherNodes() {
     return !sameNodes(this._select(), this.nodeset);
@@ -245,13 +224,10 @@ export class FxBind extends ForeElementMixin {
   }
 
   _createModelItems() {
-    // console.log('#### ', thi+s.nodeset);
 
     if (Array.isArray(this.nodeset)) {
-      // console.log('################################################ ', this.nodeset);
       // Array.from(this.nodeset).forEach((n, index) => {
       Array.from(this.nodeset).forEach(n => {
-        // console.log('node ',n);
         // this._createModelItem(n, index);
         this._createModelItem(n);
       });
@@ -270,7 +246,6 @@ export class FxBind extends ForeElementMixin {
    */
   // _createModelItem(node, index) {
   _createModelItem(node) {
-    // console.log('_createModelItem node', node, index);
 
     /*
                 this.calculateReferences = this._getReferencesForProperty(this.calculate,node);
@@ -285,7 +260,6 @@ export class FxBind extends ForeElementMixin {
          */
     if (XPathUtil.isSelfReference(this.ref)) {
       const parentBoundElement = XPathUtil.getClosest('fx-bind[ref]', this.parentElement);
-      // console.log('parent bound element ', parentBoundElement);
 
       if (!parentBoundElement) {
         console.error('no parent bound element');
@@ -329,29 +303,6 @@ export class FxBind extends ForeElementMixin {
     return expressionReferences(this.bindType, propertyExpr, node, this);
   }
 
-  /*
-    static getReferencesForRef(ref,nodeset){
-      if (ref && nodeset) {
-        const touchedNodes = new Set();
-        const domFacade = new DependencyNotifyingDomFacade(otherNode => touchedNodes.add(otherNode));
-        nodeset.forEach(node => {
-          evaluateXPathToString(ref, node, this, domFacade);
-        });
-
-      return Array.from(touchedNodes.values());
-    }
-    return [];
-  }
-  */
-
-  _initBooleanModelItemProperty(property, node) {
-    // evaluate expression to boolean
-    const propertyExpr = this[property];
-    // console.log('####### ', propertyExpr);
-    const result = evaluateXPathToBoolean(propertyExpr, node, this);
-    return result;
-  }
-
   static shortenPath(path) {
     const steps = path.split('/');
     let result = '';
@@ -374,7 +325,6 @@ export class FxBind extends ForeElementMixin {
    */
   _getInstanceId() {
     const bindExpr = this.getBindingExpr();
-    // console.log('_getInstanceId bindExpr ', bindExpr);
     if (bindExpr.startsWith('instance(')) {
       this.instanceId = XPathUtil.getInstanceId(bindExpr);
       return;

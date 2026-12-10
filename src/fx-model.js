@@ -217,7 +217,6 @@ export class FxModel extends withModelState(HTMLElement) {
   }
 
   connectedCallback() {
-    // console.log('connectedCallback ', this);
     this.setAttribute('inert', 'true');
     this.shadowRoot.innerHTML = `
             <slot></slot>
@@ -226,8 +225,6 @@ export class FxModel extends withModelState(HTMLElement) {
     /*
       this.addEventListener('model-construct-done', () => {
         // this.modelConstructed = true;
-        // console.log('model-construct-done fired ', this.modelConstructed);
-        // console.log('model-construct-done fired ', e.detail.model.instances);
       },
       { once: true },
     );
@@ -401,7 +398,6 @@ export class FxModel extends withModelState(HTMLElement) {
         });
         this.formElement._instanceVarBindings = bindings;
       }
-      // console.log('_modelConstruct this.instances ', this.instances);
       // Await until the model-construct-done event is handled off
       this.modelConstructed = true;
       await Fore.dispatch(this, 'model-construct-done', { model: this });
@@ -410,7 +406,6 @@ export class FxModel extends withModelState(HTMLElement) {
       this.updateModel();
     } else {
       // ### if there's no instance one will be created
-      console.log(`### <<<<< dispatching model-construct-done for '${this.fore.id}' >>>>>`);
       this.modelConstructed = true;
       await this.dispatchEvent(
         new CustomEvent('model-construct-done', {
@@ -801,7 +796,6 @@ export class FxModel extends withModelState(HTMLElement) {
   }
 
   evalBinding(bindingExpr) {
-    // console.log('MODEL.evalBinding ', bindingExpr);
     // default context of evaluation is always the default instance
     const result = this.instances[0].evalXPath(bindingExpr);
     return result;

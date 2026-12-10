@@ -25,13 +25,14 @@
  *   effects: {type: string}[]}}
  *   ModelChanges
  */
+import { emptied, emptiedJson } from './emptied.js';
 import { getPath, withCachedPositions } from '../xpath-path.js';
 import { addBindToGraph, selectionDependsOnValues } from './bind-graph.js';
 import { createEvaluationContext, instanceRecord, withVariables } from './evaluation-context.js';
 import { runActions, runActionsAsync } from './actions.js';
 import { sameNodes, withModelState } from './model-state.js';
 import { expressionReferences } from './references.js';
-import { ATTRIBUTE_NODE, CDATA_SECTION_NODE, ELEMENT_NODE, TEXT_NODE } from './node-types.js';
+import { ATTRIBUTE_NODE } from './node-types.js';
 import { evaluateXPathToNodes, evaluateXPathToNumber } from './xpath.js';
 
 const FACETS = [
@@ -65,32 +66,6 @@ const declaredBy = definition => ({
   getAttribute: facet => definition[facet] ?? null,
   getAlert: () => definition.alert ?? null,
 });
-
-/** a copy of a node without its text and attribute values: the structure is kept */
-function emptied(node) {
-  if (node.nodeType !== ELEMENT_NODE) return node;
-  Array.from(node.attributes)
-    .filter(attr => attr.namespaceURI !== 'http://www.w3.org/2000/xmlns/')
-    .forEach(attr => {
-      attr.value = '';
-    });
-  Array.from(node.childNodes).forEach(child => {
-    if (child.nodeType === TEXT_NODE || child.nodeType === CDATA_SECTION_NODE) child.remove();
-    else emptied(child);
-  });
-  return node;
-}
-
-/** the same shape of JSON with an empty string for every value */
-function emptiedJson(value) {
-  if (Array.isArray(value)) return value.map(emptiedJson);
-  if (value && typeof value === 'object') {
-    return Object.fromEntries(
-      Object.entries(value).map(([key, member]) => [key, emptiedJson(member)]),
-    );
-  }
-  return '';
-}
 
 class DefinedBind {
   constructor(definition, model, parent = null) {
@@ -151,7 +126,7 @@ class DefinedBind {
   /** selects the nodes, enters them into the graph and creates their model items */
   init() {
     const { model } = this;
-    this._selectNodes();
+    this.nodeset = this._select();
     model.binds.push(this);
     if (selectionDependsOnValues(this.ref, this.bindType)) model.predicateBinds.push(this);
     if (this.initial) model._hasInitial = true;
@@ -174,10 +149,6 @@ class DefinedBind {
       });
     });
     this.children.forEach(child => child.init());
-  }
-
-  _selectNodes() {
-    this.nodeset = this._select();
   }
 
   selectsOtherNodes() {

@@ -56,7 +56,6 @@ export class ModelItem {
     this.changed = false;
     this.nativeValid = true;
 
-    // console.log('[ModelItem] created:', this.path);
 
     /** @type {import('../ui/fx-alert').FxAlert[]} */
     this.alerts = [];
@@ -216,7 +215,6 @@ export class ModelItem {
    * @param {Object} observer - The observer to add
    */
   addObserver(observer) {
-    // console.log('[ModelItem] adding observer:', observer);
     this.observers.add(observer);
 
     // For backward compatibility with boundControls

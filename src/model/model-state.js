@@ -531,6 +531,8 @@ export const withModelState = Base =>
         this.subgraph.addNode(modelItem.path, modelItem.node);
         if (!this.mainGraph.hasNode(modelItem.path)) return;
         const dependents = this.mainGraph.dependantsOf(modelItem.path, false).reverse();
+        // the first of the dependents in graph order: the item itself, if it depends on itself
+        const firstDependent = dependents[dependents.length - 1];
         dependents.forEach(dep => {
           const val = this.mainGraph.getNodeData(dep);
           this.subgraph.addNode(dep, val);
@@ -538,7 +540,7 @@ export const withModelState = Base =>
           this.subgraph.addNode(dep.substring(0, dep.indexOf(':')), val);
           // if we find the dep to be first in list of dependents we are dependent on ourselves
           // not adding edge to modelItem.path
-          if (this.mainGraph.dependentsOf(modelItem.path, false).indexOf(dep) !== 0) {
+          if (dep !== firstDependent) {
             this.subgraph.addDependency(dep, modelItem.path);
           }
         });
@@ -1011,43 +1013,6 @@ export const withModelState = Base =>
     refPredicateNeedsRebuild() {
       return this.changed.length !== 0 && this._selectionOutdated();
     }
-
-    /*
-        _addSubgraphDependencies(path){
-            const dependents = this.mainGraph.directDependantsOf(path)
-
-            const alreadyInGraph = this.subgraph.incomingEdges[path];
-            // const alreadyInGraph = path in this.subgraph;
-            if(dependents.length !== 0 && alreadyInGraph.length === 0){
-
-                dependents.forEach(dep => {
-                    // const val= this.mainGraph.getNodeData(dep);
-                    // this.subgraph.addNode(dep,val);
-                    if(dep.includes(':')){
-                        const subpath = dep.substring(0, dep.indexOf(':'));
-                        // this.subgraph.addNode(subpath,val);
-                        this.subgraph.addDependency(subpath,dep);
-                        this.subgraph.addDependency(dep,path);
-                        /!*
-                                            const subdeps = this.mainGraph.directDependantsOf(path);
-                                            console.log('subdeps',path, subdeps);
-                                            subdeps.forEach(sdep => {
-                                                const sval= this.mainGraph.getNodeData(sdep);
-                                                this.subgraph.addNode(sdep,sval);
-                                                console.log('subdep',sdep);
-                                            });
-                        *!/
-                        if(this.subgraph.incomingEdges[dep] === 0){
-                            this._addSubgraphDependencies(subpath)
-                        }
-
-                    }
-                });
-
-            }
-
-        }
-    */
 
     /**
      * (re-) computes a modelItem.

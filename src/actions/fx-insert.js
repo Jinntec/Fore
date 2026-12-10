@@ -1,4 +1,5 @@
 import { AbstractAction } from './abstract-action.js';
+import { emptied, emptiedJson } from '../model/emptied.js';
 import getInScopeContext from '../getInScopeContext.js';
 import {
   evaluateXPathToNodes,
@@ -161,26 +162,6 @@ export class FxInsert extends AbstractAction {
     return t.startsWith('?') || /^instance\s*\(/.test(t);
   }
 
-  _deepClone(value) {
-    // Prefer structuredClone when available
-    if (typeof structuredClone === 'function') return structuredClone(value);
-    return JSON.parse(JSON.stringify(value));
-  }
-
-  _clearJsonValues(value) {
-    // Produce an “empty” structure with same keys/shape.
-    if (Array.isArray(value)) return value.map(v => this._clearJsonValues(v));
-    if (value && typeof value === 'object') {
-      const out = {};
-      for (const [k, v] of Object.entries(value)) {
-        out[k] = this._clearJsonValues(v);
-      }
-      return out;
-    }
-    // primitives: clear to empty string (inputs render blank)
-    return '';
-  }
-
   _resolveRepeatElement() {
     // Don’t use XPathUtil.getClosest here: it can receive non-Elements and then `.matches()` explodes.
     return this && this.nodeType === Node.ELEMENT_NODE && typeof this.closest === 'function'
@@ -305,7 +286,7 @@ export class FxInsert extends AbstractAction {
           : evaluateXPathToFirstNode(this.origin, inscope, this);
 
         if (originNode && originNode.__jsonlens__) {
-          templateValue = this._deepClone(originNode.value);
+          templateValue = structuredClone(originNode.value);
         } else {
           // origin was present but did not resolve -> keep old behavior: fall back
           templateValue = null;
@@ -338,7 +319,7 @@ export class FxInsert extends AbstractAction {
       // Fallback: clone last item if it exists, else insert empty object
       const len = arrayNode.value.length;
       if (len > 0) {
-        templateValue = this._deepClone(arrayNode.value[len - 1]);
+        templateValue = structuredClone(arrayNode.value[len - 1]);
       } else {
         templateValue = {};
       }
@@ -349,8 +330,8 @@ export class FxInsert extends AbstractAction {
     // Only the implicit fallback clone gets cleared (unless keep-values is set).
     const newValue =
       this.keepValues || hasExplicitOriginOrTemplate
-        ? this._deepClone(templateValue)
-        : this._clearJsonValues(templateValue);
+        ? structuredClone(templateValue)
+        : emptiedJson(templateValue);
 
     const instanceId = XPathUtil.resolveInstance(this, this.ref);
     const instance = this.getModel().getInstance(instanceId);
@@ -430,7 +411,7 @@ export class FxInsert extends AbstractAction {
         );
       }
       if (originSequenceClone && !this.keepValues) {
-        this._clear(originSequenceClone);
+        emptied(originSequenceClone);
       }
     }
     return originSequenceClone;
@@ -745,28 +726,6 @@ export class FxInsert extends AbstractAction {
     super.actionPerformed();
   }
 
-  /**
-   * clear all text nodes and attribute values to get a 'clean' template. Elements are kept, so the
-   * inserted node has the same structure as the one it was cloned from.
-   * @param n
-   * @private
-   */
-  _clear(n) {
-    // clear attrs, but leave namespace declarations alone
-    Array.from(n.attributes)
-      .filter(attr => attr.namespaceURI !== 'http://www.w3.org/2000/xmlns/')
-      .forEach(attr => {
-        attr.value = '';
-      });
-
-    Array.from(n.childNodes).forEach(child => {
-      if (child.nodeType === Node.ELEMENT_NODE) {
-        this._clear(child);
-      } else if (child.nodeType === Node.TEXT_NODE || child.nodeType === Node.CDATA_SECTION_NODE) {
-        child.remove();
-      }
-    });
-  }
 }
 
 if (!customElements.get('fx-insert')) {
