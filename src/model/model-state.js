@@ -8,6 +8,7 @@
  * the same nodes offers them as `selfBinds()`, and `getAttribute(facet)` for what it declares
  * itself.
  */
+import { readonlyMessage } from './messages.js';
 import { DepGraph } from '../dep_graph.js';
 import { getPath, withCachedPositions } from '../xpath-path.js';
 import {
@@ -1226,7 +1227,7 @@ export const withModelState = Base =>
      */
     refuseReadonly(target, expr, change = 'written to') {
       if (!this.isReadonly(target)) return false;
-      this._errors.push({ expr, message: `'${expr}' is readonly and cannot be ${change}` });
+      this._errors.push({ expr, message: readonlyMessage(expr, change) });
       return true;
     }
 

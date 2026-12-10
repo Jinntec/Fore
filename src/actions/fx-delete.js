@@ -72,7 +72,7 @@ class FxDelete extends AbstractAction {
       ]),
     );
     const { removed: removedNodes, refused } = this.getModel().deleteNodes(nodes);
-    refused.forEach(node => this._warnReadonly(node));
+    refused.forEach(() => this._warnReadonly('deleted'));
     const parent =
       removedNodes.length === 0 ? null : parents.get(removedNodes[removedNodes.length - 1]);
 
@@ -136,7 +136,7 @@ class FxDelete extends AbstractAction {
 
     // Perform deletion (mutates via parent.set to rebuild children)
     const { removed, refused } = model.deleteNodes(Array.from(nodesToDelete));
-    refused.forEach(node => this._warnReadonly(node));
+    refused.forEach(() => this._warnReadonly('deleted'));
 
     if (!removed || removed.length === 0) {
       this.needsUpdate = true;

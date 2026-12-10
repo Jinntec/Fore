@@ -1,3 +1,4 @@
+import { readonlyMessage } from '../model/messages.js';
 import ForeElementMixin from '../ForeElementMixin.js';
 import { evaluateXPathToBoolean, resolveId, evaluateXPath } from '../xpath-evaluation.js';
 import getInScopeContext from '../getInScopeContext.js';
@@ -583,17 +584,29 @@ export class AbstractAction extends ForeElementMixin {
    * XForms: actions have no effect on readonly data. Only `calculate` writes to it.
    *
    * @param {Node|object} target the node or JSON lens to be changed or inserted into
+   * @param {string} [change] what was about to happen, as the model says it
    * @returns {boolean} true if `target` is readonly: nothing must be changed then
    */
-  _refuseReadonly(target) {
+  _refuseReadonly(target, change = 'written to') {
     if (!target || !this.getModel()?.isReadonly(target)) return false;
-    this._warnReadonly(target);
+    this._warnReadonly(change);
     return true;
   }
 
-  /** @param {Node|object} target the readonly node or JSON lens that was left alone */
-  _warnReadonly(target) {
-    console.warn(`${this.localName}: the data is readonly, nothing is changed`, this, target);
+  /** @param {string} [change] what was about to happen to the readonly data that was left alone */
+  _warnReadonly(change = 'written to') {
+    this._fail(readonlyMessage(this.ref ?? '', change));
+  }
+
+  /**
+   * Nothing is changed: tells why, with the words the model uses for the same case. An `error`
+   * event carries the message; the model without a page lists it in its `errors`.
+   *
+   * @param {string} message
+   */
+  _fail(message) {
+    console.warn(`${this.localName}: ${message}`, this);
+    Fore.dispatch(this, 'error', { origin: this, message, expr: this.ref, level: 'Warning' });
   }
 
   /**

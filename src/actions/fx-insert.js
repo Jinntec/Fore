@@ -1,5 +1,7 @@
 import { AbstractAction } from './abstract-action.js';
 import { emptied, emptiedJson } from '../model/emptied.js';
+import { clampedIndex } from '../model/index-of.js';
+import { NEXT_TO_ATTRIBUTE, nothingToInsert, selectsNoArray } from '../model/messages.js';
 import getInScopeContext from '../getInScopeContext.js';
 import {
   evaluateXPathToNodes,
@@ -175,7 +177,8 @@ export class FxInsert extends AbstractAction {
     // can be a DOM node (trigger/button), not a JSON lens node.
     const target = this._resolveJsonRefToNode(this.ref);
     if (!target || !target.__jsonlens__) {
-      throw new Error('fx-insert JSON mode: ref did not resolve to a JSON lens node');
+      this._fail(selectsNoArray(this.ref));
+      return [];
     }
 
     // Determine array container + insertion index
@@ -199,7 +202,8 @@ export class FxInsert extends AbstractAction {
     } else {
       // ref points to the array itself
       if (!Array.isArray(arrayNode.value)) {
-        throw new Error('fx-insert JSON mode: target is not an array');
+        this._fail(selectsNoArray(this.ref));
+        return [];
       }
 
       const len = arrayNode.value.length;
@@ -235,7 +239,7 @@ export class FxInsert extends AbstractAction {
       }
     }
 
-    if (this._refuseReadonly(arrayNode)) return [];
+    if (this._refuseReadonly(arrayNode, 'inserted into')) return [];
 
     // ------------------------------------------------------------
     // IMPORTANT: update repeat index even if action is outside repeat
@@ -581,75 +585,54 @@ export class FxInsert extends AbstractAction {
     }
 
     const originSequenceClone = this._cloneOriginSequence(inscope, targetSequence);
-    if (!originSequenceClone) return;
+    if (!originSequenceClone) {
+      this._fail(nothingToInsert(this.ref));
+      return [];
+    }
 
     let insertLocationNode;
     let index;
 
     if (targetSequence.length === 0) {
       // checked before missing parents are created
-      if (this._refuseReadonly(context ?? inscope)) return [];
+      if (this._refuseReadonly(context ?? inscope, 'inserted into')) return [];
 
       if (context) {
         insertLocationNode = this._getOrCreateParentOfEmptyTarget(context);
-        if (this._refuseReadonly(insertLocationNode)) return [];
+        if (this._refuseReadonly(insertLocationNode, 'inserted into')) return [];
         insertLocationNode.appendChild(originSequenceClone);
         index = 1;
       } else if (!inscope && this.getOwnerForm().createNodes) {
         const repeat = this.getOwnerForm().querySelector(this.origin);
         inscope = getInScopeContext(repeat, repeat.ref);
-        if (this._refuseReadonly(inscope)) return [];
+        if (this._refuseReadonly(inscope, 'inserted into')) return [];
         insertLocationNode = inscope;
         inscope.appendChild(originSequenceClone);
         index = inscope.length - 1;
       } else {
         insertLocationNode = this._getOrCreateParentOfEmptyTarget(inscope);
-        if (this._refuseReadonly(insertLocationNode)) return [];
+        if (this._refuseReadonly(insertLocationNode, 'inserted into')) return [];
         insertLocationNode.appendChild(originSequenceClone);
         index = 1;
       }
     } else {
-      if (this.hasAttribute('at')) {
-        index = evaluateXPathToNumber(this.getAttribute('at'), inscope, this);
-        insertLocationNode = targetSequence[index - 1]; // 1-based
-      } else {
-        index = targetSequence.length;
-        insertLocationNode = targetSequence[targetSequence.length - 1];
-      }
+      // like the model: an index out of range is the first or the last node
+      const at = this.hasAttribute('at')
+        ? evaluateXPathToNumber(this.getAttribute('at'), inscope, this)
+        : undefined;
+      index = clampedIndex(at, targetSequence.length);
+      insertLocationNode = targetSequence[index - 1];
 
-      if (!insertLocationNode) {
-        index = 1;
-        insertLocationNode = targetSequence;
-        const ctxIndex = evaluateXPathToNumber(
-          'count(preceding::*)',
-          targetSequence,
-          this.getOwnerForm(),
-        );
-        index = ctxIndex + 1;
+      if (insertLocationNode.nodeType === Node.ATTRIBUTE_NODE) {
+        this._fail(NEXT_TO_ATTRIBUTE);
+        return [];
       }
+      const into = insertLocationNode.parentNode;
+      if (this._refuseReadonly(into, 'inserted into')) return [];
 
-      // the node the new one becomes a child of
-      let into = insertLocationNode.parentNode;
-      if (this.position === 'after' && this.hasAttribute('context')) {
-        into = this.hasAttribute('ref') ? inscope : insertLocationNode;
-      }
-      if (this._refuseReadonly(into)) return [];
-
-      if (this.position && this.position === 'before') {
-        insertLocationNode.parentNode.insertBefore(originSequenceClone, insertLocationNode);
-      }
-
-      if (this.position && this.position === 'after') {
-        index += 1;
-        if (this.hasAttribute('context') && this.hasAttribute('ref')) {
-          inscope.append(originSequenceClone);
-        } else if (this.hasAttribute('context')) {
-          index = 1;
-          insertLocationNode.prepend(originSequenceClone);
-        } else {
-          insertLocationNode.insertAdjacentElement('afterend', originSequenceClone);
-        }
-      }
+      const before = this.position === 'before';
+      into.insertBefore(originSequenceClone, before ? insertLocationNode : insertLocationNode.nextSibling);
+      if (!before) index += 1;
     }
 
     const xpath = getPath(insertLocationNode, instanceId);

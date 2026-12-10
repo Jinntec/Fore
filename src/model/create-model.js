@@ -31,7 +31,15 @@ import { withBind } from './bind-base.js';
 import { createEvaluationContext, instanceRecord, withVariables } from './evaluation-context.js';
 import { runActions, runActionsAsync } from './actions.js';
 import { withModelState } from './model-state.js';
+import { clampedIndex } from './index-of.js';
 import { ATTRIBUTE_NODE } from './node-types.js';
+import {
+  NEXT_TO_ATTRIBUTE,
+  nothingToInsert,
+  readonlyMessage,
+  selectsNoArray,
+  selectsNoPlace,
+} from './messages.js';
 import { evaluateXPathToNodes, evaluateXPathToNumber } from './xpath.js';
 
 const FACETS = [
@@ -364,7 +372,8 @@ class HeadlessModel extends withModelState(Object) {
    * @param {number|string} [spec.at] position in what `ref` selects, 1-based, or an expression
    *   yielding it. Default: the last.
    * @param {'before'|'after'} [spec.position] default `after`
-   * @param {string} [spec.context] an expression selecting the parent when `ref` selects nothing.
+   * @param {string} [spec.context] an expression selecting the node every expression starts from, and
+   *   the parent when `ref` selects nothing.
    *   Default: the root.
    * @param {boolean} [spec.keepValues]
    * @returns {ModelChanges}
@@ -382,28 +391,50 @@ class HeadlessModel extends withModelState(Object) {
   _insert(spec, inscope = null) {
     const { ref, at, position = 'after', keepValues = false } = spec;
     const resolved = this._resolve(ref, inscope);
-    const { instance, scope, context: root } = resolved;
+    const { instance, scope, context: base } = resolved;
+    // `context` is where every expression starts, and the parent if `ref` selects nothing
+    const root = spec.context ? evaluateXPathToNodes(spec.context, base, scope)[0] : base;
+    if (!root) {
+      this._errors.push({ expr: ref, message: selectsNoPlace(ref) });
+      return false;
+    }
+    const atNumber =
+      at === undefined || typeof at === 'number' ? at : evaluateXPathToNumber(at, root, scope);
+    if (instance.type === 'json') {
+      return this._insertIntoJson(
+        { ...spec, at: atNumber, position, keepValues },
+        { instance, scope, root },
+      );
+    }
     const nodes = evaluateXPathToNodes(ref, root, scope);
-    const index =
-      at === undefined
-        ? nodes.length
-        : Math.floor(Number(typeof at === 'number' ? at : evaluateXPathToNumber(at, root, scope)));
-    const reference = nodes[Math.min(Math.max(index, 1), nodes.length) - 1] ?? null;
-    return this._insertAt(
-      instance.type === 'json' ? 'json' : 'xml',
+    const reference = nodes[clampedIndex(atNumber, nodes.length) - 1] ?? null;
+    return this._insertIntoXml(
       { ...spec, position, keepValues },
-      { instance, scope, root, nodes, reference },
+      { scope, root, nodes, reference },
     );
   }
 
   /**
-   * The array a lookup like `?items` names: if it is empty the lookup selects nothing, as it selects
-   * the members.
+   * What `origin` says to insert into a JSON array, `undefined` if it says none: a value as it is, a
+   * JSON literal (`{...}`, `[...]`) parsed, or a lookup (`?a?b`) naming the value to copy.
    */
-  _emptyArray(ref, instance, context) {
+  _jsonOrigin(origin, context) {
+    if (typeof origin !== 'string') return origin;
+    const text = origin.trim();
+    if ((text.startsWith('{') && text.endsWith('}')) || (text.startsWith('[') && text.endsWith(']'))) {
+      return JSON.parse(text);
+    }
+    const [found] = this.select(text, context);
+    return found?.__jsonlens__ ? found.value : undefined;
+  }
+
+  /**
+   * The value a lookup like `?items` or `?items?2` names, null for any other expression. Not a
+   * selection: the lookup of an array names the array, where a selection gives its members.
+   */
+  _lensNamed(ref, instance, context) {
     const match = String(ref)
       .trim()
-      .replace(/\?\*$/, '')
       .match(/^(instance\(\s*(?:'[^']*'|"[^"]*")?\s*\)|\$[\w.-]+)?((?:\?[\w-]+)*)$/);
     if (!match) return null;
     const [, absolute, lookups] = match;
@@ -414,13 +445,55 @@ class HeadlessModel extends withModelState(Object) {
       .forEach(key => {
         node = node?.get(/^\d+$/.test(key) ? Number(key) - 1 : key);
       });
-    return Array.isArray(node?.value) ? node : null;
+    return node ?? null;
+  }
+
+  /**
+   * Inserts a value into a JSON array, the way `fx-insert` does on a page: `ref` names the array
+   * (`at` and `position` say where, `first` and `last` are the ends), or one of its members, next
+   * to which the value goes.
+   *
+   * @returns {boolean} whether something was inserted
+   */
+  _insertIntoJson(spec, { instance, root }) {
+    const { ref, at, origin, position, keepValues } = spec;
+    const fail = message => {
+      this._errors.push({ expr: ref, message });
+      return false;
+    };
+    const target = this._lensNamed(ref, instance, root);
+    let array = target;
+    let index;
+    if (target && !Array.isArray(target.value) && Array.isArray(target.parent?.value)) {
+      array = target.parent;
+      index = (typeof target.keyOrIndex === 'number' ? target.keyOrIndex : array.value.length) +
+        (position === 'before' ? 0 : 1);
+    } else if (target && Array.isArray(target.value)) {
+      const { length } = target.value;
+      if (at !== undefined) {
+        const at1 = Number.isNaN(at) || at < 1 ? 1 : at;
+        const base = Math.min(length, Math.max(0, at1 - 1));
+        index = position === 'after' ? Math.min(length, base + 1) : base;
+      } else {
+        index = position === 'first' ? 0 : length;
+      }
+    } else {
+      return fail(selectsNoArray(ref));
+    }
+    if (this.refuseReadonly(array, ref, 'inserted into')) return false;
+    const given = this._jsonOrigin(origin, root);
+    let value;
+    if (given !== undefined) value = structuredClone(given);
+    else if (array.value.length === 0) value = {};
+    else value = keepValues ? structuredClone(array.value.at(-1)) : emptiedJson(array.value.at(-1));
+    this.insertIntoArray(array, value, index);
+    return true;
   }
 
   /**
    * @returns {boolean} whether something was inserted
    */
-  _insertAt(kind, spec, { instance, scope, root, nodes, reference }) {
+  _insertIntoXml(spec, { scope, root, nodes, reference }) {
     const { ref, origin, position, keepValues } = spec;
     const fail = message => {
       this._errors.push({ expr: ref, message });
@@ -428,42 +501,15 @@ class HeadlessModel extends withModelState(Object) {
     };
     const last = nodes[nodes.length - 1];
 
-    if (kind === 'json') {
-      let array = reference ?? this._emptyArray(ref, instance, root);
-      let at = 0;
-      if (array && !Array.isArray(array.value) && Array.isArray(array.parent?.value)) {
-        at = array.keyOrIndex + (position === 'before' ? 0 : 1);
-        array = array.parent;
-      } else if (array) {
-        at = Array.isArray(array.value) ? array.value.length : 0;
-      }
-      if (!array || !Array.isArray(array.value)) return fail(`'${ref}' selects no array`);
-      if (this.refuseReadonly(array, ref, 'inserted into')) return false;
-      let value;
-      if (origin !== undefined) value = structuredClone(origin);
-      else if (array.value.length === 0) value = {};
-      else value = keepValues ? structuredClone(array.value.at(-1)) : emptiedJson(array.value.at(-1));
-      if (spec.at !== undefined && reference === array) {
-        const base = Math.min(Math.max(Number(spec.at) - 1, 0), array.value.length);
-        at = position === 'before' ? base : Math.min(base + 1, array.value.length);
-      }
-      this.insertIntoArray(array, value, at);
-      return true;
-    }
-
-    // XML
     let source = origin;
     if (typeof origin === 'string') [source] = evaluateXPathToNodes(origin, root, scope);
     if (!source && origin === undefined && last) source = last;
-    if (!source) return fail(`nothing to insert for '${ref}'`);
-    let parent = reference?.parentNode;
-    if (!reference) {
-      [parent] = spec.context ? evaluateXPathToNodes(spec.context, root, scope) : [root];
-    }
+    if (!source) return fail(nothingToInsert(ref));
+    const parent = reference ? reference.parentNode : root;
     if (reference?.nodeType === ATTRIBUTE_NODE) {
-      return fail('nodes cannot be inserted next to an attribute');
+      return fail(NEXT_TO_ATTRIBUTE);
     }
-    if (!parent) return fail(`'${ref}' selects no place to insert at`);
+    if (!parent) return fail(selectsNoPlace(ref));
     if (this.refuseReadonly(parent, ref, 'inserted into')) return false;
     const copy = parent.ownerDocument.importNode(source, true);
     if (origin === undefined && !keepValues) emptied(copy);
@@ -489,7 +535,7 @@ class HeadlessModel extends withModelState(Object) {
   _delete(ref, inscope = null) {
     const { removed, refused } = this.deleteNodes(this.select(ref, inscope));
     refused.forEach(() =>
-      this._errors.push({ expr: ref, message: `'${ref}' is readonly and cannot be deleted` }),
+      this._errors.push({ expr: ref, message: readonlyMessage(ref, 'deleted') }),
     );
     return removed.length !== 0;
   }
