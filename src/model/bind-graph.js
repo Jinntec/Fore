@@ -34,10 +34,27 @@ const FACETS = ['calculate', 'readonly', 'required', 'relevant', 'constraint'];
  */
 export function addFacetDependencies(graph, { node, path, facet, refs }, context) {
   const facetPath = `${path}:${facet}`;
+  noteFacet(graph, { node, facetPath, refs }, context);
+  facetDependencyPaths({ node, facet, refs }, context).forEach((ref, otherPath) => {
+    graph.addNode(otherPath, ref);
+    graph.addDependency(facetPath, otherPath);
+  });
+}
+
+/** Enters the facet into the graph, with what is known about its reads */
+function noteFacet(graph, { node, facetPath, refs }, context) {
   graph.addNode(facetPath, node);
   if (refs.incomplete) incompleteFacets(graph).add(facetPath);
   noteListedReads(graph, facetPath, refs, context);
+}
 
+/**
+ * The paths of the nodes a facet depends on, with the nodes.
+ *
+ * @returns {Map<string, *>}
+ */
+function facetDependencyPaths({ node, facet, refs }, context) {
+  const paths = new Map();
   refs.forEach(ref => {
     // The XPath engine touches all siblings when it has to sort several matches in document order
     // (eg. `../item/amount`), which includes the context node itself. A calculated node can never
@@ -53,10 +70,9 @@ export function addFacetDependencies(graph, { node, path, facet, refs }, context
 
     // text nodes of XML instances are not tracked on their own
     if (context.bindType === 'xml' && otherPath.endsWith('text()[1]')) return;
-
-    graph.addNode(otherPath, ref);
-    graph.addDependency(facetPath, otherPath);
+    paths.set(otherPath, ref);
   });
+  return paths;
 }
 
 /**
@@ -210,15 +226,29 @@ export function selectionDependsOnValues(ref, bindType) {
  */
 export function rewireFacet(graph, { node, facetPath }, declarations) {
   const separator = facetPath.lastIndexOf(':');
-  const path = facetPath.slice(0, separator);
   const facet = facetPath.slice(separator + 1);
 
-  const before = [...graph.directDependenciesOf(facetPath)];
-  before.forEach(dependency => graph.removeDependency(facetPath, dependency));
+  const before = new Set(graph.directDependenciesOf(facetPath));
   incompleteFacets(graph).delete(facetPath);
+  // only the difference is changed: the graph keeps its edges as lists, so replacing all of the
+  // dependencies of a facet which reads many nodes (`sum(item[...]/price)`) would be quadratic
+  const wanted = new Map();
   declarations.forEach(({ definition, context }) => {
     const refs = context.references(definition[facet], node);
-    addFacetDependencies(graph, { node, path, facet, refs }, context);
+    noteFacet(graph, { node, facetPath, refs }, context);
+    facetDependencyPaths({ node, facet, refs }, context).forEach((ref, otherPath) =>
+      wanted.set(otherPath, ref),
+    );
   });
-  return graph.directDependenciesOf(facetPath).some(dependency => !before.includes(dependency));
+  before.forEach(dependency => {
+    if (!wanted.has(dependency)) graph.removeDependency(facetPath, dependency);
+  });
+  let gained = false;
+  wanted.forEach((ref, otherPath) => {
+    if (before.has(otherPath)) return;
+    graph.addNode(otherPath, ref);
+    graph.addDependency(facetPath, otherPath);
+    gained = true;
+  });
+  return gained;
 }
