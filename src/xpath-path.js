@@ -173,22 +173,19 @@ function computeDocPath(node) {
 
   if (node.nodeType === DOCUMENT_NODE) return '/';
 
-  // Build the segment chain from `node` up to (and including) the outermost ancestor
-  // that isn't a document node, then drop that outermost segment - matching the "cut-off
-  // root node ref" behavior of the original fontoxpath-based shortenPath().
-  const chain = [];
-  let current = node;
-  while (current && current.nodeType !== DOCUMENT_NODE) {
-    const key = segmentKey(current);
-    const label = segmentLabel(current);
-    if (key === null || label === null) return null;
-    chain.push(`${label}[${siblingIndex(current, key)}]`);
-    current = current.parentNode;
-  }
-  chain.reverse();
-
-  if (chain.length > 1) chain.shift();
-  return chain.length ? `/${chain.join('/')}` : '/';
+  // The path of an element is the path of its parent and its own step. The outermost element is cut
+  // off (matching the "cut-off root node ref" behavior of the original fontoxpath-based
+  // shortenPath()), unless it is the node itself.
+  const key = segmentKey(node);
+  const label = segmentLabel(node);
+  if (key === null || label === null) return null;
+  const step = `${label}[${siblingIndex(node, key)}]`;
+  const parent = node.parentNode;
+  if (!parent || parent.nodeType === DOCUMENT_NODE) return `/${step}`;
+  const grandparent = parent.parentNode;
+  if (!grandparent || grandparent.nodeType === DOCUMENT_NODE) return `/${step}`;
+  const parentPath = nativeDocPath(parent);
+  return parentPath === null ? null : `${parentPath}/${step}`;
 }
 
 /**

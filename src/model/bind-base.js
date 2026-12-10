@@ -3,6 +3,11 @@ import { addBindToGraph, selectionDependsOnValues } from './bind-graph.js';
 import { sameNodes } from './model-state.js';
 import { expressionReferences } from './references.js';
 
+/** whether an expression is a plain path of child and attribute steps, which reads only below its context */
+const STEP = '(?:@?[A-Za-z_][\\w.-]*(?::[A-Za-z_][\\w.-]*)?|\\*)';
+const DOWNWARD = new RegExp(`^${STEP}(?:/${STEP})*$`);
+const readsOnlyBelow = ref => DOWNWARD.test(String(ref).trim());
+
 /**
  * What the two kinds of bind have in common: `fx-bind` elements of a page and the definitions of a
  * model without a page. They tell what they select (`_select()`), which instance (`instanceId`) and
@@ -48,6 +53,29 @@ export const withBind = Base =>
             expressionReferences(this.bindType, expr, node, scope),
           ),
       };
+    }
+
+    /**
+     * Selects `ref` from each of the contexts. After nodes came or went the selection of a context
+     * which looks only downwards (`total`, `a/b/@c`) is the same as before unless something
+     * changed below it: the model tells which contexts have, see `_reusableSelections`.
+     *
+     * @param {*[]} contexts
+     * @param {(context: *) => *[]} evaluate selects `ref` from one context
+     * @returns {*[]}
+     */
+    selectEach(contexts, evaluate) {
+      if (this.bindType !== 'xml' || !readsOnlyBelow(this.ref)) return contexts.flatMap(evaluate);
+      const reusable = this.model._reusableSelections;
+      if (!reusable || !this._selections) this._selections = new WeakMap();
+      return contexts.flatMap(context => {
+        let found = this._selections.get(context);
+        if (!found || reusable?.has(context)) {
+          found = evaluate(context);
+          this._selections.set(context, found);
+        }
+        return found;
+      });
     }
 
     /** @returns {boolean} whether `ref` now selects other nodes than the ones of this bind */

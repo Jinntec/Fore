@@ -151,7 +151,7 @@ class DefinedBind extends withBind(Object) {
     const contexts = this.parent
       ? this.parent.nodeset
       : [this.model.getInstance(this.instanceId).getDefaultContext()];
-    return contexts.flatMap(context => evaluateXPathToNodes(this.ref, context, scope));
+    return this.selectEach(contexts, context => evaluateXPathToNodes(this.ref, context, scope));
   }
 }
 

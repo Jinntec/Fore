@@ -174,7 +174,7 @@ export class FxBind extends withBind(ForeElementMixin) {
 
     if (Array.isArray(inscopeContext)) {
       if (XPathUtil.isSelfReference(this.ref)) return inscopeContext;
-      return inscopeContext.flatMap(node => evaluateXPathToNodes(this.ref, node, this));
+      return this.selectEach(inscopeContext, node => evaluateXPathToNodes(this.ref, node, this));
     }
 
     const { type } = this.getModel().getInstance(this.instanceId);

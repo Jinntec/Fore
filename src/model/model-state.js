@@ -96,6 +96,8 @@ export const withModelState = Base =>
       this._refsNow = new Map();
       this._refsBefore = new Map();
       this._keepReferences = false;
+      /** the contexts below which nodes came or went in a rebuild; null: select everything anew */
+      this._reusableSelections = null;
       /** the items of the model before the running rebuild, see startRebuild() */
       this._previousModelItems = [];
       /** whether the next computation is of `_structureSeeds` and `changed` only, also if empty */
@@ -408,12 +410,16 @@ export const withModelState = Base =>
       this._structureOnly = true;
       // what facets read does not change where no node came or went in what they list
       this._keepReferences = !!parents && !everythingPending;
-      if (this._keepReferences) this._forgetReferencesListing(parents);
+      if (this._keepReferences) {
+        this._forgetReferencesListing(parents);
+        this._reusableSelections = this._contextsAbove(parents);
+      }
       try {
         this._reselect();
       } finally {
         this._structureOnly = false;
         this._keepReferences = false;
+        this._reusableSelections = null;
       }
       const seeds = parents && !everythingPending && this._structureSeedsFor(parents, bindsBefore);
       if (seeds) {
@@ -465,6 +471,19 @@ export const withModelState = Base =>
         this._refsNow.get(node).set(expr, refs);
       }
       return refs;
+    }
+
+    /** the nodes and all their ancestors: what a selection which looks downwards can have changed for */
+    _contextsAbove(nodes) {
+      const above = new Set();
+      nodes.forEach(node => {
+        let current = node;
+        while (current && !above.has(current)) {
+          above.add(current);
+          current = current.nodeType === ATTRIBUTE_NODE ? current.ownerElement : current.parentNode;
+        }
+      });
+      return above;
     }
 
     _forgetReferencesListing(parents) {
