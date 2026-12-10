@@ -26,12 +26,11 @@
  *   ModelChanges
  */
 import { emptied, emptiedJson } from './emptied.js';
-import { getPath, withCachedPositions } from '../xpath-path.js';
-import { addBindToGraph, selectionDependsOnValues } from './bind-graph.js';
+import { withCachedPositions } from '../xpath-path.js';
+import { withBind } from './bind-base.js';
 import { createEvaluationContext, instanceRecord, withVariables } from './evaluation-context.js';
 import { runActions, runActionsAsync } from './actions.js';
-import { sameNodes, withModelState } from './model-state.js';
-import { expressionReferences } from './references.js';
+import { withModelState } from './model-state.js';
 import { ATTRIBUTE_NODE } from './node-types.js';
 import { evaluateXPathToNodes, evaluateXPathToNumber } from './xpath.js';
 
@@ -67,8 +66,9 @@ const declaredBy = definition => ({
   getAlert: () => definition.alert ?? null,
 });
 
-class DefinedBind {
+class DefinedBind extends withBind(Object) {
   constructor(definition, model, parent = null) {
+    super();
     this.model = model;
     this.parent = parent;
     /** what a rebuild makes the bind of anew from, to tell if it is still the same */
@@ -109,30 +109,14 @@ class DefinedBind {
     return this._selfBinds;
   }
 
-  graphContext() {
-    const scope = this.model.scopeFor(this.instanceId);
-    return {
-      bindType: this.bindType,
-      instanceId: this.instanceId,
-      pathOf: getPath,
-      instanceIdOf: node => this.model.getInstanceIdForNode(node),
-      references: (expr, node) =>
-        this.model.cachedReferences(expr, node, () =>
-          expressionReferences(this.bindType, expr, node, scope),
-        ),
-    };
+  _evaluationScope() {
+    return this.model.scopeFor(this.instanceId);
   }
 
   /** selects the nodes, enters them into the graph and creates their model items */
   init() {
     const { model } = this;
-    this.nodeset = this._select();
-    model.binds.push(this);
-    if (selectionDependsOnValues(this.ref, this.bindType)) model.predicateBinds.push(this);
-    if (this.initial) model._hasInitial = true;
-    if (this.whitespace) model._hasWhitespace = true;
-
-    addBindToGraph(model.mainGraph, this, this.nodeset, this.graphContext());
+    this.enter();
     this.nodeset.forEach(target => {
       const alert = this.getAlert();
       const item = model.registerModelItem(
@@ -151,12 +135,8 @@ class DefinedBind {
     this.children.forEach(child => child.init());
   }
 
-  selectsOtherNodes() {
-    return !sameNodes(this._select(), this.nodeset);
-  }
-
   _select() {
-    const scope = this.model.scopeFor(this.instanceId);
+    const scope = this._evaluationScope();
     const contexts = this.parent
       ? this.parent.nodeset
       : [this.model.getInstance(this.instanceId).getDefaultContext()];

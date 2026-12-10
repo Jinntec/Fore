@@ -1,6 +1,4 @@
-import { addBindToGraph, selectionDependsOnValues } from './model/bind-graph.js';
-import { sameNodes } from './model/model-state.js';
-import { expressionReferences } from './model/references.js';
+import { withBind } from './model/bind-base.js';
 import ForeElementMixin from './ForeElementMixin.js';
 import {
   evaluateXPathToNodes,
@@ -8,7 +6,6 @@ import {
 } from './xpath-evaluation.js';
 import { XPathUtil } from './xpath-util.js';
 import getInScopeContext from './getInScopeContext.js';
-import { getPath } from './xpath-path.js';
 
 /**
  * FxBind declaratively attaches constraints to nodes in the data (instances).
@@ -23,7 +20,7 @@ import { getPath } from './xpath-path.js';
  *
  * @customElements
  */
-export class FxBind extends ForeElementMixin {
+export class FxBind extends withBind(ForeElementMixin) {
   static READONLY_DEFAULT = false;
 
   static REQUIRED_DEFAULT = false;
@@ -104,24 +101,7 @@ export class FxBind extends ForeElementMixin {
     // Default `html` instances to `xml` bindings. They are the same.
     this.bindType = modelBindType === 'html' ? 'xml' : modelBindType;
 
-    model.binds.push(this);
-
-    // `initial` is a one-shot pass (see FxModel._applyInitial); flag it so models without it pay nothing.
-    if (this.initial) model._hasInitial = true;
-    // `whitespace` is applied at the start of recalculate (see FxModel._applyWhitespace).
-    if (this.whitespace) model._hasWhitespace = true;
-
-    // ✅ Always evaluate nodeset first (XML + JSON)
-    this.nodeset = this._select();
-
-    // issue #125: such a bind is asked after changes whether it still selects the same nodes, even
-    // one which currently selects none - it never gets a mainGraph entry to hang that on
-    if (selectionDependsOnValues(this.ref, this.bindType)) {
-      model.predicateBinds.push(this);
-    }
-
-    // ✅ Build dependency graph for both types
-    this._buildBindGraph();
+    this.enter();
 
     // ✅ Create modelitems for both types
     if (this.bindType === 'xml') {
@@ -133,24 +113,8 @@ export class FxBind extends ForeElementMixin {
     this._processChildren(model);
   }
 
-  _buildBindGraph() {
-    addBindToGraph(this.model.mainGraph, this, this.nodeset, this.graphContext());
-  }
-
-  /**
-   * What the model's dependency graph needs to know to enter the nodes of this bind.
-   *
-   * @returns {import('./model/bind-graph.js').GraphContext}
-   */
-  graphContext() {
-    return {
-      bindType: this.bindType,
-      instanceId: XPathUtil.resolveInstance(this, this.ref),
-      pathOf: getPath,
-      instanceIdOf: node => this.model.getInstanceIdForNode(node),
-      references: (expr, node) =>
-        this.model.cachedReferences(expr, node, () => this.getReferences(expr, node)),
-    };
+  _evaluationScope() {
+    return this;
   }
 
   _processChildren(model) {
@@ -200,11 +164,6 @@ export class FxBind extends ForeElementMixin {
       });
       model.registerModelItem(newItem);
     });
-  }
-
-  /** @returns {boolean} whether `ref` now selects other nodes than the ones of this bind */
-  selectsOtherNodes() {
-    return !sameNodes(this._select(), this.nodeset);
   }
 
   /** the nodes `ref` selects */
@@ -287,20 +246,6 @@ export class FxBind extends ForeElementMixin {
     // a node bound more than once resolves to the already registered item - keep this bind's alert
     const registered = model.registerModelItem(newItem);
     if (alert && registered) registered.addAlert(alert);
-  }
-
-  /**
-   * The nodes an expression of this bind reads, evaluated against a single context node.
-   *
-   * @param  {string}  propertyExpr  The XPath to get the referenced nodes from
-   * @param  {Node}    node          The context node to evaluate propertyExpr against
-   *
-   * @return {Node[]}  The nodes that are referenced by the XPath
-   *
-   * todo: DependencyNotifyingDomFacade reports back too much in some cases like 'a[1]' and 'a[1]/text[1]'
-   */
-  getReferences(propertyExpr, node) {
-    return expressionReferences(this.bindType, propertyExpr, node, this);
   }
 
   static shortenPath(path) {
