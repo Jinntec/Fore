@@ -587,15 +587,15 @@ export class AbstractAction extends ForeElementMixin {
    * @param {string} [change] what was about to happen, as the model says it
    * @returns {boolean} true if `target` is readonly: nothing must be changed then
    */
-  _refuseReadonly(target, change = 'written to') {
+  _refuseReadonly(target, change = 'written to', expr = this.ref) {
     if (!target || !this.getModel()?.isReadonly(target)) return false;
-    this._warnReadonly(change);
+    this._warnReadonly(change, expr);
     return true;
   }
 
   /** @param {string} [change] what was about to happen to the readonly data that was left alone */
-  _warnReadonly(change = 'written to') {
-    this._fail(readonlyMessage(this.ref ?? '', change));
+  _warnReadonly(change = 'written to', expr = this.ref) {
+    this._fail(readonlyMessage(expr ?? '', change));
   }
 
   /**

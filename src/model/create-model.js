@@ -32,15 +32,18 @@ import { createEvaluationContext, instanceRecord, withVariables } from './evalua
 import { runActions, runActionsAsync } from './actions.js';
 import { withModelState } from './model-state.js';
 import { clampedIndex } from './index-of.js';
-import { ATTRIBUTE_NODE } from './node-types.js';
+import { ATTRIBUTE_NODE, ELEMENT_NODE } from './node-types.js';
 import {
+  INTO_TEMPLATE,
   NEXT_TO_ATTRIBUTE,
+  invalidElementName,
   nothingToInsert,
+  parentNotAnElement,
   readonlyMessage,
   selectsNoArray,
   selectsNoPlace,
 } from './messages.js';
-import { evaluateXPathToNodes, evaluateXPathToNumber } from './xpath.js';
+import { evaluateXPathToNodes, evaluateXPathToNumber, evaluateXPathToString } from './xpath.js';
 
 const FACETS = [
   'calculate',
@@ -529,6 +532,43 @@ class HeadlessModel extends withModelState(Object) {
   delete(ref) {
     if (this._delete(ref)) this._cycle();
     return this._takeChangeset();
+  }
+
+  /**
+   * Creates an empty element inside the node `parent` selects, as `fx-insertchild` with a `child`
+   * does: the new element is the first or the last (default) child of `parent`, in its namespace.
+   * `child` is a name or contains `{expr}` parts, evaluated at the context.
+   *
+   * @param {{parent: string, child: string, position?: 'first'|'last'}} spec
+   * @returns {ModelChanges}
+   */
+  insertChild(spec) {
+    if (this._insertChild(spec)) this._cycle();
+    return this._takeChangeset();
+  }
+
+  /** @returns {boolean} whether an element was created */
+  _insertChild({ parent: expr, child, position = 'last' }, inscope = null) {
+    const fail = message => {
+      this._errors.push({ expr, message });
+      return false;
+    };
+    const [parent] = this.select(expr, inscope);
+    if (!parent || parent.nodeType !== ELEMENT_NODE) return fail(parentNotAnElement(expr));
+    if (parent.localName === 'template' && parent.content) return fail(INTO_TEMPLATE);
+    const name = String(child)
+      .replace(/\{([^}]*)\}/g, (_match, part) => {
+        const { context, scope } = this._resolve(part, inscope);
+        return evaluateXPathToString(part, context, scope);
+      })
+      .trim();
+    if (!/^[A-Za-z_][\w.-]*$/.test(name)) return fail(invalidElementName(name));
+    if (this.refuseReadonly(parent, expr, 'inserted into')) return false;
+    const element = parent.ownerDocument.createElementNS(parent.namespaceURI, name);
+    if (position === 'first') parent.prepend(element);
+    else parent.append(element);
+    this.structureChanged([parent], [element]);
+    return true;
   }
 
   /** @returns {boolean} whether something was removed */

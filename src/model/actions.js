@@ -7,7 +7,7 @@
  * done but listed as `effects` of the changeset.
  *
  * @typedef {Object} ActionDefinition
- * @property {'setvalue'|'toggleboolean'|'setattribute'|'insert'|'delete'|'action'|'message'|'load'|'send'}
+ * @property {'setvalue'|'toggleboolean'|'setattribute'|'insert'|'insertchild'|'delete'|'action'|'message'|'load'|'send'}
  *   type
  * @property {string} [ref] selects the node the action works on, relative to the context
  * @property {string} [context] an expression selecting the node the action's expressions start
@@ -21,8 +21,10 @@
  * @property {string} [text] `setvalue`, `message`: a literal instead of `value`
  * @property {string} [name] `setattribute`: the attribute, `{expr}` parts are replaced by their value
  * @property {string|Node|*} [origin] `insert`: see `insert()` of the model
+ * @property {string} [parent] `insertchild`: selects the element the new one is created in
+ * @property {string} [child] `insertchild`: the name of the new element, `{expr}` parts are replaced
  * @property {number|string} [at] `insert`
- * @property {'before'|'after'} [position] `insert`
+ * @property {'before'|'after'|'first'|'last'} [position] `insert`, and `insertchild` (`first`, `last`)
  * @property {boolean} [keepValues] `insert`
  * @property {string} [level] `message`: passed on in the effect
  * @property {string} [url] `load`: a literal, or `value` as an expression
@@ -149,6 +151,9 @@ class Run {
         this.dirty = model._insert({ ...spec, ref }, context) || this.dirty;
         return;
       }
+      case 'insertchild':
+        this.dirty = model._insertChild(action, context) || this.dirty;
+        return;
       case 'delete':
         this.dirty = model._delete(ref, context) || this.dirty;
         return;
