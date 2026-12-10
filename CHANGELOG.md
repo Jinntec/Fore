@@ -11,7 +11,7 @@ Entries are sourced from the project's GitHub release notes. For full commit-lev
 
 ### features
 
-* **`@jinntec/fore/model`** is a new entry of the package (`dist/fore-model.js`, about 640 kB with `fontoxpath` inlined): `createModel()` and `httpFromFetch()` run the model without a page, in Node or a bundler, see `doc/model-architecture.md`. `npm run verify:package` installs the tarball into a throwaway project and runs a model from it in Node
+* **`@jinntec/fore/model`** is a new entry of the package (`dist/fore-model.js`, about 640 kB with `fontoxpath` inlined): `createModel()` and `httpFromFetch()` run the model without a page, in Node or a bundler, see "The model" in the architecture section of the Fore docs. `npm run verify:package` installs the tarball into a throwaway project and runs a model from it in Node
 * `fx-debugger` has a **Changes** tab: for each refresh the values (old → new), states and structure changes (items added, moved, removed) the model reported, newest first
 * the debugger's **Performance** tab records every update cycle, also the ones actions run (recalculate and revalidate without `updateModel()`). Before, only `updateModel()` was noted; `model.debugInfo.lastCycle` now holds the last cycle of any kind, and a cycle counts the rebuilds made since the one before
 
