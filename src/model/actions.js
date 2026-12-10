@@ -128,10 +128,13 @@ class Run {
       case 'action':
         for (const inner of action.actions ?? []) yield* this.execute(inner, context);
         return;
-      case 'setvalue':
-        if (model.select(ref, context).length === 0) return;
-        this.dirty = model._setValue(ref, this.text(action, context), context) || this.dirty;
+      case 'setvalue': {
+        // the value is evaluated at the node it is written to, as XForms says
+        const [target] = model.select(ref, context);
+        if (!target) return;
+        this.dirty = model._setValue(ref, this.text(action, target), context) || this.dirty;
         return;
+      }
       case 'toggleboolean':
         if (model.select(ref, context).length === 0) return;
         this.dirty =

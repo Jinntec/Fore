@@ -32,7 +32,7 @@ describe('running actions', () => {
   it('sets a value from an expression or a literal, and updates once', () => {
     const model = cart();
     const changes = model.run([
-      { type: 'setvalue', ref: 'item[1]/qty', value: 'item[2]/qty + 10' },
+      { type: 'setvalue', ref: 'item[1]/qty', value: '../../item[2]/qty + 10' },
       { type: 'setvalue', ref: 'item[2]/n', text: 'bee' },
     ]);
     expect(dataOf(model)).toContain('<qty>12</qty>');

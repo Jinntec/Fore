@@ -67,6 +67,8 @@ export default class FxSetvalue extends AbstractAction {
     if (value?.nodeType && value.nodeType === Node.ATTRIBUTE_NODE) {
       value = value.nodeValue;
     }
+    // the value of a JSON member, not the member
+    if (value?.__jsonlens__) value = value.value;
 
     // Get the ModelItem without re-evaluating the context
     const mi = this.getModelItem();

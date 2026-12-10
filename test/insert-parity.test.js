@@ -2,72 +2,42 @@
 // A second layer of validation reads the page on a server, takes its model and runs the actions:
 // what that does must never differ from what the page did. Every case runs `fx-insert` on a page
 // and `insert()` of the model with the same attributes, and compares data and error messages.
-import { oneEvent } from '@open-wc/testing';
 import { expect } from 'vitest';
-import '../index.js';
-import { createModel } from '../src/model/create-model.js';
+import {
+  attributesOf,
+  inModel,
+  jsonDefinition,
+  jsonInstance,
+  onPage,
+  readJson,
+  readXml,
+  xmlDefinition,
+  xmlInstance,
+} from './parity-helpers.js';
 
-const XML =
-  '<data><item x="1">a</item><item x="2">b</item><item x="3">c</item><group><entry>x</entry></group></data>';
-const JSON_DATA = { rows: [{ n: 1 }, { n: 2 }, { n: 3 }], other: 'x' };
+/** the attributes of the `fx-insert` as the action definition the model runs */
+function actionOf(attrs) {
+  const { 'keep-values': keep, ...rest } = attributesOf(attrs);
+  return { type: 'insert', ...rest, ...(keep !== undefined ? { keepValues: true } : {}) };
+}
 
-const describeXml = root =>
-  Array.from(root.children)
-    .map(child => {
-      const attrs = Array.from(child.attributes)
-        .map(a => `${a.name}=${a.value}`)
-        .join(',');
-      const inner = child.children.length
-        ? `(${describeXml(child)})`
-        : `:${child.textContent}`;
-      return `${child.localName}${attrs ? `[${attrs}]` : ''}${inner}`;
-    })
-    .join(' ');
-
-/** the attributes of the `fx-insert` as the specification `insert()` takes */
-function specOf(attrs) {
-  const a = Object.fromEntries(
-    [...attrs.matchAll(/([\w-]+)(?:=(?:"([^"]*)"|'([^']*)'))?/g)].map(m => [m[1], m[2] ?? m[3] ?? '']),
+const runBoth = async (kind, attrs, bindsXml = '', binds = []) => {
+  const xml = kind === 'xml';
+  const read = xml ? readXml : readJson;
+  const page = await onPage(
+    {
+      instance: xml ? xmlInstance() : jsonInstance(),
+      binds: bindsXml,
+      action: `<fx-insert ${attrs}></fx-insert>`,
+    },
+    read,
   );
-  const spec = { ref: a.ref };
-  if (a.at !== undefined) spec.at = a.at;
-  if (a.position) spec.position = a.position;
-  if (a.context) spec.context = a.context;
-  if (a.origin) spec.origin = a.origin;
-  if (a['keep-values'] !== undefined) spec.keepValues = true;
-  return spec;
-}
-
-async function onPage({ instance, binds = '', attrs }, read) {
-  const host = document.createElement('div');
-  host.innerHTML =
-    `<fx-fore><fx-model>${instance}${binds}</fx-model>` +
-    `<fx-trigger id="t"><button>x</button><fx-insert ${attrs}></fx-insert></fx-trigger></fx-fore>`;
-  const fore = host.querySelector('fx-fore');
-  const errors = [];
-  // the form stops `error` events at itself, so listen before it does
-  host.addEventListener('error', event => errors.push(String(event.detail?.message ?? event.detail)), true);
-  const ready = oneEvent(fore, 'ready');
-  document.body.appendChild(host);
-  await ready;
-  try {
-    await fore.querySelector('#t').performActions();
-  } catch (error) {
-    errors.push(error.message);
-  }
-  const data = read(fore.querySelector('fx-instance'));
-  host.remove();
-  return { data, errors };
-}
-
-function inModel({ definition, attrs }, read) {
-  const model = createModel(definition, {});
-  const changes = model.insert(specOf(attrs));
-  return { data: read(model.getInstance('default')), errors: changes.errors.map(e => e.message) };
-}
-
-const readXml = instance => describeXml(instance.getInstanceData().documentElement);
-const readJson = instance => JSON.stringify(instance.getInstanceData());
+  const model = inModel(
+    { definition: xml ? xmlDefinition(binds) : jsonDefinition(binds), action: actionOf(attrs) },
+    read,
+  );
+  return { page, model };
+};
 
 const XML_CASES = [
   ['default: after the last, emptied', 'ref="item"'],
@@ -92,34 +62,20 @@ const XML_CASES = [
 describe('insert: the model does what a page does', () => {
   XML_CASES.forEach(([name, attrs]) => {
     it(`XML: ${name}`, async () => {
-      const page = await onPage(
-        { instance: `<fx-instance type="html">${XML}</fx-instance>`, attrs },
-        readXml,
-      );
-      const doc = new DOMParser().parseFromString(XML, 'application/xml');
-      const model = inModel({ definition: { instances: { default: { xml: doc } } }, attrs }, readXml);
+      const { page, model } = await runBoth('xml', attrs);
       expect(model).toEqual(page);
     });
   });
 
   it('XML: readonly data is refused with the same message', async () => {
-    const attrs = 'ref="item"';
-    const bind = { ref: '/*', readonly: 'true()' };
-    const page = await onPage(
-      {
-        instance: `<fx-instance type="html">${XML}</fx-instance>`,
-        binds: `<fx-bind ref="${bind.ref}" readonly="${bind.readonly}"></fx-bind>`,
-        attrs,
-      },
-      readXml,
-    );
-    const doc = new DOMParser().parseFromString(XML, 'application/xml');
-    const model = inModel(
-      { definition: { instances: { default: { xml: doc } }, binds: [bind] }, attrs },
-      readXml,
+    const { page, model } = await runBoth(
+      'xml',
+      'ref="item"',
+      '<fx-bind ref="/*" readonly="true()"></fx-bind>',
+      [{ ref: '/*', readonly: 'true()' }],
     );
     expect(model).toEqual(page);
-    expect(page.errors.length).toBe(1);
+    expect(page.errors).toEqual(["'item' is readonly and cannot be inserted into"]);
   });
 
   const JSON_CASES = [
@@ -136,17 +92,7 @@ describe('insert: the model does what a page does', () => {
   ];
   JSON_CASES.forEach(([name, attrs]) => {
     it(`JSON: ${name}`, async () => {
-      const page = await onPage(
-        { instance: `<fx-instance type="json">${JSON.stringify(JSON_DATA)}</fx-instance>`, attrs },
-        readJson,
-      );
-      const model = inModel(
-        {
-          definition: { instances: { default: { json: structuredClone(JSON_DATA), type: 'json' } } },
-          attrs,
-        },
-        readJson,
-      );
+      const { page, model } = await runBoth('json', attrs);
       expect(model).toEqual(page);
     });
   });
