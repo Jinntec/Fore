@@ -313,9 +313,12 @@ export class FxRepeat extends withDraggability(UIElement, false) {
         }
         this._syncSentinels();
 
-        const parentModelItem =
-          this.getModel().getModelItem(inserted) ??
-          FxModel.lazyCreateModelItem(this.getModel(), this.ref, inserted, newRepeatItem);
+        const parentModelItem = FxModel.lazyCreateModelItem(
+          this.getModel(),
+          this.ref,
+          inserted,
+          newRepeatItem,
+        );
         newRepeatItem.modelItem = parentModelItem;
 
         this._createModelItemsRecursively(newRepeatItem, parentModelItem);
@@ -720,9 +723,7 @@ export class FxRepeat extends withDraggability(UIElement, false) {
           if (Array.isArray(node)) node = node[0];
 
           if (node) {
-            if (!this.getModel().getModelItem(node)) {
-              FxModel.lazyCreateModelItem(this.getModel(), ref, node, child);
-            }
+            FxModel.lazyCreateModelItem(this.getModel(), ref, node, child);
 
             child.nodeset = node;
             if (child.attachObserver) child.attachObserver();

@@ -286,16 +286,33 @@ export const withModelState = Base =>
      */
     adoptNode({ target, instanceId, ref, bind = () => null, fore = null }) {
       const path = target?.nodeType || target?.__jsonlens__ ? getPath(target, instanceId) : null;
-      const existing = path ? this._modelItemsByPath.get(path) : null;
-      if (existing) {
-        const isLens = typeof target?.get === 'function' && typeof target?.set === 'function';
-        this._setModelItemTarget(existing, isLens ? { lens: target } : { node: target });
-        return existing;
-      }
+      const existing = this._itemAtPath(path, target);
+      if (existing) return existing;
       const item = this.createModelItem({ target, instanceId, ref, path, bind: bind(), fore });
       item.isSynthetic = true;
       this.registerModelItem(item);
       return item;
+    }
+
+    /**
+     * The item registered under the canonical path of a node or JSON lens, which is the item of the
+     * node that has been at that path before, now following `target`.
+     *
+     * @param {Node|object} target
+     * @param {string} instanceId
+     * @returns {ModelItem|null}
+     */
+    itemAtPathOf(target, instanceId) {
+      if (!target?.nodeType && !target?.__jsonlens__) return null;
+      return this._itemAtPath(getPath(target, instanceId), target);
+    }
+
+    _itemAtPath(path, target) {
+      const existing = path ? this._modelItemsByPath.get(path) : null;
+      if (!existing) return null;
+      const isLens = typeof target?.get === 'function' && typeof target?.set === 'function';
+      this._setModelItemTarget(existing, isLens ? { lens: target } : { node: target });
+      return existing;
     }
 
     /**

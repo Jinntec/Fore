@@ -75,9 +75,7 @@ export class RepeatBase extends withDraggability(UIElement, false) {
     // todo: search fx-bind elements with same nodeset as this repeat - if present update modelItem instead of creating one
     const newRepeatItem = this._createNewRepeatItem(insertionIndex, node);
 
-    const parentModelItem =
-      this.getModel().getModelItem(node) ??
-      FxModel.lazyCreateModelItem(this.getModel(), this.ref, node, this);
+    const parentModelItem = FxModel.lazyCreateModelItem(this.getModel(), this.ref, node, this);
     newRepeatItem.modelItem = parentModelItem;
 
     this.setIndex(insertionIndex);
@@ -171,9 +169,7 @@ export class RepeatBase extends withDraggability(UIElement, false) {
           if (Array.isArray(node)) node = node[0];
 
           if (node) {
-            if (!this.getModel().getModelItem(node)) {
-              FxModel.lazyCreateModelItem(this.getModel(), ref, node, child);
-            }
+            FxModel.lazyCreateModelItem(this.getModel(), ref, node, child);
 
             child.nodeset = node;
             if (child.attachObserver) child.attachObserver();

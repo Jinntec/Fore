@@ -287,7 +287,8 @@ export class FxModel extends withModelState(HTMLElement) {
   }
 
   /**
-   * Lazily create a ModelItem for nodes not explicitly bound via fx-bind
+   * The ModelItem of a node: the one it has already, or a new one for nodes not explicitly bound via
+   * fx-bind
    * @param {FxModel}           model        The model to create a model item for
    * @param {string}            ref          The XPath ref that led to this model item
    * @param {Node}              node         The node the XPath led to
@@ -309,6 +310,8 @@ export class FxModel extends withModelState(HTMLElement) {
     if (node === null || node === undefined) return null;
 
     let targetNode = Array.isArray(node) ? node[0] : node;
+    const existing = model.getModelItem(targetNode);
+    if (existing) return existing;
 
     // Wrap JSON primitives / raw values into a lens node when needed
     if (instance.type === 'json') {
