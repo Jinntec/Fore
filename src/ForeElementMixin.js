@@ -8,7 +8,6 @@ import {
 import getInScopeContext from './getInScopeContext.js';
 import { Fore } from './fore.js';
 import DependentXPathQueries from './DependentXPathQueries.js';
-import { getPath } from './xpath-path.js';
 import { DependencyNotifyingDomFacade } from './DependencyNotifyingDomFacade.js';
 
 /**
