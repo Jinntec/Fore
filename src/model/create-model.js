@@ -347,19 +347,7 @@ class HeadlessModel extends withModelState(Object) {
     if (this.refuseReadonly(node, ref)) return false;
     const written = typeof value === 'function' ? value(item.value) : value;
     const next = item.lens ? written : String(written);
-    this.nodeWritten(item);
-    if (item.value === next) return false;
-
-    // attributes have no children
-    const replaced = Array.from((item.lens ?? item.node).children ?? []);
-    item.value = next;
-    this.addChanged(item);
-    replaced.forEach(child => this._forget(child));
-    if (replaced.length !== 0) {
-      this.changes.restructure();
-      this._reselect();
-    }
-    return true;
+    return this.writeValue(item, next);
   }
 
   /**
@@ -555,16 +543,6 @@ class HeadlessModel extends withModelState(Object) {
   run(actions, options = {}) {
     if (runActions(this, actions, options)) this._cycle();
     return this._takeChangeset();
-  }
-
-  /** removes the model items of a node or lens which was replaced, and of what is below it */
-  _forget(target) {
-    const item = this.getModelItem(target);
-    if (item) {
-      this.changes.remove(item);
-      this._deindexModelItem(item);
-    }
-    Array.from(target.children).forEach(child => this._forget(child));
   }
 
   /**

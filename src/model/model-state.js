@@ -1231,6 +1231,30 @@ export const withModelState = Base =>
     }
 
     /**
+     * Writes the value of the node or lens of a model item. What was below the node is gone then,
+     * and so are the items of it. The model is not updated.
+     *
+     * @param {ModelItem} item
+     * @param {*} next the new value
+     * @returns {boolean} whether the value changed
+     */
+    writeValue(item, next) {
+      this.nodeWritten(item);
+      if (item.value === next) return false;
+
+      // attributes have no children
+      const replaced = Array.from((item.lens ?? item.node).children ?? []);
+      item.value = next;
+      this.addChanged(item);
+      replaced.forEach(child => this.removeModelItem(child));
+      if (replaced.length !== 0) {
+        this.changes.restructure();
+        this._reselect();
+      }
+      return true;
+    }
+
+    /**
      * Find a ModelItem by exact node or path
      * @param {Node|string} nodeOrPath
      * @returns {ModelItem|null}

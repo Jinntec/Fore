@@ -90,7 +90,8 @@ export default class FxSetvalue extends AbstractAction {
     // Check if current node is a JSONNode
     const node = Array.isArray(item.node) ? item.node[0] : item.node;
 
-    this.getModel().nodeWritten(item);
+    const model = this.getModel();
+    model.nodeWritten(item);
 
     if (item.value !== newVal) {
       if (this._refuseReadonly(item.lens ?? node)) return;
@@ -113,22 +114,16 @@ export default class FxSetvalue extends AbstractAction {
         }),
       );
 
-      // Use ModelItem's value setter which handles both DOM nodes and JSON lenses.
       // fx-setvalue only ever assigns a string value, preserving the target node's own
       // identity - structural node replacement belongs to fx-replace.
-      if (newVal?.nodeType) {
-        if (newVal.nodeType === Node.ELEMENT_NODE) {
-          item.value = newVal.textContent;
-        } else if (newVal.nodeType === Node.ATTRIBUTE_NODE) {
-          item.value = newVal.nodeValue;
-        } else if (newVal.nodeType === Node.TEXT_NODE) {
-          item.value = newVal.textContent;
-        }
-      } else {
-        item.value = newVal;
-      }
-
-      this.getModel().changed.push(modelItem);
+      let next = newVal;
+      if (newVal?.nodeType === Node.ATTRIBUTE_NODE) next = newVal.nodeValue;
+      else if (newVal?.nodeType === Node.ELEMENT_NODE || newVal?.nodeType === Node.TEXT_NODE) {
+        next = newVal.textContent;
+      } else if (newVal?.nodeType) return; // other node kinds are not a value
+      // the model writes it, through the ModelItem's value setter which handles both DOM nodes
+      // and JSON lenses
+      model.writeValue(item, next);
       this.needsUpdate = true;
       modelItem.notify();
     }
