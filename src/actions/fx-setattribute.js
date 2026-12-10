@@ -4,6 +4,7 @@ import { AbstractAction } from './abstract-action.js';
 import { evaluateXPath, evaluateXPathToString } from '../xpath-evaluation.js';
 import { Fore } from '../fore.js';
 import getInScopeContext from '../getInScopeContext';
+import { NOT_AN_ELEMENT } from '../model/messages.js';
 
 /**
  * `fx-setattribute` allows to create and set an attribute value in the data.
@@ -56,8 +57,9 @@ export default class FxSetattribute extends AbstractAction {
   async perform() {
     super.perform();
     const mi = this.getModelItem();
+    if (!mi) return;
     if (mi.node.nodeType !== Node.ELEMENT_NODE) {
-      await Fore.dispatch(this, 'error', { message: 'referenced item is not an element' });
+      await Fore.dispatch(this, 'error', { message: NOT_AN_ELEMENT });
       return;
     }
     // `value` is an XPath expression, like on fx-setvalue (quote literals: value="'true'")

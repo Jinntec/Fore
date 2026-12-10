@@ -14,3 +14,4 @@ export const selectsNoArray = ref => `'${ref}' selects no array`;
 export const selectsNoPlace = ref => `'${ref}' selects no place to insert at`;
 
 export const NEXT_TO_ATTRIBUTE = 'nodes cannot be inserted next to an attribute';
+export const NOT_AN_ELEMENT = 'referenced item is not an element';

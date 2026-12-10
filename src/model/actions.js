@@ -40,6 +40,7 @@
 import { submitData } from './submission.js';
 import { evaluateXPath, evaluateXPathToBoolean, evaluateXPathToString } from './xpath.js';
 import { ATTRIBUTE_NODE, ELEMENT_NODE } from './node-types.js';
+import { NOT_AN_ELEMENT } from './messages.js';
 
 /** how often a `while` may repeat: more is taken for a loop which does not end */
 export const MAX_ITERATIONS = 10000;
@@ -211,21 +212,22 @@ class Run {
     const { model } = this;
     const [element] = model.select(action.ref ?? '.', context);
     if (!element) return;
-    if (element.nodeType !== ELEMENT_NODE) throw new Error('referenced node is not an element');
+    if (element.nodeType !== ELEMENT_NODE) throw new Error(NOT_AN_ELEMENT);
+    // name and value are evaluated at the element, as on a page
     const name = String(action.name ?? '')
       .replace(/\{([^}]*)\}/g, (_match, expr) => {
-        const { context: start, scope } = model._resolve(expr, context);
+        const { context: start, scope } = model._resolve(expr, element);
         return evaluateXPathToString(expr, start, scope);
       })
       .trim();
     if (!name) throw new Error('name evaluated to an empty string');
-    const value = String(this.value(action.value ?? "''", context));
+    const value = String(this.value(action.value ?? "''", element));
     const existing = element.getAttributeNode(name);
+    if (model.refuseReadonly(existing ?? element, action.ref ?? '')) return;
     if (existing) {
       this.dirty = model._setValue('.', value, existing) || this.dirty;
       return;
     }
-    if (model.refuseReadonly(element, action.ref ?? '')) return;
     element.setAttribute(name, value);
     model.structureChanged([element]);
     this.dirty = true;

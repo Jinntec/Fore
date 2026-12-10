@@ -105,7 +105,7 @@ describe('running actions', () => {
     const model = cart();
     model.run([
       { type: 'toggleboolean', ref: 'flag' },
-      { type: 'setattribute', ref: 'item[1]', name: 'id-{count}', value: "'x'" },
+      { type: 'setattribute', ref: 'item[1]', name: 'id-{../count}', value: "'x'" },
     ]);
     expect(dataOf(model)).toContain('<flag>true</flag>');
     expect(dataOf(model)).toContain('<item id-0="x">');
