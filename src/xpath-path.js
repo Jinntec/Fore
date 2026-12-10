@@ -88,6 +88,9 @@ function segmentLabel(node) {
 /** the positions among their siblings, by parent, while withCachedPositions() runs */
 let positions = null;
 
+/** the doc paths of the nodes asked for, while withCachedPositions() runs */
+let docPaths = null;
+
 /**
  * Runs something which asks for the paths of many nodes without adding, removing or moving any:
  * the position of a node among its siblings is then counted once per parent, not once per node.
@@ -99,10 +102,12 @@ let positions = null;
 export function withCachedPositions(work) {
   if (positions) return work();
   positions = new Map();
+  docPaths = new Map();
   try {
     return work();
   } finally {
     positions = null;
+    docPaths = null;
   }
 }
 
@@ -149,7 +154,15 @@ function siblingIndex(node, key) {
  */
 function nativeDocPath(node) {
   if (!node || node.nodeType === undefined) return null;
+  if (!docPaths) return computeDocPath(node);
+  // the same node is asked for by every facet reading it
+  if (docPaths.has(node)) return docPaths.get(node);
+  const path = computeDocPath(node);
+  docPaths.set(node, path);
+  return path;
+}
 
+function computeDocPath(node) {
   if (node.nodeType === ATTRIBUTE_NODE) {
     const owner = node.ownerElement;
     if (!owner) return null;
