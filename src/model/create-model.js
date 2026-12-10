@@ -389,13 +389,11 @@ class HeadlessModel extends withModelState(Object) {
         ? nodes.length
         : Math.floor(Number(typeof at === 'number' ? at : evaluateXPathToNumber(at, root, scope)));
     const reference = nodes[Math.min(Math.max(index, 1), nodes.length) - 1] ?? null;
-    const into = this._insertAt(
+    return this._insertAt(
       instance.type === 'json' ? 'json' : 'xml',
       { ...spec, position, keepValues },
       { instance, scope, root, nodes, reference },
     );
-    if (into) this.structureChanged([into]);
-    return !!into;
   }
 
   /**
@@ -420,8 +418,7 @@ class HeadlessModel extends withModelState(Object) {
   }
 
   /**
-   * @returns {Node|object|false} the node whose children changed, for JSON the root; false if nothing
-   *   was inserted
+   * @returns {boolean} whether something was inserted
    */
   _insertAt(kind, spec, { instance, scope, root, nodes, reference }) {
     const { ref, origin, position, keepValues } = spec;
@@ -450,8 +447,8 @@ class HeadlessModel extends withModelState(Object) {
         const base = Math.min(Math.max(Number(spec.at) - 1, 0), array.value.length);
         at = position === 'before' ? base : Math.min(base + 1, array.value.length);
       }
-      array.insert(value, at);
-      return root;
+      this.insertIntoArray(array, value, at);
+      return true;
     }
 
     // XML
@@ -472,7 +469,8 @@ class HeadlessModel extends withModelState(Object) {
     if (origin === undefined && !keepValues) emptied(copy);
     if (!reference) parent.appendChild(copy);
     else parent.insertBefore(copy, position === 'before' ? reference : reference.nextSibling);
-    return parent;
+    this.structureChanged([parent], [copy]);
+    return true;
   }
 
   /**

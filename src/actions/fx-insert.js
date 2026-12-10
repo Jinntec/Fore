@@ -337,8 +337,7 @@ export class FxInsert extends AbstractAction {
     const instance = this.getModel().getInstance(instanceId);
 
     // JSONNode keeps its children in sync with the raw data
-    arrayNode.insert(newValue, insertIndex);
-    this.getModel().structureChanged();
+    this.getModel().insertIntoArray(arrayNode, newValue, insertIndex);
 
     const insertedNode = arrayNode.children?.[insertIndex] || null;
 

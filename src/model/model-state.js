@@ -1231,6 +1231,19 @@ export const withModelState = Base =>
     }
 
     /**
+     * Inserts a value into a JSON array. JSON members are not read through a facade: everything
+     * has to be computed again then. The model is not updated.
+     *
+     * @param {object} array the lens of the array
+     * @param {*} value
+     * @param {number} index 0-based
+     */
+    insertIntoArray(array, value, index) {
+      array.insert(value, index);
+      this.structureChanged();
+    }
+
+    /**
      * Writes the value of the node or lens of a model item. What was below the node is gone then,
      * and so are the items of it. The model is not updated.
      *
