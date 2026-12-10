@@ -73,12 +73,6 @@ class FxDelete extends AbstractAction {
     );
     const { removed: removedNodes, refused } = this.getModel().deleteNodes(nodes);
     refused.forEach(node => this._warnReadonly(node));
-    removedNodes.forEach(node => {
-      // keep Fore’s change signaling (helps recalculation / refresh)
-      try {
-        if (node.localName) fore?.signalChangeToElement?.(node.localName);
-      } catch (_e) {}
-    });
     const parent =
       removedNodes.length === 0 ? null : parents.get(removedNodes[removedNodes.length - 1]);
 
@@ -86,11 +80,6 @@ class FxDelete extends AbstractAction {
       // delete failed (eg readonly) => no refresh requested by tests
       return [];
     }
-
-    // also signal parent changed
-    try {
-      if (parent?.localName) fore?.signalChangeToElement?.(parent.localName);
-    } catch (_e) {}
 
     // Dispatch deleted event
     await Fore.dispatch(instance, 'deleted', {

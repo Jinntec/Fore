@@ -6,8 +6,9 @@ import '../index.js';
 /**
  * Phase 2 — structural-change consumer.
  *
- * Structural producers (fx-insert, fx-delete, fx-append, fx-setattribute) call
- * signalChangeToElement(localName). The partial-refresh path consumes those signals
+ * The model reports the local names of the elements structural producers (fx-insert, fx-delete,
+ * fx-append, fx-setattribute) inserted, removed or inserted into (`structureNames` of the
+ * changeset). The partial-refresh path consumes those names
  * and refreshes [ref] elements whose expressions may be affected
  * (DependentXPathQueries.isInvalidatedByChildlistChanges). This covers changes that
  * node-level observation cannot see: deleted rows and attributes that did not exist
@@ -48,7 +49,7 @@ describe('structural change tracking', () => {
   it('updates an aggregate fx-output when fx-setattribute creates a new attribute', async () => {
     // The predicate reads @keep, but no item carries the attribute yet — the facade
     // only reports existing attributes, so no observer covers the future attribute
-    // node. Only the structural signal from fx-setattribute reaches the output.
+    // node. Only the structural change reported by fx-setattribute reaches the output.
     // concat() keeps the nodeset truthy when the count is 0 (a bare numeric 0 result
     // is collapsed to null by evalInContext and marks the output nonrelevant).
     const el = await fixtureSync(html`
@@ -120,7 +121,7 @@ describe('structural change tracking', () => {
     await waitUntil(() => String(output.value) === '3', 'aggregate output updates after insert');
   });
 
-  it('consumes pending structural signals so they do not leak into later refreshes', async () => {
+  it('consumes the structural changes so they do not leak into later refreshes', async () => {
     const el = await fixtureSync(html`
       <fx-fore>
         <fx-model>
@@ -149,6 +150,6 @@ describe('structural change tracking', () => {
     const output = el.querySelector('#kept');
     await waitUntil(() => String(output.value) === '0 kept', 'aggregate output updates');
 
-    expect(el._localNamesWithChanges.size, 'signal set drained').to.equal(0);
+    expect(el.getModel().takeChanges().structureNames, 'changes drained').to.deep.equal([]);
   });
 });

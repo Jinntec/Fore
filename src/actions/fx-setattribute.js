@@ -83,7 +83,7 @@ export default class FxSetattribute extends AbstractAction {
     const added = !mi.node.hasAttribute(attrName);
     mi.node.setAttribute(attrName, value);
     const model = this.getModel();
-    if (added) model.structureChanged(mi.node);
+    if (added) model.structureChanged([mi.node]);
     const attribute = mi.node.getAttributeNode(attrName);
     const item =
       model.getModelItem(attribute) ??
@@ -91,10 +91,6 @@ export default class FxSetattribute extends AbstractAction {
     model.addChanged(item);
     this.needsUpdate = true;
     item.notify();
-    // On first-time attribute creation the ModelItem has no observers yet (no ref
-    // could have read a nonexistent attribute), so notify() alone reaches nobody.
-    // Signal a structural change so refs matching the owner element re-evaluate.
-    this.getOwnerForm().signalChangeToElement(mi.node.localName);
   }
 
   /** The attribute name: `name` as written, with every `{expr}` replaced by its string value. */

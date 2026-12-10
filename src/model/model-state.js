@@ -339,12 +339,15 @@ export const withModelState = Base =>
      * model items follow their nodes at once. What the binds select, and with it the facets of new
      * nodes, follows with the rebuild of the next recalculation: so once for a block of actions.
      *
-     * @param {...(Node|object|null|undefined)} parents the nodes (or JSON objects) that nodes were
+     * @param {(Node|object|null|undefined)[]} [parents] the nodes (or JSON objects) that nodes were
      *   inserted into or removed from. Without any, every facet is checked again.
+     * @param {(Node|object|null|undefined)[]} [changedNodes] the nodes that were inserted or removed
      */
-    structureChanged(...parents) {
+    structureChanged(parents = [], changedNodes = []) {
       withCachedPositions(() => this._renumber());
-      this.changes.restructure();
+      this.changes.restructure(
+        [...parents, ...changedNodes].map(node => node?.localName).filter(Boolean),
+      );
       if (this.binds.length === 0) return;
       this.needsRebuild = true;
       // Which facets can be different is known if the callers tell where nodes came or went
@@ -911,7 +914,7 @@ export const withModelState = Base =>
 
       if (removed.length !== 0) {
         // JSON members are not read through a facade: everything has to be computed
-        if (lenses.length === 0) this.structureChanged(...parents);
+        if (lenses.length === 0) this.structureChanged(parents, removed);
         else this.structureChanged();
       }
       return { removed, refused };

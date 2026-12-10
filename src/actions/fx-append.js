@@ -122,9 +122,7 @@ class FxAppend extends AbstractAction {
     const data = this._generateInstance(templ.content, rootNode);
     // console.log('_dataFromTemplate DATA', data);
     inscope.appendChild(data);
-    this.getModel().structureChanged(inscope);
-    parentForm.signalChangeToElement(inscope.localName);
-    parentForm.signalChangeToElement(data.localName);
+    this.getModel().structureChanged([inscope], [data]);
 
     const instanceId = XPathUtil.resolveInstance(this, this.ref);
     const inst = this.getModel().getInstance(instanceId);

@@ -426,7 +426,7 @@ class HeadlessModel extends withModelState(Object) {
       { ...spec, position, keepValues },
       { instance, scope, root, nodes, reference },
     );
-    if (into) this.structureChanged(into);
+    if (into) this.structureChanged([into]);
     return !!into;
   }
 

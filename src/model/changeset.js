@@ -28,6 +28,9 @@
  *   because nodes were inserted or removed before it (`move`, `from` the old `path`), and which
  *   appeared (`add`, with their value). A client applies them in this order, and all moves at once:
  *   one item may move to where another one was. `values` and `states` use the new paths.
+ * @property {string[]} structureNames the local names of the elements nodes were inserted into or
+ *   removed from, and of those inserted or removed: what a ref which matches child nodes by name may
+ *   have to be evaluated again for
  * @property {boolean} restructured whether nodes were inserted, removed or moved somewhere in the
  *   data, also those without a model item: `structure` only knows model items. A client which shows
  *   nodes as rows (a repeat) looks for what to add or remove when this is true
@@ -68,6 +71,8 @@ export class ChangeRecorder {
     this._born = new Set();
     this._sweep = false;
     this._restructured = false;
+    /** @type {Set<string>} */
+    this._structureNames = new Set();
     /** the states as of the last changeset that listed the item */
     this._reported = new WeakMap();
   }
@@ -133,9 +138,13 @@ export class ChangeRecorder {
     if (!this._moved.has(item)) this._moved.set(item, from);
   }
 
-  /** nodes were inserted, removed or moved, see `Changeset.restructured` */
-  restructure() {
+  /**
+   * nodes were inserted, removed or moved, see `Changeset.restructured`
+   * @param {Iterable<string>} [names] the local names of the nodes involved
+   */
+  restructure(names = []) {
     this._restructured = true;
+    for (const name of names) this._structureNames.add(name);
   }
 
   /** items appeared which may inherit states: the next changeset has to look at all of them */
@@ -181,9 +190,11 @@ export class ChangeRecorder {
       values: [],
       states: [],
       structure: [],
+      structureNames: [...this._structureNames],
       restructured: this._restructured,
     };
     this._restructured = false;
+    this._structureNames.clear();
     const listed = new Set();
     let sweep = this._sweep;
     this._sweep = false;

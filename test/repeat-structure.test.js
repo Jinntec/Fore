@@ -48,7 +48,7 @@ describe('repeats follow the structure the model reports', () => {
     const row = data.ownerDocument.createElementNS(data.namespaceURI, 'row');
     row.innerHTML = '<n>4</n>';
     data.insertBefore(row, data.querySelector('row'));
-    model.structureChanged(data);
+    model.structureChanged([data]);
     await el.refresh();
     expect(values(el)).to.deep.equal(['4', '1', '2', '3']);
   });

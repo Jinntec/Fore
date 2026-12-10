@@ -595,8 +595,6 @@ export class FxInsert extends AbstractAction {
         insertLocationNode = this._getOrCreateParentOfEmptyTarget(context);
         if (this._refuseReadonly(insertLocationNode)) return [];
         insertLocationNode.appendChild(originSequenceClone);
-        fore.signalChangeToElement(insertLocationNode.localName);
-        fore.signalChangeToElement(originSequenceClone.localName);
         index = 1;
       } else if (!inscope && this.getOwnerForm().createNodes) {
         const repeat = this.getOwnerForm().querySelector(this.origin);
@@ -640,25 +638,17 @@ export class FxInsert extends AbstractAction {
 
       if (this.position && this.position === 'before') {
         insertLocationNode.parentNode.insertBefore(originSequenceClone, insertLocationNode);
-        fore.signalChangeToElement(insertLocationNode.parentNode.localName);
-        fore.signalChangeToElement(originSequenceClone.localName);
       }
 
       if (this.position && this.position === 'after') {
         index += 1;
         if (this.hasAttribute('context') && this.hasAttribute('ref')) {
           inscope.append(originSequenceClone);
-          fore.signalChangeToElement(insertLocationNode.localName);
-          fore.signalChangeToElement(originSequenceClone.localName);
         } else if (this.hasAttribute('context')) {
           index = 1;
           insertLocationNode.prepend(originSequenceClone);
-          fore.signalChangeToElement(insertLocationNode.localName);
-          fore.signalChangeToElement(originSequenceClone.localName);
         } else {
           insertLocationNode.insertAdjacentElement('afterend', originSequenceClone);
-          fore.signalChangeToElement(insertLocationNode.localName);
-          fore.signalChangeToElement(originSequenceClone.localName);
         }
       }
     }
@@ -677,10 +667,13 @@ export class FxInsert extends AbstractAction {
 
     // adding the node changed the children of its parent, besides where it was put
     this.getModel().structureChanged(
-      originSequenceClone?.parentNode ?? originSequenceClone?.ownerElement,
-      insertLocationNode,
-      insertLocationNode?.parentNode,
-      ...this._ancestorsUpTo(originSequenceClone, this._createdBelow),
+      [
+        originSequenceClone?.parentNode ?? originSequenceClone?.ownerElement,
+        insertLocationNode,
+        insertLocationNode?.parentNode,
+        ...this._ancestorsUpTo(originSequenceClone, this._createdBelow),
+      ],
+      [originSequenceClone],
     );
     this._createdBelow = null;
 

@@ -364,7 +364,6 @@ export class FxFore extends HTMLElement {
     // this.mergePartial = this.hasAttribute('merge-partial')? true:false;
     this.mergePartial = false;
     this.createNodes = this.hasAttribute('create-nodes') ? true : false;
-    this._localNamesWithChanges = new Set();
     this.setAttribute('role', 'form'); // set aria role
     this._pendingRefresh = false;
 
@@ -971,17 +970,6 @@ export class FxFore extends HTMLElement {
   }
 
   /**
-   * Signal something happened with an element with the given local name. This will be used in the
-   * next (non-forceful) refresh to detect whether a component (usually a repeat) should update
-   *
-   * @param {string} localNameOfElement
-   */
-  signalChangeToElement(localNameOfElement) {
-    if (typeof localNameOfElement !== 'string' || !localNameOfElement) return;
-    this._localNamesWithChanges.add(localNameOfElement);
-  }
-
-  /**
    * Raise a flag that there might be new template expressions under some node. This happens with
    * repeats updating (new repeat items can have new template expressions) or switches changing their case (new case = new raw HTML)
    *
@@ -1120,9 +1108,6 @@ export class FxFore extends HTMLElement {
       if (isFullRefresh) {
         performance.mark('force-refresh-start');
         console.log('🔄 🔴🔴🔴 ### full refresh() on ', this);
-        // A full refresh re-evaluates every ref anyway — pending structural-change
-        // signals are consumed by it.
-        this._localNamesWithChanges.clear();
         await Fore.refreshChildren(this, force);
         performance.mark('force-refresh-end');
         performance.measure('force-refresh', 'force-refresh-start', 'force-refresh-end');
@@ -1133,7 +1118,7 @@ export class FxFore extends HTMLElement {
         // rows follow the nodes the model says came, went or moved
         if (changes?.structure?.length || changes?.restructured) this._refreshRepeatsOfStructure();
         const variableConsumerRefreshes = this._refreshUIVariables();
-        const structuralConsumerRefreshes = this._refreshStructuralDependents();
+        const structuralConsumerRefreshes = this._refreshStructuralDependents(changes);
         await this._processBatchedNotifications(changes);
         const consumerRefreshes = [...variableConsumerRefreshes, ...structuralConsumerRefreshes];
         if (consumerRefreshes.length > 0) {
@@ -1304,9 +1289,9 @@ export class FxFore extends HTMLElement {
   }
 
   /**
-   * Consumes the structural-change signals produced by fx-insert/fx-delete/fx-append/
-   * fx-setattribute (signalChangeToElement). Elements whose ref expressions may be
-   * affected by child-list changes to nodes with the signalled local names are
+   * Consumes the names of the elements the model reports to have been inserted, removed or inserted
+   * into (`changes.structureNames`). Elements whose ref expressions may be
+   * affected by child-list changes to nodes with those local names are
    * refreshed — this catches refs that hold no observer on the changed node itself
    * (e.g. a count() over rows that were inserted or deleted, or an attribute that
    * did not exist when the ref was last evaluated).
@@ -1317,13 +1302,13 @@ export class FxFore extends HTMLElement {
    * Synchronous by design, like _refreshUIVariables — returns the consumer refresh()
    * promises for the caller to await after the batched-notification drain.
    *
+   * @param {import('./model/changeset.js').Changeset} [changes]
    * @returns {Promise[]}
    * @private
    */
-  _refreshStructuralDependents() {
-    if (this._localNamesWithChanges.size === 0) return [];
-    const changedNames = Array.from(this._localNamesWithChanges);
-    this._localNamesWithChanges.clear();
+  _refreshStructuralDependents(changes) {
+    const changedNames = changes?.structureNames;
+    if (!changedNames?.length) return [];
 
     const refreshPromises = [];
     this.querySelectorAll('[ref]').forEach(el => {

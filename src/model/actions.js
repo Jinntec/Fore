@@ -224,7 +224,7 @@ class Run {
     }
     if (model.refuseReadonly(element, action.ref ?? '')) return;
     element.setAttribute(name, value);
-    model.structureChanged(element);
+    model.structureChanged([element]);
     this.dirty = true;
   }
 }
