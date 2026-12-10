@@ -92,11 +92,6 @@ function emptiedJson(value) {
   return '';
 }
 
-const copyOf = value =>
-  typeof structuredClone === 'function'
-    ? structuredClone(value)
-    : JSON.parse(JSON.stringify(value));
-
 class DefinedBind {
   constructor(definition, model, parent = null) {
     this.model = model;
@@ -404,7 +399,7 @@ class HeadlessModel extends withModelState(Object) {
     }
     const written = typeof value === 'function' ? value(item.value) : value;
     const next = item.lens ? written : String(written);
-    this.noteWritten(item);
+    this.nodeWritten(item);
     if (item.value === next) return false;
 
     // attributes have no children
@@ -512,9 +507,9 @@ class HeadlessModel extends withModelState(Object) {
       if (!array || !Array.isArray(array.value)) return fail(`'${ref}' selects no array`);
       if (this.isReadonly(array)) return fail(`'${ref}' is readonly and cannot be inserted into`);
       let value;
-      if (origin !== undefined) value = copyOf(origin);
+      if (origin !== undefined) value = structuredClone(origin);
       else if (array.value.length === 0) value = {};
-      else value = keepValues ? copyOf(array.value.at(-1)) : emptiedJson(array.value.at(-1));
+      else value = keepValues ? structuredClone(array.value.at(-1)) : emptiedJson(array.value.at(-1));
       if (spec.at !== undefined && reference === array) {
         const base = Math.min(Math.max(Number(spec.at) - 1, 0), array.value.length);
         at = position === 'before' ? base : Math.min(base + 1, array.value.length);

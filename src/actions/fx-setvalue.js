@@ -90,7 +90,7 @@ export default class FxSetvalue extends AbstractAction {
     // Check if current node is a JSONNode
     const node = Array.isArray(item.node) ? item.node[0] : item.node;
 
-    this.getModel().noteWritten(item);
+    this.getModel().nodeWritten(item);
 
     if (item.value !== newVal) {
       if (item.readonly) {

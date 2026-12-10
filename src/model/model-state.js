@@ -95,6 +95,8 @@ export const withModelState = Base =>
       this._refsNow = new Map();
       this._refsBefore = new Map();
       this._keepReferences = false;
+      /** the items of the model before the running rebuild, see startRebuild() */
+      this._previousModelItems = [];
       /** whether the next computation is of `_structureSeeds` and `changed` only, also if empty */
       this._selective = false;
       /** @type {Set<string>} facets that gained a dependency while being computed */
@@ -167,7 +169,7 @@ export const withModelState = Base =>
       // direct reference to their ModelItem, they wouldn't error - they'd just stop being
       // recalculated/notified forever (see fx-update-orphans-control.html). Reclaim any
       // such item whose backing node is still part of its instance.
-      this._previousModelItems?.forEach(mi => {
+      this._previousModelItems.forEach(mi => {
         if (!mi.isSynthetic || !this._isUnclaimed(mi)) return;
         // XML items need their node. JSON items are backed by a lens (no node): without this they
         // were dropped on every rebuild, leaving controls on a JSON instance (eg. the language
@@ -182,7 +184,7 @@ export const withModelState = Base =>
       });
 
       // An item of a bind which no longer selects its node stays, without facets: controls hold it
-      this._previousModelItems?.forEach(mi => {
+      this._previousModelItems.forEach(mi => {
         if (mi.isSynthetic || !this._isUnclaimed(mi)) return;
         const target = targetOf(mi);
         if (!target || !this._isInData(target, mi.instanceId)) return;
@@ -194,7 +196,7 @@ export const withModelState = Base =>
       // Drop remaining unused previous ModelItems (not re-registered this rebuild)
       this._prevModelItemsByPath = null;
       this._prevModelItemsByKey = null;
-      this._previousModelItems = null;
+      this._previousModelItems = [];
     }
 
     /** whether a previous item has not been taken over, and no other one stands for its node */
@@ -329,13 +331,16 @@ export const withModelState = Base =>
     }
 
     _selectionOutdated() {
-      return !!this.predicateBinds?.some(bind => bind.selectsOtherNodes());
+      return !!this.predicateBinds.some(bind => bind.selectsOtherNodes());
     }
 
     /**
      * To be called after nodes were inserted into or removed from instance data. The paths of the
      * model items follow their nodes at once. What the binds select, and with it the facets of new
      * nodes, follows with the rebuild of the next recalculation: so once for a block of actions.
+     *
+     * @param {...(Node|object|null|undefined)} parents the nodes (or JSON objects) that nodes were
+     *   inserted into or removed from. Without any, every facet is checked again.
      */
     structureChanged(...parents) {
       withCachedPositions(() => this._renumber());
@@ -1195,12 +1200,12 @@ export const withModelState = Base =>
     }
 
     /** a value written by a client stays: `initial` does not replace it later */
-    noteWritten(modelItem) {
+    nodeWritten(modelItem) {
       if (this.inited) this._initialDone.add(modelItem);
     }
 
     addChanged(modelItem) {
-      this.noteWritten(modelItem);
+      this.nodeWritten(modelItem);
       if (this.inited) {
         this.changed.push(modelItem);
       }

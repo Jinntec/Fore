@@ -1,8 +1,0 @@
-{
-  "name": "fore-model-spike",
-  "private": true,
-  "type": "module",
-  "dependencies": {
-    "slimdom": "^4.3.5"
-  }
-}
