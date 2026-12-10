@@ -1,4 +1,5 @@
 import { Fore } from './fore.js';
+import { relevantCopy } from './model/relevance.js';
 
 export class Relevance {
   static handleRelevance(boundElement) {
@@ -15,103 +16,21 @@ export class Relevance {
     }
   }
 
+  /**
+   * The relevant part of the data a submission sends, see `relevantCopy()`.
+   *
+   * @param {import('./fx-submission.js').FxSubmission} element
+   * @param {string} type the type of the instance
+   * @returns {Node|null} null if nothing is relevant
+   */
   static selectRelevant(element, type) {
-    // console.log('selectRelevant', type);
     switch (type) {
       case 'html':
       case 'xml':
-        return Relevance._relevantXmlNodes(element);
+        return relevantCopy(element.getModel(), element.nodeset, element.nonrelevant);
       default:
         console.warn(`relevance selection not supported for type:${element.type}`);
         return element.nodeset;
     }
-  }
-
-  static _relevantXmlNodes(element) {
-    // ### no relevance selection - current nodeset is used 'as-is'
-    const nonrelevant = element.getAttribute('nonrelevant');
-    if (nonrelevant === 'keep') {
-      return element.nodeset;
-    }
-
-    // first check if nodeset of submission is relevant - otherwise bail out
-    const mi = element.getModel().getModelItem(element.nodeset);
-    if (mi && !mi.relevant) return null;
-
-    const { nodeset } = element;
-    if (
-      nodeset.children.length === 0 &&
-      !nodeset.attributes?.length &&
-      Relevance._isRelevant(element, nodeset)
-    ) {
-      return nodeset;
-    }
-
-    const root = nodeset.cloneNode(false);
-    // of the root's own attributes only those which are not relevant are touched
-    Array.from(nodeset.attributes ?? []).forEach(attr => {
-      if (element.getModel().getModelItem(attr)?.relevant !== false) return;
-      const copy = root.getAttributeNodeNS(attr.namespaceURI, attr.localName);
-      if (element.nonrelevant === 'empty') copy.value = '';
-      else root.removeAttributeNode(copy);
-    });
-    return Relevance._filterRelevant(element, element.nodeset, root);
-  }
-
-  static _filterRelevant(element, node, result) {
-    const { childNodes } = node;
-    Array.from(childNodes).forEach(n => {
-      if (Relevance._isRelevant(element, n)) {
-        const clone = n.cloneNode(false);
-        result.appendChild(clone);
-        const { attributes } = n;
-        if (attributes) {
-          Array.from(attributes).forEach(attr => {
-            if (element.nonrelevant === 'empty' && !Relevance._isRelevant(element, attr)) {
-              clone.setAttribute(attr.nodeName, '');
-            } else if (Relevance._isRelevant(element, attr)) {
-              clone.setAttribute(attr.nodeName, attr.value);
-            } else {
-              // if (element.nonrelevant === 'empty') {
-              //   clone.setAttribute(attr.nodeName, '');
-              // } else{
-              clone.removeAttribute(attr.nodeName);
-              // }
-            }
-            /*
-            if (Relevance._isRelevant(element, attr)) {
-              clone.setAttribute(attr.nodeName, attr.value);
-            } else if (element.nonrelevant === 'empty') {
-              clone.setAttribute(attr.nodeName, '');
-            } else {
-              clone.removeAttribute(attr.nodeName);
-            }
-*/
-          });
-        }
-        return Relevance._filterRelevant(element, n, clone);
-      }
-      return null;
-    });
-    return result;
-  }
-
-  static _isRelevant(element, node) {
-    const mi = element.getModel().getModelItem(node);
-
-    // ### remove empty attributes as these usually are not expected in most XML languages.
-    if (node.nodeType === Node.ATTRIBUTE_NODE && node.nodeValue === '') {
-      return false;
-    }
-    // ### no modelItem means no constraints
-    if (!mi) {
-      return true;
-    }
-    // ### modelItem 'relevant' is defined and 'true'
-    if (mi.relevant) {
-      return true;
-    }
-
-    return false;
   }
 }
