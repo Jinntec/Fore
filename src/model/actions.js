@@ -222,10 +222,7 @@ class Run {
       this.dirty = model._setValue('.', value, existing) || this.dirty;
       return;
     }
-    if (model.isReadonly(element)) {
-      model._errors.push({ expr: action.ref ?? '', message: 'the data is readonly' });
-      return;
-    }
+    if (model.refuseReadonly(element, action.ref ?? '')) return;
     element.setAttribute(name, value);
     model.structureChanged(element);
     this.dirty = true;

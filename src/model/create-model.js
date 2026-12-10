@@ -393,10 +393,7 @@ class HeadlessModel extends withModelState(Object) {
       item = this.itemOf(node, ref);
       this.changes.born(item);
     }
-    if (item.readonly) {
-      this._errors.push({ expr: ref, message: `'${ref}' is readonly and cannot be written to` });
-      return false;
-    }
+    if (this.refuseReadonly(node, ref)) return false;
     const written = typeof value === 'function' ? value(item.value) : value;
     const next = item.lens ? written : String(written);
     this.nodeWritten(item);
@@ -505,7 +502,7 @@ class HeadlessModel extends withModelState(Object) {
         at = Array.isArray(array.value) ? array.value.length : 0;
       }
       if (!array || !Array.isArray(array.value)) return fail(`'${ref}' selects no array`);
-      if (this.isReadonly(array)) return fail(`'${ref}' is readonly and cannot be inserted into`);
+      if (this.refuseReadonly(array, ref, 'inserted into')) return false;
       let value;
       if (origin !== undefined) value = structuredClone(origin);
       else if (array.value.length === 0) value = {};
@@ -531,7 +528,7 @@ class HeadlessModel extends withModelState(Object) {
       return fail('nodes cannot be inserted next to an attribute');
     }
     if (!parent) return fail(`'${ref}' selects no place to insert at`);
-    if (this.isReadonly(parent)) return fail(`'${ref}' is readonly and cannot be inserted into`);
+    if (this.refuseReadonly(parent, ref, 'inserted into')) return false;
     const copy = parent.ownerDocument.importNode(source, true);
     if (origin === undefined && !keepValues) emptied(copy);
     if (!reference) parent.appendChild(copy);

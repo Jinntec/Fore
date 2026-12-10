@@ -530,6 +530,17 @@ export default class AbstractControl extends UIElement {
     return this.hasAttribute('readonly');
   }
 
+  /**
+   * Whether the user's input must be dropped: the bound data is readonly.
+   * @returns {boolean}
+   */
+  _refuseReadonlyInput() {
+    const modelItem = this.getModelItem();
+    if (!modelItem?.readonly) return false;
+    console.warn('attempt to change readonly node', modelItem);
+    return true;
+  }
+
   isEnabled() {
     return !this.hasAttribute('nonrelevant');
   }

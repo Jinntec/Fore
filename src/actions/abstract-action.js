@@ -582,14 +582,18 @@ export class AbstractAction extends ForeElementMixin {
   /**
    * XForms: actions have no effect on readonly data. Only `calculate` writes to it.
    *
-   * @param {Node|object|import('../modelitem.js').ModelItem} target the node or JSON lens to be
-   *   changed or inserted into
+   * @param {Node|object} target the node or JSON lens to be changed or inserted into
    * @returns {boolean} true if `target` is readonly: nothing must be changed then
    */
   _refuseReadonly(target) {
     if (!target || !this.getModel()?.isReadonly(target)) return false;
-    console.warn(`${this.localName}: the data is readonly, nothing is changed`, this, target);
+    this._warnReadonly(target);
     return true;
+  }
+
+  /** @param {Node|object} target the readonly node or JSON lens that was left alone */
+  _warnReadonly(target) {
+    console.warn(`${this.localName}: the data is readonly, nothing is changed`, this, target);
   }
 
   /**

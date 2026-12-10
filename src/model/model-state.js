@@ -1231,6 +1231,21 @@ export const withModelState = Base =>
     }
 
     /**
+     * The one place where a write to readonly data is refused: records the error and tells the
+     * caller to leave the data alone.
+     *
+     * @param {Node|object} target the node or JSON lens to be written to or inserted into
+     * @param {string} expr the expression the target was selected with, for the message
+     * @param {string} [change] what was about to happen
+     * @returns {boolean} true if `target` is readonly: nothing must be changed then
+     */
+    refuseReadonly(target, expr, change = 'written to') {
+      if (!this.isReadonly(target)) return false;
+      this._errors.push({ expr, message: `'${expr}' is readonly and cannot be ${change}` });
+      return true;
+    }
+
+    /**
      * Find a ModelItem by exact node or path
      * @param {Node|string} nodeOrPath
      * @returns {ModelItem|null}

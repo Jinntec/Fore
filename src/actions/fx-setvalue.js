@@ -93,10 +93,7 @@ export default class FxSetvalue extends AbstractAction {
     this.getModel().nodeWritten(item);
 
     if (item.value !== newVal) {
-      if (item.readonly) {
-        console.warn('fx-setvalue: the data is readonly, nothing is changed', this, item);
-        return;
-      }
+      if (this._refuseReadonly(item.lens ?? node)) return;
 
       const path = Fore.getDomNodeIndexString(node);
       const ev = this.event;
