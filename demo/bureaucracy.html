@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, minimum-scale=1, initial-scale=1, user-scalable=yes" name="viewport"/>
+
+    <title>Permit 42/7b</title>
+
+    <link href="../resources/vars.css" rel="stylesheet">
+    <link href="../resources/fore.css" rel="stylesheet">
+    <link href="../resources/demo.css" rel="stylesheet">
+
+    <style>
+        .office {
+            display: block;
+            margin-top: 1.5rem;
+            font-family: 'Courier New', monospace;
+        }
+        .office fx-repeatitem {
+            display: block;
+            background: none;
+            outline: none;
+        }
+        .office .queue {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+            padding: 0.75rem 1rem;
+            background: #2b2b2b;
+            color: #ff6b4a;
+            border-radius: 6px;
+            font-size: 1.1rem;
+        }
+        .office .queue b {
+            font-size: 1.6rem;
+        }
+        .office .queue .yours {
+            color: #ffd166;
+        }
+        .office .counters {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+            gap: 1rem;
+            margin: 1rem 0;
+        }
+        .office .counter {
+            height: 100%;
+            box-sizing: border-box;
+            padding: 0.75rem 1rem;
+            background: #f2efe6;
+            border: 1px solid #cfc7b0;
+            border-radius: 6px;
+        }
+        .office .counter.basement {
+            background: #e3e0ff;
+            border-color: #9b94e0;
+        }
+        .office .counter h3 {
+            margin: 0 0 0.5rem 0;
+            font-size: 1rem;
+        }
+        .office .counter p {
+            margin: 0.25rem 0;
+            font-size: 0.85rem;
+        }
+        .office button {
+            font-family: inherit;
+            cursor: pointer;
+            padding: 0.3rem 0.8rem;
+        }
+        .office .folder {
+            padding: 0.75rem 1rem;
+            border: 2px dashed #b9a77a;
+            border-radius: 6px;
+        }
+        .office .folder fx-repeatitem {
+            display: list-item;
+            margin-left: 1.5rem;
+        }
+        .office .granted {
+            font-size: 1.3rem;
+            color: #1b6e2a;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+<fore-corner href="../doc/demos.html" title="Back to Demos"></fore-corner>
+<div class="wrapper">
+
+    <h1>Permit 42/7b</h1>
+    <p>You need Permit 42/7b. Nobody knows what for. Take a number, wait until it is called, then go to a
+        counter. Each counter wants some documents and hands out another. Some of them want each other's.</p>
+    <p>No JavaScript: the office is an XML instance of counters with the documents they need and give,
+        the queue is an <code>fx-action</code> that loops with <code>while</code> and <code>delay</code>,
+        and whether a clerk helps you is an XPath <code>every … satisfies</code> over your folder.</p>
+
+    <fx-fore class="office">
+        <fx-model>
+            <fx-instance type="html">
+                <visit>
+                    <serving>37</serving>
+                    <ticket>0</ticket>
+                    <refusals>0</refusals>
+                    <folder></folder>
+                </visit>
+            </fx-instance>
+
+            <!-- the office: every <need> is met by any one of its <doc>s -->
+            <fx-instance id="office" type="html">
+                <office>
+                    <counter name="Counter 1 · Reception">
+                        <gives><doc>Form 12</doc></gives>
+                        <says>Here is Form 12, the Application to Apply. Fill it in on the back. In blue ink.</says>
+                    </counter>
+                    <counter name="Counter 2 · Identity">
+                        <need><doc>Form 12</doc></need>
+                        <gives><doc>Stamp of Identity</doc></gives>
+                        <says>You are who you say you are. Here is a stamp that says so.</says>
+                    </counter>
+                    <counter name="Counter 3 · Residence">
+                        <need><doc>Stamp of Identity</doc></need>
+                        <need><doc>Receipt of Fee</doc><doc>Form 0</doc></need>
+                        <gives><doc>Certificate of Residence</doc></gives>
+                        <says>You live where you live. Certified.</says>
+                    </counter>
+                    <counter name="Counter 4 · Cashier">
+                        <need><doc>Certificate of Residence</doc></need>
+                        <gives><doc>Receipt of Fee</doc></gives>
+                        <says>That will be 42 Thalers. Thank you. Here is your receipt.</says>
+                    </counter>
+                    <counter name="Counter 5 · Permits">
+                        <need><doc>Stamp of Identity</doc></need>
+                        <need><doc>Certificate of Residence</doc></need>
+                        <need><doc>Receipt of Fee</doc></need>
+                        <gives><doc>Permit 42/7b</doc></gives>
+                        <says>Permit 42/7b. Valid until yesterday. Next!</says>
+                    </counter>
+                    <counter name="Room 0 · Basement" basement="true">
+                        <gives><doc>Form 0</doc></gives>
+                        <says>Ah, the residence and the fee. Everybody ends up down here. Form 0 exempts you from
+                            requirements that require each other. Do not tell anyone.</says>
+                    </counter>
+                </office>
+            </fx-instance>
+
+            <fx-instance id="clerk" type="html">
+                <lines>
+                    <line>That is not my department.</line>
+                    <line>Did you take a number? Oh, you did. Well, it is still missing something.</line>
+                    <line>We close in five minutes. We always close in five minutes.</line>
+                    <line>Have you tried the other counter?</line>
+                    <line>I am on my break. I have been on my break since 1987.</line>
+                </lines>
+            </fx-instance>
+        </fx-model>
+
+        <div class="queue">
+            <span>Now serving <b>{serving}</b></span>
+            <span class="yours">{if (ticket = 0) then 'You have no number' else concat('Your number: ', ticket)}</span>
+            <fx-trigger>
+                <button>Take a number</button>
+                <fx-message appearance="banner" duration="10000" if="ticket != 0">You already have a number. Please wait like everybody else.</fx-message>
+                <fx-action if="ticket = 0">
+                    <fx-setvalue ref="ticket" value="instance()/serving + 3 + floor(random-number-generator()?number * 4)"></fx-setvalue>
+                    <fx-action while="instance()/serving lt instance()/ticket" delay="350">
+                        <fx-setvalue ref="serving" value="instance()/serving + 1"></fx-setvalue>
+                    </fx-action>
+                </fx-action>
+            </fx-trigger>
+        </div>
+
+        <fx-repeat class="counters" ref="instance('office')/counter[not(@basement) or instance()/refusals ge 3]">
+            <template>
+                <div class="counter {if (@basement) then 'basement' else ''}">
+                    <h3>{@name}</h3>
+                    <p>Needs: {if (exists(need)) then string-join(need/string-join(doc, ' or '), ', ') else 'nothing'}</p>
+                    <p>Gives: {gives/doc}</p>
+                    <fx-trigger>
+                        <button>Approach the counter</button>
+                        <fx-message appearance="banner" duration="10000" if="instance()/ticket = 0">Take a number first. Everybody takes a number.</fx-message>
+                        <fx-message appearance="banner" duration="10000" if="instance()/ticket != 0 and instance()/serving lt instance()/ticket">Your number has not been called yet. Sit down.</fx-message>
+
+                        <fx-action if="instance()/ticket != 0 and instance()/serving ge instance()/ticket">
+                            <fx-setvalue ref="instance()/ticket" value="0"></fx-setvalue>
+
+                            <fx-action if="every $n in need satisfies $n/doc = instance()/folder/doc">
+                                <fx-message appearance="banner" duration="10000">{normalize-space(says)}</fx-message>
+                                <fx-insert if="not(gives/doc = instance()/folder/doc)"
+                                           context="instance()/folder" ref="instance()/folder/doc"
+                                           origin="gives/doc" position="last"></fx-insert>
+                            </fx-action>
+
+                            <fx-action if="some $n in need satisfies not($n/doc = instance()/folder/doc)">
+                                <fx-message appearance="banner" duration="10000">{
+                                    concat('Missing: ',
+                                           string-join(need[not(doc = instance()/folder/doc)]/string-join(doc, ' or '), ', '),
+                                           '. ',
+                                           instance('clerk')/line[xs:integer(instance()/refusals) mod 5 + 1])
+                                }</fx-message>
+                                <fx-setvalue ref="instance()/refusals" value="instance()/refusals + 1"></fx-setvalue>
+                            </fx-action>
+                        </fx-action>
+                    </fx-trigger>
+                </div>
+            </template>
+        </fx-repeat>
+
+        <div class="folder">
+            <strong>Your folder</strong>
+            <fx-repeat ref="folder/doc">
+                <template>{.}</template>
+            </fx-repeat>
+            <p>{if (empty(folder/doc)) then 'Empty. Like your schedule, apparently.' else ''}</p>
+        </div>
+
+        <p class="granted">{if (folder/doc = 'Permit 42/7b') then 'Permit 42/7b granted. Please frame it.' else ''}</p>
+        <p>{if (refusals ge 3 and not(folder/doc = 'Form 0')) then 'Somebody mentions a room in the basement.' else ''}</p>
+    </fx-fore>
+
+</div>
+<script type="module" src="./demo.js"></script>
+</body>
+</html>

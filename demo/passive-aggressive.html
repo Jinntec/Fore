@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, minimum-scale=1, initial-scale=1, user-scalable=yes" name="viewport"/>
+
+    <title>The Passive-Aggressive Form</title>
+
+    <link href="../resources/vars.css" rel="stylesheet">
+    <link href="../resources/fore.css" rel="stylesheet">
+    <link href="../resources/demo.css" rel="stylesheet">
+
+    <style>
+        .pa {
+            display: block;
+            max-width: 32rem;
+            margin-top: 1.5rem;
+            padding: 1.5rem 2rem 2rem;
+            background: #fffdf7;
+            border: 1px solid #e8dfc8;
+            border-radius: 8px;
+        }
+        .pa fx-control {
+            margin-bottom: 1rem;
+        }
+        .pa label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+        .pa input.widget[type='text'],
+        .pa input.widget[type='password'] {
+            width: 100%;
+            box-sizing: border-box;
+        }
+        .pa fx-control.terms {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.4rem;
+        }
+        .pa fx-control.terms label {
+            display: inline;
+            margin: 0;
+            font-weight: normal;
+        }
+        .pa fx-control.terms fx-alert {
+            flex-basis: 100%;
+        }
+        .pa fx-alert {
+            color: #b3261e;
+            font-style: italic;
+        }
+        /* once a submit has failed, tell the user about every field, not only the visited ones */
+        .pa.submit-validation-failed fx-control[invalid] fx-alert {
+            display: block;
+        }
+        .pa .mood {
+            color: #6b5b3a;
+            font-style: italic;
+            min-height: 1.5rem;
+        }
+        .pa .dodge {
+            display: inline-block;
+            transition: transform 0.25s ease-out;
+        }
+        .pa .dodge button {
+            font-size: 1rem;
+            padding: 0.5rem 1.2rem;
+            cursor: pointer;
+        }
+        .pa .done {
+            color: #1b6e2a;
+            font-weight: 600;
+        }
+
+        /* the messages get louder: toasts are appended to the body, so page CSS styles them by level */
+        .toastify.sticky-message {
+            background: #e8a33d;
+            color: #222;
+            font-size: 1.1rem;
+        }
+        .toastify.error {
+            background: #d93025;
+            color: white;
+            font-size: 1.3rem;
+            font-weight: bold;
+        }
+        .toastify.error.appearance-banner {
+            background: #b3261e;
+            font-size: 2rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            animation: shake 0.5s 2;
+        }
+        @keyframes shake {
+            0%, 100% { translate: 0; }
+            25% { translate: -12px; }
+            75% { translate: 12px; }
+        }
+    </style>
+</head>
+<body>
+<fore-corner href="../doc/demos.html" title="Back to Demos"></fore-corner>
+<div class="wrapper">
+
+    <h1>The Passive-Aggressive Form</h1>
+    <p>A sign-up form that takes your mistakes personally. Every failed submit makes it a little less
+        patient: the alerts get sharper, the messages louder, the password rules grow, and after a while the button would rather
+        not be clicked.</p>
+    <p>No JavaScript: the alerts are template expressions that pick a message by the number of failed
+        attempts, the password <code>constraint</code> reads the same counter, and the dodging button is an
+        attribute value template fed by <code>random-number-generator()</code>. The messages escalate through
+        the <code>fx-message</code> levels, from a toast to <code>sticky</code> to <code>error</code> with
+        <code>appearance="banner"</code>, and page CSS styles each level.</p>
+
+    <fx-fore class="pa">
+        <fx-model>
+            <fx-instance type="html">
+                <signup>
+                    <name></name>
+                    <email></email>
+                    <age></age>
+                    <password></password>
+                    <terms>false</terms>
+                </signup>
+            </fx-instance>
+
+            <!-- how the form feels about you -->
+            <fx-instance id="mood" type="html">
+                <mood>
+                    <attempts>0</attempts>
+                    <dx>0</dx>
+                    <dy>0</dy>
+                    <dodges>0</dodges>
+                    <done>false</done>
+                </mood>
+            </fx-instance>
+
+            <fx-bind ref="name" required="true()"></fx-bind>
+            <fx-bind ref="email" required="true()"
+                     constraint="matches(., '^[^@\s]+@[^@\s]+\.[a-zA-Z]{2,}$')"></fx-bind>
+            <fx-bind ref="age" required="true()"
+                     constraint=". castable as xs:integer and xs:integer(.) ge 0 and xs:integer(.) le 150"></fx-bind>
+            <!-- the rules get stricter with every failed attempt -->
+            <fx-bind ref="password" required="true()" constraint="
+                let $n := number(instance('mood')/attempts)
+                return string-length(.) ge 8
+                    and ($n lt 1 or matches(., '\d'))
+                    and ($n lt 2 or matches(., '[A-Z]'))
+                    and ($n lt 3 or matches(., '[^A-Za-z0-9]'))
+                    and ($n lt 4 or not(contains(lower-case(.), 'e')))"></fx-bind>
+            <fx-bind ref="terms" type="xs:boolean" constraint=". = 'true'"></fx-bind>
+
+            <fx-submission id="signup" url="#echo" method="post" replace="none">
+                <fx-action event="submit-error">
+                    <fx-setvalue ref="instance('mood')/attempts" value="instance('mood')/attempts + 1"></fx-setvalue>
+                    <!-- every failure a little louder: toast, sticky, red, red banner -->
+                    <fx-message if="instance('mood')/attempts le 2">{
+                        ('That did not work. Please read the red text.',
+                         'Again? The red text is still there.')[xs:integer(instance('mood')/attempts)]
+                    }</fx-message>
+                    <fx-message if="instance('mood')/attempts = 3" level="sticky">We are starting to think you are doing this on purpose. This message will stay until you close it. Like a reminder.</fx-message>
+                    <fx-message if="instance('mood')/attempts = 4" level="error">You know what, take your time. We have all day.</fx-message>
+                    <fx-message if="instance('mood')/attempts ge 5" level="error" appearance="banner">{
+                        ('Sigh.', 'Read. The. Red. Text.', 'We are not angry. We are disappointed.',
+                         'This is fine.')[(xs:integer(instance('mood')/attempts) - 5) mod 4 + 1]
+                    }</fx-message>
+                </fx-action>
+                <fx-action event="submit-done">
+                    <fx-setvalue ref="instance('mood')/done" value="'true'"></fx-setvalue>
+                    <fx-message>Thank you. That was not so hard, was it?</fx-message>
+                </fx-action>
+            </fx-submission>
+        </fx-model>
+
+        <fx-control ref="name" update-event="input">
+            <label>Name</label>
+            <input class="widget" type="text">
+            <fx-alert>{
+                ('Please tell us your name.',
+                 'Your name. The thing people call you.',
+                 'Still no name? Bold.',
+                 'Fine, be mysterious. Just not on this form.')[min((xs:integer(instance('mood')/attempts) + 1, 4))]
+            }</fx-alert>
+        </fx-control>
+
+        <fx-control ref="email" update-event="input">
+            <label>Email</label>
+            <input class="widget" type="text">
+            <fx-alert>{
+                ('Please enter a valid email address.',
+                 'An email address has an @ in it. And a dot. You have seen one before.',
+                 'name@example.com. Like that. We believe in you.',
+                 'We will not spam you. Probably.')[min((xs:integer(instance('mood')/attempts) + 1, 4))]
+            }</fx-alert>
+        </fx-control>
+
+        <fx-control ref="age" update-event="input">
+            <label>Age</label>
+            <input class="widget" type="text">
+            <fx-alert>{
+                ('Please enter your age in years.',
+                 'A whole number, between 0 and 150. Nobody is older. We checked.',
+                 'Lying about your age is fine. Lying badly is not.',
+                 'Just pick a number. Any number in range.')[min((xs:integer(instance('mood')/attempts) + 1, 4))]
+            }</fx-alert>
+        </fx-control>
+
+        <fx-control ref="password" update-event="input">
+            <label>Password</label>
+            <input class="widget" type="password">
+            <fx-alert>{
+                ('At least 8 characters.',
+                 'At least 8 characters, and a digit. We just decided that.',
+                 'At least 8 characters, a digit and an uppercase letter. Policies change.',
+                 'At least 8 characters, a digit, an uppercase letter and a special character. For security.',
+                 'All of the above, and no letter e. Do not ask.')[min((xs:integer(instance('mood')/attempts) + 1, 5))]
+            }</fx-alert>
+        </fx-control>
+
+        <fx-control ref="terms" class="terms" value-prop="checked" update-event="change">
+            <input class="widget" type="checkbox" id="terms-box">
+            <label for="terms-box">I have read the terms and conditions</label>
+            <fx-alert>You did not read them. Nobody does. Tick the box anyway.</fx-alert>
+        </fx-control>
+
+        <p class="mood">{
+            let $n := xs:integer(instance('mood')/attempts)
+            return
+                if (instance('mood')/done = 'true') then ''
+                else if ($n = 0) then 'Take your time. Fill it in carefully. We will know if you do not.'
+                else if ($n lt 3) then concat('Failed attempts: ', $n, '. Not that we are counting.')
+                else concat('Failed attempts: ', $n, '. The button is getting nervous.')
+        }</p>
+
+        <span class="dodge" style="transform: translate({instance('mood')/dx}px, {instance('mood')/dy}px)">
+            <fx-trigger>
+                <button>Sign up</button>
+                <fx-send submission="signup"></fx-send>
+            </fx-trigger>
+            <!-- after three failures, the button dodges five times, then gives up -->
+            <fx-action event="mouseover"
+                       if="instance('mood')/attempts ge 3 and instance('mood')/dodges lt 5 and instance('mood')/done = 'false'">
+                <fx-setvalue ref="instance('mood')/dx"
+                             value="round(random-number-generator()?number * 300) - 150"></fx-setvalue>
+                <fx-setvalue ref="instance('mood')/dy"
+                             value="round(random-number-generator()?number * 120) - 60"></fx-setvalue>
+                <fx-setvalue ref="instance('mood')/dodges" value="instance('mood')/dodges + 1"></fx-setvalue>
+                <fx-message if="instance('mood')/dodges = 5">Fine. Click it. See if we care.</fx-message>
+            </fx-action>
+        </span>
+
+        <p class="done">{if (instance('mood')/done = 'true') then 'Welcome aboard. Your data has been saved. Probably.' else ''}</p>
+    </fx-fore>
+
+</div>
+<script type="module" src="./demo.js"></script>
+</body>
+</html>

@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, minimum-scale=1, initial-scale=1, user-scalable=yes" name="viewport"/>
+
+    <title>The XPath Zoo Quiz</title>
+
+    <link href="../resources/vars.css" rel="stylesheet">
+    <link href="../resources/fore.css" rel="stylesheet">
+    <link href="../resources/demo.css" rel="stylesheet">
+
+    <style>
+        .quiz {
+            display: block;
+            max-width: 42rem;
+            margin-top: 1.5rem;
+        }
+        .quiz .zoo {
+            font-family: monospace;
+            font-size: 0.85rem;
+            background: #f6f8fa;
+            border: 1px solid #dde3ea;
+            border-radius: 6px;
+            padding: 0.75rem 1rem;
+            white-space: pre;
+            overflow-x: auto;
+        }
+        .quiz .score {
+            float: right;
+            font-weight: bold;
+        }
+        .quiz fx-case h2 {
+            font-size: 1.15rem;
+        }
+        .quiz .answer {
+            display: block;
+            margin-bottom: 0.5rem;
+        }
+        .quiz .answer button {
+            display: block;
+            width: 100%;
+            text-align: left;
+            padding: 0.6rem 0.9rem;
+            background: #fff;
+            border: 2px solid #ccd;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        .quiz .answer code {
+            font-size: 0.95rem;
+        }
+        .quiz .result {
+            display: block;
+            margin-top: 0.3rem;
+            color: #555;
+            font-size: 0.85rem;
+        }
+        .quiz .result::before {
+            content: '→ ';
+        }
+        /* results and the next button only show once the question is answered */
+        .quiz[data-answered=''] .result,
+        .quiz[data-answered=''] .next {
+            display: none;
+        }
+        .quiz:not([data-answered='']) .answer.right button {
+            border-color: #2bb673;
+            background: #ecfbf3;
+        }
+        .quiz:not([data-answered='']) .answer button {
+            cursor: default;
+        }
+        .quiz .next button,
+        .quiz .again button {
+            font-size: 1rem;
+            padding: 0.45rem 1rem;
+            cursor: pointer;
+        }
+
+        /* confetti, CSS only: alternating class names restart the animation on every right answer */
+        .confetti {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: 10;
+        }
+        .confetti i {
+            position: absolute;
+            top: -2rem;
+            left: var(--x);
+            width: 0.6rem;
+            height: 1rem;
+            background: var(--c);
+            opacity: 0;
+        }
+        .confetti.odd i {
+            animation: fall-odd 1.8s var(--d) ease-in forwards;
+        }
+        .confetti.even i {
+            animation: fall-even 1.8s var(--d) ease-in forwards;
+        }
+        @keyframes fall-odd {
+            0% { opacity: 1; transform: translateY(0) rotate(0); }
+            90% { opacity: 1; }
+            100% { opacity: 0; transform: translateY(105vh) rotate(720deg); }
+        }
+        @keyframes fall-even {
+            0% { opacity: 1; transform: translateY(0) rotate(0); }
+            90% { opacity: 1; }
+            100% { opacity: 0; transform: translateY(105vh) rotate(-720deg); }
+        }
+    </style>
+</head>
+<body>
+<fore-corner href="../doc/demos.html" title="Back to Demos"></fore-corner>
+<div class="wrapper">
+
+    <h1>The XPath Zoo Quiz</h1>
+    <p>Five questions about a small zoo. For each, pick the XPath expression that answers it. After you
+        answer, Fore shows what every expression actually returns. Right answers come with confetti.</p>
+    <p>No JavaScript: every answer is written in the page as a template expression that Fore evaluates
+        live against the zoo, and the confetti is plain CSS switched by a template in a
+        <code>class</code> attribute.</p>
+
+    <fx-fore class="quiz" data-answered="{instance('quiz')/answered}">
+        <fx-model>
+            <fx-instance type="html">
+                <zoo>
+                    <animal species="cat" age="4">Whiskers</animal>
+                    <animal species="cat" age="2">Tom</animal>
+                    <animal species="cat" age="11">Grumpy</animal>
+                    <animal species="dog" age="5">Rex</animal>
+                    <animal species="dog" age="1">Bello</animal>
+                    <animal species="parrot" age="30">Polly</animal>
+                    <animal species="snake" age="7">Sir Hiss</animal>
+                    <animal species="fish" age="1">Nemo</animal>
+                </zoo>
+            </fx-instance>
+            <fx-instance id="quiz" type="html">
+                <quiz>
+                    <score>0</score>
+                    <!-- '', 'right' or 'wrong' -->
+                    <answered></answered>
+                    <party>0</party>
+                </quiz>
+            </fx-instance>
+        </fx-model>
+
+        <fx-action id="right">
+            <fx-setvalue ref="instance('quiz')/answered" value="'right'"></fx-setvalue>
+            <fx-setvalue ref="instance('quiz')/score" value="instance('quiz')/score + 1"></fx-setvalue>
+            <fx-setvalue ref="instance('quiz')/party" value="instance('quiz')/party + 1"></fx-setvalue>
+        </fx-action>
+        <fx-action id="wrong">
+            <fx-setvalue ref="instance('quiz')/answered" value="'wrong'"></fx-setvalue>
+        </fx-action>
+
+        <span class="score">Score: {instance('quiz')/score} / 5</span>
+        <p>The zoo:</p>
+        <div class="zoo">{string-join(animal ! concat('&lt;animal species=&quot;', @species, '&quot; age=&quot;', @age, '&quot;&gt;', ., '&lt;/animal&gt;'), '&#10;')}</div>
+
+        <fx-switch>
+            <fx-case id="q1">
+                <h2>1. Which expression selects every cat older than 3?</h2>
+                <fx-trigger class="answer">
+                    <button><code>animal[@species = 'cat' or @age &gt; 3]</code>
+                        <span class="result">{string-join(animal[@species = 'cat' or @age > 3], ', ')}</span></button>
+                    <fx-message if="instance('quiz')/answered = ''" appearance="banner">That is every cat, and everything old. Polly
+                        the parrot is flattered, but no.</fx-message>
+                    <fx-call if="instance('quiz')/answered = ''" action="wrong"></fx-call>
+                </fx-trigger>
+                <fx-trigger class="answer right">
+                    <button><code>animal[@species = 'cat'][@age &gt; 3]</code>
+                        <span class="result">{string-join(animal[@species = 'cat'][@age > 3], ', ')}</span></button>
+                    <fx-call if="instance('quiz')/answered = ''" action="right"></fx-call>
+                </fx-trigger>
+                <fx-trigger class="answer">
+                    <button><code>animal[@age &gt; 3]/@species</code>
+                        <span class="result">{string-join(animal[@age > 3]/@species, ', ')}</span></button>
+                    <fx-message if="instance('quiz')/answered = ''" appearance="banner">That gives you species names, not cats. Also
+                        a parrot.</fx-message>
+                    <fx-call if="instance('quiz')/answered = ''" action="wrong"></fx-call>
+                </fx-trigger>
+                <fx-trigger class="next">
+                    <button>Next question</button>
+                    <fx-setvalue ref="instance('quiz')/answered" value="''"></fx-setvalue>
+                    <fx-toggle case="q2"></fx-toggle>
+                </fx-trigger>
+            </fx-case>
+
+            <fx-case id="q2">
+                <h2>2. How many animals live in the zoo?</h2>
+                <fx-trigger class="answer">
+                    <button><code>sum(animal/@age)</code>
+                        <span class="result">{sum(animal/@age)}</span></button>
+                    <fx-message if="instance('quiz')/answered = ''" appearance="banner">That is how many years they have lived,
+                        together. Impressive, but not the question.</fx-message>
+                    <fx-call if="instance('quiz')/answered = ''" action="wrong"></fx-call>
+                </fx-trigger>
+                <fx-trigger class="answer">
+                    <button><code>animal[last()]</code>
+                        <span class="result">{string(animal[last()])}</span></button>
+                    <fx-message if="instance('quiz')/answered = ''" appearance="banner">That is the last animal. Nemo is
+                        a fish, not a number.</fx-message>
+                    <fx-call if="instance('quiz')/answered = ''" action="wrong"></fx-call>
+                </fx-trigger>
+                <fx-trigger class="answer right">
+                    <button><code>count(animal)</code>
+                        <span class="result">{count(animal)}</span></button>
+                    <fx-call if="instance('quiz')/answered = ''" action="right"></fx-call>
+                </fx-trigger>
+                <fx-trigger class="next">
+                    <button>Next question</button>
+                    <fx-setvalue ref="instance('quiz')/answered" value="''"></fx-setvalue>
+                    <fx-toggle case="q3"></fx-toggle>
+                </fx-trigger>
+            </fx-case>
+
+            <fx-case id="q3">
+                <h2>3. Which expression selects the oldest animal?</h2>
+                <fx-trigger class="answer right">
+                    <button><code>animal[@age = max(../animal/@age)]</code>
+                        <span class="result">{string-join(animal[@age = max(../animal/@age)], ', ')}</span></button>
+                    <fx-call if="instance('quiz')/answered = ''" action="right"></fx-call>
+                </fx-trigger>
+                <fx-trigger class="answer">
+                    <button><code>max(animal/@age)</code>
+                        <span class="result">{max(animal/@age)}</span></button>
+                    <fx-message if="instance('quiz')/answered = ''" appearance="banner">Close. That is the oldest age, not the
+                        oldest animal. Polly wants a node.</fx-message>
+                    <fx-call if="instance('quiz')/answered = ''" action="wrong"></fx-call>
+                </fx-trigger>
+                <fx-trigger class="answer">
+                    <button><code>animal[1]</code>
+                        <span class="result">{string(animal[1])}</span></button>
+                    <fx-message if="instance('quiz')/answered = ''" appearance="banner">First is not oldest. Whiskers is only
+                        four.</fx-message>
+                    <fx-call if="instance('quiz')/answered = ''" action="wrong"></fx-call>
+                </fx-trigger>
+                <fx-trigger class="next">
+                    <button>Next question</button>
+                    <fx-setvalue ref="instance('quiz')/answered" value="''"></fx-setvalue>
+                    <fx-toggle case="q4"></fx-toggle>
+                </fx-trigger>
+            </fx-case>
+
+            <fx-case id="q4">
+                <h2>4. Which expression gives the names of all dogs as one string?</h2>
+                <fx-trigger class="answer">
+                    <button><code>animal[@species = 'dogs']</code>
+                        <span class="result">{if (empty(animal[@species = 'dogs'])) then '(nothing)' else 'something'}</span></button>
+                    <fx-message if="instance('quiz')/answered = ''" appearance="banner">There is no species called 'dogs'. XPath
+                        does not do plurals, and it does not tell you either.</fx-message>
+                    <fx-call if="instance('quiz')/answered = ''" action="wrong"></fx-call>
+                </fx-trigger>
+                <fx-trigger class="answer right">
+                    <button><code>string-join(animal[@species = 'dog'], ', ')</code>
+                        <span class="result">{string-join(animal[@species = 'dog'], ', ')}</span></button>
+                    <fx-call if="instance('quiz')/answered = ''" action="right"></fx-call>
+                </fx-trigger>
+                <fx-trigger class="answer">
+                    <button><code>animal[@species = 'dog']/@species</code>
+                        <span class="result">{string-join(animal[@species = 'dog']/@species, ', ')}</span></button>
+                    <fx-message if="instance('quiz')/answered = ''" appearance="banner">Yes, they are dogs. We asked for their
+                        names.</fx-message>
+                    <fx-call if="instance('quiz')/answered = ''" action="wrong"></fx-call>
+                </fx-trigger>
+                <fx-trigger class="next">
+                    <button>Next question</button>
+                    <fx-setvalue ref="instance('quiz')/answered" value="''"></fx-setvalue>
+                    <fx-toggle case="q5"></fx-toggle>
+                </fx-trigger>
+            </fx-case>
+
+            <fx-case id="q5">
+                <h2>5. Which expression tells whether any animal is younger than 2?</h2>
+                <fx-trigger class="answer">
+                    <button><code>every $a in animal satisfies $a/@age lt 2</code>
+                        <span class="result">{every $a in animal satisfies $a/@age lt 2}</span></button>
+                    <fx-message if="instance('quiz')/answered = ''" appearance="banner">Every? Grumpy has been eleven for a very
+                        long time.</fx-message>
+                    <fx-call if="instance('quiz')/answered = ''" action="wrong"></fx-call>
+                </fx-trigger>
+                <fx-trigger class="answer">
+                    <button><code>count(animal[@age lt 2]) = 1</code>
+                        <span class="result">{count(animal[@age lt 2]) = 1}</span></button>
+                    <fx-message if="instance('quiz')/answered = ''" appearance="banner">There are two: Bello and Nemo. Exactly one is
+                        not the same as any.</fx-message>
+                    <fx-call if="instance('quiz')/answered = ''" action="wrong"></fx-call>
+                </fx-trigger>
+                <fx-trigger class="answer right">
+                    <button><code>some $a in animal satisfies $a/@age lt 2</code>
+                        <span class="result">{some $a in animal satisfies $a/@age lt 2}</span></button>
+                    <fx-call if="instance('quiz')/answered = ''" action="right"></fx-call>
+                </fx-trigger>
+                <fx-trigger class="next">
+                    <button>See your score</button>
+                    <fx-setvalue ref="instance('quiz')/answered" value="''"></fx-setvalue>
+                    <fx-toggle case="done"></fx-toggle>
+                </fx-trigger>
+            </fx-case>
+
+            <fx-case id="done">
+                <h2>{instance('quiz')/score} out of 5</h2>
+                <p>{
+                    let $s := xs:integer(instance('quiz')/score)
+                    return
+                        if ($s = 5) then 'Perfect. The zoo would like to hire you as a query keeper.'
+                        else if ($s ge 3) then 'Not bad. The animals are mostly where you think they are.'
+                        else if ($s ge 1) then 'The parrot is laughing. Try again.'
+                        else 'Zero. Impressive, in its own way.'
+                }</p>
+                <fx-trigger class="again">
+                    <button>Play again</button>
+                    <fx-setvalue ref="instance('quiz')/score" value="0"></fx-setvalue>
+                    <fx-setvalue ref="instance('quiz')/answered" value="''"></fx-setvalue>
+                    <fx-toggle case="q1"></fx-toggle>
+                </fx-trigger>
+            </fx-case>
+        </fx-switch>
+
+        <div class="confetti {
+            if (instance('quiz')/party = 0) then ''
+            else if (instance('quiz')/party mod 2 = 1) then 'odd' else 'even'
+        }" aria-hidden="true">
+            <i style="--x: -0.5%; --d: 0.09s; --c: #ff595e"></i>
+            <i style="--x: 3.6%; --d: 0.04s; --c: #ffca3a"></i>
+            <i style="--x: 6.4%; --d: 0.22s; --c: #8ac926"></i>
+            <i style="--x: 8.0%; --d: 0.3s; --c: #1982c4"></i>
+            <i style="--x: 11.1%; --d: 0.26s; --c: #6a4c93"></i>
+            <i style="--x: 14.3%; --d: 0.05s; --c: #ff924c"></i>
+            <i style="--x: 18.5%; --d: 0.5s; --c: #52a675"></i>
+            <i style="--x: 20.7%; --d: 0.13s; --c: #ff595e"></i>
+            <i style="--x: 25.4%; --d: 0.57s; --c: #ffca3a"></i>
+            <i style="--x: 28.4%; --d: 0.24s; --c: #8ac926"></i>
+            <i style="--x: 32.7%; --d: 0.03s; --c: #1982c4"></i>
+            <i style="--x: 35.5%; --d: 0.17s; --c: #6a4c93"></i>
+            <i style="--x: 36.4%; --d: 0.07s; --c: #ff924c"></i>
+            <i style="--x: 40.1%; --d: 0.49s; --c: #52a675"></i>
+            <i style="--x: 42.8%; --d: 0.35s; --c: #ff595e"></i>
+            <i style="--x: 47.3%; --d: 0.22s; --c: #ffca3a"></i>
+            <i style="--x: 50.1%; --d: 0.04s; --c: #8ac926"></i>
+            <i style="--x: 51.8%; --d: 0.12s; --c: #1982c4"></i>
+            <i style="--x: 56.8%; --d: 0.26s; --c: #6a4c93"></i>
+            <i style="--x: 58.8%; --d: 0.35s; --c: #ff924c"></i>
+            <i style="--x: 62.4%; --d: 0.18s; --c: #52a675"></i>
+            <i style="--x: 66.5%; --d: 0.42s; --c: #ff595e"></i>
+            <i style="--x: 68.0%; --d: 0.34s; --c: #ffca3a"></i>
+            <i style="--x: 72.0%; --d: 0.53s; --c: #8ac926"></i>
+            <i style="--x: 75.7%; --d: 0.17s; --c: #1982c4"></i>
+            <i style="--x: 79.6%; --d: 0.07s; --c: #6a4c93"></i>
+            <i style="--x: 81.0%; --d: 0.45s; --c: #ff924c"></i>
+            <i style="--x: 83.3%; --d: 0.29s; --c: #52a675"></i>
+            <i style="--x: 86.1%; --d: 0.4s; --c: #ff595e"></i>
+            <i style="--x: 91.4%; --d: 0.34s; --c: #ffca3a"></i>
+            <i style="--x: 94.9%; --d: 0.19s; --c: #8ac926"></i>
+            <i style="--x: 97.5%; --d: 0.36s; --c: #1982c4"></i>
+        </div>
+    </fx-fore>
+
+</div>
+<script type="module" src="./demo.js"></script>
+</body>
+</html>

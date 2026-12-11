@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, minimum-scale=1, initial-scale=1, user-scalable=yes" name="viewport"/>
+
+    <title>Minesweeper</title>
+
+    <link href="../resources/vars.css" rel="stylesheet">
+    <link href="../resources/fore.css" rel="stylesheet">
+    <link href="../resources/demo.css" rel="stylesheet">
+
+    <style>
+        .mines {
+            --cell: 30px;
+        }
+        .mines .panel {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: calc(10 * (var(--cell) + 2px) + 4px);
+            margin: 1rem 0 0.5rem 0;
+            font-family: monospace;
+            font-size: 1.2rem;
+        }
+        .mines .panel button {
+            font-size: 1.5rem;
+            line-height: 1;
+            padding: 0.2rem 0.4rem;
+            cursor: pointer;
+        }
+        .mines .verdict {
+            font-style: italic;
+            min-height: 1.5rem;
+        }
+        .mines .board {
+            display: inline-block;
+            padding: 2px;
+            background: #7b7b7b;
+            border-radius: 4px;
+        }
+        .mines .board fx-repeatitem {
+            display: block;
+            background: none;
+            outline: none;
+        }
+        .mines .row {
+            display: flex;
+        }
+        .mines .cell {
+            width: var(--cell);
+            height: var(--cell);
+            margin: 1px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font: bold 1rem monospace;
+            background: #c6c6c6;
+            box-shadow: inset 2px 2px 0 #fff, inset -2px -2px 0 #808080;
+            cursor: pointer;
+            user-select: none;
+        }
+        .mines .cell.open {
+            background: #e4e4e4;
+            box-shadow: none;
+            cursor: default;
+        }
+        .mines .cell.open.mine {
+            background: #ff5a5a;
+        }
+        .mines .cell[data-n='1'].open { color: #1e40ff; }
+        .mines .cell[data-n='2'].open { color: #138a13; }
+        .mines .cell[data-n='3'].open { color: #e01b1b; }
+        .mines .cell[data-n='4'].open { color: #10137a; }
+        .mines .cell[data-n='5'].open { color: #7a1010; }
+        .mines .cell[data-n='6'].open { color: #0e7c7b; }
+        .mines .cell[data-n='7'].open,
+        .mines .cell[data-n='8'].open { color: #333; }
+    </style>
+</head>
+<body>
+<fore-corner href="../doc/demos.html" title="Back to Demos"></fore-corner>
+<div class="wrapper">
+
+    <h1>Minesweeper</h1>
+    <p>Find the 15 mines without stepping on one. Click to open a cell, right-click to flag it. A number tells
+        how many mines touch that cell.</p>
+    <p>No JavaScript: the board is an XML instance and a <code>calculate</code> bind counts each cell's
+        neighbouring mines. Opening an empty cell opens its neighbours with an <code>fx-action</code> that
+        loops with <code>while</code> until no empty cell has closed neighbours left.</p>
+
+    <fx-fore class="mines">
+        <fx-model>
+            <!-- the board: rows of cells; @m mine, @o open, @f flagged, @n mines around -->
+            <fx-instance type="html">
+                <board></board>
+            </fx-instance>
+
+            <fx-instance id="tpl" type="html">
+                <tpl>
+                    <r><c m="0" o="0" f="0" n="0"></c></r>
+                </tpl>
+            </fx-instance>
+
+            <fx-instance id="game" type="html">
+                <game>
+                    <size>10</size>
+                    <mines>15</mines>
+                    <!-- playing, won or lost -->
+                    <state>playing</state>
+                    <!-- the cell numbers (1 to size * size) that hold a mine -->
+                    <minefield></minefield>
+                </game>
+            </fx-instance>
+
+            <fx-bind ref="r/c/@n" calculate="
+                let $c := ..,
+                    $x := count($c/preceding-sibling::c) + 1,
+                    $row := $c/..,
+                    $rows := ($row/preceding-sibling::r[1], $row, $row/following-sibling::r[1])
+                return count($rows/c[position() = ($x - 1, $x, $x + 1)][@m = '1']) - number($c/@m)"></fx-bind>
+        </fx-model>
+
+        <!-- build the board, then deal the first game -->
+        <fx-action event="ready">
+            <fx-insert iterate="2 to instance('game')/size" ref="instance('tpl')/r/c"
+                       origin="instance('tpl')/r/c[1]" position="last"></fx-insert>
+            <fx-insert context="instance()" origin="instance('tpl')/r"></fx-insert>
+            <fx-insert iterate="2 to instance('game')/size" ref="instance()/r"
+                       origin="instance('tpl')/r" position="last"></fx-insert>
+            <!-- rebuild, so the calculate bind reaches the new cells -->
+            <fx-update></fx-update>
+            <fx-call action="new-game"></fx-call>
+        </fx-action>
+
+        <fx-action id="new-game">
+            <fx-setvalue ref="instance('game')/state" value="'playing'"></fx-setvalue>
+            <fx-setvalue ref="instance('game')/minefield" value="
+                let $size := xs:integer(instance('game')/size)
+                return string-join(
+                    (random-number-generator()?permute(1 to $size * $size))[position() le xs:integer(instance('game')/mines)],
+                    ' ')"></fx-setvalue>
+            <fx-action iterate="instance()/r/c">
+                <fx-setvalue ref="@m" value="
+                    let $nr := count(../preceding-sibling::r) * xs:integer(instance('game')/size)
+                               + count(preceding-sibling::c) + 1
+                    return if (string($nr) = tokenize(instance('game')/minefield)) then '1' else '0'"></fx-setvalue>
+                <fx-setvalue ref="@o" value="'0'"></fx-setvalue>
+                <fx-setvalue ref="@f" value="'0'"></fx-setvalue>
+            </fx-action>
+        </fx-action>
+
+        <div class="panel">
+            <span title="mines left">💣 {instance('game')/mines - count(instance()/r/c[@f = '1'])}</span>
+            <fx-trigger>
+                <button title="new game">{
+                    if (instance('game')/state = 'lost') then '😵'
+                    else if (instance('game')/state = 'won') then '😎'
+                    else '🙂'
+                }</button>
+                <fx-call action="new-game"></fx-call>
+            </fx-trigger>
+            <span title="cells opened">{count(instance()/r/c[@o = '1'])}</span>
+        </div>
+
+        <fx-repeat ref="r" class="board">
+            <template>
+                <fx-repeat ref="c" class="row">
+                    <template>
+                        <div class="cell {if (@o = '1') then 'open' else ''} {if (@o = '1' and @m = '1') then 'mine' else ''}"
+                             data-n="{@n}">{
+                            if (@o = '1') then (if (@m = '1') then '💣' else if (@n != '0') then string(@n) else '')
+                            else if (@f = '1') then '🚩'
+                            else ''
+                        }<fx-action event="click"
+                                       if="instance('game')/state = 'playing' and @o = '0' and @f = '0'">
+                                <fx-setvalue ref="@o" value="'1'"></fx-setvalue>
+
+                                <fx-action if="@m = '1'">
+                                    <fx-setvalue ref="instance('game')/state" value="'lost'"></fx-setvalue>
+                                    <fx-setvalue iterate="instance()/r/c[@m = '1']" ref="@o" value="'1'"></fx-setvalue>
+                                    <fx-message>BOOM. The mine was exactly where you clicked. Mines are like that.</fx-message>
+                                </fx-action>
+
+                                <fx-action if="@m = '0'">
+                                    <!-- open every closed cell next to an open cell without mines around -->
+                                    <fx-action while="exists(instance()/r/c[@o = '0' and @m = '0' and @f = '0'][
+                                                          let $x := count(preceding-sibling::c) + 1
+                                                          return exists((../preceding-sibling::r[1], .., ../following-sibling::r[1])
+                                                                        /c[position() = ($x - 1, $x, $x + 1)][@o = '1' and @n = '0'])])">
+                                        <fx-setvalue iterate="instance()/r/c[@o = '0' and @m = '0' and @f = '0'][
+                                                                let $x := count(preceding-sibling::c) + 1
+                                                                return exists((../preceding-sibling::r[1], .., ../following-sibling::r[1])
+                                                                              /c[position() = ($x - 1, $x, $x + 1)][@o = '1' and @n = '0'])]"
+                                                     ref="@o" value="'1'"></fx-setvalue>
+                                    </fx-action>
+                                    <fx-action if="count(instance()/r/c[@o = '0']) = number(instance('game')/mines)">
+                                        <fx-setvalue ref="instance('game')/state" value="'won'"></fx-setvalue>
+                                        <fx-setvalue iterate="instance()/r/c[@m = '1']" ref="@f" value="'1'"></fx-setvalue>
+                                        <fx-message>You won. The mines are disappointed in themselves.</fx-message>
+                                    </fx-action>
+                                </fx-action>
+                            </fx-action>
+                            <fx-setvalue event="contextmenu" default-action="cancel"
+                                         if="instance('game')/state = 'playing' and @o = '0'"
+                                         ref="@f" value="if (@f = '1') then '0' else '1'"></fx-setvalue>
+                        </div>
+                    </template>
+                </fx-repeat>
+            </template>
+        </fx-repeat>
+
+        <p class="verdict">{
+            let $open := count(instance()/r/c[@o = '1'])
+            return
+                if (instance('game')/state = 'lost') then 'Press the face to try again. The mines will move, they always do.'
+                else if (instance('game')/state = 'won') then 'Flawless. Or lucky. We will never know.'
+                else if ($open = 0) then 'Pick a cell. Any cell. What could possibly go wrong?'
+                else if ($open lt 20) then 'So far, so good.'
+                else 'Careful now.'
+        }</p>
+    </fx-fore>
+
+</div>
+<script type="module" src="./demo.js"></script>
+</body>
+</html>

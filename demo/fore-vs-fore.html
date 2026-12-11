@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, minimum-scale=1, initial-scale=1, user-scalable=yes" name="viewport"/>
+
+    <title>Fore vs. Fore</title>
+
+    <link href="../resources/vars.css" rel="stylesheet">
+    <link href="../resources/fore.css" rel="stylesheet">
+    <link href="../resources/demo.css" rel="stylesheet">
+
+    <style>
+        .arena {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            gap: 1.5rem;
+            align-items: start;
+            margin-top: 1.5rem;
+        }
+        .arena .player {
+            display: block;
+            padding: 1rem;
+            border-radius: 8px;
+            background: #f4f4f8;
+            text-align: center;
+            min-height: 9rem;
+            transition: box-shadow 0.3s;
+        }
+        .arena[data-turn='X'][data-playing='true'] #x-player,
+        .arena[data-turn='O'][data-playing='true'] #o-player {
+            box-shadow: 0 0 0 3px #7a5cff;
+        }
+        .arena .player .avatar {
+            font-size: 2.5rem;
+        }
+        .arena .player h3 {
+            margin: 0.25rem 0;
+            font-size: 1rem;
+        }
+        .arena .player .says {
+            font-style: italic;
+            min-height: 3rem;
+        }
+        .arena .board {
+            display: grid;
+            grid-template-columns: repeat(3, 4.5rem);
+            grid-template-rows: repeat(3, 4.5rem);
+            gap: 4px;
+            width: max-content;
+            margin: 0 auto;
+            background: #333;
+            padding: 4px;
+            border-radius: 6px;
+        }
+        .arena .board fx-repeatitem {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #fff;
+            font: bold 2.5rem sans-serif;
+            outline: none;
+        }
+        .arena .board fx-repeatitem span[data-p='X'] { color: #e8533f; }
+        .arena .board fx-repeatitem span[data-p='O'] { color: #1982c4; }
+        .arena .middle {
+            text-align: center;
+        }
+        .arena .middle button {
+            margin-top: 1rem;
+            font-size: 1rem;
+            padding: 0.45rem 1rem;
+            cursor: pointer;
+        }
+        .arena .result {
+            font-weight: bold;
+            min-height: 1.5rem;
+            margin-top: 0.75rem;
+        }
+        .arena .tally {
+            margin-top: 0.5rem;
+            font-family: monospace;
+        }
+    </style>
+</head>
+<body>
+<fore-corner href="../doc/demos.html" title="Back to Demos"></fore-corner>
+<div class="wrapper">
+
+    <h1>Fore vs. Fore</h1>
+    <p>Two Fore elements play tic-tac-toe against each other. You only watch.</p>
+    <p>No JavaScript: each player is its own <code>fx-fore</code> nested in the arena. The arena sends a
+        player a <code>your-turn</code> event that carries the board; the player picks its move with XPath
+        and answers with a <code>move</code> event. Neither can touch the other's data, they only talk
+        through events. The winning lines are an instance the arena <code>shared</code> with both.</p>
+
+    <fx-fore id="arena" class="arena" data-turn="{turn}" data-playing="{playing}">
+        <fx-model>
+            <fx-instance type="html">
+                <game>
+                    <c>-</c><c>-</c><c>-</c>
+                    <c>-</c><c>-</c><c>-</c>
+                    <c>-</c><c>-</c><c>-</c>
+                    <turn>X</turn>
+                    <playing>false</playing>
+                    <!-- X, O, draw or empty while playing -->
+                    <winner></winner>
+                    <games>0</games>
+                    <x>0</x>
+                    <o>0</o>
+                    <draws>0</draws>
+                </game>
+            </fx-instance>
+            <fx-instance id="lines" shared type="html">
+                <lines>
+                    <l>1 2 3</l><l>4 5 6</l><l>7 8 9</l>
+                    <l>1 4 7</l><l>2 5 8</l><l>3 6 9</l>
+                    <l>1 5 9</l><l>3 5 7</l>
+                </lines>
+            </fx-instance>
+        </fx-model>
+
+        <!-- a player made its move -->
+        <fx-action event="move">
+            <fx-setvalue ref="c[xs:integer(event('cell'))]" value="event('player')"></fx-setvalue>
+            <fx-setvalue ref="winner" value="
+                let $won := (for $l in instance('lines')/l
+                             return (let $v := for $j in tokenize($l) return string(instance()/c[xs:integer($j)])
+                                     return if ($v[1] != '-' and $v[1] = $v[2] and $v[2] = $v[3]) then $v[1] else ()))[1]
+                return if ($won) then $won else if (instance()/c = '-') then '' else 'draw'"></fx-setvalue>
+            <fx-setvalue ref="turn" value="if (instance()/turn = 'X') then 'O' else 'X'"></fx-setvalue>
+            <fx-update></fx-update>
+            <fx-refresh></fx-refresh>
+
+            <fx-action if="winner != ''">
+                <fx-setvalue ref="playing" value="'false'"></fx-setvalue>
+                <fx-setvalue ref="games" value="instance()/games + 1"></fx-setvalue>
+                <fx-setvalue ref="x" value="instance()/x + 1" if="instance()/winner = 'X'"></fx-setvalue>
+                <fx-setvalue ref="o" value="instance()/o + 1" if="instance()/winner = 'O'"></fx-setvalue>
+                <fx-setvalue ref="draws" value="instance()/draws + 1" if="instance()/winner = 'draw'"></fx-setvalue>
+            </fx-action>
+            <!-- last: the other player answers from within this call, so nothing may follow it -->
+            <fx-call if="winner = ''" action="next-turn"></fx-call>
+        </fx-action>
+
+        <!-- ask the player whose turn it is -->
+        <fx-action id="next-turn">
+            <fx-dispatch if="turn = 'X'" delay="1800" name="your-turn" targetid="x-player">
+                <fx-property name="board" expr="string-join(instance()/c, ',')"></fx-property>
+            </fx-dispatch>
+            <fx-dispatch if="turn = 'O'" delay="1800" name="your-turn" targetid="o-player">
+                <fx-property name="board" expr="string-join(instance()/c, ',')"></fx-property>
+            </fx-dispatch>
+        </fx-action>
+
+        <!-- X: plays by the book -->
+        <fx-fore id="x-player" class="player">
+            <fx-model>
+                <fx-instance type="html">
+                    <me>
+                        <move>0</move>
+                        <says>I have read a book about this.</says>
+                    </me>
+                </fx-instance>
+            </fx-model>
+            <fx-action event="your-turn">
+                <fx-var name="b" value="tokenize(event('board'), ',')"></fx-var>
+                <fx-var name="free" value="(1 to 9)[let $i := . return $b[$i] = '-']"></fx-var>
+                <fx-var name="win" value="$free[let $i := . return
+                    some $l in instance('lines')/l satisfies
+                        (string($i) = tokenize($l)
+                         and (every $j in tokenize($l)[. != string($i)] satisfies $b[xs:integer($j)] = 'X'))]"></fx-var>
+                <fx-var name="block" value="$free[let $i := . return
+                    some $l in instance('lines')/l satisfies
+                        (string($i) = tokenize($l)
+                         and (every $j in tokenize($l)[. != string($i)] satisfies $b[xs:integer($j)] = 'O'))]"></fx-var>
+                <fx-setvalue ref="move" value="(
+                    $win, $block, $free[. = 5],
+                    random-number-generator()?permute($free[. = (1, 3, 7, 9)]),
+                    random-number-generator()?permute($free))[1]"></fx-setvalue>
+                <fx-setvalue ref="says" value="
+                    if (exists($win)) then 'Three in a row. As the book said.'
+                    else if (exists($block)) then 'Oh no you do not.'
+                    else if (instance()/move = 5) then 'The center. Obviously.'
+                    else if (instance()/move = (1, 3, 7, 9)) then 'A corner. Chapter two.'
+                    else 'An edge. The book is unclear here.'"></fx-setvalue>
+                <fx-refresh></fx-refresh>
+                <fx-dispatch name="move" targetid="arena">
+                    <fx-property name="cell" expr="string(instance()/move)"></fx-property>
+                    <fx-property name="player" value="X"></fx-property>
+                </fx-dispatch>
+            </fx-action>
+            <div class="avatar">🤓</div>
+            <h3>X · The Strategist</h3>
+            <p class="says">{says}</p>
+        </fx-fore>
+
+        <div class="middle">
+            <fx-repeat ref="c" class="board">
+                <template><span data-p="{.}">{if (. = '-') then '' else .}</span></template>
+            </fx-repeat>
+            <p class="result">{
+                if (winner = 'X') then 'X wins. The book was right.'
+                else if (winner = 'O') then 'O wins. Nobody, including O, knows how.'
+                else if (winner = 'draw') then 'A draw. As tic-tac-toe intended.'
+                else if (playing = 'true') then concat(turn, ' is thinking…')
+                else ''
+            }</p>
+            <fx-trigger>
+                <button>{if (games = 0) then 'Start a game' else 'Rematch'}</button>
+                <fx-action if="playing = 'false'">
+                    <fx-setvalue iterate="instance()/c" ref="." value="'-'"></fx-setvalue>
+                    <fx-setvalue ref="winner" value="''"></fx-setvalue>
+                    <!-- take turns at going first -->
+                    <fx-setvalue ref="turn" value="if (instance()/games mod 2 = 0) then 'X' else 'O'"></fx-setvalue>
+                    <fx-setvalue ref="playing" value="'true'"></fx-setvalue>
+                    <fx-call action="next-turn"></fx-call>
+                </fx-action>
+            </fx-trigger>
+            <div class="tally">X {x} · O {o} · draws {draws}</div>
+        </div>
+
+        <!-- O: plays at random, unless it can win right now -->
+        <fx-fore id="o-player" class="player">
+            <fx-model>
+                <fx-instance type="html">
+                    <me>
+                        <move>0</move>
+                        <says>I do not have a plan. That is my plan.</says>
+                    </me>
+                </fx-instance>
+            </fx-model>
+            <fx-action event="your-turn">
+                <fx-var name="b" value="tokenize(event('board'), ',')"></fx-var>
+                <fx-var name="free" value="(1 to 9)[let $i := . return $b[$i] = '-']"></fx-var>
+                <fx-var name="win" value="$free[let $i := . return
+                    some $l in instance('lines')/l satisfies
+                        (string($i) = tokenize($l)
+                         and (every $j in tokenize($l)[. != string($i)] satisfies $b[xs:integer($j)] = 'O'))]"></fx-var>
+                <fx-setvalue ref="move" value="($win, random-number-generator()?permute($free))[1]"></fx-setvalue>
+                <fx-setvalue ref="says" value="
+                    if (exists($win)) then 'Wait, I can win? I win!'
+                    else ('Eeny, meeny…', 'This one looks nice.', 'Chaos is a ladder.', 'I closed my eyes for this one.',
+                          'Is it my turn?')[xs:integer(instance()/move) mod 5 + 1]"></fx-setvalue>
+                <fx-refresh></fx-refresh>
+                <fx-dispatch name="move" targetid="arena">
+                    <fx-property name="cell" expr="string(instance()/move)"></fx-property>
+                    <fx-property name="player" value="O"></fx-property>
+                </fx-dispatch>
+            </fx-action>
+            <div class="avatar">🐒</div>
+            <h3>O · The Chaos Monkey</h3>
+            <p class="says">{says}</p>
+        </fx-fore>
+    </fx-fore>
+
+</div>
+<script type="module" src="./demo.js"></script>
+</body>
+</html>

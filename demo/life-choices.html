@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, minimum-scale=1, initial-scale=1, user-scalable=yes" name="viewport"/>
+
+    <title>Ctrl-Z Your Life</title>
+
+    <link href="../resources/vars.css" rel="stylesheet">
+    <link href="../resources/fore.css" rel="stylesheet">
+    <link href="../resources/demo.css" rel="stylesheet">
+
+    <style>
+        .life-choices {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+            margin-top: 1.5rem;
+        }
+        .life-choices fx-repeatitem {
+            display: block;
+            background: none;
+            outline: none;
+        }
+        .life-choices h2 {
+            font-size: 1.1rem;
+            margin: 0 0 0.75rem 0;
+        }
+        .life-choices .choices fx-repeatitem {
+            margin-bottom: 0.4rem;
+        }
+        .life-choices .choices button {
+            width: 100%;
+            text-align: left;
+            padding: 0.45rem 0.75rem;
+            cursor: pointer;
+        }
+        .life-choices .stats div {
+            margin-bottom: 0.6rem;
+        }
+        .life-choices .bar {
+            height: 0.6rem;
+            border-radius: 0.3rem;
+            background: #eee;
+            overflow: hidden;
+        }
+        .life-choices .bar span {
+            display: block;
+            height: 100%;
+            transition: width 0.4s ease;
+        }
+        .life-choices .happiness span { background: #2bb673; }
+        .life-choices .regret span { background: #e8533f; }
+        .life-choices .history {
+            display: flex;
+            gap: 0.5rem;
+            margin: 1rem 0;
+        }
+        .life-choices .history button {
+            font-size: 1rem;
+            padding: 0.4rem 0.9rem;
+            cursor: pointer;
+        }
+        .life-choices .timeline {
+            border-left: 3px solid #ccc;
+            padding-left: 1rem;
+            min-height: 2rem;
+        }
+        .life-choices .timeline fx-repeatitem {
+            margin-bottom: 0.4rem;
+        }
+        .life-choices .timeline fx-repeatitem::before {
+            content: '●';
+            color: #999;
+            margin-left: -1.45rem;
+            margin-right: 0.6rem;
+        }
+        .life-choices .verdict {
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+<fore-corner href="../doc/demos.html" title="Back to Demos"></fore-corner>
+<div class="wrapper">
+
+    <h1>Ctrl-Z Your Life</h1>
+    <p>Make some life choices. Then take them back. All of them, one by one, as if they never happened. Then
+        change your mind and redo them.</p>
+    <p>No JavaScript: <code>&lt;fx-model undo&gt;</code> snapshots the data before each action. A choice
+        changes your stats and appends to your timeline in one action, so one undo takes back both.
+        Ctrl-Z and Ctrl-Shift-Z work too, thanks to <code>&lt;fx-fore keyboard-shortcuts&gt;</code>.</p>
+
+    <fx-fore class="life-choices" keyboard-shortcuts>
+        <fx-model undo undo-depth="100">
+            <fx-instance type="html">
+                <life>
+                    <money>1000</money>
+                    <happiness>50</happiness>
+                    <regret>0</regret>
+                    <timeline></timeline>
+                </life>
+            </fx-instance>
+
+            <fx-instance id="choices" type="html">
+                <choices>
+                    <choice money="-800" happiness="25" regret="5">Quit your job to become a llama farmer</choice>
+                    <choice money="-2000" happiness="10" regret="20">Buy a sailboat. You cannot sail.</choice>
+                    <choice money="0" happiness="-15" regret="40">Text your ex</choice>
+                    <choice money="-150" happiness="15" regret="10">Get a tattoo of your cat</choice>
+                    <choice money="-1200" happiness="20" regret="0">Move to Iceland</choice>
+                    <choice money="-300" happiness="5" regret="15">Start a podcast</choice>
+                    <choice money="0" happiness="10" regret="-5">Go to bed early</choice>
+                    <choice money="500" happiness="30" regret="-10">Learn XForms</choice>
+                </choices>
+            </fx-instance>
+        </fx-model>
+
+        <div>
+            <h2>Choose wisely</h2>
+            <fx-repeat ref="instance('choices')/choice" class="choices">
+                <template>
+                    <fx-trigger>
+                        <button>{.}</button>
+                        <fx-var name="choice" value="."></fx-var>
+                        <!-- one action, so the choice is one undo step -->
+                        <fx-action>
+                            <fx-setvalue ref="instance()/money" value="instance()/money + $choice/@money"></fx-setvalue>
+                            <fx-setvalue ref="instance()/happiness" value="instance()/happiness + $choice/@happiness"></fx-setvalue>
+                            <fx-setvalue ref="instance()/regret" value="instance()/regret + $choice/@regret"></fx-setvalue>
+                            <fx-insert context="instance()/timeline" ref="instance()/timeline/choice"
+                                       origin="$choice" position="last"></fx-insert>
+                        </fx-action>
+                    </fx-trigger>
+                </template>
+            </fx-repeat>
+        </div>
+
+        <div>
+            <h2>Your life</h2>
+            <div class="stats">
+                <div>Money: <b>{money} Thalers</b></div>
+                <div>Happiness: {happiness}
+                    <div class="bar happiness"><span style="width: {max((0, min((100, happiness))))}%"></span></div>
+                </div>
+                <div>Regret: {regret}
+                    <div class="bar regret"><span style="width: {max((0, min((100, regret))))}%"></span></div>
+                </div>
+            </div>
+            <p class="verdict">{
+                if (empty(timeline/choice)) then 'A blank page. Nothing to regret yet.'
+                else if (money lt -2000) then 'Your accountant has stopped returning your calls.'
+                else if (regret ge 60) then 'Maybe press Undo. Just a thought.'
+                else if (happiness ge 100) then 'Peak life. Do not touch anything.'
+                else if (timeline/choice = 'Learn XForms') then 'At least one good decision in there.'
+                else 'It is your life. Mostly.'
+            }</p>
+
+            <div class="history">
+                <fx-trigger>
+                    <button>⟲ Undo</button>
+                    <fx-undo></fx-undo>
+                </fx-trigger>
+                <fx-trigger>
+                    <button>Redo ⟳</button>
+                    <fx-redo></fx-redo>
+                </fx-trigger>
+            </div>
+
+            <h2>Timeline</h2>
+            <div class="timeline">
+                <fx-repeat ref="timeline/choice">
+                    <template>{.}</template>
+                </fx-repeat>
+                <p>{if (empty(timeline/choice)) then 'Nothing has happened yet.' else ''}</p>
+            </div>
+        </div>
+    </fx-fore>
+
+</div>
+<script type="module" src="./demo.js"></script>
+</body>
+</html>
