@@ -7,6 +7,8 @@
  *   reported as passing. Once the defect is fixed it starts failing: turn it into a normal `it`.
  * - plain `it`: current behaviour that the demo depends on or works around, pinned so that a
  *   deliberate change shows up here.
+ * - plain `it` marked "fixed by model-changesets": a defect of `dev` 4e600787 that the merged
+ *   model-changesets work fixes; kept as a regression test.
  */
 import { fixtureSync, expect, oneEvent } from '@open-wc/testing';
 
@@ -98,11 +100,9 @@ describe('Fore issues found by Tiny City', () => {
     expect(el.querySelector('#out').textContent).to.equal('12');
   });
 
-  // FORE-ISSUES.md #5
-  it.fails(
-    'a calculate depends on nodes it starts to read only after the last rebuild',
-    async () => {
-      const el = await fore(`
+  // FORE-ISSUES.md #5 - fixed by model-changesets, regression test
+  it('a calculate depends on nodes it starts to read only after the last rebuild', async () => {
+    const el = await fore(`
       <fx-model>
         <fx-instance id="probe" src="/test/data/tiny-city-probe.xml"></fx-instance>
         <fx-instance id="city" src="${DATA}/new-city.xml"></fx-instance>
@@ -117,18 +117,15 @@ describe('Fore issues found by Tiny City', () => {
       <fx-trigger id="edit"><button></button>
         <fx-setvalue ref="instance('catalog')/building[@type = 'house']/@maintenance" value="'7'"></fx-setvalue>
       </fx-trigger>`);
-      await run(el, 'build');
-      expect(probe(el, 'maintenance')).to.equal('5');
-      await run(el, 'edit');
-      expect(probe(el, 'maintenance')).to.equal('7');
-    },
-  );
+    await run(el, 'build');
+    expect(probe(el, 'maintenance')).to.equal('5');
+    await run(el, 'edit');
+    expect(probe(el, 'maintenance')).to.equal('7');
+  });
 
-  // FORE-ISSUES.md #5, variant: a read inside the branch of an `if` not taken at rebuild
-  it.fails(
-    'a calculate depends on a node read only in an if-branch not taken at the last rebuild',
-    async () => {
-      const el = await fore(`
+  // FORE-ISSUES.md #5b - fixed by model-changesets, regression test
+  it('a calculate depends on a node read only in an if-branch not taken at the last rebuild', async () => {
+    const el = await fore(`
       <fx-model>
         <fx-instance type="html"><data><supply>0</supply><demand>0</demand><coverage></coverage></data></fx-instance>
         <!-- at rebuild demand is 0: the else branch is taken, supply is never read -->
@@ -136,21 +133,18 @@ describe('Fore issues found by Tiny City', () => {
       </fx-model>
       <fx-trigger id="demand"><button></button><fx-setvalue ref="demand" value="'2'"></fx-setvalue></fx-trigger>
       <fx-trigger id="supply"><button></button><fx-setvalue ref="supply" value="'1'"></fx-setvalue></fx-trigger>`);
-      const coverage = () =>
-        el.getModel().getDefaultInstance().getInstanceData().querySelector('coverage').textContent;
-      expect(coverage()).to.equal('1');
-      await run(el, 'demand');
-      expect(coverage()).to.equal('0');
-      await run(el, 'supply');
-      expect(coverage()).to.equal('0.5');
-    },
-  );
+    const coverage = () =>
+      el.getModel().getDefaultInstance().getInstanceData().querySelector('coverage').textContent;
+    expect(coverage()).to.equal('1');
+    await run(el, 'demand');
+    expect(coverage()).to.equal('0');
+    await run(el, 'supply');
+    expect(coverage()).to.equal('0.5');
+  });
 
-  // FORE-ISSUES.md #5, variant: an evaluation that stops with an error at rebuild
-  it.fails(
-    'a calculate depends on nodes after a read that failed while the dependencies were collected',
-    async () => {
-      const el = await fore(`
+  // FORE-ISSUES.md #5c - fixed by model-changesets, regression test
+  it('a calculate depends on nodes after a read that failed while the dependencies were collected', async () => {
+    const el = await fore(`
       <fx-model>
         <fx-instance type="html"><data><a></a><b></b><c>1</c></data></fx-instance>
         <fx-bind ref="a" calculate="2 + 3"></fx-bind>
@@ -158,19 +152,16 @@ describe('Fore issues found by Tiny City', () => {
         <fx-bind ref="b" calculate="xs:integer(../a) + xs:integer(../c)"></fx-bind>
       </fx-model>
       <fx-trigger id="c"><button></button><fx-setvalue ref="c" value="'2'"></fx-setvalue></fx-trigger>`);
-      const b = () =>
-        el.getModel().getDefaultInstance().getInstanceData().querySelector('b').textContent;
-      expect(b()).to.equal('6');
-      await run(el, 'c');
-      expect(b()).to.equal('7');
-    },
-  );
+    const b = () =>
+      el.getModel().getDefaultInstance().getInstanceData().querySelector('b').textContent;
+    expect(b()).to.equal('6');
+    await run(el, 'c');
+    expect(b()).to.equal('7');
+  });
 
-  // FORE-ISSUES.md #13
-  it.fails(
-    'recomputes a calculate that joins two chains whose inputs change in the same action',
-    async () => {
-      const el = await fore(`
+  // FORE-ISSUES.md #13 - fixed by model-changesets, regression test
+  it('recomputes a calculate that joins two chains whose inputs change in the same action', async () => {
+    const el = await fore(`
       <fx-model>
         <fx-instance type="html"><data><x>0</x><y>0</y><a></a><b></b><c></c><j></j></data></fx-instance>
         <fx-bind ref="a" calculate="../x + 1"></fx-bind>
@@ -182,14 +173,13 @@ describe('Fore issues found by Tiny City', () => {
         <fx-setvalue ref="x" value="'5'"></fx-setvalue>
         <fx-setvalue ref="y" value="'6'"></fx-setvalue>
       </fx-action></fx-trigger>`);
-      await run(el, 't');
-      const data = el.getModel().getDefaultInstance().getInstanceData();
-      // b = 7 and c = 7 are right, but j is computed with the old c (1): 8
-      expect(data.querySelector('b').textContent).to.equal('7');
-      expect(data.querySelector('c').textContent).to.equal('7');
-      expect(data.querySelector('j').textContent).to.equal('14');
-    },
-  );
+    await run(el, 't');
+    const data = el.getModel().getDefaultInstance().getInstanceData();
+    // b = 7 and c = 7 are right, but j is computed with the old c (1): 8
+    expect(data.querySelector('b').textContent).to.equal('7');
+    expect(data.querySelector('c').textContent).to.equal('7');
+    expect(data.querySelector('j').textContent).to.equal('14');
+  });
 
   // FORE-ISSUES.md #6 - behaviour, pinned
   it('records a change to any instance of the model, UI state included, as its own undo step', async () => {

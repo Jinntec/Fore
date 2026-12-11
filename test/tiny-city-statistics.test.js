@@ -13,14 +13,16 @@
 import { fixtureSync, expect, oneEvent } from '@open-wc/testing';
 
 import '../index.js';
+// as text: fetching the page would let Vite transform it and optimise the dependencies of its
+// demo.js mid-run, which reloads the browser and breaks other test files on a cold cache
+import demoPage from '../demo/tiny-city/index.html?raw';
 
 const DEMO = '/demo/tiny-city';
 
 let modelMarkup;
 async function demoModel() {
   if (!modelMarkup) {
-    const page = await (await fetch(`${DEMO}/index.html`)).text();
-    const model = new DOMParser().parseFromString(page, 'text/html').querySelector('fx-model');
+    const model = new DOMParser().parseFromString(demoPage, 'text/html').querySelector('fx-model');
     modelMarkup = model.outerHTML.replaceAll('src="data/', `src="${DEMO}/data/`);
   }
   return modelMarkup;

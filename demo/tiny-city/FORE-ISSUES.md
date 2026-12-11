@@ -7,6 +7,8 @@ Each entry says how the demo works around it.
 Checkout: `dev` at `4e600787` (Fore 5.3.0). Every finding was also checked against the unmerged
 **`model-changesets`** branch at `a64cc40f` (see [Relation to model-changesets](#relation-to-model-changesets)).
 
+**Branch `tiny-city` now merges `model-changesets` into `dev`** (merge `b352576b` plus the follow-up commit). On it, the #5 (×3) and #13 reproductions pass and are kept as plain regression tests, marked "fixed by model-changesets". The analysis below still describes `dev` `4e600787`, where they fail.
+
 Executable reproductions are in [`test/tiny-city-fore-issues.test.js`](../../test/tiny-city-fore-issues.test.js):
 
 - **Defects** are written as `it.fails`. Each states the expected behaviour and currently fails, so the suite reports it as an "expected fail". Once the defect is fixed it starts to fail: turn it into a plain `it` then. On `model-changesets` the three #5 tests and the #13 test do exactly that.
@@ -19,7 +21,7 @@ Executable reproductions are in [`test/tiny-city-fore-issues.test.js`](../../tes
 | 2 | Nodes read inside an `fx-function` body are not dependency-tracked | defect | high (silent staleness) | `it.fails` | **still present** (custom function libraries are outside that goal) | no `fx-function` for game rules |
 | 3 | `current()` is not implemented | defect | low | `it.fails` | **still present** | `let $t := . return …` |
 | 4 | Inline `type="html"` instance vs. XML instance in a predicate matches nothing | defect | **high (silent)** | `it.fails` + passing contrast | **still present** | all instances are XML files |
-| 5 | Dependencies are collected only at rebuild: a, b, c below | **correctness defect** (maintainer, Phase 2) | **high (silent staleness)** | 3 × `it.fails` | **fixed** (all three variants) | expressions read every input unconditionally |
+| 5 | Dependencies are collected only at rebuild: a, b, c below | **correctness defect** (maintainer, Phase 2) | **high (silent staleness)** | 3 × `it.fails` on `dev`; regression tests on `tiny-city` | **fixed** (all three variants) | expressions read every input unconditionally |
 | 6 | Undo snapshots every instance, UI state included | behaviour | medium (Phase 6) | pinned `it` | unchanged (undo is outside that goal) | undo not enabled yet |
 | 7 | `fx-setvalue/@value` context differs inside and outside repeats | behaviour | medium | pinned `it` | unchanged | absolute `instance()` paths |
 | 8 | Rebuild cost grows superlinearly with map size | performance | medium | timings below | rebuild ~1.7–4× faster; **recalculation ~2–2.5× slower** | 12×12 target, aggregate binds |
@@ -27,7 +29,7 @@ Executable reproductions are in [`test/tiny-city-fore-issues.test.js`](../../tes
 | 10 | `fx-trigger` logs `console.log('target', …)` on every mousedown | defect (noise) | low | source | still present (`fx-trigger.js:36`) | — |
 | 11 | The `observer` attribute on actions is declared but never read | defect | low | source | still present | not used |
 | 12 | Templated `<img src="{…}">` would fetch the unevaluated URL | authoring hazard | low | **unverified** | not checked | graphics mapped in CSS |
-| 13 | A calculate joining two chains whose inputs change in one action keeps a stale value | **correctness defect** (Phase 2) | **high (silent, wrong totals)** | `it.fails` | **fixed** | tests change one kind of input per action; the game never changes two in one action |
+| 13 | A calculate joining two chains whose inputs change in one action keeps a stale value | **correctness defect** (Phase 2) | **high (silent, wrong totals)** | `it.fails` on `dev`; regression test on `tiny-city` | **fixed** | tests change one kind of input per action; the game never changes two in one action |
 
 ---
 

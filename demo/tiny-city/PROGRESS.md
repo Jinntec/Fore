@@ -6,6 +6,8 @@
 | 1 — interactive map | approved |
 | 0 — capability audit | approved |
 
+**Base since the end of Phase 2:** branch `tiny-city` = `dev` `4e600787` + Tiny City (`40e72d93`) + **merge of `model-changesets` `a64cc40f`** (maintainer decision, to work on the latest model). See [Merge of model-changesets](#merge-of-model-changesets) under Phase 2.
+
 Open items carried forward:
 
 - Questions 1–4 at the end of Phase 2.
@@ -203,6 +205,43 @@ Phase 2 uses road adjacency only, as IMPLEMENTATION.md allows ("initially use ad
   - Tiny City's own actions change one input at a time.
 - **#5 now has three variants:** (a) data-selected reads, (b) reads inside a branch not taken, (c) a failed evaluation during collection. Each has an `it.fails`, and all three are fixed on `model-changesets`. The authoring rules above work around them on `dev`.
 - Separate, file-ready issue descriptions for the 8 confirmed defects are in `issues/` (nothing filed).
+
+### Merge of model-changesets
+
+After the review copy was pushed (`40e72d93`), the maintainer decided to continue on the latest model, so `origin/model-changesets` (`a64cc40f`) was merged into `tiny-city` (`b352576b`). The merge had no textual conflicts. Two consequences followed, plus a CI fix (item 3).
+
+**1. The fixed-defect reproductions became regression tests.** The #5 (×3) and #13 reproductions now pass, as predicted. They were turned from `it.fails` into plain `it`, labelled "fixed by model-changesets". The four `it.fails` that remain are #1–#4, which are still present.
+
+**2. A semantic merge conflict in `src/actions/fx-insert.js`.**
+
+- `dev` commit `33805bb1` (`position="first"`/`"last"` on XML) calls `fore.signalChangeToElement()`.
+- `model-changesets` removed that method. Its `structureChanged()` call after the insert reports the change for every position.
+- Result: the four `position` tests in `test/insert.test.js` failed after the merge, with "Action execution failed".
+- **Resolution:** drop the two obsolete calls, and add the attribute and read-only checks that the neighbouring `at` branch makes.
+- This is the only change to `src/`. It is part of the merge, not a Tiny City change to Fore.
+
+**3. CI failure of the first push, fixed.** `40e72d93` failed CI: Vitest aborted after 19 of 126 test files with "iframe … did not become ready". This was reproducible, not flaky, and `dev` was green.
+
+- **Cause:** `test/tiny-city-statistics.test.js` fetched `/demo/tiny-city/index.html` through the Vite dev server. Vite transformed the page, found the dependencies of `demo.js` (the Polymer elements), optimised them mid-run and reloaded the browser, which broke the other test pages.
+- It only happens with a cold dependency cache, as in CI. It was reproduced locally by deleting `node_modules/.vite`.
+- **Fix:** the test reads the page with `import … from '../demo/tiny-city/index.html?raw'`.
+- **Verified with a cold cache:** the full suite passes, and so does `npm run coverage -- --check` (unit coverage 87.4%, baseline 86.9%: ok).
+
+**Results on the merged branch (2026-12-11):**
+
+| Command | Result |
+|---|---|
+| `npm test` | 144 files passed (1 skipped); **1361 passed**, 4 expected fail (#1–#4), 26 skipped, 0 failed |
+| `npm run test:model` (the branch's model suite) | 14 files, **109 passed** |
+| Tiny City unit tests | 32 passed, 4 expected fail |
+| `npx cypress run --spec cypress/e2e/tiny-city.cy.ts` | **18 passing** |
+| `npm run lint` | not clean on the branch before or after the merge (832 problems, mostly existing ones in `src/ui`, `src/actions` and `src/model`). The merge fix adds none: `fx-insert.js` has 17 before and after |
+
+**Consequences for later phases:**
+
+- On this base, the Phase 2 workarounds for #5 (catalogue-first sums, no `if`-guarded inputs, pre-filled statistics) are no longer needed for correctness. They are kept: they are harmless, and catalogue-first sums are also cheaper.
+- #13 no longer constrains Phase 4.
+- Performance: in the Phase 0 performance test, placements recalculate 2–3× slower on this model. Phase 10 should measure it with the real model.
 
 ### Planned (not implemented): skip navigation around the map
 

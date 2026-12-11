@@ -622,13 +622,18 @@ export class FxInsert extends AbstractAction {
       // before the first / after the last node of the target sequence, as for JSON - `at` does not apply
       const first = this.position === 'first';
       insertLocationNode = first ? targetSequence[0] : targetSequence[targetSequence.length - 1];
-      insertLocationNode.parentNode.insertBefore(
+      if (insertLocationNode.nodeType === Node.ATTRIBUTE_NODE) {
+        this._fail(NEXT_TO_ATTRIBUTE);
+        return [];
+      }
+      const into = insertLocationNode.parentNode;
+      if (this._refuseReadonly(into, 'inserted into')) return [];
+      into.insertBefore(
         originSequenceClone,
         first ? insertLocationNode : insertLocationNode.nextSibling,
       );
       index = first ? 1 : targetSequence.length + 1;
-      fore.signalChangeToElement(insertLocationNode.parentNode.localName);
-      fore.signalChangeToElement(originSequenceClone.localName);
+      // the change is reported by structureChanged() below, as for the other positions
     } else {
       // like the model: an index out of range is the first or the last node
       const at = this.hasAttribute('at')
