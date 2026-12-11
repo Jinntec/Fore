@@ -881,6 +881,8 @@ export class FxDebugger extends HTMLElement {
     this._eventFlowId = 0;
 
     this._perfHistory = [];
+    /** what each refresh showed, from the changeset of the model: newest last */
+    this._changeHistory = [];
     this.maxPerfHistoryEntries = 50;
     this._lastPerfCycleTimestamp = null;
     this._lastPerfRefreshTimestamp = null;
@@ -1201,7 +1203,8 @@ export class FxDebugger extends HTMLElement {
     const refreshInfo = this.snapshot?.fore?.lastRefresh || null;
 
     const cycleChanged = !!cycle && cycle.timestamp !== this._lastPerfCycleTimestamp;
-    const refreshChanged = !!refreshInfo && refreshInfo.timestamp !== this._lastPerfRefreshTimestamp;
+    const refreshChanged =
+      !!refreshInfo && refreshInfo.timestamp !== this._lastPerfRefreshTimestamp;
 
     if (!cycleChanged && !refreshChanged) {
       return;
@@ -1224,6 +1227,33 @@ export class FxDebugger extends HTMLElement {
 
     if (this._perfHistory.length > this.maxPerfHistoryEntries) {
       this._perfHistory.splice(0, this._perfHistory.length - this.maxPerfHistoryEntries);
+    }
+  }
+
+  /**
+   * Keeps what a refresh showed: the changeset of the model that `refresh-done` carries. A refresh
+   * without model changes is not kept.
+   *
+   * @param {import('../../src/model/changeset.js').Changeset} [changes]
+   */
+  recordChanges(changes) {
+    if (!changes) return;
+
+    const values = changes.values || [];
+    const states = changes.states || [];
+    const structure = changes.structure || [];
+
+    if (!values.length && !states.length && !structure.length) return;
+
+    this._changeHistory.push({
+      time: performance.now(),
+      values: values.map(change => ({ ...change })),
+      states: states.map(change => ({ ...change })),
+      structure: structure.map(change => ({ ...change })),
+    });
+
+    if (this._changeHistory.length > this.maxPerfHistoryEntries) {
+      this._changeHistory.splice(0, this._changeHistory.length - this.maxPerfHistoryEntries);
     }
   }
 
@@ -1277,6 +1307,7 @@ export class FxDebugger extends HTMLElement {
           ${this.renderTab('fore', 'Fore')}
           ${this.renderTab('graphs', 'Graphs')}
           ${this.renderTab('events', `Events ${this.countBadge(this.eventLog)}`)}
+          ${this.renderTab('changes', `Changes ${this.countBadge(this._changeHistory)}`)}
           ${this.renderTab('perf', `Performance ${this.countBadge(this._perfHistory)}`)}
           ${this.renderTab('instances', `Instances ${this.countBadge(this.snapshot?.instances)}`)}
           ${this.renderTab('bindings', `Bindings ${this.countBadge(this.snapshot?.bindings)}`)}
@@ -1297,6 +1328,13 @@ export class FxDebugger extends HTMLElement {
       button.addEventListener('click', event => {
         event.stopPropagation();
         this.clearEvents();
+      });
+    });
+
+    this.querySelectorAll('[data-action="clear-changes"]').forEach(button => {
+      button.addEventListener('click', event => {
+        event.stopPropagation();
+        this.clearChanges();
       });
     });
 
@@ -1368,9 +1406,8 @@ export class FxDebugger extends HTMLElement {
       }
     });
 
-    this.querySelector('[data-action="clear-model-items-filter"]')?.addEventListener(
-      'click',
-      () => this._clearModelItemsPathFilter(),
+    this.querySelector('[data-action="clear-model-items-filter"]')?.addEventListener('click', () =>
+      this._clearModelItemsPathFilter(),
     );
 
     const boundElementsFilterInput = this.querySelector('[data-bound-elements-filter]');
@@ -1474,6 +1511,8 @@ export class FxDebugger extends HTMLElement {
         return this.renderGraphsPanel();
       case 'events':
         return this.renderEventsPanel();
+      case 'changes':
+        return this.renderChangesPanel();
       case 'perf':
         return this.renderPerformancePanel();
       case 'instances':
@@ -1795,6 +1834,110 @@ export class FxDebugger extends HTMLElement {
         }
       </section>
     `;
+  }
+
+  renderChangesPanel() {
+    if (!this._changeHistory.length) {
+      return this.renderEmptyPanel(
+        'No model changes recorded yet. Interact with the form to change data.',
+      );
+    }
+
+    // newest first
+    const refreshes = [...this._changeHistory].reverse();
+    const total = this._changeHistory.length;
+
+    return `
+      <section class="fx-debugger__section">
+        <div class="fx-debugger__event-flow-header">
+          <h3>What the last ${total} refreshes showed</h3>
+
+          <button
+            class="fx-debugger__clear-events"
+            type="button"
+            data-action="clear-changes"
+            title="Clear the recorded changes">
+            Clear history
+          </button>
+        </div>
+
+        ${refreshes
+          .map((refresh, index) => this.renderChangesOfRefresh(refresh, total - index))
+          .join('')}
+      </section>
+    `;
+  }
+
+  renderChangesOfRefresh(refresh, number) {
+    const rows = [
+      ...refresh.structure.map(change => this.renderStructureChangeRow(change)),
+      ...refresh.values.map(
+        change => `
+          <tr>
+            <td>value</td>
+            <td>${this.renderCodeOrDash(change.path)}</td>
+            <td>${this.renderValue(change.old)} &rarr; ${this.renderValue(change.new)}</td>
+          </tr>
+        `,
+      ),
+      ...refresh.states.map(
+        change => `
+          <tr>
+            <td>states</td>
+            <td>${this.renderCodeOrDash(change.path)}</td>
+            <td>${this.renderStateSummary(change)}</td>
+          </tr>
+        `,
+      ),
+    ];
+
+    return `
+      <h4 class="fx-debugger__perf-history-title">
+        Refresh #${number}
+        <span class="fx-debugger__muted">
+          ${refresh.values.length} values, ${refresh.states.length} states,
+          ${refresh.structure.length} structure
+        </span>
+      </h4>
+      <div class="fx-debugger__table-wrap">
+        <table class="fx-debugger__table" data-changes-refresh="${number}">
+          <thead>
+            <tr>
+              <th>Kind</th>
+              <th>Path</th>
+              <th>Change</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  renderStructureChangeRow(change) {
+    let description = '';
+
+    if (change.type === 'move') {
+      description = `${this.renderCodeOrDash(change.from)} &rarr; ${this.renderCodeOrDash(change.path)}`;
+    } else if (change.type === 'add') {
+      description = `with value ${this.renderValue(change.value)}`;
+    }
+
+    return `
+      <tr>
+        <td>${this.escape(change.type)}</td>
+        <td>${this.renderCodeOrDash(change.type === 'move' ? change.from : change.path)}</td>
+        <td>${description}</td>
+      </tr>
+    `;
+  }
+
+  renderStateSummary(change) {
+    return ['relevant', 'readonly', 'required', 'valid']
+      .map(name => `${name} ${this.formatBoolean(change[name])}`)
+      .join(' ');
   }
 
   renderPerformancePanel() {
@@ -2986,6 +3129,12 @@ export class FxDebugger extends HTMLElement {
     this.applyPageOffset();
   }
 
+  clearChanges() {
+    this._changeHistory = [];
+    this.render();
+    this.applyPageOffset();
+  }
+
   clearPerfHistory() {
     this._perfHistory = [];
     this._lastPerfCycleTimestamp = null;
@@ -3227,7 +3376,8 @@ export class FxDebugger extends HTMLElement {
     }
   }
 
-  _onForeRefreshDone() {
+  _onForeRefreshDone(event) {
+    this.recordChanges(event?.detail?.changes);
     this.refresh();
     this.render();
     this.applyPageOffset();
@@ -3574,6 +3724,7 @@ export class FxDebugger extends HTMLElement {
           'fore',
           'graphs',
           'events',
+          'changes',
           'perf',
           'instances',
           'bindings',

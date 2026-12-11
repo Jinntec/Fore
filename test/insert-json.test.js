@@ -133,17 +133,24 @@ describe('fx-insert on JSON instances', () => {
   });
 
   [
-    [{ ref: '?scalar' }, 'not an array'],
-    [{ ref: '?missing' }, 'did not resolve'],
-    [{ ref: '?list?*' }, 'did not resolve'],
-    [{ ref: 'list' }, 'must be a JSON lens path'],
+    [{ ref: '?scalar' }, "'?scalar' selects no array"],
+    [{ ref: '?missing' }, "'?missing' selects no array"],
+    [{ ref: '?list?*' }, "'?list?*' selects no array"],
   ].forEach(([attributes, message]) => {
-    it(`rejects ref="${attributes.ref}"`, async () => {
-      let error;
-      await insert(attributes).catch(e => {
-        error = e;
-      });
-      expect(error.message).to.contain(message);
+    it(`refuses ref="${attributes.ref}" with the message of the model`, async () => {
+      const messages = [];
+      el.querySelector('fx-insert').addEventListener('error', e => messages.push(e.detail.message));
+      await insert(attributes);
+      expect(messages).to.deep.equal([message]);
+      expect(titles()).to.deep.equal(['a', 'b']);
     });
+  });
+
+  it('rejects a ref that is no lens path', async () => {
+    let error;
+    await insert({ ref: 'list' }).catch(e => {
+      error = e;
+    });
+    expect(error.message).to.contain('must be a JSON lens path');
   });
 });

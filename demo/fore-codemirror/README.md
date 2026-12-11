@@ -97,9 +97,10 @@ same as any other untracked wrapper.
 
 ### Updating
 
-If Fore's structure or attributes change, edit `src/fore-tree.json` directly -
-there's no regeneration script. After editing, re-run `npm run build` to
-refresh `dist/fore-codemirror-bundle.js`.
+The grammar is edited by hand; the `docs` block (tooltip text) is generated with
+`npm run docs:tree`. See [`doc/fore-tree.md`](../../doc/fore-tree.md) for the
+full format and the maintenance steps. After editing, re-run `npm run build`
+here to refresh `dist/fore-codemirror-bundle.js`.
 
 ## Demo
 

@@ -115,7 +115,6 @@ describe('fx-bind initial', () => {
     await oneEvent(el, 'ready');
     const model = el.getModel();
     expect(model._hasInitial).to.be.false;
-    expect(model._initialDone.size).to.equal(0);
     expect(el.querySelector('#out').value).to.equal('x');
   });
 

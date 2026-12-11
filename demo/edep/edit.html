@@ -236,11 +236,14 @@
             <fx-bind readonly="true()"
                      ref="instance('vars')/is-fragment"
                      relevant="not(exists(instance('default')/@type))"></fx-bind>
-            <!-- dummy switches for the checkboxes in 'historic relevance' - not part of instance('default')
-                 so they don't inherit its readonly state and need their own -->
-            <fx-bind readonly="true()" ref="instance('vars')/history-term"></fx-bind>
-            <fx-bind readonly="true()" ref="instance('vars')/geography-term"></fx-bind>
-            <fx-bind readonly="true()" ref="instance('vars')/military-term"></fx-bind>
+            <!-- switches for the checkboxes in 'historic relevance'. Calculated, and so readonly: they are
+                 not part of instance('default') and don't inherit its readonly state -->
+            <fx-bind ref="instance('vars')/history-term"
+                     calculate="if(exists(instance('default')//*:term[@ref='#social-economic-legal-history'])) then 'true' else 'false'"></fx-bind>
+            <fx-bind ref="instance('vars')/geography-term"
+                     calculate="if(exists(instance('default')//*:term[@ref='#geography'])) then 'true' else 'false'"></fx-bind>
+            <fx-bind ref="instance('vars')/military-term"
+                     calculate="if(exists(instance('default')//*:term[@ref='#military'])) then 'true' else 'false'"></fx-bind>
             <fx-bind ref="instance('vars')/can-delete" relevant="index('r-fragments') gt 1"></fx-bind>
             <fx-bind ref="instance('vars')/loggedin" relevant=".='true'"></fx-bind>
             <fx-bind
@@ -272,22 +275,6 @@
                     Failed to load inscription
                 </fx-message>
 
-                <fx-action event="submit-done">
-                    <!--
-                        ### initializing state for 30) 31) 32) dummy switches
-                    -->
-                    <fx-setvalue
-                            ref="instance('vars')/history-term"
-                            value="if(exists(instance('default')//term[@ref='#social-economic-legal-history'])) then 'true' else 'false'"></fx-setvalue>
-
-                    <fx-setvalue
-                            ref="instance('vars')/geography-term"
-                            value="if(exists(instance('default')//term[@ref='#geography'])) then 'true' else 'false'"></fx-setvalue>
-
-                    <fx-setvalue
-                            ref="instance('vars')/military-term"
-                            value="if(exists(instance('default')//term[@ref='#military'])) then 'true' else 'false'"></fx-setvalue>
-                </fx-action>
             </fx-submission>
 
             <fx-submission

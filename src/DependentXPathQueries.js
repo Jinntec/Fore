@@ -54,7 +54,13 @@ export default class DependentXPathQueries {
       }
     }
     // We can also depend on these elements if it was used in our ancestry
-    return !!this._parentDependencies?.isInvalidatedByChildlistChanges(affectedLocalNames);
+    const parent = this._parentDependencies;
+    if (this._parentIsRepeat) {
+      // The items of a repeat are bound to nodes of their own: rows coming and going (which is what
+      // the repeat's own xpath selects) change nothing in the other items.
+      return !!parent?._parentDependencies?.isInvalidatedByChildlistChanges(affectedLocalNames);
+    }
+    return !!parent?.isInvalidatedByChildlistChanges(affectedLocalNames);
   }
 
   /**
@@ -124,8 +130,10 @@ export default class DependentXPathQueries {
 
   /**
    * @param {DependentXPathQueries} deps
+   * @param {boolean} [isRepeat] whether `deps` are those of the repeat this element is an item of
    */
-  setParentDependencies(deps) {
+  setParentDependencies(deps, isRepeat = false) {
     this._parentDependencies = deps;
+    this._parentIsRepeat = isRepeat;
   }
 }

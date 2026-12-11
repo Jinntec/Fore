@@ -39,12 +39,13 @@ npx --yes publint@0.3
 echo "== Setting up throwaway consumer project in $WORK_DIR =="
 cd "$WORK_DIR"
 npm init -y >/dev/null
-npm install --no-audit --no-fund --silent "$ROOT_DIR/$TARBALL" vite@^7
+npm install --no-audit --no-fund --silent "$ROOT_DIR/$TARBALL" vite@^7 slimdom@^4
 
 cat > main.js <<'EOF'
 // Every entry point the README/docs tell consumers to use.
 import '@jinntec/fore';
 import '@jinntec/fore/dev';
+import '@jinntec/fore/model';
 import '@jinntec/fore/dist/fore.js';
 import '@jinntec/fore/dist/fore-dev.js';
 import '@jinntec/fore/resources/fore.css';
@@ -71,6 +72,7 @@ import { fileURLToPath } from 'node:url';
 const specifiers = [
   '@jinntec/fore',
   '@jinntec/fore/dev',
+  '@jinntec/fore/model',
   '@jinntec/fore/dist/fore.js',
   '@jinntec/fore/dist/fore-dev.js',
   '@jinntec/fore/resources/fore.css',
@@ -96,6 +98,33 @@ for (const specifier of specifiers) {
 }
 process.exit(failed ? 1 : 0);
 EOF
+
+echo "== The model runs in plain Node, from the installed package =="
+cat > model-smoke.mjs <<'EOF'
+import { createModel } from '@jinntec/fore/model';
+import * as slimdom from 'slimdom';
+
+const model = createModel(
+  {
+    instances: {
+      default: { xml: slimdom.parseXmlDocument('<order><qty>2</qty><price>5</price><total/></order>') },
+    },
+    binds: [
+      { ref: '/order/total', calculate: '../qty * ../price' },
+      { ref: '/order/qty', constraint: '. > 0' },
+    ],
+  },
+  { xmlDom: { createDocument: () => slimdom.parseXmlDocument('<xml/>') } },
+);
+const changes = model.setValue('/order/qty', 6);
+const total = changes.values.find(change => change.path.endsWith('total[1]'));
+if (total?.new !== '30') throw new Error(`total is ${JSON.stringify(total)}, not '30'`);
+if (!model.validate().valid) throw new Error('valid data reported as invalid');
+model.setValue('/order/qty', 0);
+if (model.validate().valid) throw new Error('constraint violation not reported');
+console.log('  ok       createModel(): setValue, calculate, validate');
+EOF
+node model-smoke.mjs
 
 echo
 echo "== Package verified: bundler + Node resolution both succeed =="

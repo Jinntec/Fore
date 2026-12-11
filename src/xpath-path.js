@@ -1,5 +1,13 @@
 import * as fx from 'fontoxpath';
-import { evaluateXPathToString } from './xpath-evaluation.js';
+import {
+  ATTRIBUTE_NODE,
+  CDATA_SECTION_NODE,
+  COMMENT_NODE,
+  DOCUMENT_NODE,
+  ELEMENT_NODE,
+  PROCESSING_INSTRUCTION_NODE,
+  TEXT_NODE,
+} from './model/node-types.js';
 
 /**
  * @param {string} path
@@ -43,14 +51,14 @@ function shortenPath(path) {
  */
 function segmentKey(node) {
   switch (node.nodeType) {
-    case Node.ELEMENT_NODE:
+    case ELEMENT_NODE:
       return `E|${node.namespaceURI || ''}|${node.localName || node.nodeName}`;
-    case Node.TEXT_NODE:
-    case Node.CDATA_SECTION_NODE:
+    case TEXT_NODE:
+    case CDATA_SECTION_NODE:
       return 'T';
-    case Node.COMMENT_NODE:
+    case COMMENT_NODE:
       return 'C';
-    case Node.PROCESSING_INSTRUCTION_NODE:
+    case PROCESSING_INSTRUCTION_NODE:
       return `P|${node.target}`;
     default:
       return null;
@@ -63,18 +71,61 @@ function segmentKey(node) {
  */
 function segmentLabel(node) {
   switch (node.nodeType) {
-    case Node.ELEMENT_NODE:
+    case ELEMENT_NODE:
       return node.localName || node.nodeName;
-    case Node.TEXT_NODE:
-    case Node.CDATA_SECTION_NODE:
+    case TEXT_NODE:
+    case CDATA_SECTION_NODE:
       return 'text()';
-    case Node.COMMENT_NODE:
+    case COMMENT_NODE:
       return 'comment()';
-    case Node.PROCESSING_INSTRUCTION_NODE:
+    case PROCESSING_INSTRUCTION_NODE:
       return `processing-instruction(${node.target})`;
     default:
       return null;
   }
+}
+
+/** the positions among their siblings, by parent, while withCachedPositions() runs */
+let positions = null;
+
+/** the doc paths of the nodes asked for, while withCachedPositions() runs */
+let docPaths = null;
+
+/**
+ * Runs something which asks for the paths of many nodes without adding, removing or moving any:
+ * the position of a node among its siblings is then counted once per parent, not once per node.
+ *
+ * @template T
+ * @param {() => T} work
+ * @returns {T}
+ */
+export function withCachedPositions(work) {
+  if (positions) return work();
+  positions = new Map();
+  docPaths = new Map();
+  try {
+    return work();
+  } finally {
+    positions = null;
+    docPaths = null;
+  }
+}
+
+/** the positions of all children of a node, as siblingIndex() counts them */
+function childPositions(parent) {
+  let found = positions.get(parent);
+  if (!found) {
+    found = new Map();
+    const counts = new Map();
+    for (let child = parent.firstChild; child; child = child.nextSibling) {
+      const key = segmentKey(child);
+      const position = (counts.get(key) ?? 0) + 1;
+      counts.set(key, position);
+      found.set(child, position);
+    }
+    positions.set(parent, found);
+  }
+  return found;
 }
 
 /**
@@ -84,6 +135,8 @@ function segmentLabel(node) {
  * @returns {number}
  */
 function siblingIndex(node, key) {
+  const cached = positions && node.parentNode && childPositions(node.parentNode).get(node);
+  if (cached) return cached;
   let index = 1;
   let sib = node.previousSibling;
   while (sib) {
@@ -101,8 +154,16 @@ function siblingIndex(node, key) {
  */
 function nativeDocPath(node) {
   if (!node || node.nodeType === undefined) return null;
+  if (!docPaths) return computeDocPath(node);
+  // the same node is asked for by every facet reading it
+  if (docPaths.has(node)) return docPaths.get(node);
+  const path = computeDocPath(node);
+  docPaths.set(node, path);
+  return path;
+}
 
-  if (node.nodeType === Node.ATTRIBUTE_NODE) {
+function computeDocPath(node) {
+  if (node.nodeType === ATTRIBUTE_NODE) {
     const owner = node.ownerElement;
     if (!owner) return null;
     const ownerPath = nativeDocPath(owner);
@@ -110,24 +171,21 @@ function nativeDocPath(node) {
     return `${ownerPath}/@${node.localName || node.name}`;
   }
 
-  if (node.nodeType === Node.DOCUMENT_NODE) return '/';
+  if (node.nodeType === DOCUMENT_NODE) return '/';
 
-  // Build the segment chain from `node` up to (and including) the outermost ancestor
-  // that isn't a document node, then drop that outermost segment - matching the "cut-off
-  // root node ref" behavior of the original fontoxpath-based shortenPath().
-  const chain = [];
-  let current = node;
-  while (current && current.nodeType !== Node.DOCUMENT_NODE) {
-    const key = segmentKey(current);
-    const label = segmentLabel(current);
-    if (key === null || label === null) return null;
-    chain.push(`${label}[${siblingIndex(current, key)}]`);
-    current = current.parentNode;
-  }
-  chain.reverse();
-
-  if (chain.length > 1) chain.shift();
-  return chain.length ? `/${chain.join('/')}` : '/';
+  // The path of an element is the path of its parent and its own step. The outermost element is cut
+  // off (matching the "cut-off root node ref" behavior of the original fontoxpath-based
+  // shortenPath()), unless it is the node itself.
+  const key = segmentKey(node);
+  const label = segmentLabel(node);
+  if (key === null || label === null) return null;
+  const step = `${label}[${siblingIndex(node, key)}]`;
+  const parent = node.parentNode;
+  if (!parent || parent.nodeType === DOCUMENT_NODE) return `/${step}`;
+  const grandparent = parent.parentNode;
+  if (!grandparent || grandparent.nodeType === DOCUMENT_NODE) return `/${step}`;
+  const parentPath = nativeDocPath(parent);
+  return parentPath === null ? null : `${parentPath}/${step}`;
 }
 
 /**
