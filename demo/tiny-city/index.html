@@ -95,6 +95,17 @@
                 ' '), ' ')"></fx-bind>
 
         <!--
+          road tiles: the tiles that are themselves of a connecting type, as ' x,y ' keys. Only the map
+          drawing reads it: a road tile shows the neighbour mask of the tiles around it (Phase 5). One
+          shared key list keeps each tile's graphic a few string lookups instead of a map scan.
+        -->
+        <fx-bind ref="instance('stats')/road-tiles" calculate="
+            concat(' ', string-join(
+                for $r in instance('city')/map/tile[@type = instance('catalog')/building[@connects = 'true']/@type]
+                return concat($r/@x, ',', $r/@y),
+                ' '), ' ')"></fx-bind>
+
+        <!--
           road-enabled: a building with requires-road="true" counts only with road access.
           Other buildings always count.
         -->
@@ -392,8 +403,16 @@
         </fx-action>
     </fx-action>
 
+    <nav class="skip-links" aria-label="Skip links">
+        <a href="#map-title">Skip to the map</a>
+        <a href="#inspector-title">Skip past the map</a>
+    </nav>
+
     <header class="city-header">
-        <h1>Tiny City</h1>
+        <div class="brand">
+            <svg class="sprite logo" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="assets/tiles.svg#house"></use></svg>
+            <h1>Tiny City</h1>
+        </div>
         <dl class="stats" aria-label="City statistics">
             <div><dt>Day</dt><dd class="stat-day">{instance('city')/day}</dd></div>
             <div><dt>Treasury</dt><dd class="stat-treasury" data-sign="{if (number(instance('city')/treasury) lt 0) then 'negative' else 'positive'}">{if (number(instance('city')/treasury) lt 0) then '−' else ''}€{format-number(abs(number(instance('city')/treasury)), '#,##0')}</dd></div>
@@ -403,33 +422,60 @@
         </dl>
         <div class="controls">
             <fx-trigger class="next-day">
-                <button type="button">Next day</button>
+                <button type="button" class="primary">Next day</button>
                 <fx-call action="next-day"></fx-call>
             </fx-trigger>
             <fx-trigger class="reset">
-                <button type="button">Reset city</button>
-                <fx-confirm message="Reset Tiny City to the initial scenario? All buildings, money and history will be lost.">
-                    <fx-reset instance="city"></fx-reset>
-                    <fx-reset instance="history"></fx-reset>
-                    <fx-reset instance="ui"></fx-reset>
-                    <fx-setvalue ref="instance('ui')/feedback" value="'The city was reset to the initial scenario.'"></fx-setvalue>
-                </fx-confirm>
+                <button type="button" class="secondary">Reset city</button>
+                <fx-show dialog="reset-dialog"></fx-show>
             </fx-trigger>
         </div>
     </header>
 
+    <!-- the confirmation is a native modal <dialog>, opened and closed by fx-show / fx-hide -->
+    <dialog id="reset-dialog" class="dialog" aria-labelledby="reset-title">
+        <h2 id="reset-title">Reset Tiny City?</h2>
+        <p>All buildings, money and history will be lost and the initial scenario starts again.</p>
+        <div class="dialog-actions">
+            <fx-trigger class="keep">
+                <button type="button" class="secondary">Keep playing</button>
+                <fx-hide dialog="reset-dialog"></fx-hide>
+            </fx-trigger>
+            <fx-trigger class="confirm-reset">
+                <button type="button" class="primary">Reset city</button>
+                <fx-action>
+                    <fx-reset instance="city"></fx-reset>
+                    <fx-reset instance="history"></fx-reset>
+                    <fx-reset instance="ui"></fx-reset>
+                    <fx-setvalue ref="instance('ui')/feedback" value="'The city was reset to the initial scenario.'"></fx-setvalue>
+                    <fx-hide dialog="reset-dialog"></fx-hide>
+                </fx-action>
+            </fx-trigger>
+        </div>
+    </dialog>
+
     <!-- action outcomes are announced here; recalculated statistics are not -->
-    <p class="feedback" role="status" aria-live="polite">{instance('ui')/feedback}</p>
+    <p class="feedback {if (instance('ui')/feedback = '') then 'is-empty' else ''}" role="status" aria-live="polite">{instance('ui')/feedback}</p>
+
+    <details class="help">
+        <summary>How to play</summary>
+        <ul>
+            <li>Pick a building under <strong>Tools</strong>, then an empty tile on the map. Houses, shops and factories need a road next to them; roads link up with other roads.</li>
+            <li>Homes need energy and water: a <strong>Solar farm</strong> and a <strong>Water tower</strong> supply the whole city, wherever they stand.</li>
+            <li><strong>Next day</strong> collects income, pays maintenance and lets residents move in or out. Parks make neighbours happier; factories pollute.</li>
+            <li>Goal: {instance('catalog')/objective/@population} inhabitants, happiness of at least {instance('catalog')/objective/@happiness} and a daily balance of at least €{instance('catalog')/objective/@balance} for {instance('catalog')/objective/@days} days in a row.</li>
+            <li><strong>Inspect</strong> shows any tile, <strong>Demolish</strong> clears one without a refund. With the keyboard, Tab to a tile and press Enter.</li>
+        </ul>
+    </details>
 
     <main class="layout">
-        <div class="column-left">
         <section class="palette-panel" aria-labelledby="palette-title">
             <h2 id="palette-title">Tools</h2>
             <div class="tools">
                 <fx-trigger>
                     <button type="button" class="tool" data-tool="inspect"
                             aria-pressed="{instance('ui')/tool = 'inspect'}">
-                        <span class="icon" aria-hidden="true"></span>
+                        <svg class="icon sprite" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="assets/tiles.svg#inspect"></use></svg>
                         <span class="name">Inspect</span>
                     </button>
                     <fx-action>
@@ -440,7 +486,7 @@
                 <fx-trigger>
                     <button type="button" class="tool" data-tool="demolish"
                             aria-pressed="{instance('ui')/tool = 'demolish'}">
-                        <span class="icon" aria-hidden="true"></span>
+                        <svg class="icon sprite" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="assets/tiles.svg#demolish"></use></svg>
                         <span class="name">Demolish</span>
                     </button>
                     <fx-action>
@@ -453,9 +499,9 @@
             <fx-repeat id="palette" class="palette" ref="instance('catalog')/building[@purchasable = 'true']">
                 <template>
                     <fx-trigger>
-                        <button type="button" class="tool" data-tool="{@type}" data-type="{@type}"
+                        <button type="button" class="tool" data-tool="{@type}"
                                 aria-pressed="{@type = instance('ui')/tool}" title="{@description}">
-                            <span class="icon" aria-hidden="true"></span>
+                            <svg class="icon sprite" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="assets/tiles.svg#{@sprite}{if (@connects = 'true') then '-10' else ''}"></use></svg>
                             <span class="name">{@label}</span>
                             <span class="cost">€{@cost}</span>
                         </button>
@@ -468,31 +514,17 @@
                 </template>
             </fx-repeat>
         </section>
-
-        <!-- the goal (catalogue <objective>), judged after every day on the post-turn values -->
-        <section class="goal" aria-labelledby="goal-title">
-            <h2 id="goal-title">Goal</h2>
-            <p class="goal-text">Reach {instance('catalog')/objective/@population} inhabitants, happiness of at least {instance('catalog')/objective/@happiness} and a daily balance of at least €{instance('catalog')/objective/@balance}, for {instance('catalog')/objective/@days} days in a row.</p>
-            <dl class="stat-list goal-progress">
-                <div><dt>Inhabitants</dt><dd class="goal-population">{instance('city')/population} / {instance('catalog')/objective/@population} <span class="goal-mark">{if (number(instance('city')/population) ge number(instance('catalog')/objective/@population)) then 'met' else 'not yet'}</span></dd></div>
-                <div><dt>Happiness</dt><dd class="goal-happiness">{instance('stats')/happiness} / {instance('catalog')/objective/@happiness} <span class="goal-mark">{if (number(instance('stats')/happiness) ge number(instance('catalog')/objective/@happiness)) then 'met' else 'not yet'}</span></dd></div>
-                <div><dt>Daily balance</dt><dd class="goal-balance">{if (number(instance('stats')/balance) lt 0) then concat('−€', format-number(-number(instance('stats')/balance), '#,##0')) else concat('€', format-number(number(instance('stats')/balance), '#,##0'))} <span class="goal-mark">{if (number(instance('stats')/balance) ge number(instance('catalog')/objective/@balance)) then 'met' else 'not yet'}</span></dd></div>
-                <div><dt>Days in a row</dt><dd class="goal-streak">{instance('city')/success-streak} / {instance('catalog')/objective/@days}</dd></div>
-            </dl>
-            <p class="goal-reached {if (instance('city')/objective-reached-day = '') then 'is-hidden' else ''}">Goal reached on day {instance('city')/objective-reached-day}. Keep building as long as you like.</p>
-        </section>
-        </div>
-
-        <div class="column-center">
         <section class="map-panel" aria-labelledby="map-title">
-            <h2 id="map-title" class="visually-hidden">Map</h2>
-            <div class="map-frame" style="--map-width: {instance('city')/map/@width}">
+            <h2 id="map-title" class="visually-hidden" tabindex="-1">Map</h2>
+            <div class="map-frame" data-tool="{instance('ui')/tool}" style="--map-width: {instance('city')/map/@width}">
                 <fx-repeat id="map" class="map" ref="instance('city')/map/tile">
                     <template>
                         <fx-trigger>
                             <button type="button" class="tile" data-type="{@type}"
                                     aria-current="{@x = instance('ui')/x and @y = instance('ui')/y}"
-                                    aria-label="{let $t := . return instance('catalog')/building[@type = $t/@type]/@label}, column {@x}, row {@y}"></button>
+                                    aria-label="{let $t := . return instance('catalog')/building[@type = $t/@type]/@label}, column {@x}, row {@y}{let $t := . return if (instance('catalog')/building[@type = $t/@type]/@requires-road = 'true' and not(contains(instance('stats')/road-access, concat(' ', $t/@x, ',', $t/@y, ' ')))) then ', no road access' else ''}">
+                                <svg class="sprite" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="assets/tiles.svg#{let $t := ., $b := instance('catalog')/building[@type = $t/@type], $r := string(instance('stats')/road-tiles) return concat($b/@sprite, if ($b/@connects = 'true') then concat('-', (if (contains($r, concat(' ', $t/@x, ',', $t/@y - 1, ' '))) then 1 else 0) + (if (contains($r, concat(' ', $t/@x + 1, ',', $t/@y, ' '))) then 2 else 0) + (if (contains($r, concat(' ', $t/@x, ',', $t/@y + 1, ' '))) then 4 else 0) + (if (contains($r, concat(' ', $t/@x - 1, ',', $t/@y, ' '))) then 8 else 0)) else '')}"></use></svg>
+                            </button>
                             <fx-action>
                                 <fx-setvalue ref="instance('ui')/x" value="@x"></fx-setvalue>
                                 <fx-setvalue ref="instance('ui')/y" value="@y"></fx-setvalue>
@@ -503,38 +535,12 @@
                 </fx-repeat>
             </div>
         </section>
-
-        <!-- the completed day: committed history, separate from the projected next day -->
-        <section class="day-report" aria-labelledby="day-report-title">
-            <h2 id="day-report-title">Last completed day</h2>
-            <p class="report-empty {if (exists(instance('history')/report)) then 'is-hidden' else ''}">No day completed yet. Build, then press Next day.</p>
-            <fx-group ref="instance('history')/report[last()]">
-                <dl class="stat-list report">
-                    <div><dt>Day</dt><dd class="report-day">{@day}</dd></div>
-                    <div><dt>Income</dt><dd class="report-income">€{format-number(number(@income), '#,##0')}</dd></div>
-                    <div><dt>Maintenance</dt><dd class="report-expenses">€{format-number(number(@expenses), '#,##0')}</dd></div>
-                    <div><dt>Balance</dt><dd class="report-balance">{if (number(@balance) lt 0) then concat('−€', format-number(-number(@balance), '#,##0')) else concat('€', format-number(number(@balance), '#,##0'))}</dd></div>
-                    <div><dt>Happiness</dt><dd class="report-happiness">{@happiness}</dd></div>
-                    <div><dt>Migration (target {@target})</dt><dd class="report-migration">{if (number(@migration) gt 0) then concat('+', @migration) else if (number(@migration) lt 0) then concat('−', -number(@migration)) else '0'}</dd></div>
-                    <div><dt>Inhabitants</dt><dd class="report-population">{@population}</dd></div>
-                    <div><dt>Treasury</dt><dd class="report-treasury">{if (number(@treasury) lt 0) then concat('−€', format-number(-number(@treasury), '#,##0')) else concat('€', format-number(number(@treasury), '#,##0'))}</dd></div>
-                </dl>
-            </fx-group>
-            <h3 class="{if (exists(instance('history')/report)) then '' else 'is-hidden'}">Recent days</h3>
-            <fx-repeat id="history" class="history" ref="instance('history')/report[position() gt last() - 7]">
-                <template>
-                    <p class="history-row">Day {@day}: balance {if (number(@balance) lt 0) then concat('−€', format-number(-number(@balance), '#,##0')) else concat('€', format-number(number(@balance), '#,##0'))}, {if (number(@migration) gt 0) then concat('+', @migration) else if (number(@migration) lt 0) then concat('−', -number(@migration)) else '0'} residents, {@population} inhabitants, treasury {if (number(@treasury) lt 0) then concat('−€', format-number(-number(@treasury), '#,##0')) else concat('€', format-number(number(@treasury), '#,##0'))}</p>
-                </template>
-            </fx-repeat>
-        </section>
-        </div>
-
         <section class="inspector" aria-labelledby="inspector-title">
-            <h2 id="inspector-title">Selected tile</h2>
+            <h2 id="inspector-title" tabindex="-1">Selected tile</h2>
             <p class="inspector-empty {if (instance('ui')/x = '') then '' else 'is-hidden'}">Select a tile to inspect it.</p>
             <fx-group ref="instance('city')/map/tile[@x = instance('ui')/x][@y = instance('ui')/y]">
                 <div class="inspector-head">
-                    <span class="tile-preview" data-type="{@type}" aria-hidden="true"></span>
+                    <svg class="tile-preview sprite" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="assets/tiles.svg#{let $t := ., $b := instance('catalog')/building[@type = $t/@type] return concat($b/@sprite, if ($b/@connects = 'true') then '-10' else '')}"></use></svg>
                     <div>
                         <p class="inspector-label">{let $t := . return instance('catalog')/building[@type = $t/@type]/@label}</p>
                         <p class="inspector-where">Column {@x}, row {@y}</p>
@@ -589,7 +595,41 @@
                 </dl>
             </fx-group>
         </section>
-
+        <!-- the goal (catalogue <objective>), judged after every day on the post-turn values -->
+        <section class="goal" aria-labelledby="goal-title">
+            <h2 id="goal-title">Goal</h2>
+            <p class="goal-text">Reach {instance('catalog')/objective/@population} inhabitants, happiness of at least {instance('catalog')/objective/@happiness} and a daily balance of at least €{instance('catalog')/objective/@balance}, for {instance('catalog')/objective/@days} days in a row.</p>
+            <dl class="stat-list goal-progress">
+                <div><dt>Inhabitants</dt><dd class="goal-population">{instance('city')/population} / {instance('catalog')/objective/@population} <span class="goal-mark">{if (number(instance('city')/population) ge number(instance('catalog')/objective/@population)) then 'met' else 'not yet'}</span></dd></div>
+                <div><dt>Happiness</dt><dd class="goal-happiness">{instance('stats')/happiness} / {instance('catalog')/objective/@happiness} <span class="goal-mark">{if (number(instance('stats')/happiness) ge number(instance('catalog')/objective/@happiness)) then 'met' else 'not yet'}</span></dd></div>
+                <div><dt>Daily balance</dt><dd class="goal-balance">{if (number(instance('stats')/balance) lt 0) then concat('−€', format-number(-number(instance('stats')/balance), '#,##0')) else concat('€', format-number(number(instance('stats')/balance), '#,##0'))} <span class="goal-mark">{if (number(instance('stats')/balance) ge number(instance('catalog')/objective/@balance)) then 'met' else 'not yet'}</span></dd></div>
+                <div><dt>Days in a row</dt><dd class="goal-streak">{instance('city')/success-streak} / {instance('catalog')/objective/@days}</dd></div>
+            </dl>
+            <p class="goal-reached {if (instance('city')/objective-reached-day = '') then 'is-hidden' else ''}">Goal reached on day {instance('city')/objective-reached-day}. Keep building as long as you like.</p>
+        </section>
+        <!-- the completed day: committed history, separate from the projected next day -->
+        <section class="day-report" aria-labelledby="day-report-title">
+            <h2 id="day-report-title">Last completed day</h2>
+            <p class="report-empty {if (exists(instance('history')/report)) then 'is-hidden' else ''}">No day completed yet. Build, then press Next day.</p>
+            <fx-group ref="instance('history')/report[last()]">
+                <dl class="stat-list report">
+                    <div><dt>Day</dt><dd class="report-day">{@day}</dd></div>
+                    <div><dt>Income</dt><dd class="report-income">€{format-number(number(@income), '#,##0')}</dd></div>
+                    <div><dt>Maintenance</dt><dd class="report-expenses">€{format-number(number(@expenses), '#,##0')}</dd></div>
+                    <div><dt>Balance</dt><dd class="report-balance">{if (number(@balance) lt 0) then concat('−€', format-number(-number(@balance), '#,##0')) else concat('€', format-number(number(@balance), '#,##0'))}</dd></div>
+                    <div><dt>Happiness</dt><dd class="report-happiness">{@happiness}</dd></div>
+                    <div><dt>Migration (target {@target})</dt><dd class="report-migration">{if (number(@migration) gt 0) then concat('+', @migration) else if (number(@migration) lt 0) then concat('−', -number(@migration)) else '0'}</dd></div>
+                    <div><dt>Inhabitants</dt><dd class="report-population">{@population}</dd></div>
+                    <div><dt>Treasury</dt><dd class="report-treasury">{if (number(@treasury) lt 0) then concat('−€', format-number(-number(@treasury), '#,##0')) else concat('€', format-number(number(@treasury), '#,##0'))}</dd></div>
+                </dl>
+            </fx-group>
+            <h3 class="{if (exists(instance('history')/report)) then '' else 'is-hidden'}">Recent days</h3>
+            <fx-repeat id="history" class="history" ref="instance('history')/report[position() gt last() - 7]">
+                <template>
+                    <p class="history-row">Day {@day}: balance {if (number(@balance) lt 0) then concat('−€', format-number(-number(@balance), '#,##0')) else concat('€', format-number(number(@balance), '#,##0'))}, {if (number(@migration) gt 0) then concat('+', @migration) else if (number(@migration) lt 0) then concat('−', -number(@migration)) else '0'} residents, {@population} inhabitants, treasury {if (number(@treasury) lt 0) then concat('−€', format-number(-number(@treasury), '#,##0')) else concat('€', format-number(number(@treasury), '#,##0'))}</p>
+                </template>
+            </fx-repeat>
+        </section>
         <!-- derived statistics, all from instance('stats'); recalculated, never announced -->
         <section class="statistics" aria-labelledby="statistics-title">
             <h2 id="statistics-title">City statistics</h2>
@@ -640,6 +680,10 @@
             </dl>
         </section>
     </main>
+
+    <footer class="city-footer">
+        <p>Tiny City is a Fore demo written without application JavaScript: the rules are in <code>data/catalog.xml</code>, the page is plain markup. View the page source, or browse <a href="https://github.com/Jinntec/Fore/tree/dev/demo/tiny-city" rel="noopener">the demo on GitHub</a>. Artwork: original, CC0.</p>
+    </footer>
 </fx-fore>
 
 <script type="module" src="../demo.js"></script>

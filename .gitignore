@@ -20,3 +20,4 @@ coverage/
 # Tiny City balance tool: regenerable raw results
 demo/tiny-city/tools/balance/results/grid.json
 demo/tiny-city/tools/balance/results/rows.json
+!demo/tiny-city/assets/

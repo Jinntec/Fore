@@ -29,7 +29,7 @@ describe('Tiny City statistics', () => {
   it('only calculates nodes of the stats instance', async () => {
     const el = await city();
     const refs = Array.from(el.querySelectorAll('fx-bind')).map(b => b.getAttribute('ref'));
-    expect(refs).to.have.length(28);
+    expect(refs).to.have.length(29);
     refs.forEach(ref => expect(ref, ref).to.match(/^instance\('stats'\)\//));
   });
 
@@ -43,6 +43,7 @@ describe('Tiny City statistics', () => {
       'energy-supply': '0',
       'water-supply': '0',
       'road-access': '  ',
+      'road-tiles': '  ',
       'road-housing': '0',
       'road-jobs': '0',
       'energy-coverage': '1',
@@ -431,5 +432,18 @@ describe('Tiny City statistics', () => {
     await el.getModel().updateModel();
     await el.refresh(true);
     expect(authoritative(el)).to.equal(before);
+  });
+
+  it('lists the tiles of a connecting type as keys for the map drawing (Phase 5)', async () => {
+    const el = await city({
+      roads: [tile(3, 3, 'road'), tile(4, 3, 'road'), tile(4, 4, 'road'), tile(8, 8, 'house')],
+      demolish: [tile(4, 3, 'grass')],
+    });
+    expect(stats(el)['road-tiles'], 'empty city').to.equal('  ');
+    await run(el, 'roads');
+    // only the roads themselves, not the tiles next to them (that is road-access) and not other buildings
+    expect(stats(el)['road-tiles']).to.equal(' 3,3 4,3 4,4 ');
+    await run(el, 'demolish');
+    expect(stats(el)['road-tiles']).to.equal(' 3,3 4,4 ');
   });
 });

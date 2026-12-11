@@ -1,6 +1,6 @@
 # Tiny City — product and architecture specification
 
-Status: v0.1 in progress. Phases 0–4.5 approved; Phase 5 (visual polish) in progress. Decisions taken during implementation are recorded under [Accepted decisions](#accepted-decisions) and folded into the sections below.
+Status: v0.1 in progress. Phases 0–4.5 approved; Phase 5 (visual polish) awaiting review. Decisions taken during implementation are recorded under [Accepted decisions](#accepted-decisions) and folded into the sections below.
 
 ## Purpose
 Build a charming, playable city-building game that demonstrates Fore as a general-purpose data-driven application framework. The city is the model, not a second state store hidden behind the UI. Target zero application-specific JavaScript; Fore itself and its normal dependencies are permitted. Any exception requires documentation and approval.
@@ -115,10 +115,10 @@ Decisions by the maintainer, by phase. They are reflected in the sections above.
 - Location `demo/tiny-city/` with `data/` and `assets/`; 12 × 12 release target; larger maps are benchmarks only.
 - Aggregate bindings instead of per-tile model items.
 - Inline XPath 3.1 with chained calculated nodes; no custom functions for reactive rules while the related Fore defects are open.
-- One tab stop per tile; native skip navigation around the map planned; roving focus deferred.
+- One tab stop per tile; native skip navigation around the map (implemented in Phase 5); roving focus deferred.
 - Fore defects recorded separately with reproductions (FORE-ISSUES.md).
 - Undo stays disabled until UI state can be excluded per instance.
-- Graphics mapped to building types in CSS for now; catalogue-driven graphics remain the goal (SVG sprites to be investigated in Phase 5).
+- Graphics mapped to building types in CSS in Phases 1–4. **Phase 5: catalogue-driven.** Each building names its graphic (`sprite="house"`) and the page draws it from the symbols of the one sprite file `assets/tiles.svg` with `<use href>`; a connecting building (`connects="true"`, the road) has 16 graphics chosen by its road neighbours.
 
 **Phase 2:**
 
@@ -159,6 +159,8 @@ Decisions by the maintainer, by phase. They are reflected in the sections above.
 - The balance simulator (`tools/balance/`, development only, never loaded by the page) and the replay suite (`cypress/e2e/tiny-city-balance.cy.ts`) are kept. The replay suite stays opt-in (`--env balance=true`).
 - Regenerable raw results (`tools/balance/results/grid.json`, `rows.json`) are not tracked by Git.
 - **No new economic mechanics will be added to prevent soft locks.** Instead, *declarative contextual warnings* are planned for: missing infrastructure (houses without a power or water plant, buildings without a road), financial danger (a treasury that cannot pay the next days' maintenance) and reliably detectable unrecoverable situations (no income, no money to build the missing plant, nobody to move in). They are derived statistics shown in the existing warnings list, not new rules, and are scheduled after Phase 5. Reset stays the exit from a dead end.
+
+**Phase 5 (visual polish), implemented, awaiting review.** Original CC0 sprites in one SVG file drawn through `<use>`, named by the catalogue's `sprite` attribute; visually connected roads from the derived `stats/road-tiles`; a "no road" badge and accessible name; responsive layout (320 px to wide screens); skip links; a styled modal `<dialog>` for the reset (declarative `fx-show` and `fx-hide`); a how-to-play disclosure; a demo entry in `doc/demos.html`. No simulation mechanics and no application JavaScript were added.
 
 **Possible future Fore enhancements**, recorded and not implemented:
 

@@ -1,26 +1,45 @@
 /*
-  Tiny City - functional placeholder styles (Phase 1). Final visual design comes later.
+  Tiny City - styles. Everything visual lives here; the page itself is plain markup.
 
-  Tile graphics are mapped from the building type here. They are not taken from the catalogue:
-  an <img src="{...}"> would request the literal, unevaluated URL as soon as the template is cloned
-  (see PROGRESS.md). An unresolved data-type="{@type}" simply matches no rule.
+  Graphics are not mapped per building type: the catalogue names each building's sprite and the page
+  draws it with <svg><use href="assets/tiles.svg#name"></use></svg> (see tools/sprites/).
+
+  Contrast (WCAG 2.2, measured in PROGRESS.md): ink on page 11.6:1, muted text on surfaces 7.0:1,
+  white on the accent button 6.2:1, accent text on surfaces 6.0:1, focus ring on the page 5.6:1.
 */
 :root {
-  --tc-cream: #f6f0e1;
-  --tc-ink: #2f3a40;
-  --tc-slate: #4d5f6b;
-  --tc-terracotta: #b8583a;
-  --tc-green: #8fae6b;
-  --tc-focus: #1d6fd6;
+  --tc-page: #eef2e4;
+  --tc-surface: #fffdf6;
+  --tc-surface-2: #f6f0e1;
+  --tc-border: #d8d2bd;
+  --tc-ink: #243238;
+  --tc-muted: #4a5a63;
+  --tc-accent: #a4432a;
+  --tc-accent-strong: #8a3a1f;
+  --tc-good: #1f6b3a;
+  --tc-focus: #0b57d0;
+  --tc-radius: 0.75rem;
+  --tc-shadow: 0 1px 2px rgba(36, 50, 56, 0.12), 0 4px 12px rgba(36, 50, 56, 0.06);
+  --tc-tile-min: 1.5rem;
 }
 
 .tiny-city {
   display: block;
-  max-width: 72rem;
+  box-sizing: border-box;
+  max-width: 80rem;
   margin: 0 auto;
-  padding: 1rem;
+  padding: 0.75rem;
   color: var(--tc-ink);
-  font-family: system-ui, sans-serif;
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  line-height: 1.4;
+}
+.tiny-city *,
+.tiny-city *::before,
+.tiny-city *::after {
+  box-sizing: border-box;
+}
+body {
+  background: var(--tc-page);
 }
 
 .visually-hidden {
@@ -31,100 +50,285 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
-
 /* !important: a hidden item must stay hidden whatever layout rule (e.g. `.inspector-facts div`) applies */
 .is-hidden {
   display: none !important;
 }
 
-/* ---- header ---------------------------------------------------------------------------- */
+/* ---- skip links: first stops of the page, visible only while focused ----------------------- */
+.skip-links {
+  display: flex;
+  gap: 0.5rem;
+}
+.skip-links a {
+  position: absolute;
+  left: -999rem;
+  padding: 0.5rem 0.9rem;
+  border-radius: 0.5rem;
+  background: var(--tc-ink);
+  color: #fff;
+  font-weight: 600;
+}
+.skip-links a:focus {
+  position: static;
+  margin-bottom: 0.5rem;
+}
+
+/* ---- focus: one ring everywhere ------------------------------------------------------------ */
+.tiny-city a:focus-visible,
+.tiny-city button:focus-visible,
+.tiny-city summary:focus-visible {
+  outline: 3px solid var(--tc-focus);
+  outline-offset: 2px;
+}
+.tiny-city h2[tabindex]:focus {
+  outline: none;
+}
+
+/* ---- header ---------------------------------------------------------------------------------- */
 .city-header {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem 1.5rem;
-  padding: 0.5rem 1rem;
-  background: var(--tc-cream);
+  gap: 0.75rem 1.5rem;
+  padding: 0.6rem 1rem;
+  background: var(--tc-surface);
+  border: 1px solid var(--tc-border);
+  border-radius: var(--tc-radius);
+  box-shadow: var(--tc-shadow);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.logo {
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
   border-radius: 0.5rem;
 }
 .city-header h1 {
   margin: 0;
   font-size: 1.5rem;
+  letter-spacing: -0.01em;
 }
 .stats {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem 1.25rem;
+  gap: 0.5rem 1.25rem;
   margin: 0;
 }
+/* a statistic reads "LABEL" over "value", so it scans like a dashboard */
 .stats div {
   display: flex;
-  gap: 0.35rem;
+  flex-direction: column-reverse;
 }
 .stats dt {
-  color: var(--tc-slate);
+  color: var(--tc-muted);
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 .stats dd {
   margin: 0;
-  font-weight: 600;
+  font-size: 1.15rem;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 .controls {
+  display: flex;
+  gap: 0.5rem;
   margin-left: auto;
 }
 
-.feedback {
-  min-height: 1.5em;
-  margin: 0.5rem 0;
-  padding: 0.25rem 1rem;
-  border-left: 4px solid var(--tc-terracotta);
-}
-
-/* ---- layout: palette | map | inspector; stacked on narrow screens ---------------------- */
-.layout {
-  display: grid;
-  grid-template-columns: 12rem minmax(0, 1fr) 16rem;
-  gap: 1rem;
-  align-items: start;
-}
-/* left and centre columns span both rows of the right column (inspector, statistics) */
-.column-left,
-.column-center {
-  grid-row: span 2;
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  min-width: 0;
-}
-@media (max-width: 56rem) {
-  .layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .column-left,
-  .column-center {
-    grid-row: auto;
-  }
-}
-.layout h2 {
-  margin: 0 0 0.5rem;
-  font-size: 1.1rem;
-}
-
-/* ---- buttons ----------------------------------------------------------------------------- */
+/* ---- buttons --------------------------------------------------------------------------------- */
 .tiny-city button {
   font: inherit;
   color: inherit;
   cursor: pointer;
 }
-.tiny-city button:focus-visible {
-  outline: 3px solid var(--tc-focus);
-  outline-offset: 2px;
+.tiny-city button.primary,
+.tiny-city button.secondary {
+  min-height: 2.75rem;
+  padding: 0.4rem 1.1rem;
+  border-radius: 0.6rem;
+  font-weight: 600;
+}
+.tiny-city button.primary {
+  border: 2px solid var(--tc-accent);
+  background: var(--tc-accent);
+  color: #fff;
+}
+.tiny-city button.primary:hover {
+  background: var(--tc-accent-strong);
+  border-color: var(--tc-accent-strong);
+}
+.tiny-city button.secondary {
+  border: 2px solid var(--tc-border);
+  background: var(--tc-surface);
+}
+.tiny-city button.secondary:hover {
+  border-color: var(--tc-muted);
 }
 
-/* ---- tools and palette ------------------------------------------------------------------- */
+.feedback {
+  min-height: 2.5rem;
+  margin: 0.75rem 0;
+  padding: 0.55rem 1rem;
+  background: var(--tc-surface);
+  border: 1px solid var(--tc-border);
+  border-left: 6px solid var(--tc-accent);
+  border-radius: 0.5rem;
+}
+/* no message yet: keep the space, drop the box (no stray bar before the first message) */
+.feedback.is-empty {
+  background: none;
+  border-color: transparent;
+}
+
+.help {
+  margin: 0 0 0.75rem;
+  padding: 0.3rem 1rem;
+  background: var(--tc-surface);
+  border: 1px solid var(--tc-border);
+  border-radius: 0.5rem;
+}
+.help summary {
+  padding: 0.35rem 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+.help ul {
+  margin: 0.25rem 0 0.5rem;
+  padding-left: 1.2rem;
+}
+.help li {
+  margin: 0.25rem 0;
+  max-width: 60rem;
+}
+
+/* ---- layout: tools | map | inspector in three columns; one column on narrow screens ----------- */
+.layout {
+  display: grid;
+  grid-template-columns: 13rem minmax(0, 1fr) 17rem;
+  grid-template-areas:
+    'tools map inspector'
+    'goal map inspector'
+    'goal report statistics'
+    '. report statistics';
+  gap: 1rem;
+  align-items: start;
+}
+.palette-panel { grid-area: tools; }
+.map-panel { grid-area: map; }
+.inspector { grid-area: inspector; }
+.goal { grid-area: goal; }
+.day-report { grid-area: report; }
+.statistics { grid-area: statistics; }
+
+/* medium: two columns, the map on the left */
+@media (max-width: 64rem) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr) 17rem;
+    grid-template-areas:
+      'tools tools'
+      'map inspector'
+      'map goal'
+      'report statistics';
+  }
+  /* the tools become a wrapping grid above the map instead of a tall list */
+  .palette-panel {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+    gap: 0.35rem 0.5rem;
+  }
+  .palette-panel h2 {
+    grid-column: 1 / -1;
+  }
+  .tools,
+  .palette,
+  .palette-panel fx-trigger,
+  .palette-panel fx-repeat,
+  .palette-panel fx-repeatitem {
+    display: contents;
+  }
+}
+/* narrow: one column; the tools become a scrolling strip above the map */
+@media (max-width: 44rem) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      'tools'
+      'map'
+      'inspector'
+      'goal'
+      'report'
+      'statistics';
+  }
+  .city-header {
+    gap: 0.5rem 1rem;
+  }
+  .controls {
+    width: 100%;
+    margin-left: 0;
+  }
+  .controls fx-trigger {
+    flex: 1;
+  }
+  .controls button {
+    width: 100%;
+  }
+}
+
+.palette-panel,
+.map-panel,
+.inspector,
+.goal,
+.day-report,
+.statistics {
+  min-width: 0;
+  padding: 0.75rem;
+  background: var(--tc-surface);
+  border: 1px solid var(--tc-border);
+  border-radius: var(--tc-radius);
+  box-shadow: var(--tc-shadow);
+}
+.map-panel {
+  padding: 0.5rem;
+  background: var(--tc-surface-2);
+}
+.layout h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.05rem;
+}
+.layout h3 {
+  margin: 0.85rem 0 0.25rem;
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--tc-muted);
+}
+
+/* ---- sprites --------------------------------------------------------------------------------- */
+.sprite {
+  display: block;
+}
+.tile .sprite {
+  width: 100%;
+  height: 100%;
+}
+.tool .sprite,
+.sprite.icon {
+  width: 2.25rem;
+  height: 2.25rem;
+}
+
+/* ---- tools and palette ----------------------------------------------------------------------- */
 .tools,
 .palette {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.35rem;
 }
 .palette {
@@ -132,53 +336,117 @@
 }
 .tool {
   display: grid;
-  grid-template-columns: 2rem 1fr auto;
+  grid-template-columns: 2.25rem 1fr auto;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.6rem;
   width: 100%;
-  padding: 0.3rem 0.5rem;
-  background: white;
-  border: 2px solid #cfc8b6;
-  border-radius: 0.4rem;
+  min-height: 2.75rem;
+  padding: 0.25rem 0.6rem 0.25rem 0.35rem;
+  background: var(--tc-surface);
+  border: 2px solid var(--tc-border);
+  border-radius: 0.6rem;
   text-align: left;
 }
+.tool:hover {
+  border-color: var(--tc-muted);
+}
+/* the selected tool is marked by border, weight and a tick, not by colour alone */
 .tool[aria-pressed='true'] {
-  border-color: var(--tc-terracotta);
-  background: var(--tc-cream);
-  font-weight: 600;
+  border-color: var(--tc-accent);
+  background: var(--tc-surface-2);
+  font-weight: 700;
+}
+.tool[aria-pressed='true'] .name::after {
+  content: ' \2713';
+  color: var(--tc-accent);
 }
 .tool .icon {
-  width: 2rem;
-  height: 2rem;
-  border-radius: 0.25rem;
-  background: center / cover no-repeat var(--asset, none);
-}
-.tool[data-tool='inspect'] .icon {
-  background: var(--tc-cream);
-  border: 2px solid var(--tc-slate);
-  border-radius: 50%;
-}
-.tool[data-tool='demolish'] .icon {
-  background: repeating-linear-gradient(45deg, #e1b04a 0 6px, var(--tc-ink) 6px 12px);
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.35rem;
+  overflow: hidden;
 }
 .tool .cost {
-  color: var(--tc-slate);
+  color: var(--tc-muted);
+  font-size: 0.9rem;
   font-variant-numeric: tabular-nums;
 }
+@media (max-width: 44rem) {
+  .palette-panel {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 0.4rem;
+    padding: 0.5rem;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scroll-padding: 0.5rem;
+  }
+  /* the heading stays for screen readers; the strip is one scrolling row, swipe or Tab moves along it */
+  .palette-panel h2 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .tools,
+  .palette,
+  .palette-panel fx-trigger,
+  .palette-panel fx-repeat,
+  .palette-panel fx-repeatitem {
+    display: contents;
+  }
+  .tool {
+    flex: none;
+    width: 5.75rem;
+    grid-template-columns: 1fr;
+    justify-items: center;
+    gap: 0.1rem;
+    padding: 0.35rem 0.25rem;
+    text-align: center;
+    scroll-snap-align: start;
+  }
+  .tool .icon {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+  .tool .name {
+    font-size: 0.85rem;
+  }
+  .tool .cost {
+    font-size: 0.8rem;
+  }
+}
 
-/* ---- map --------------------------------------------------------------------------------- */
+/* ---- map ------------------------------------------------------------------------------------- */
 .map-frame {
-  max-width: 40rem;
+  width: 100%;
+  /* wide enough for 12 touch-sized tiles even on a 320 px screen, never taller than the window */
+  min-width: calc(var(--map-width, 12) * var(--tc-tile-min) + 6px);
+  max-width: min(46rem, calc(100vh - 9rem));
   margin: 0 auto;
+}
+@media (max-width: 44rem) {
+  .map-frame {
+    max-width: none;
+  }
+  /* every pixel counts at 320 px: 12 tiles of at least 24 px still fit */
+  .tiny-city {
+    padding: 0.25rem;
+  }
+  .map-panel {
+    padding: 0.25rem;
+  }
 }
 /* fx-repeat's own list is display: contents - the repeat host is the grid, each fx-repeatitem a cell */
 .map {
   display: grid;
   grid-template-columns: repeat(var(--map-width, 12), minmax(0, 1fr));
-  gap: 2px;
-  padding: 2px;
-  background: #6f8f4f;
-  border-radius: 0.4rem;
+  gap: 0;
+  overflow: hidden;
+  border: 3px solid #6f8f4f;
+  border-radius: 0.5rem;
+  background: #9bbd6b;
 }
 .map fx-repeatitem {
   display: block;
@@ -188,25 +456,67 @@
 .map fx-trigger {
   display: block;
 }
+.tile .sprite {
+  pointer-events: none;
+}
 .tile {
+  position: relative;
   display: block;
   width: 100%;
   aspect-ratio: 1;
   padding: 0;
   border: 0;
-  border-radius: 2px;
-  background: center / cover no-repeat var(--asset, var(--tc-green));
+  border-radius: 0;
+  background: #9bbd6b;
+  overflow: hidden;
 }
+/* the selected tile: a doubled inner ring, thick enough not to depend on its colour */
 .tile[aria-current='true'] {
-  box-shadow: inset 0 0 0 3px var(--tc-cream), inset 0 0 0 5px var(--tc-terracotta);
+  box-shadow: inset 0 0 0 3px #fff, inset 0 0 0 6px var(--tc-accent);
+}
+.tile:focus-visible {
+  z-index: 1;
+  outline: 3px solid var(--tc-focus);
+  outline-offset: -3px;
+  box-shadow: inset 0 0 0 6px #fff;
+}
+.tile[aria-current='true']:focus-visible {
+  box-shadow: inset 0 0 0 6px #fff, inset 0 0 0 9px var(--tc-accent);
+}
+/* tool feedback on hover: demolish marks what it would clear */
+.tile:hover {
+  filter: brightness(1.08);
+}
+.map-frame[data-tool='inspect'] .tile {
+  cursor: help;
+}
+.map-frame[data-tool='demolish'] .tile {
+  cursor: crosshair;
+}
+.map-frame[data-tool='demolish'] .tile:not([data-type='grass']):hover {
+  filter: saturate(0.5) brightness(0.85);
+}
+/* a building that needs a road and has none: a badge, driven by the words in its accessible name (one expression, no second attribute to compute) */
+.tile[aria-label$='no road access']::after {
+  content: '!';
+  position: absolute;
+  top: 6%;
+  right: 6%;
+  display: grid;
+  place-items: center;
+  width: 36%;
+  max-width: 1.4rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--tc-accent);
+  border: 2px solid #fff;
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 800;
+  line-height: 1;
 }
 
-/* ---- inspector --------------------------------------------------------------------------- */
-.inspector {
-  padding: 0.75rem;
-  background: var(--tc-cream);
-  border-radius: 0.5rem;
-}
+/* ---- inspector ------------------------------------------------------------------------------- */
 .inspector fx-group[nonrelevant] {
   display: none;
 }
@@ -217,16 +527,25 @@
 }
 .tile-preview {
   flex: none;
-  width: 3rem;
-  height: 3rem;
-  border-radius: 0.25rem;
-  background: center / cover no-repeat var(--asset, var(--tc-green));
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: 0.4rem;
+  overflow: hidden;
+  border: 1px solid var(--tc-border);
 }
 .inspector-head p {
   margin: 0;
 }
 .inspector-label {
-  font-weight: 600;
+  font-weight: 700;
+}
+.inspector-where,
+.inspector-note {
+  color: var(--tc-muted);
+  font-size: 0.85rem;
+}
+.inspector-description {
+  margin: 0.5rem 0;
 }
 .inspector-facts {
   display: grid;
@@ -239,37 +558,17 @@
   gap: 0.5rem;
 }
 .inspector-facts dt {
-  color: var(--tc-slate);
+  color: var(--tc-muted);
 }
 .inspector-facts dd {
   margin: 0;
   font-variant-numeric: tabular-nums;
 }
-.inspector-note {
-  color: var(--tc-slate);
-  font-size: 0.85rem;
-}
 
-/* ---- statistics ---------------------------------------------------------------------------- */
+/* ---- statistics, warnings --------------------------------------------------------------------- */
 .stats dd[data-sign='negative'],
 .stats .stat-treasury[data-sign='negative'] {
-  color: var(--tc-terracotta);
-}
-.statistics {
-  grid-column: 3;
-  padding: 0.75rem;
-  background: var(--tc-cream);
-  border-radius: 0.5rem;
-}
-@media (max-width: 56rem) {
-  .statistics {
-    grid-column: auto;
-  }
-}
-.statistics h3 {
-  margin: 0.75rem 0 0.25rem;
-  font-size: 0.95rem;
-  color: var(--tc-slate);
+  color: var(--tc-accent-strong);
 }
 .stat-list {
   display: grid;
@@ -281,36 +580,31 @@
   justify-content: space-between;
   gap: 0.5rem;
 }
+.stat-list dt {
+  color: var(--tc-muted);
+}
 .stat-list dd {
   margin: 0;
-  white-space: nowrap;
+  text-align: right;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-
 .warnings {
   margin: 0;
-  padding-left: 1.1rem;
+  padding-left: 1.3rem;
 }
 .warnings li:not(.warning-none) {
-  color: var(--tc-terracotta);
+  color: var(--tc-accent-strong);
+  font-weight: 600;
 }
 .warnings li:not(.warning-none)::marker {
-  content: '⚠ ';
+  content: '\26A0\FE0E  ';
 }
-.inspector-subtitle {
-  margin: 0.75rem 0 0.25rem;
-  font-size: 0.95rem;
-  color: var(--tc-slate);
+.warnings .warning-none {
+  color: var(--tc-good);
 }
 
-/* ---- goal and day report --------------------------------------------------------------- */
-.goal,
-.day-report {
-  padding: 0.75rem;
-  background: var(--tc-cream);
-  border-radius: 0.5rem;
-}
+/* ---- goal and day report ------------------------------------------------------------------------ */
 .goal-text,
 .report-empty {
   margin: 0 0 0.5rem;
@@ -320,32 +614,82 @@
   margin-left: 0.3rem;
   font-size: 0.8rem;
   font-weight: 400;
-  color: var(--tc-slate);
+  color: var(--tc-muted);
 }
 .goal-reached {
-  margin: 0.5rem 0 0;
-  font-weight: 600;
+  margin: 0.6rem 0 0;
+  padding: 0.5rem 0.75rem;
+  border: 2px solid var(--tc-good);
+  border-radius: 0.5rem;
+  color: var(--tc-good);
+  font-weight: 700;
 }
 .day-report fx-group[nonrelevant] {
   display: none;
 }
-.day-report h3 {
-  margin: 0.75rem 0 0.25rem;
-  font-size: 0.95rem;
-  color: var(--tc-slate);
-}
 .history-row {
-  margin: 0;
+  margin: 0 0 0.2rem;
   font-size: 0.85rem;
   font-variant-numeric: tabular-nums;
 }
 
-/* ---- type -> placeholder graphic ---------------------------------------------------------- */
-[data-type='grass'] { --asset: url(assets/grass.svg); }
-[data-type='house'] { --asset: url(assets/house.svg); }
-[data-type='shop'] { --asset: url(assets/shop.svg); }
-[data-type='factory'] { --asset: url(assets/factory.svg); }
-[data-type='road'] { --asset: url(assets/road.svg); }
-[data-type='park'] { --asset: url(assets/park.svg); }
-[data-type='solar'] { --asset: url(assets/solar.svg); }
-[data-type='water'] { --asset: url(assets/water.svg); }
+/* ---- dialog -------------------------------------------------------------------------------------- */
+.dialog {
+  max-width: min(26rem, calc(100vw - 2rem));
+  padding: 1.25rem 1.5rem;
+  color: var(--tc-ink);
+  background: var(--tc-surface);
+  border: 1px solid var(--tc-border);
+  border-radius: var(--tc-radius);
+  box-shadow: 0 12px 40px rgba(36, 50, 56, 0.35);
+}
+.dialog::backdrop {
+  background: rgba(36, 50, 56, 0.45);
+}
+.dialog h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.2rem;
+}
+.dialog p {
+  margin: 0 0 1rem;
+}
+.dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+/* ---- footer ----------------------------------------------------------------------------------------- */
+.city-footer {
+  margin-top: 1rem;
+  color: var(--tc-muted);
+  font-size: 0.85rem;
+}
+.city-footer a {
+  color: var(--tc-accent-strong);
+}
+
+/* ---- preferences ------------------------------------------------------------------------------------ */
+.tile,
+.tool,
+.tiny-city button {
+  transition: filter 0.12s ease, border-color 0.12s ease, background-color 0.12s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tile,
+  .tool,
+  .tiny-city button {
+    transition: none;
+  }
+}
+/* forced colours: rings and borders stay, the sprites keep their own colours */
+@media (forced-colors: active) {
+  .tile[aria-current='true'] {
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
+  }
+  .tool[aria-pressed='true'] {
+    border-color: Highlight;
+  }
+}

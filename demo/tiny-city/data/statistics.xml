@@ -17,6 +17,8 @@
   <water-supply>0</water-supply>
   <!-- tiles with road access, as ' x,y ' keys (a string, not a number) -->
   <road-access> </road-access>
+  <!-- tiles of a connecting type (roads) as ' x,y ' keys, for the map drawing (Phase 5) -->
+  <road-tiles> </road-tiles>
   <!-- road-enabled: buildings that need road access count only with an adjacent road -->
   <road-housing>0</road-housing>
   <road-jobs>0</road-jobs>

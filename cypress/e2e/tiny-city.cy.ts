@@ -111,7 +111,7 @@ describe('Tiny City - Phase 1: interactive map', () => {
     treasuryText().should('have.text', '€9,500');
     tile(3, 3)
       .should('have.attr', 'data-type', 'house')
-      .and('have.attr', 'aria-label', 'House, column 3, row 3')
+      .and('have.attr', 'aria-label', 'House, column 3, row 3, no road access')
       .and('have.attr', 'aria-current', 'true');
     // since Phase 3 the message adds a road hint for a building without an adjacent road
     feedback().should(
@@ -238,7 +238,7 @@ describe('Tiny City - Phase 1: interactive map', () => {
     tileType(2, 1).should('equal', 'house');
     value('city', 'treasury').should('equal', '9500');
     // the focused tile is updated in place: focus stays on it
-    cy.focused().should('have.attr', 'aria-label', 'House, column 2, row 1');
+    cy.focused().should('have.attr', 'aria-label', 'House, column 2, row 1, no road access');
   });
 
   it('announces outcomes in a polite live region', () => {
@@ -250,8 +250,10 @@ describe('Tiny City - Phase 1: interactive map', () => {
   it('keeps the city when the reset is cancelled', () => {
     tool('house').click();
     tile(3, 3).click();
-    cy.on('window:confirm', () => false);
     cy.get('.reset button').click();
+    cy.get('#reset-dialog').should('have.attr', 'open');
+    cy.get('.keep button').click();
+    cy.get('#reset-dialog').should('not.have.attr', 'open');
     tileType(3, 3).should('equal', 'house');
     value('city', 'treasury').should('equal', '9500');
   });
@@ -263,8 +265,10 @@ describe('Tiny City - Phase 1: interactive map', () => {
       tool('demolish').click();
       value('city', 'treasury').should('equal', '9500');
 
-      cy.on('window:confirm', () => true);
       cy.get('.reset button').click();
+      cy.get('#reset-dialog').should('have.attr', 'open');
+      cy.get('.confirm-reset button').click();
+      cy.get('#reset-dialog').should('not.have.attr', 'open');
 
       citySnapshot().should('equal', initial);
       value('ui', 'tool').should('equal', 'inspect');
@@ -395,8 +399,10 @@ describe('Tiny City - Phase 2: reactive statistics', () => {
   it('recomputes the statistics after a reset', () => {
     build('house', 3, 3);
     shown('stat-installed-housing').should('have.text', '10');
-    cy.on('window:confirm', () => true);
     cy.get('.reset button').click();
+    cy.get('#reset-dialog').should('have.attr', 'open');
+    cy.get('.confirm-reset button').click();
+    cy.get('#reset-dialog').should('not.have.attr', 'open');
     shown('stat-installed-housing').should('have.text', '0');
     shown('stat-expenses').should('have.text', '€0');
   });
@@ -626,8 +632,10 @@ describe('Tiny City - Phase 4: time and economy', () => {
     build('house', 3, 5);
     nextDay(1);
     nextDay(2);
-    cy.on('window:confirm', () => true);
     cy.get('.reset button').click();
+    cy.get('#reset-dialog').should('have.attr', 'open');
+    cy.get('.confirm-reset button').click();
+    cy.get('#reset-dialog').should('not.have.attr', 'open');
     city('day').should('equal', '1');
     reports().should('deep.equal', []);
     cy.get('.report-empty').should('be.visible');
@@ -697,5 +705,222 @@ describe('Tiny City - Phase 4: time and economy', () => {
       .invoke('text')
       .should('match', /^Day 15 completed/);
     city('objective-reached-day').should('equal', '14');
+  });
+});
+
+describe('Tiny City - Phase 5: visual design, accessibility, responsive layout', () => {
+  const tool = (name: string) => cy.get(`.tiny-city button.tool[data-tool="${name}"]`);
+  const tile = (x: number, y: number) => cy.get('#map button.tile').eq((y - 1) * 12 + (x - 1));
+  const build = (type: string, x: number, y: number) => {
+    tool(type).click();
+    tile(x, y).click();
+  };
+  /** the sprite a tile draws: the fragment of its <use href> */
+  const sprite = (x: number, y: number) =>
+    tile(x, y)
+      .find('use')
+      .invoke('attr', 'href')
+      .then(h => String(h).split('#')[1]);
+
+  let consoleErrors: string[];
+  const requests: string[] = [];
+  const failed: string[] = [];
+
+  beforeEach(() => {
+    consoleErrors = [];
+    requests.length = 0;
+    failed.length = 0;
+    cy.intercept('**', req => {
+      requests.push(req.url);
+      req.continue(res => {
+        if (res.statusCode >= 400) failed.push(`${res.statusCode} ${req.url}`);
+      });
+    });
+    cy.viewport(1280, 900);
+    cy.visit('tiny-city/index.html', {
+      onBeforeLoad(win) {
+        const original = win.console.error.bind(win.console);
+        win.console.error = (...args: unknown[]) => {
+          consoleErrors.push(args.map(String).join(' '));
+          original(...args);
+        };
+      },
+    });
+    cy.get('#map button.tile').should('have.length', 144);
+    tile(12, 12).should('have.attr', 'aria-label', 'Grass, column 12, row 12');
+  });
+
+  afterEach(() => {
+    cy.then(() => expect(consoleErrors, 'console errors').to.deep.equal([]));
+  });
+
+  it('draws every graphic from the catalogue-named symbols of one sprite file', () => {
+    cy.request('tiny-city/assets/tiles.svg').then(res => {
+      const symbols = new Set(
+        Array.from(res.body.matchAll(/<symbol id="([^"]+)"/g)).map(m => m[1]),
+      );
+      expect(symbols.size, 'symbols in tiles.svg').to.be.greaterThan(20);
+      // every sprite the catalogue names exists, and so does every road variant
+      cy.request('tiny-city/data/catalog.xml').then(cat => {
+        const names = Array.from(cat.body.matchAll(/sprite="([^"]+)"/g)).map(m => m[1]);
+        expect(names.length).to.equal(8);
+        names.forEach(n =>
+          expect(symbols.has(n) || symbols.has(`${n}-0`), `sprite ${n}`).to.equal(true),
+        );
+        for (let m = 0; m < 16; m++) expect(symbols.has(`road-${m}`), `road-${m}`).to.equal(true);
+      });
+      // every <use> on the page points at a symbol that exists
+      // (the inspector preview of an unselected tile is not relevant yet and stays unevaluated)
+      cy.get('.tiny-city use:not(.inspector fx-group[nonrelevant] use)').then($uses => {
+        expect($uses.length).to.be.greaterThan(144);
+        $uses.each((_, u) => {
+          const id = (u.getAttribute('href') as string).split('#')[1];
+          expect(symbols.has(id), `symbol ${id}`).to.equal(true);
+        });
+      });
+    });
+    cy.then(() => {
+      const origin = new URL(Cypress.config('baseUrl') as string).origin;
+      const external = requests.filter(u => new URL(u).origin !== origin);
+      expect(external, 'requests to other origins').to.deep.equal([]);
+      expect(failed, 'failed requests').to.deep.equal([]);
+    });
+  });
+
+  it('connects road tiles visually and updates their neighbours when roads come and go', () => {
+    build('road', 3, 3);
+    sprite(3, 3).should('equal', 'road-0');
+    build('road', 4, 3);
+    sprite(3, 3).should('equal', 'road-2'); // east
+    sprite(4, 3).should('equal', 'road-8'); // west
+    build('road', 4, 4);
+    sprite(4, 3).should('equal', 'road-12'); // west + south
+    sprite(4, 4).should('equal', 'road-1'); // north
+    build('road', 5, 3);
+    sprite(4, 3).should('equal', 'road-14'); // east + south + west: a T
+    build('road', 4, 2);
+    sprite(4, 3).should('equal', 'road-15'); // a crossing
+    tool('demolish').click();
+    tile(4, 4).click();
+    tile(4, 2).click();
+    sprite(4, 3).should('equal', 'road-10'); // straight east-west again
+    sprite(4, 4).should('equal', 'grass');
+    // a non-road next to a road never changes it
+    build('house', 3, 2);
+    sprite(3, 3).should('equal', 'road-2');
+    sprite(3, 2).should('equal', 'house');
+  });
+
+  it('marks a building without a road and names the problem in its accessible name', () => {
+    build('house', 6, 6);
+    tile(6, 6)
+      .should('have.attr', 'aria-label', 'House, column 6, row 6, no road access')
+      .and($t => expect(getComputedStyle($t[0], '::after').content).to.equal('"!"'));
+    build('road', 6, 7);
+    tile(6, 6)
+      .should('have.attr', 'aria-label', 'House, column 6, row 6')
+      .and($t =>
+        expect(getComputedStyle($t[0], '::after').content).to.be.oneOf(['none', 'normal']),
+      );
+  });
+
+  it('offers skip links that work without JavaScript, then the first tile', () => {
+    cy.get('.skip-links a').should('have.length', 2);
+    cy.get('.skip-links a').first().should('have.attr', 'href', '#map-title').focus();
+    cy.get('.skip-links a').first().should('be.visible');
+    // the targets exist and can take focus
+    cy.get('#map-title').should('have.attr', 'tabindex', '-1');
+    cy.get('#inspector-title').should('have.attr', 'tabindex', '-1');
+    cy.get('.skip-links a').first().click();
+    cy.get('#map-title').focus();
+    cy.press(Cypress.Keyboard.Keys.TAB);
+    cy.focused().should('have.attr', 'aria-label', 'Grass, column 1, row 1');
+  });
+
+  it('keeps the visible focus ring on tiles, tools and buttons', () => {
+    tile(2, 2).focus();
+    cy.focused()
+      .should('have.css', 'outline-style', 'solid')
+      .and('have.css', 'outline-width', '3px');
+    tool('house').focus();
+    cy.focused().should('have.css', 'outline-style', 'solid');
+    cy.get('.next-day button').focus();
+    cy.focused().should('have.css', 'outline-style', 'solid');
+  });
+
+  it('marks the selected tool and tile by more than colour', () => {
+    tool('park').click();
+    tool('park')
+      .find('.name')
+      .then($n => {
+        const after = getComputedStyle($n[0], '::after').content;
+        expect(after).to.contain('✓');
+      });
+    tile(8, 8).click();
+    tile(8, 8).should('have.attr', 'aria-current', 'true');
+    tile(8, 8).then($t => {
+      const shadow = getComputedStyle($t[0]).boxShadow;
+      expect(shadow, 'selected ring').to.not.equal('none');
+    });
+  });
+
+  it('opens a modal reset dialog that can be dismissed with the keyboard', () => {
+    build('house', 3, 3);
+    cy.get('.reset button').click();
+    cy.get('#reset-dialog').should('have.attr', 'open');
+    cy.get('#reset-dialog').then($d =>
+      expect(($d[0] as HTMLDialogElement).matches(':modal')).to.equal(true),
+    );
+    cy.get('#reset-dialog').should('have.attr', 'aria-labelledby', 'reset-title');
+    cy.get('#reset-dialog').then($d =>
+      ($d[0] as HTMLDialogElement).dispatchEvent(new Event('cancel')),
+    );
+    cy.get('.keep button').click();
+    cy.get('#reset-dialog').should('not.have.attr', 'open');
+    tile(3, 3).should('have.attr', 'data-type', 'house');
+  });
+
+  [
+    { name: 'phone, 320 px', width: 320, height: 700 },
+    { name: 'phone, 390 px', width: 390, height: 844 },
+    { name: 'tablet, 820 px', width: 820, height: 1000 },
+    { name: 'desktop, 1280 px', width: 1280, height: 900 },
+    { name: 'wide, 1920 px', width: 1920, height: 1080 },
+  ].forEach(({ name, width, height }) => {
+    it(`lays out without horizontal overflow and with touch-sized tiles on a ${name}`, () => {
+      cy.viewport(width, height);
+      build('road', 3, 3);
+      cy.document().then(doc => {
+        expect(doc.documentElement.scrollWidth, 'scrollWidth').to.be.at.most(
+          doc.documentElement.clientWidth,
+        );
+      });
+      tile(1, 1).then($t => {
+        const w = $t[0].getBoundingClientRect().width;
+        expect(w, 'tile width').to.be.at.least(23.4);
+      });
+      // every essential control is reachable and not clipped horizontally
+      ['.next-day button', '.reset button', '#map', '.inspector', '.statistics'].forEach(sel =>
+        cy.get(sel).should($e => {
+          const r = $e[0].getBoundingClientRect();
+          expect(r.left, `${sel} left`).to.be.at.least(-0.5);
+          expect(r.right, `${sel} right`).to.be.at.most(width + 0.5);
+        }),
+      );
+    });
+  });
+
+  it('has no detectable WCAG 2 A/AA violations (axe), idle and with a built city', () => {
+    const run = () =>
+      cy.checkA11y('.tiny-city', { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa'] } });
+    cy.injectAxe();
+    run();
+    build('road', 5, 5);
+    build('house', 5, 4);
+    build('house', 7, 7); // no road: carries the warning badge
+    cy.get('.next-day button').click();
+    cy.get('.report-day').should('have.text', '1');
+    cy.injectAxe();
+    run();
   });
 });
