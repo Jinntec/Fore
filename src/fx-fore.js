@@ -2585,9 +2585,9 @@ export class FxFore extends HTMLElement {
 
   _displayMessage(e) {
     // console.log('_displayMessage',e);
-    const { level, appearance } = e.detail;
+    const { level, appearance, duration } = e.detail;
     const msg = e.detail.message;
-    this._showMessage(level, msg, appearance);
+    this._showMessage(level, msg, appearance, duration);
     e.stopPropagation();
   }
 
@@ -2647,7 +2647,13 @@ export class FxFore extends HTMLElement {
     return { ...preset, className: `appearance-${appearance}` };
   }
 
-  _showMessage(level, msg, appearance) {
+  /**
+   * @param {string} level ephemeral, sticky, error, warn or modal
+   * @param {string} msg
+   * @param {string|null} [appearance] name of a registered message appearance
+   * @param {number|null} [duration] milliseconds the message stays, wins over appearance and level
+   */
+  _showMessage(level, msg, appearance, duration = null) {
     if (level === 'modal') {
       // this.$.messageContent.innerText = msg;
       // this.$.modalMessage.open();
@@ -2656,14 +2662,32 @@ export class FxFore extends HTMLElement {
       // this.shadowRoot.getElementById('modalMessage').open();
       this.shadowRoot.getElementById('modalMessage').classList.add('show');
     } else if (level === 'sticky' || level === 'error' || level === 'warn') {
-      // const notification = this.$.modeless;
-      this.shadowRoot
-        .querySelector(`#${level}`)
-        .showToast(msg, this._appearanceOptions(appearance));
+      const options = this._appearanceOptions(appearance);
+      if (duration != null) options.duration = duration;
+      this.shadowRoot.querySelector(`#${level}`).showToast(msg, options);
     } else {
       const toast = this.shadowRoot.querySelector('#message');
-      toast.showToast(msg, this._appearanceOptions(appearance));
+      const options = this._appearanceOptions(appearance);
+      if (duration != null) options.duration = duration;
+      else if (options.duration === undefined) options.duration = FxFore.readingTime(msg);
+      toast.showToast(msg, options);
     }
+  }
+
+  /**
+   * How long an ephemeral message stays: long enough to read it. Short messages keep the
+   * 3 seconds they always had; longer ones get about 300ms per word on top of a second and
+   * a half, up to 12 seconds.
+   *
+   * @param {string} msg
+   * @returns {number} milliseconds
+   */
+  static readingTime(msg) {
+    const words = String(msg ?? '')
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean).length;
+    return Math.min(12000, Math.max(3000, 1500 + words * 300));
   }
 
   /**

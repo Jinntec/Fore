@@ -66,6 +66,26 @@
         </template>
     </demo-snippet>
 
+    <h2>Duration</h2>
+    <p>A message stays long enough to read it: 3 seconds for short ones, more for longer ones, up to
+        12 seconds. <code>duration</code> sets the time in milliseconds instead. It wins over level and
+        appearance, so a sticky message with a duration closes by itself; <code>-1</code> keeps any
+        message until it is closed.</p>
+    <demo-snippet>
+        <template>
+            <fx-fore>
+                <fx-trigger>
+                    <button>banner for 10 seconds</button>
+                    <fx-message appearance="banner" duration="10000">I will be gone in 10 seconds</fx-message>
+                </fx-trigger>
+                <fx-trigger>
+                    <button>error for 2 seconds</button>
+                    <fx-message level="error" duration="2000">A short-lived error</fx-message>
+                </fx-trigger>
+            </fx-fore>
+        </template>
+    </demo-snippet>
+
     <p>Also refer to the native <a href="dialog.html">&lt;dialog&gt;</a> element (used with the
     <code>fx-show</code>/<code>fx-hide</code> actions) if more complex messages are wanted, styled
     content or button logic is required.</p>

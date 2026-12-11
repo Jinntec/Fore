@@ -10,7 +10,13 @@ import getInScopeContext from '../getInScopeContext.js';
  *
  * `level` says how important the message is (and picks the toast it is shown in), `appearance`
  * selects how it looks, e.g. `toast` (default) or `banner`. See `FxFore.registerMessageAppearance`.
+ * `duration` says how long the message stays, in milliseconds - it wins over the duration of the
+ * appearance and of the level, so a `sticky` message with a duration closes by itself. Without it,
+ * an ephemeral message stays long enough to read it (`FxFore.readingTime`).
  *
+ * @attr {string} [level=ephemeral] ephemeral, sticky, error, warn or modal
+ * @attr {string} [appearance] name of a registered message appearance, e.g. toast or banner
+ * @attr {number} [duration] milliseconds the message stays; -1 keeps it until closed
  */
 class FxMessage extends AbstractAction {
   constructor() {
@@ -36,6 +42,8 @@ class FxMessage extends AbstractAction {
     this.event = this.hasAttribute('event') ? this.getAttribute('event') : '';
     this.level = this.hasAttribute('level') ? this.getAttribute('level') : 'ephemeral';
     this.appearance = this.getAttribute('appearance');
+    const duration = Number.parseInt(this.getAttribute('duration'), 10);
+    this.duration = Number.isNaN(duration) ? null : duration;
     this.message = '';
 
     this.messageTextContent = this.textContent;
@@ -79,7 +87,12 @@ class FxMessage extends AbstractAction {
       new CustomEvent('message', {
         composed: false,
         bubbles: true,
-        detail: { level: this.level, message: this.message, appearance: this.appearance },
+        detail: {
+          level: this.level,
+          message: this.message,
+          appearance: this.appearance,
+          duration: this.duration,
+        },
       }),
     );
   }
