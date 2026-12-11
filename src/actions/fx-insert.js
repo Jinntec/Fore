@@ -15,6 +15,9 @@ import { getPath } from '../xpath-path.js';
  * `fx-insert`
  * inserts nodes into data instances
  *
+ * @attr {"after"|"before"|"first"|"last"} [position=after] - `after`/`before` the node at `at` (default:
+ * the last node of `ref`); `first`/`last` put the new node before the first / after the last node of `ref`.
+ *
  * @customElement
  */
 export class FxInsert extends AbstractAction {
@@ -608,6 +611,17 @@ export class FxInsert extends AbstractAction {
         insertLocationNode.appendChild(originSequenceClone);
         index = 1;
       }
+    } else if (this.position === 'first' || this.position === 'last') {
+      // before the first / after the last node of the target sequence, as for JSON - `at` does not apply
+      const first = this.position === 'first';
+      insertLocationNode = first ? targetSequence[0] : targetSequence[targetSequence.length - 1];
+      insertLocationNode.parentNode.insertBefore(
+        originSequenceClone,
+        first ? insertLocationNode : insertLocationNode.nextSibling,
+      );
+      index = first ? 1 : targetSequence.length + 1;
+      fore.signalChangeToElement(insertLocationNode.parentNode.localName);
+      fore.signalChangeToElement(originSequenceClone.localName);
     } else {
       if (this.hasAttribute('at')) {
         index = evaluateXPathToNumber(this.getAttribute('at'), inscope, this);
