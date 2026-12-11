@@ -1,6 +1,6 @@
 # Tiny City — product and architecture specification
 
-Status: v0.1 in progress. Phases 0–3 approved; Phase 4 awaiting review. Decisions taken during implementation are recorded under [Accepted decisions](#accepted-decisions) and folded into the sections below.
+Status: v0.1 in progress. Phases 0–4 approved; Phase 4.5 (balancing) awaiting review. Decisions taken during implementation are recorded under [Accepted decisions](#accepted-decisions) and folded into the sections below.
 
 ## Purpose
 Build a charming, playable city-building game that demonstrates Fore as a general-purpose data-driven application framework. The city is the model, not a second state store hidden behind the UI. Target zero application-specific JavaScript; Fore itself and its normal dependencies are permitted. Any exception requires documentation and approval.
@@ -141,6 +141,19 @@ Decisions by the maintainer, by phase. They are reflected in the sections above.
 - A separate authoritative `history` instance.
 - Integer arithmetic for money and migration.
 - No bankruptcy lockout: negative treasury blocks only paid construction.
+
+**Phase 4 review (approved):**
+
+- The authoritative `history` instance, and no `<last-day>` node.
+- The separate read-only `templates` instance.
+- The single explicit `<fx-update/>` in Next Day: a necessary intermediate calculation boundary between committing the day and judging the goal on its post-turn values.
+- The additional report attributes (pre-turn happiness, effective housing, target, population before, objective met, streak).
+- The first-success announcement stays a one-time achievement.
+- The interface shows the 7 most recent reports; the complete history is kept.
+- Next Day must eventually be undoable as **one transaction**: the history insertion, population, treasury, day, streak and victory state together. Derived statistics and transient UI state must not take part in undo. Undo stays disabled until the corresponding Fore issue is resolved (FORE-ISSUES #6).
+- The timing-dependent model test finding stays in FORE-ISSUES.md.
+
+**Phase 4.5 (playability and balancing)** is an investigation. The catalogue above is the baseline and is unchanged; recommended parameter changes are proposed in PROGRESS.md with evidence and are applied only after the maintainer approves them.
 
 **Possible future Fore enhancements**, recorded and not implemented:
 

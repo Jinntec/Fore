@@ -1,0 +1,18 @@
+{"$objective":{"happiness":80},"factory":{"cost":1500},"shop":{"jobs":20}} (17697 recipes, 20.4 s)
+industrial                   viable   12 of   56 wins / 272   fastest: H11 S0 F1 P0 balanced → day 14, min €382, pop 101, hap 92, holds 10/10
+                             safest:  H11 S0 F1 P0 balanced → day 14, min €382, pop 101, hap 92, holds 10/10
+mixed: shop + park           viable  345 of  595 wins / 3264  fastest: H12 S1 F0 P1 balanced → day 14, min €314, pop 103, hap 86, holds 10/10
+                             safest:  H12 S1 F0 P1 balanced → day 14, min €314, pop 103, hap 86, holds 10/10
+commercial                   viable  107 of  152 wins / 816   fastest: H11 S2 F0 P0 balanced → day 14, min €312, pop 101, hap 92, holds 10/10
+                             safest:  H11 S2 F0 P0 balanced → day 14, min €312, pop 101, hap 92, holds 10/10
+mixed: shop + factory        viable  119 of  159 wins / 1632  fastest: H11 S3 F1 P0 houses-first → day 14, min €274, pop 110, hap 100, holds 10/10
+                             safest:  H11 S3 F1 P0 houses-first → day 14, min €274, pop 110, hap 100, holds 10/10
+residential + parks          viable   32 of  180 wins / 680   fastest: H13 S0 F0 P2 balanced → day 14, min €254, pop 104, hap 80, holds 10/10
+                             safest:  H13 S0 F0 P2 balanced → day 14, min €254, pop 104, hap 80, holds 10/10
+mixed: factory + park        viable  107 of  239 wins / 1224  fastest: H10 S0 F2 P3 houses-first → day 14, min €254, pop 100, hap 100, holds 10/10
+                             safest:  H10 S0 F2 P3 houses-first → day 14, min €254, pop 100, hap 100, holds 10/10
+mixed: shop + factory + park viable  432 of  608 wins / 9792  fastest: H12 S1 F1 P1 houses-first → day 14, min €244, pop 118, hap 99, holds 10/10
+                             safest:  H12 S1 F1 P1 houses-first → day 14, min €244, pop 118, hap 99, holds 10/10
+houses only                  viable    0 of    0 wins / 17    fastest: —
+                             safest:  —
+near-optimal recipes (viable, day <= 15, min >= 100): 65; use shops 58%, factories 45%, parks 78%

@@ -2,13 +2,14 @@
 
 | Phase | Status |
 |---|---|
-| 4 — time and economy | **complete, awaiting maintainer review** |
+| 4.5 — playability and balancing | **complete, awaiting maintainer review** (investigation; catalogue unchanged) |
+| 4 — time and economy | approved |
 | 3 — neighbourhoods and happiness | approved |
 | 2 — reactive statistics | approved |
 | 1 — interactive map | approved |
 | 0 — capability audit | approved |
 
-**Base:** branch `tiny-city` = `dev` `4e600787` + Tiny City + **merge of `model-changesets` `a64cc40f`** (see [Merge of model-changesets](#merge-of-model-changesets) under Phase 2). Phase 3 was committed as `a4ec1f3e`. **Phase 4 is uncommitted.**
+**Base:** branch `tiny-city` = `dev` `4e600787` + Tiny City + **merge of `model-changesets` `a64cc40f`** (see [Merge of model-changesets](#merge-of-model-changesets) under Phase 2). Phase 3 was committed as `a4ec1f3e`. Phase 4 was committed as `0299ae99`. **Phase 4.5 is uncommitted.**
 
 **Accepted decisions** for all phases are recorded in [TINY-CITY.md, Accepted decisions](TINY-CITY.md#accepted-decisions).
 
@@ -18,6 +19,137 @@ Open items carried forward:
 - Undo stays disabled until instance-level undo exclusion is resolved (FORE-ISSUES #6).
 - Skip navigation and an SVG sprite investigation are planned for Phase 5.
 - Fore defects are tracked in [FORE-ISSUES.md](FORE-ISSUES.md), with file-ready texts in [issues/](issues/README.md). Enhancement ideas (structured reactive values, binding-level profiling) are recorded there too.
+
+## Phase 4.5 — playability and balancing
+
+| | |
+|---|---|
+| Authorized phase | Phase 4.5 (investigation; Phase 4 approved) |
+| Status | **Complete, stopped for maintainer review** |
+| Production catalogue | **unchanged**; changes are proposed below |
+| Fore core / application JavaScript | none / 0 lines |
+| New code | `demo/tiny-city/tools/balance/` (development only, never loaded by the page), `cypress/e2e/tiny-city-balance.cy.ts` (opt-in) |
+
+### Decisions recorded from the Phase 4 review
+
+The history instance (no `<last-day>`), the `templates` instance, the single `<fx-update/>` in Next Day (a necessary intermediate calculation boundary), the extra report attributes, the one-time success announcement and the 7 recent reports with complete history are approved. Next Day must eventually be one undo transaction (history insertion, population, treasury, day, streak, victory state); derived statistics and transient UI state must not take part; undo stays off until FORE-ISSUES #6 is resolved. The timing-dependent model test stays recorded. All of this is in TINY-CITY.md, Accepted decisions.
+
+### Tool
+
+The Phase 4 simulator is retained as `tools/balance/` (README there). It reads **every** number from `data/catalog.xml` (`catalog.mjs`), with in-memory overrides for what-if runs, and mirrors the application's formulas. It reproduces Phase 4's route B exactly (`node check.mjs`: victory day 17, same 17 reports). It plays recipes `{house, shop, factory, park, order}` on a fixed layout with a queue player (see README, "Limits of the study"). About 17,700 recipes per catalogue take 15–30 s.
+
+### Findings on the baseline catalogue
+
+1. **Houses alone win, and are among the safest routes.** 14 houses with road, solar farm and water tower: victory on day 14, minimum treasury €350, 105 inhabitants. Employment is not needed because the happiness floor with full utilities is 40 + 20 + 15 = **75, exactly the objective's 75**.
+2. **Day 14 is the floor for every route.** 100 inhabitants at 10 per day take 10 days, and the 5-day streak ends on day 14. Nearly every family reaches it, so days do not discriminate; the minimum treasury does.
+3. **Shops and factories never improve the result.** Minimum treasury of the best route per family (day 14 unless noted):
+
+| Family | Best route | Min treasury | At victory | Pop / happiness |
+|---|---|---|---|---|
+| Residential + parks | 13 houses, 1 park | **€562** | €2,012 | 100 / 77 |
+| Houses only | 14 houses | €350 | €1,815 | 105 / 75 |
+| Mixed shop + park | 12 houses, 2 shops, 1 park | €179 | €1,561 | 103 / 86 |
+| Mixed factory + park | 11 houses, 1 factory, 1 park | €142 | €2,425 | 103 / 94 |
+| Commercial | 13 houses, 2 shops | €128 | €1,543 | 107 / 83 |
+| Mixed shop + factory + park | 11 / 1 / 1 / 1 | €118 | €1,819 | 106 / 98 |
+| Mixed shop + factory | 11 houses, 1 shop, 1 factory | €88 | €2,076 | 104 / 95 |
+| Industrial | 12 houses, 1 factory (**day 15**) | €60 | €1,836 | 108 / 91 |
+
+   Using a shop costs about €380 of safety against the best route, using a factory about €420. A shop yields 10 jobs × €4 − €8 = €32/day for €800 (payback 25 days), longer than the 14-day horizon. A factory yields €130/day for €2,000 (15 days). Only parks help (they save a house).
+4. **Unnecessary types:** in the baseline neither shops nor factories appear in the best route. **Dominant strategy:** residential, with at most one park.
+5. **Population oscillation** is rare. Of ~7,800 winning recipes without debt, 237 (3%) keep swinging (at least 4 direction reversals and a swing of at least 4) after day 25, mostly the three-type mixes. The thin-margin oscillation seen in route B (−1, −2 around 100) is the same effect: employment coverage falls as the population grows.
+6. **Unrecoverable situations exist (`node traps.mjs`).** Nobody moves in without both a power and a water plant, so a city with no income cannot buy one. After **16 houses** (€8,400) built before the plants the player has €1,600 and cannot afford both plants (€2,100) even on day 1; after 14 houses it works only if noticed within ~7 days (maintenance eats the rest). Spending everything on factories and parks (3 factories, 5 parks, both plants) leaves €250: no house is affordable, the balance is −€122/day and demolition cannot make it positive (there are no residents to earn). The only exit is Reset. A city **with** residents recovers: 24 houses and both plants, starting at €0, dips to −€224 and is positive again on day 8. Waiting works whenever there are residents and the balance is positive.
+   *My enumerated "stuck cities" (2,000+) were an artefact of my queue player waiting for an unaffordable item; they are not counted as evidence.*
+
+### Lever study (81 catalogues, `grid.mjs`; objective happiness × shop jobs × factory cost × park cost)
+
+| Lever | Value | Houses-only viable | Near-optimal recipes using shops / factories / parks |
+|---|---|---|---|
+| Objective happiness | 75 | 27 of 27 catalogues | 44 / 41 / 85 % |
+| | 80 | **0 of 27** | 48 / 44 / 85 % |
+| | 85 | 0 of 27 | 48 / 53 / 87 % |
+| Shop jobs | 10 / 15 / 20 | 9 of 27 each | shops 37 / 47 / 55 % |
+| Factory cost | 2000 / 1500 / 1000 | 9 of 27 each | factories 26 / 46 / 67 % |
+| Park cost | 300 / 200 / 100 | 9 of 27 each | parks 78 / 87 / 91 % |
+
+(Near-optimal: viable, at most one day behind the fastest viable recipe, never below €100.)
+
+- **The objective's happiness is the only lever that removes houses-only**; shop jobs, factory cost and park cost never do, because the 75 floor meets the 75 objective.
+- Factory cost and shop jobs decide how often factories and shops are part of good recipes. Park cost at €200 or less makes parks the safest family by far (minimum €612 against €382 for the next).
+
+Minimum treasury of the best route per family for the candidates examined (`results/tables/`):
+
+| Catalogue | Houses only | Parks | Industrial | Commercial | S+P | F+P | S+F | S+F+P |
+|---|---|---|---|---|---|---|---|---|
+| baseline | 350 | 562 | 60 (d15) | 128 | 179 | 142 | 88 | 118 |
+| objective 80 | fails | 254 | 60 (d15) | 128 | 179 | 142 | 88 | 118 |
+| + factory 1500 | fails | 254 | 382 | 128 | 179 | 254 | 100 | 100 |
+| + park 200 | fails | 612 | 382 | 128 | 210 | 332 | 100 | 176 |
+| + shop jobs 15 | fails | 254 | 382 | 94 | 314 | 254 | 170 | 174 |
+| **+ shop jobs 20** | **fails** | **254** | **382** | **312** | **314** | **254** | **274** | **244** |
+| shop 15, shop cost 700 | fails | 254 | 382 | 191 | 414 | 254 | 173 | 202 |
+
+### Recommendation (for maintainer approval, not applied)
+
+In `data/catalog.xml`:
+
+| Parameter | Now | Proposed |
+|---|---|---|
+| `objective/@happiness` | 75 | **80** |
+| factory `cost` | 2000 | **1500** |
+| shop `jobs` | 10 | **20** |
+
+No building types, mechanics or other values change. Result (every route below wins on day 14, never in debt, still a winner on all of the next 10 days):
+
+| Family | Route | Min treasury | At victory | Pop / happiness | Energy / water (demand/supply) |
+|---|---|---|---|---|---|
+| Industrial | 11 houses, **1 factory** | €382 | €3,193 | 101 / 92 | 37/50, 38/100 |
+| Mixed shop + park | 12 houses, 1 shop, 1 park | €314 | €2,641 | 103 / 86 | 27/50, 38/100 |
+| Commercial | 11 houses, **2 shops** | €312 | €3,289 | 101 / 92 | 28/50, 37/100 |
+| Mixed shop + factory | 11 houses, 3 shops, 1 factory | €274 | €1,220 | 110 / 100 | 46/50, 44/100 |
+| Residential + parks | 13 houses, **2 parks** | €254 | €1,720 | 104 / 80 | 26/50, 39/100 |
+| Mixed factory + park | 10 houses, 2 factories, 3 parks | €254 | €1,556 | 100 / 100 | 50/50, 40/100 |
+| Mixed shop + factory + park | 12 houses, 1 shop, 1 factory, 1 park | €244 | €1,743 | 118 / 99 | 42/50, 43/100 |
+| Houses only | 14 houses | **cannot win** (happiness 75 < 80) | | | |
+
+Why it works: with 20 jobs a shop earns 20 × €4 − €8 = €72/day for €800 (payback 11 days); a factory €130/day for €1,500 (11.5 days). Both now pay back inside the horizon. Parks are required (at least 2 for a house-only city), because happiness must exceed the 75 floor by jobs or amenity. Winning recipes cluster in different places: commercial is forgiving (107 viable of 816 recipes), parks and industrial are narrower (32 of 680, 12 of 272) but rewarding.
+
+- **Dominance:** the spread of the best routes is €244–382 (ratio 0.64) instead of €60–562. Industrial is slightly ahead (it needs one factory and careful placement), but within about €70 of the next families.
+- **Each type has a purpose:** the best route with shops is within €68 of the overall best, with parks €68, with factories it *is* the best. In the baseline the gaps were €383 (shops) and €420 (factories).
+- **Pollution gives placement a role** (`node dense.mjs`, proposed catalogue): the 1-factory route with the factory next to the houses lowers happiness to 86 and the city stops at 94 inhabitants, no victory; placed away from houses it wins.
+- **Stability:** reversals in the last 8 days are 0 for six routes and 2 for the three-type mix; long-run oscillation affects 1.2% of winning recipes (97 of ~8,000) against 3% in the baseline.
+- **Not recommended:** park cost below €300 (makes parks dominant: €612 at €200); shop jobs 15 (commercial falls to €94); objective 85 (no additional benefit, narrower windows).
+- **Alternatives if you prefer smaller steps:** objective 80 + factory 1500 already gives industrial a role and removes houses-only; commercial then stays weak (€128) until shop jobs rise.
+
+### Verification in the real application
+
+`cypress/e2e/tiny-city-balance.cy.ts` (opt-in: `--env balance=true`) replays 16 routes with real clicks (the fastest route of every family on the baseline and on the proposed catalogue, plus the houses-only control on the proposed one), serving each route's catalogue by an intercept (`data/catalog.xml` on disk is untouched) and comparing **every daily report** (day, income, expenses, migration, population, treasury, happiness, streak) with the simulation. **Result: 1 test, passing, 5 minutes**; all 16 routes match day by day, the proposed-catalogue wins are reported by the application on day 14, and the houses-only control shows no victory over 25 days and no goal banner.
+
+### Not covered / limits
+
+- The layout and the queue player are choices (README). Clustered layouts, re-planning players and demolition strategies are not searched; the routes show that each family can win, not that these are optimal.
+- Recovery from the plant-less trap needs a maintainer decision: parameters cannot remove it (plant cost could narrow it). Options that are **new mechanics or UI, not applied**: a build hint when houses have no plants; partial effect when only one utility exists; a minimum income. Reset remains the exit.
+- The model-recalculation timing flake is unchanged.
+
+### Tests
+
+| Command | Result |
+|---|---|
+| `node check.mjs` (tool vs Phase 4 route B) | victory day 17, reports equal Phase 4's |
+| `npx cypress run --spec cypress/e2e/tiny-city-balance.cy.ts --env balance=true` | 1 passing (16 routes), 5 min |
+| `npx vitest run test/tiny-city` | 60 passed, 4 expected fail |
+| `npm test` | 1389 passed, 4 expected fail, 26 skipped, 0 failed |
+| `npm run test:model` | 109 passed |
+| `npx cypress run --spec cypress/e2e/tiny-city.cy.ts` | 27 passing |
+
+### Questions for the maintainer
+
+1. Approve the three parameter changes (objective happiness 80, factory cost 1500, shop jobs 20), a smaller subset, or another set? On approval I change the catalogue, the spec text, the Phase 4 route test and re-verify.
+2. How to treat the plant-less soft lock: accept Reset as the exit, or approve a UI hint / mechanic in a later phase?
+3. Keep the replay spec opt-in, or run it in CI (about 5 minutes)?
+4. Keep `results/grid.json` (1 MB, regenerable) out of the repository?
+
+---
 
 ## Phase 4 — time and economy
 

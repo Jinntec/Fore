@@ -1,0 +1,18 @@
+{"$objective":{"happiness":80},"factory":{"cost":1500},"park":{"cost":200}} (17697 recipes, 27.1 s)
+residential + parks          viable   42 of  234 wins / 680   fastest: H12 S0 F0 P4 balanced → day 14, min €612, pop 102, hap 85, holds 10/10
+                             safest:  H12 S0 F0 P4 balanced → day 14, min €612, pop 102, hap 85, holds 10/10
+industrial                   viable   12 of   56 wins / 272   fastest: H11 S0 F1 P0 balanced → day 14, min €382, pop 101, hap 92, holds 10/10
+                             safest:  H11 S0 F1 P0 balanced → day 14, min €382, pop 101, hap 92, holds 10/10
+mixed: factory + park        viable   99 of  266 wins / 1224  fastest: H10 S0 F1 P3 balanced → day 14, min €332, pop 100, hap 100, holds 10/10
+                             safest:  H10 S0 F1 P3 balanced → day 14, min €332, pop 100, hap 100, holds 10/10
+mixed: shop + park           viable  351 of  606 wins / 3264  fastest: H12 S1 F0 P2 balanced → day 14, min €210, pop 100, hap 84, holds 10/10
+                             safest:  H12 S1 F0 P2 balanced → day 14, min €210, pop 100, hap 84, holds 10/10
+mixed: shop + factory + park viable  485 of  734 wins / 9792  fastest: H10 S1 F1 P2 balanced → day 14, min €176, pop 100, hap 100, holds 10/10
+                             safest:  H12 S1 F1 P1 houses-first → day 16, min €199, pop 115, hap 96, holds 10/10
+commercial                   viable   61 of  102 wins / 816   fastest: H13 S2 F0 P0 balanced → day 14, min €128, pop 107, hap 83, holds 10/10
+                             safest:  H13 S3 F0 P0 balanced → day 15, min €136, pop 111, hap 86, holds 10/10
+mixed: shop + factory        viable  120 of  180 wins / 1632  fastest: H11 S1 F1 P0 houses-first → day 14, min €100, pop 104, hap 95, holds 10/10
+                             safest:  H12 S1 F1 P0 houses-first → day 16, min €199, pop 112, hap 94, holds 10/10
+houses only                  viable    0 of    0 wins / 17    fastest: —
+                             safest:  —
+near-optimal recipes (viable, day <= 15, min >= 100): 107; use shops 45%, factories 57%, parks 83%

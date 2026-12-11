@@ -1,6 +1,6 @@
 # Tiny City — staged implementation plan
 
-Read TINY-CITY.md first. It defines the game rules, including the decisions accepted so far. Status per phase: 0–3 approved, 4 awaiting review (details and evidence in PROGRESS.md). Execute only the phase explicitly authorized by the maintainer. Keep each completed phase runnable. Do not modify Fore core without separate approval.
+Read TINY-CITY.md first. It defines the game rules, including the decisions accepted so far. Status per phase: 0–4 approved, 4.5 awaiting review (details and evidence in PROGRESS.md). Execute only the phase explicitly authorized by the maintainer. Keep each completed phase runnable. Do not modify Fore core without separate approval.
 
 ## Phase 0 — repository and capability audit (done, approved)
 Inspect the current checkout, specification, authoring checks, relevant source and demos. Record branch/commit and actual paths. Verify rather than assume:
@@ -30,7 +30,7 @@ Implement Manhattan adjacency and radius rules, local amenity and pollution calc
 
 Acceptance: diagonal road does not connect a house; adjacent road does; edge tiles do not wrap; park distance 2 contributes 10 and distance 3 contributes zero; factory distance 3 contributes −20 and distance 4 contributes zero; overlapping effects sum and clamp; happiness stays 0–100. Verify changes in both directions after demolition.
 
-## Phase 4 — time and economy (done, awaiting review)
+## Phase 4 — time and economy (done, approved)
 Implement Next Day as an explicit action with pre-turn snapshot semantics, population migration, treasury update, daily report, success streak and reset. Add a small daily history if needed for reliable reporting. Never advance time during model recalculation.
 
 Maintainer requirements added for Phase 4:
@@ -46,6 +46,18 @@ Maintainer requirements added for Phase 4:
 - a reproducible playable route from €10,000 to the objective.
 
 Acceptance: empty city advances to day 2 with unchanged treasury/population; a connected, fully supplied house with no jobs and initial zero population grows by 10 on first day (pre-turn happiness 100); next day uses the newly derived happiness and population, not stale values. For a house, road, solar and water tower, first day costs 24 and income is zero. Repeated refresh does not change day or treasury. Negative treasury prevents paid building but not demolition or next day. Verify objective and streak reset with deterministic fixtures. Test a full playable route to the objective; report balance adjustments separately rather than silently changing rules.
+
+## Phase 4.5 — playability and balancing (done, awaiting review)
+Investigate whether the existing simulation rules support several meaningful construction strategies, without new building types or mechanics. The current catalogue is the baseline and stays unchanged; recommend parameter changes with evidence for maintainer approval.
+
+- Retain the independent simulation as a development-only balancing tool (`tools/balance/`). It must not be loaded by the application and reads catalogue parameters from `data/catalog.xml` instead of duplicating constants.
+- Study at least four strategy families: commercial (shops), industrial (factories), residential supported by parks, and mixed. Vary shop employment, factory cost and park cost; other catalogue parameters only if justified.
+- For each promising configuration report: construction sequence, days to victory, minimum and final treasury, population and happiness, building distribution, utility demand and supply, population stability, and whether recovery from financial difficulties is possible. Compare with the original catalogue.
+- Look for dominant strategies, unnecessary building types, excessive population oscillation and unrecoverable economic situations. The aim is a purpose for every building type and several successful approaches, not equal efficiency.
+- Verify promising routes against the real application with real clicks, not only in the simulator.
+- No visual polish, overlays, persistence or undo implementation. Zero application JavaScript; no Fore core changes. Do not change the production catalogue without approval.
+
+Acceptance: the findings and recommendations in PROGRESS.md are backed by reproducible tool output; recommended routes replay in the application with daily figures equal to the simulation.
 
 ## Phase 5 — visual polish and release candidate
 Replace placeholders with coherent original/licensed SVG assets. Polish responsive layout, focus, selected states, feedback, accessible names and contrast. Test narrow and wide layouts. Add concise help and a visible source/inspect entry point. Integrate with demo navigation/build using verified conventions.

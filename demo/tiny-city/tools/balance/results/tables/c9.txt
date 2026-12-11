@@ -1,0 +1,18 @@
+{"$objective":{"happiness":80},"factory":{"cost":1500},"shop":{"jobs":15,"cost":700}} (17697 recipes, 20.3 s)
+mixed: shop + park           viable  363 of  610 wins / 3264  fastest: H12 S1 F0 P1 balanced → day 14, min €414, pop 100, hap 84, holds 10/10
+                             safest:  H12 S1 F0 P1 balanced → day 14, min €414, pop 100, hap 84, holds 10/10
+industrial                   viable   12 of   56 wins / 272   fastest: H11 S0 F1 P0 balanced → day 14, min €382, pop 101, hap 92, holds 10/10
+                             safest:  H11 S0 F1 P0 balanced → day 14, min €382, pop 101, hap 92, holds 10/10
+residential + parks          viable   32 of  180 wins / 680   fastest: H13 S0 F0 P2 balanced → day 14, min €254, pop 104, hap 80, holds 10/10
+                             safest:  H13 S0 F0 P2 balanced → day 14, min €254, pop 104, hap 80, holds 10/10
+mixed: factory + park        viable  107 of  239 wins / 1224  fastest: H10 S0 F2 P3 houses-first → day 14, min €254, pop 100, hap 100, holds 10/10
+                             safest:  H10 S0 F2 P3 houses-first → day 14, min €254, pop 100, hap 100, holds 10/10
+mixed: shop + factory + park viable  408 of  678 wins / 9792  fastest: H11 S1 F1 P2 houses-first → day 14, min €202, pop 110, hap 100, holds 10/10
+                             safest:  H10 S2 F2 P2 balanced → day 24, min €216, pop 100, hap 100, holds 10/10
+commercial                   viable   95 of  146 wins / 816   fastest: H10 S4 F0 P0 houses-first → day 14, min €191, pop 100, hap 100, holds 10/10
+                             safest:  H10 S4 F0 P0 houses-first → day 14, min €191, pop 100, hap 100, holds 10/10
+mixed: shop + factory        viable  136 of  189 wins / 1632  fastest: H10 S2 F1 P0 houses-first → day 14, min €173, pop 100, hap 100, holds 10/10
+                             safest:  H12 S1 F1 P0 houses-first → day 15, min €212, pop 114, hap 95, holds 10/10
+houses only                  viable    0 of    0 wins / 17    fastest: —
+                             safest:  —
+near-optimal recipes (viable, day <= 15, min >= 100): 120; use shops 78%, factories 37%, parks 64%
