@@ -76,23 +76,36 @@
                      * xs:integer(($b/@water-supply[. castable as xs:integer], 0)[1]))"></fx-bind>
 
         <!--
-          road-enabled: a building with requires-road="true" counts only with an orthogonally
-          adjacent tile of a connecting type (connects="true": roads). Other buildings always count.
+          road access: the tiles orthogonally next to a tile of a connecting type (connects="true":
+          roads), as one string of ' x,y ' keys. Computed once and read by every road rule below, the
+          inspector and the build feedback: scanning for roads per tile was 10x slower (PROGRESS.md,
+          Phase 3). Keys beyond the map edge match no tile, so nothing wraps.
+        -->
+        <fx-bind ref="instance('stats')/road-access" calculate="
+            concat(' ', string-join(
+                for $r in instance('city')/map/tile[@type = instance('catalog')/building[@connects = 'true']/@type]
+                return
+                    let $x := xs:integer($r/@x), $y := xs:integer($r/@y)
+                    return (concat($x + 1, ',', $y), concat($x - 1, ',', $y),
+                            concat($x, ',', $y + 1), concat($x, ',', $y - 1)),
+                ' '), ' ')"></fx-bind>
+
+        <!--
+          road-enabled: a building with requires-road="true" counts only with road access.
+          Other buildings always count.
         -->
         <fx-bind ref="instance('stats')/road-housing" calculate="
-            sum(for $b in instance('catalog')/building
+            let $access := string(../road-access)
+            return sum(for $b in instance('catalog')/building
                 return xs:integer(($b/@housing[. castable as xs:integer], 0)[1])
                      * count(instance('city')/map/tile[@type = $b/@type]
-                         [not($b/@requires-road = 'true')
-                          or (some $r in instance('city')/map/tile[@type = instance('catalog')/building[@connects = 'true']/@type]
-                              satisfies abs($r/@x - @x) + abs($r/@y - @y) = 1)]))"></fx-bind>
+                         [not($b/@requires-road = 'true') or contains($access, concat(' ', @x, ',', @y, ' '))]))"></fx-bind>
         <fx-bind ref="instance('stats')/road-jobs" calculate="
-            sum(for $b in instance('catalog')/building
+            let $access := string(../road-access)
+            return sum(for $b in instance('catalog')/building
                 return xs:integer(($b/@jobs[. castable as xs:integer], 0)[1])
                      * count(instance('city')/map/tile[@type = $b/@type]
-                         [not($b/@requires-road = 'true')
-                          or (some $r in instance('city')/map/tile[@type = instance('catalog')/building[@connects = 'true']/@type]
-                              satisfies abs($r/@x - @x) + abs($r/@y - @y) = 1)]))"></fx-bind>
+                         [not($b/@requires-road = 'true') or contains($access, concat(' ', @x, ',', @y, ' '))]))"></fx-bind>
 
         <!--
           coverage = min(1, supply / demand), 1 without demand. Written as
@@ -151,6 +164,72 @@
                      * xs:integer(($b/@maintenance[. castable as xs:integer], 0)[1]))"></fx-bind>
         <fx-bind ref="instance('stats')/balance" calculate="
             number(../income) - number(../expenses)"></fx-bind>
+
+        <!-- Phase 3: neighbourhoods and happiness -->
+
+        <!-- employment coverage = employment / workforce, 1 without a workforce -->
+        <fx-bind ref="instance('stats')/employment-coverage" calculate="
+            let $employment := number(../employment), $workforce := number(../workforce)
+            return min((1, $employment div max(($workforce, 1)) + (if ($workforce gt 0) then 0 else 1)))"></fx-bind>
+
+        <!--
+          city amenity = mean over all houses (buildings with housing) of their local amenity score,
+          0 without houses. Local amenity = clamp(park effects - factory effects, amenity-min,
+          amenity-max). A source affects tiles within its radius (Manhattan distance, no wrapping),
+          a factory whether it operates or not. Each source's position, radii and effects are read
+          once into an array; per house only those arrays are scanned (7x faster than looking the
+          catalogue up per house and source, PROGRESS.md, Phase 3).
+        -->
+        <fx-bind ref="instance('stats')/city-amenity" calculate="
+            let $tiles := instance('city')/map/tile,
+                $catalog := instance('catalog')/building,
+                $rules := instance('catalog')/happiness,
+                $min := xs:integer(($rules/@amenity-min[. castable as xs:integer], 0)[1]),
+                $max := xs:integer(($rules/@amenity-max[. castable as xs:integer], 0)[1]),
+                $effects :=
+                    for $b in $catalog[@amenity or @pollution],
+                        $s in $tiles[@type = $b/@type]
+                    return [xs:integer($s/@x), xs:integer($s/@y),
+                            xs:integer(($b/@amenity-radius[. castable as xs:integer], -1)[1]),
+                            xs:integer(($b/@amenity[. castable as xs:integer], 0)[1]),
+                            xs:integer(($b/@pollution-radius[. castable as xs:integer], -1)[1]),
+                            xs:integer(($b/@pollution[. castable as xs:integer], 0)[1])],
+                $scores :=
+                    for $b in $catalog[xs:integer((@housing[. castable as xs:integer], 0)[1]) gt 0],
+                        $h in $tiles[@type = $b/@type]
+                    return
+                        let $x := xs:integer($h/@x), $y := xs:integer($h/@y)
+                        return max(($min, min(($max, sum(
+                            for $e in $effects
+                            return
+                                let $distance := abs($e(1) - $x) + abs($e(2) - $y)
+                                return (if ($distance le $e(3)) then $e(4) else 0)
+                                     - (if ($distance le $e(5)) then $e(6) else 0))))))
+            return if (empty($scores)) then 0 else avg($scores)"></fx-bind>
+
+        <!--
+          happiness = round(clamp(base + weights x coverages + city amenity, 0, 100)). The sum is
+          first rounded to 6 decimals, so that floating-point noise cannot flip the final rounding:
+          employment 2 of 7 and energy 1 of 56 is exactly 62.5, but 62.49999999999999 in doubles.
+        -->
+        <fx-bind ref="instance('stats')/happiness" calculate="
+            let $rules := instance('catalog')/happiness,
+                $raw := number(($rules/@base[. castable as xs:double], 0)[1])
+                      + number(($rules/@employment-weight[. castable as xs:double], 0)[1]) * number(../employment-coverage)
+                      + number(($rules/@energy-weight[. castable as xs:double], 0)[1]) * number(../energy-coverage)
+                      + number(($rules/@water-weight[. castable as xs:double], 0)[1]) * number(../water-coverage)
+                      + number(../city-amenity)
+            return round(max((0, min((100, round-half-to-even($raw, 6))))))"></fx-bind>
+
+        <!-- warnings: buildings that need a road but have none next to them (they do not operate) -->
+        <fx-bind ref="instance('stats')/unconnected-buildings" calculate="
+            let $access := string(../road-access)
+            return sum(for $b in instance('catalog')/building[@requires-road = 'true']
+                return count(instance('city')/map/tile[@type = $b/@type]
+                    [not(contains($access, concat(' ', @x, ',', @y, ' ')))]))"></fx-bind>
+        <!-- warnings: residents above usable homes (construction may leave more residents than homes) -->
+        <fx-bind ref="instance('stats')/overcrowding" calculate="
+            max((0, xs:integer((instance('city')/population[. castable as xs:integer], 0)[1]) - number(../effective-housing)))"></fx-bind>
     </fx-model>
 
     <!--
@@ -173,6 +252,10 @@
         <fx-var name="cost" value="number((instance('catalog')/building[@type = $tool]/@cost, 0)[1])"></fx-var>
         <fx-var name="funds" value="number(instance('city')/treasury)"></fx-var>
         <fx-var name="where" value="concat('column ', $x, ', row ', $y)"></fx-var>
+        <!-- 'true' when the chosen building needs a road and none is next to the selected tile -->
+        <fx-var name="no-road" value="string(
+            instance('catalog')/building[@type = $tool]/@requires-road = 'true'
+            and not(contains(instance('stats')/road-access, concat(' ', $x, ',', $y, ' '))))"></fx-var>
 
         <fx-action if="$tile-count != 1">
             <fx-setvalue ref="instance('ui')/feedback" value="'No valid tile is selected.'"></fx-setvalue>
@@ -183,7 +266,8 @@
             <fx-setvalue ref="instance('city')/treasury" value=". - $cost"></fx-setvalue>
             <fx-setvalue ref="instance('city')/map/tile[@x = $x][@y = $y]/@type" value="$tool"></fx-setvalue>
             <fx-setvalue ref="instance('ui')/feedback"
-                         value="concat('Built a ', lower-case($label), ' at ', $where, ' for €', $cost, '.')"></fx-setvalue>
+                         value="concat('Built a ', lower-case($label), ' at ', $where, ' for €', $cost, '.',
+                                if ($no-road = 'true') then ' It needs a road next to it before it can operate.' else '')"></fx-setvalue>
         </fx-action>
         <fx-action if="$tile-count = 1 and $building-count = 1 and $current != 'grass'">
             <fx-setvalue ref="instance('ui')/feedback"
@@ -215,6 +299,7 @@
             <div><dt>Day</dt><dd class="stat-day">{instance('city')/day}</dd></div>
             <div><dt>Treasury</dt><dd class="stat-treasury">€{format-number(number(instance('city')/treasury), '#,##0')}</dd></div>
             <div><dt>Population</dt><dd class="stat-population">{instance('city')/population}</dd></div>
+            <div><dt>Happiness</dt><dd class="stat-happiness">{instance('stats')/happiness}</dd></div>
             <div><dt>Daily balance</dt><dd class="stat-balance" data-sign="{if (number(instance('stats')/balance) lt 0) then 'negative' else 'positive'}">{if (number(instance('stats')/balance) lt 0) then '−' else ''}€{format-number(abs(number(instance('stats')/balance)), '#,##0')}</dd></div>
         </dl>
         <div class="controls">
@@ -320,13 +405,62 @@
                     <div><dt>Water demand / supply</dt><dd>{let $t := . return instance('catalog')/building[@type = $t/@type]/@water-demand} / {let $t := . return instance('catalog')/building[@type = $t/@type]/@water-supply}</dd></div>
                     <div><dt>Needs road access</dt><dd>{let $t := . return if (instance('catalog')/building[@type = $t/@type]/@requires-road = 'true') then 'yes' else 'no'}</dd></div>
                 </dl>
-                <p class="inspector-note">Local conditions (road access, amenities, pollution) arrive in a later phase.</p>
+                <h3 class="inspector-subtitle">Local conditions</h3>
+                <dl class="inspector-facts local-conditions">
+                    <div class="{let $t := . return if (instance('catalog')/building[@type = $t/@type]/@requires-road = 'true') then '' else 'is-hidden'}">
+                        <dt>Road access</dt>
+                        <dd class="local-road">{if (contains(instance('stats')/road-access, concat(' ', @x, ',', @y, ' ')))
+                            then 'connected' else 'none: not operating'}</dd>
+                    </div>
+                    <div>
+                        <dt>Parks nearby</dt>
+                        <dd class="local-parks">+{let $t := . return
+                            sum(for $b in instance('catalog')/building[@amenity castable as xs:integer][@amenity-radius castable as xs:integer],
+                                    $s in instance('city')/map/tile[@type = $b/@type][abs(@x - $t/@x) + abs(@y - $t/@y) le xs:integer($b/@amenity-radius)]
+                                return xs:integer($b/@amenity))}</dd>
+                    </div>
+                    <div>
+                        <dt>Pollution</dt>
+                        <dd class="local-pollution">{let $t := . return
+                            min((xs:integer((instance('catalog')/happiness/@pollution-max[. castable as xs:integer], 0)[1]),
+                                sum(for $b in instance('catalog')/building[@pollution castable as xs:integer][@pollution-radius castable as xs:integer],
+                                        $s in instance('city')/map/tile[@type = $b/@type][abs(@x - $t/@x) + abs(@y - $t/@y) le xs:integer($b/@pollution-radius)]
+                                    return xs:integer($b/@pollution))))}</dd>
+                    </div>
+                    <div class="{let $t := . return if (number(instance('catalog')/building[@type = $t/@type]/@housing) gt 0) then '' else 'is-hidden'}">
+                        <dt>Amenity score</dt>
+                        <dd class="local-amenity">{let $t := ., $rules := instance('catalog')/happiness,
+                            $score := max((xs:integer(($rules/@amenity-min[. castable as xs:integer], 0)[1]),
+                                 min((xs:integer(($rules/@amenity-max[. castable as xs:integer], 0)[1]),
+                                      sum(for $b in instance('catalog')/building[@amenity castable as xs:integer][@amenity-radius castable as xs:integer],
+                                              $s in instance('city')/map/tile[@type = $b/@type][abs(@x - $t/@x) + abs(@y - $t/@y) le xs:integer($b/@amenity-radius)]
+                                          return xs:integer($b/@amenity))
+                                    - sum(for $b in instance('catalog')/building[@pollution castable as xs:integer][@pollution-radius castable as xs:integer],
+                                              $s in instance('city')/map/tile[@type = $b/@type][abs(@x - $t/@x) + abs(@y - $t/@y) le xs:integer($b/@pollution-radius)]
+                                          return xs:integer($b/@pollution))))))
+                            return if ($score = 0) then '0' else format-number($score, '+0;−0')}</dd>
+                    </div>
+                </dl>
             </fx-group>
         </section>
 
         <!-- derived statistics, all from instance('stats'); recalculated, never announced -->
         <section class="statistics" aria-labelledby="statistics-title">
             <h2 id="statistics-title">City statistics</h2>
+            <h3>Warnings</h3>
+            <ul class="warnings">
+                <li class="warning-road {if (number(instance('stats')/unconnected-buildings) gt 0) then '' else 'is-hidden'}">{instance('stats')/unconnected-buildings} {if (number(instance('stats')/unconnected-buildings) = 1) then 'building has no road next to it and does' else 'buildings have no road next to them and do'} not operate.</li>
+                <li class="warning-energy {if (number(instance('stats')/energy-coverage) lt 1) then '' else 'is-hidden'}">Energy shortage: {instance('stats')/energy-supply} of {instance('stats')/energy-demand} units supplied.</li>
+                <li class="warning-water {if (number(instance('stats')/water-coverage) lt 1) then '' else 'is-hidden'}">Water shortage: {instance('stats')/water-supply} of {instance('stats')/water-demand} units supplied.</li>
+                <li class="warning-overcrowding {if (number(instance('stats')/overcrowding) gt 0) then '' else 'is-hidden'}">Overcrowded: {instance('stats')/overcrowding} more {if (number(instance('stats')/overcrowding) = 1) then 'resident' else 'residents'} than usable homes.</li>
+                <li class="warning-none {if (number(instance('stats')/unconnected-buildings) = 0 and number(instance('stats')/energy-coverage) ge 1 and number(instance('stats')/water-coverage) ge 1 and number(instance('stats')/overcrowding) = 0) then '' else 'is-hidden'}">No infrastructure problems.</li>
+            </ul>
+            <h3>Happiness</h3>
+            <dl class="stat-list">
+                <div><dt>Happiness</dt><dd class="stat-happiness-detail">{instance('stats')/happiness} / 100</dd></div>
+                <div><dt>Employment coverage</dt><dd class="stat-employment-coverage">{round(number(instance('stats')/employment-coverage) * 100)}%</dd></div>
+                <div><dt>Amenity (mean per house)</dt><dd class="stat-city-amenity">{let $a := number(instance('stats')/city-amenity) return if ($a = 0) then '0' else format-number($a, '+0.#;−0.#')}</dd></div>
+            </dl>
             <h3>Homes</h3>
             <dl class="stat-list">
                 <div><dt>Inhabitants</dt><dd class="stat-inhabitants">{instance('city')/population}</dd></div>

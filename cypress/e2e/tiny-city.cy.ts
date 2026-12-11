@@ -113,7 +113,11 @@ describe('Tiny City - Phase 1: interactive map', () => {
       .should('have.attr', 'data-type', 'house')
       .and('have.attr', 'aria-label', 'House, column 3, row 3')
       .and('have.attr', 'aria-current', 'true');
-    feedback().should('have.text', 'Built a house at column 3, row 3 for €500.');
+    // since Phase 3 the message adds a road hint for a building without an adjacent road
+    feedback().should(
+      'have.text',
+      'Built a house at column 3, row 3 for €500. It needs a road next to it before it can operate.',
+    );
     cy.get('.inspector-label').should('have.text', 'House');
     cy.get('.inspector .fact-cost').should('have.text', '€500');
     // only that one tile changed
@@ -395,5 +399,115 @@ describe('Tiny City - Phase 2: reactive statistics', () => {
     cy.get('.reset button').click();
     shown('stat-installed-housing').should('have.text', '0');
     shown('stat-expenses').should('have.text', '€0');
+  });
+});
+
+describe('Tiny City - Phase 3: neighbourhoods and happiness', () => {
+  const tool = (name: string) => cy.get(`.tiny-city button.tool[data-tool="${name}"]`);
+  const tile = (x: number, y: number) => cy.get('#map button.tile').eq((y - 1) * 12 + (x - 1));
+  const build = (type: string, x: number, y: number) => {
+    tool(type).click();
+    tile(x, y).click();
+  };
+  const inspect = (x: number, y: number) => {
+    tool('inspect').click();
+    tile(x, y).click();
+  };
+  const warning = (name: string) => cy.get(`.statistics .warning-${name}`);
+  const shown = (name: string) => warning(name).should('be.visible');
+  const hidden = (name: string) => warning(name).should('not.be.visible');
+
+  let consoleErrors: string[];
+
+  beforeEach(() => {
+    consoleErrors = [];
+    cy.visit('tiny-city/index.html', {
+      onBeforeLoad(win) {
+        const original = win.console.error.bind(win.console);
+        win.console.error = (...args: unknown[]) => {
+          consoleErrors.push(args.map(String).join(' '));
+          original(...args);
+        };
+      },
+    });
+    cy.get('#map button.tile').should('have.length', 144);
+    tile(12, 12).should('have.attr', 'aria-label', 'Grass, column 12, row 12');
+  });
+
+  afterEach(() => {
+    cy.then(() => expect(consoleErrors, 'console errors').to.deep.equal([]));
+  });
+
+  it('starts with full happiness and no warnings', () => {
+    cy.get('.stat-happiness').should('have.text', '100');
+    shown('none');
+    ['road', 'energy', 'water', 'overcrowding'].forEach(hidden);
+  });
+
+  it('tells the player that a building needs a road, and warns until it has one', () => {
+    build('house', 6, 6);
+    cy.get('.feedback').should(
+      'have.text',
+      'Built a house at column 6, row 6 for €500. It needs a road next to it before it can operate.',
+    );
+    shown('road').and('have.text', '1 building has no road next to it and does not operate.');
+    shown('energy').and('have.text', 'Energy shortage: 0 of 2 units supplied.');
+    shown('water').and('have.text', 'Water shortage: 0 of 3 units supplied.');
+    hidden('none');
+
+    build('road', 5, 6);
+    cy.get('.feedback').should('have.text', 'Built a road at column 5, row 6 for €50.');
+    hidden('road');
+    build('house', 7, 6);
+    cy.get('.feedback').should(
+      'have.text',
+      'Built a house at column 7, row 6 for €500. It needs a road next to it before it can operate.',
+    );
+    build('solar', 1, 12);
+    build('water', 2, 12);
+    hidden('energy');
+    hidden('water');
+    shown('road');
+    build('road', 7, 7);
+    shown('none');
+  });
+
+  it('shows the local conditions of the selected tile', () => {
+    build('house', 6, 6);
+    build('park', 8, 6);
+    build('factory', 6, 9);
+    inspect(6, 6);
+    cy.get('.local-road').should('be.visible').and('have.text', 'none: not operating');
+    cy.get('.local-parks').should('have.text', '+10');
+    cy.get('.local-pollution').should('have.text', '20');
+    cy.get('.local-amenity').should('be.visible').and('have.text', '−10');
+
+    // a park needs no road and has no amenity score of its own
+    inspect(8, 6);
+    cy.get('.local-road').should('not.be.visible');
+    cy.get('.local-amenity').should('not.be.visible');
+    cy.get('.local-pollution').should('have.text', '0'); // distance 5 from the factory
+
+    build('road', 5, 6);
+    inspect(6, 6);
+    cy.get('.local-road').should('have.text', 'connected');
+  });
+
+  it('updates happiness and the amenity score when parks and factories come and go', () => {
+    build('house', 6, 6);
+    build('road', 5, 6);
+    build('solar', 1, 12);
+    build('water', 2, 12);
+    cy.get('.stat-happiness').should('have.text', '100');
+    build('factory', 6, 9);
+    cy.get('.stat-city-amenity').should('have.text', '−20');
+    cy.get('.stat-happiness').should('have.text', '80');
+    build('park', 7, 6);
+    cy.get('.stat-city-amenity').should('have.text', '−10');
+    cy.get('.stat-happiness').should('have.text', '90');
+    tool('demolish').click();
+    tile(6, 9).click();
+    cy.get('.stat-city-amenity').should('have.text', '+10');
+    cy.get('.stat-happiness').should('have.text', '100');
   });
 });

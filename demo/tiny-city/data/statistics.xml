@@ -15,6 +15,8 @@
   <water-demand>0</water-demand>
   <energy-supply>0</energy-supply>
   <water-supply>0</water-supply>
+  <!-- tiles with road access, as ' x,y ' keys (a string, not a number) -->
+  <road-access> </road-access>
   <!-- road-enabled: buildings that need road access count only with an adjacent road -->
   <road-housing>0</road-housing>
   <road-jobs>0</road-jobs>
@@ -32,4 +34,11 @@
   <income>0</income>
   <expenses>0</expenses>
   <balance>0</balance>
+  <!-- happiness (Phase 3) -->
+  <employment-coverage>1</employment-coverage>
+  <city-amenity>0</city-amenity>
+  <happiness>100</happiness>
+  <!-- infrastructure warnings (Phase 3) -->
+  <unconnected-buildings>0</unconnected-buildings>
+  <overcrowding>0</overcrowding>
 </statistics>

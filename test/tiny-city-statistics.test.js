@@ -6,80 +6,30 @@
  * so these tests check the formulas the game uses, not a copy. Tiles and catalogue values are
  * changed directly with fx-setvalue; construction rules are covered by cypress/e2e/tiny-city.cy.ts.
  *
- * Each action changes inputs of one kind only (tiles, population or one catalogue value). On `dev`,
- * a calculate joining two chains whose inputs change in the same action keeps a stale value
- * (demo/tiny-city/FORE-ISSUES.md #13, fixed on model-changesets). The game itself never does that.
+ * Each action changes inputs of one kind only (tiles, population or one catalogue value). This was
+ * needed on `dev`, where a calculate joining two chains whose inputs change in the same action keeps
+ * a stale value (demo/tiny-city/FORE-ISSUES.md #13). The merged model-changesets fixes that; the
+ * Phase 3 tests (tiny-city-neighbourhood.test.js) change several inputs per action on purpose.
  */
-import { fixtureSync, expect, oneEvent } from '@open-wc/testing';
+import { expect } from '@open-wc/testing';
 
-import '../index.js';
-// as text: fetching the page would let Vite transform it and optimise the dependencies of its
-// demo.js mid-run, which reloads the browser and breaks other test files on a cold cache
-import demoPage from '../demo/tiny-city/index.html?raw';
-
-const DEMO = '/demo/tiny-city';
-
-let modelMarkup;
-async function demoModel() {
-  if (!modelMarkup) {
-    const model = new DOMParser().parseFromString(demoPage, 'text/html').querySelector('fx-model');
-    modelMarkup = model.outerHTML.replaceAll('src="data/', `src="${DEMO}/data/`);
-  }
-  return modelMarkup;
-}
-
-/** the demo's model, plus a trigger per entry of `actions`: { id: [ref, value] , ... } */
-async function city(actions = {}) {
-  const triggers = Object.entries(actions)
-    .map(
-      ([id, steps]) => `
-        <fx-trigger id="${id}"><button></button><fx-action>
-          ${steps.map(([ref, value]) => `<fx-setvalue ref="${ref}" value="${value}"></fx-setvalue>`).join('')}
-        </fx-action></fx-trigger>`,
-    )
-    .join('');
-  const el = fixtureSync(`<fx-fore>${await demoModel()}${triggers}</fx-fore>`);
-  await oneEvent(el, 'refresh-done');
-  return el;
-}
-
-const tile = (x, y, type) => [`instance('city')/map/tile[@x = ${x}][@y = ${y}]/@type`, `'${type}'`];
-const catalog = (type, attr, value) => [
-  `instance('catalog')/building[@type = '${type}']/@${attr}`,
-  `'${value}'`,
-];
-const population = n => [`instance('city')/population`, `'${n}'`];
-
-const run = (el, id) => el.querySelector(`#${id}`).performActions();
-const doc = (el, id) => el.getModel().getInstance(id).getInstanceData();
-const stats = el =>
-  Object.fromEntries(
-    Array.from(doc(el, 'stats').documentElement.children).map(e => [e.localName, e.textContent]),
-  );
-const authoritative = el => {
-  const c = doc(el, 'city');
-  return ['day', 'treasury', 'population'].map(n => c.querySelector(n).textContent).join('|');
-};
-
-/** every statistic is a finite number - never empty, NaN or INF */
-function expectFinite(el) {
-  Object.entries(stats(el)).forEach(([name, value]) => {
-    expect(value, name).to.match(/^-?\d+(\.\d+)?$/);
-    expect(Number.isFinite(Number(value)), name).to.be.true;
-  });
-}
-
-/** stats as numbers, for the given names */
-const pick = (el, ...names) => {
-  const s = stats(el);
-  return Object.fromEntries(names.map(n => [n, Number(s[n])]));
-};
+import {
+  city,
+  tile,
+  catalog,
+  population,
+  run,
+  stats,
+  pick,
+  expectFinite,
+  authoritative,
+} from './tiny-city-model.js';
 
 describe('Tiny City statistics', () => {
   it('only calculates nodes of the stats instance', async () => {
     const el = await city();
     const refs = Array.from(el.querySelectorAll('fx-bind')).map(b => b.getAttribute('ref'));
-    expect(refs).to.have.length(18);
+    expect(refs).to.have.length(24);
     refs.forEach(ref => expect(ref, ref).to.match(/^instance\('stats'\)\//));
   });
 
@@ -92,6 +42,7 @@ describe('Tiny City statistics', () => {
       'water-demand': '0',
       'energy-supply': '0',
       'water-supply': '0',
+      'road-access': '  ',
       'road-housing': '0',
       'road-jobs': '0',
       'energy-coverage': '1',
@@ -104,6 +55,11 @@ describe('Tiny City statistics', () => {
       income: '0',
       expenses: '0',
       balance: '0',
+      'employment-coverage': '1',
+      'city-amenity': '0',
+      happiness: '100',
+      'unconnected-buildings': '0',
+      overcrowding: '0',
     });
   });
 

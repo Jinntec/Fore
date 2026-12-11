@@ -6,9 +6,14 @@
   pollution / pollution-radius: pollution points within that distance (factories, operational or not).
   connects="true": this building gives orthogonally adjacent tiles road access (roads).
   <economy>: city-wide rule constants used by the statistics (TINY-CITY.md, Simulation rules).
+  <happiness>: happiness = round(clamp(base + employment-weight x employment coverage
+    + energy-weight x energy coverage + water-weight x water coverage + city amenity, 0, 100));
+    a house's local amenity is clamped to amenity-min..amenity-max, tile pollution to 0..pollution-max.
 -->
 <catalog version="1">
   <economy workforce-share="0.6" income-per-resident="3" income-per-employee="4"/>
+  <happiness base="40" employment-weight="25" energy-weight="20" water-weight="15"
+             amenity-min="-40" amenity-max="20" pollution-max="100"/>
   <building type="grass" label="Grass" purchasable="false"
             description="Empty land, ready to build on."
             cost="0" maintenance="0" housing="0" jobs="0"

@@ -2,25 +2,199 @@
 
 | Phase | Status |
 |---|---|
-| 2 — reactive statistics | **complete, awaiting maintainer review** |
+| 3 — neighbourhoods and happiness | **complete, awaiting maintainer review** |
+| 2 — reactive statistics | approved |
 | 1 — interactive map | approved |
 | 0 — capability audit | approved |
 
-**Base since the end of Phase 2:** branch `tiny-city` = `dev` `4e600787` + Tiny City (`40e72d93`) + **merge of `model-changesets` `a64cc40f`** (maintainer decision, to work on the latest model). See [Merge of model-changesets](#merge-of-model-changesets) under Phase 2.
+**Base:** branch `tiny-city` = `dev` `4e600787` + Tiny City + **merge of `model-changesets` `a64cc40f`** (maintainer decision, to work on the latest model). See [Merge of model-changesets](#merge-of-model-changesets) under Phase 2.
 
 Open items carried forward:
 
-- Questions 1–4 at the end of Phase 2.
+- The questions at the end of Phase 3. The Phase 2 questions were not answered individually; Phase 3 keeps those choices.
 - Undo stays disabled until instance-level undo exclusion is resolved (FORE-ISSUES #6).
 - Skip navigation and an SVG sprite investigation are planned for Phase 5.
-- Fore defects are tracked in [FORE-ISSUES.md](FORE-ISSUES.md), with file-ready texts in [issues/](issues/README.md). Each is also checked against `model-changesets`.
+- Fore defects are tracked in [FORE-ISSUES.md](FORE-ISSUES.md), with file-ready texts in [issues/](issues/README.md).
+
+## Phase 3 — neighbourhoods and happiness
+
+| | |
+|---|---|
+| Authorized phase | Phase 3 only (Phase 2 approved) |
+| Status | **Complete, stopped for maintainer review** |
+| Checkout | branch `tiny-city` (`dev` + `model-changesets` merge); nothing committed or pushed in this phase |
+| Fore core changes | none |
+| Application JavaScript | **0 lines** |
+| Explicit refresh or update actions added | **none** |
+
+### What was built
+
+**Model.** Six new derived nodes in `stats`, all calculated:
+
+- `road-access`: the tiles with road access, as a key list.
+- `employment-coverage`, `city-amenity`, `happiness`.
+- Infrastructure warnings: `unconnected-buildings`, `overcrowding`.
+
+**Catalogue.** A new `<happiness base="40" employment-weight="25" energy-weight="20" water-weight="15" amenity-min="-40" amenity-max="20" pollution-max="100"/>`. These are the spec's constants, moved into data as was done for `<economy>`.
+
+**Interface:**
+
+- **Header:** *Happiness*.
+- **Statistics panel:**
+  - a *Warnings* list: no road access, energy shortage, water shortage, overcrowding, or "No infrastructure problems";
+  - a *Happiness* group: happiness, employment coverage, and the mean amenity per house.
+- **Inspector**, under *Local conditions*:
+  - road access, only for buildings that need it;
+  - park effect and pollution, for every tile;
+  - the amenity score, for houses only.
+- **Build feedback:** adds "It needs a road next to it before it can operate." when a building that needs a road has none next to it.
+
+Warnings are plain text with a ⚠ marker, so colour is not the only cue. Like the other statistics, they are not announced. The build feedback, which is announced, carries the road hint.
+
+### Formulas
+
+| Statistic | Definition (TINY-CITY.md) | Written as |
+|---|---|---|
+| `road-access` | (helper) | `' x,y '` keys of the 4 orthogonal neighbours of every `connects="true"` tile. Keys outside the map match no tile, so nothing wraps |
+| `road-housing`, `road-jobs`, `unconnected-buildings` | adjacency, as in Phase 2 | `contains($access, concat(' ', @x, ',', @y, ' '))` |
+| `employment-coverage` | employment / workforce; 1 when the workforce is 0 | the same branch-free form as the utility coverages |
+| `city-amenity` | mean over houses of clamp(Σ park effects − Σ factory effects, −40, 20); 0 without houses | each effect source becomes an array `[x, y, amenity-radius, amenity, pollution-radius, pollution]`; each house sums `amenity if d ≤ r_a` minus `pollution if d ≤ r_p`, where `d` is the Manhattan distance; then the clamp and `avg()` |
+| `happiness` | round(clamp(40 + 25·emp + 20·energy + 15·water + amenity, 0, 100)) | the weights come from the catalogue; the raw sum is first rounded with `round-half-to-even(·, 6)`, then clamped and rounded |
+| `unconnected-buildings` | buildings with `requires-road="true"` and no road access | count over catalogue-first types |
+| `overcrowding` | residents above usable homes (spec: "display this as a warning") | `max(0, population − effective-housing)` |
+
+**Interpretations:**
+
+- **"House"** means any building with housing > 0, decided by the catalogue rather than the literal type `house`.
+- **The amenity mean counts all houses,** connected or not. The spec says "across houses".
+- **Factories pollute whether or not they operate,** as the spec says. Parks also act without road access.
+- **Rounding:** XPath `round()` rounds .5 upwards. Before the final rounding, the raw value is rounded to 6 decimals. Without that, employment 2 of 7 together with energy 1 of 56 gives exactly 62.5 in exact arithmetic but 62.49999999999999 in doubles, i.e. 62 instead of 63. A search found this case, and a test covers it. Without the pre-rounding the test fails with 62, so the fix is proven necessary.
+- **Pollution in the inspector** is the summed factory effect clamped to 0–100, the spec's overlay value. The overlay itself belongs to Phase 7.
+
+### Dependency diagram (Phase 3 additions)
+
+```mermaid
+flowchart LR
+  tiles[(city: map tiles)]
+  pop[(city: population)]
+  cat[(catalog: buildings)]
+  hap[(catalog: happiness)]
+
+  tiles & cat --> ra[road-access]
+  ra --> rh[road-housing] & rj[road-jobs] & ub[unconnected-buildings]
+  tiles & cat --> rh & rj & ub
+  tiles & cat & hap --> ca[city-amenity]
+
+  wf[workforce] & em[employment] --> ec[employment-coverage]
+  ec & enc[energy-coverage] & wac[water-coverage] & ca & hap --> h[happiness]
+  pop & eh[effective-housing] --> oc[overcrowding]
+  rh --> eh
+```
+
+**Longest chain:** `tile → road-access → road-jobs → effective-jobs → employment → employment-coverage → happiness`, 6 calculated levels. The tests cover it from both ends: building or removing a road, and changing the population.
+
+### Performance — found and fixed in this phase
+
+In a deliberately crowded 12×12 city (56 houses, 47 roads, 8 parks, 6 factories, utilities), each placement took **2.7–5 s**, almost all of it recalculation. Evaluating each bind expression with fontoxpath alone (no Fore, no dependency tracking) located the cost:
+
+| Expression | Raw evaluation before | After |
+|---|---|---|
+| `road-housing`, `road-jobs`, `unconnected-buildings` (each) | 322–343 ms | ~8 ms, plus ~9 ms once for `road-access` |
+| `city-amenity` | 83–91 ms | 12 ms |
+
+| Placement in the crowded city | Before | After |
+|---|---|---|
+| park / demolish / road, click until feedback | 1.4–5 s (recalculation 2.8 s) | **0.29–0.36 s** (recalculation 0.20–0.25 s) |
+
+- **Causes.** The adjacency test `some $r in instance('city')/map/tile[…road types…] satisfies …` sits inside a predicate, so the map was scanned for roads once per candidate tile. The amenity looked up the catalogue for every (house, source) pair.
+- **The Phase 2 road formulas had the same cost.** It was not noticed in Phase 2, whose tests use small cities.
+- **Fixes:**
+  - the road neighbourhood is computed once, as a key list in a chained derived node;
+  - effect sources are read once into arrays.
+- **Fore observation, indicative only:** the recalculation inside Fore was about 2.4× the sum of the raw evaluation times (2.8 s against about 1.17 s), which is the cost of dependency tracking. The numbers are single runs on one machine, on the merged model. The repeatable benchmark belongs to Phase 10.
+- **Authoring lesson for Fore apps:** hoist sequences out of predicates into `let`. The hoisted `let` alone was 11× faster (29 ms), and a shared derived node is faster again.
+
+### Test results (2026-12-11, merged branch)
+
+| Command | Result |
+|---|---|
+| `npx vitest run test/tiny-city-neighbourhood.test.js` | **13 passed** |
+| `npx vitest run test/tiny-city` (4 files) | 45 passed, 4 expected fail (#1–#4) |
+| `npm test` | 145 files passed (1 skipped); **1374 passed**, 4 expected fail, 26 skipped, 0 failed |
+| `npx cypress run --spec cypress/e2e/tiny-city.cy.ts` | **22 passing**: Phase 1 13, Phase 2 5, Phase 3 4; no console errors |
+
+**Phase 3 acceptance (IMPLEMENTATION.md):**
+
+| Criterion | Evidence |
+|---|---|
+| A diagonal road does not connect a house; an adjacent road does | Phase 2 adjacency test (now through `road-access`); `unconnected-buildings` test |
+| Edge tiles do not wrap | road test at opposite edges (Phase 2); factory at the opposite map edge (distance 11) gives 0 |
+| A park at distance 2 contributes 10, at distance 3 zero | unit test, also after demolition; Cypress inspector test |
+| A factory at distance 3 contributes −20, at distance 4 zero | unit test, also after demolition |
+| Overlapping effects sum and clamp | 3 parks give 20 (clamped); park + factory give −10; 3 factories give −40 (clamped from −60); mean over houses (10, −20, 0) |
+| Happiness stays within 0–100 | 110 is clamped to 100; exactly 0; −20 (with `amenity-min` lowered) is clamped to 0; all values finite |
+| Changes in both directions after demolition | parks, factories, roads and houses are each built and demolished in the tests; Cypress checks the factory demolition |
+
+**Also verified:**
+
+- Manhattan rather than diagonal distance: (7, 7) is at distance 2, (8, 8) at distance 4.
+- Factories pollute whether or not they operate.
+- Catalogue changes to radii, effects and happiness weights take effect.
+- Employment coverage is 1 without a workforce, and 10/12 gives happiness 96.
+- One action that changes tiles and population together recalculates correctly (#13 regression on the merged model).
+- Day, treasury and population are never written by recalculation.
+
+### Changes to earlier tests
+
+- **Phase 1 Cypress "builds a house":** the expected feedback now includes the new road hint. The test's purpose (treasury and tile) is unchanged.
+- **Phase 2 unit tests:**
+  - the bind count rose from 18 to 24;
+  - the empty-city statistics now include the new nodes;
+  - the helpers moved to `test/tiny-city-model.js`, shared by the unit test files;
+  - `expectFinite` skips the string node `road-access`.
+
+### Deviations and design notes
+
+1. **`road-access` is a derived string,** not a number. It is in effect an index stored in the model. The alternatives were 157 per-tile model items (rejected in Phase 1) or the slow per-tile scan.
+2. **The inspector repeats the park, pollution and amenity sums** for the selected tile as template expressions. The city statistic needs the mean over houses, the inspector needs one tile, and per-tile model items were rejected. The constants still come only from the catalogue. Only the formula shape is repeated.
+3. **Happiness constants are in the catalogue** (`<happiness>`), following the Phase 2 `<economy>` decision.
+4. **No overlays** (Phase 7) and **no time rules** (Phase 4). Unemployment is not shown as a warning: the spec lists only infrastructure warnings and overcrowding.
+
+### Fore findings in this phase
+
+- **No new defects.**
+- **Performance:**
+  - dependency-tracked recalculation cost about 2.4× the raw evaluation time;
+  - the authoring patterns above matter much more than that factor (10× for adjacency).
+
+  Both observations are recorded for Phase 10, not in FORE-ISSUES.md, because they are not defects.
+- **A misleading parse error.** An unbalanced parenthesis in a template expression was reported by fontoxpath as "Expected return" at a location far from the real error. It was also logged once per refresh, 30 errors in a short session. The Cypress console-error spy is what catches such mistakes. The cause is fontoxpath's parser, so it is noted here, not as a Fore issue.
+
+### Questions for the maintainer
+
+1. **`road-access` as a derived string node:** acceptable, or is a per-tile model, or a future Fore feature such as a computed index, preferable?
+2. **The happiness constants in the catalogue:** accept them, as for `<economy>`?
+3. **"Houses"** means any building with housing, and **the amenity mean counts unconnected houses too:** confirm?
+4. **Rounding:** the 6-decimal pre-rounding before `round()`. Acceptable, or should the spec state the rounding mode explicitly?
+
+### Next recommended phase
+
+Phase 4, time and economy:
+
+- Next Day with snapshot semantics;
+- migration toward `floor(effective housing × happiness / 100)`;
+- treasury, daily report, success streak.
+
+`effective-housing` and `happiness` are ready as its inputs. Do not start Phase 4 until it is authorized.
+
+---
 
 ## Phase 2 — reactive statistics
 
 | | |
 |---|---|
 | Authorized phase | Phase 2 only (Phase 1 approved) |
-| Status | **Complete, stopped for maintainer review** |
+| Status | **Complete — approved by the maintainer** |
 | Checkout | branch `dev`, commit `4e600787`, Fore `5.3.0`; nothing committed or pushed |
 | Fore core changes | none |
 | Application JavaScript | **0 lines** (still only the shared `demo/demo.js`) |
