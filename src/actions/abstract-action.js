@@ -318,12 +318,13 @@ export class AbstractAction extends ForeElementMixin {
       }
     }
 
+    // no event when the action is executed by fx-call
     if (this.propagate === 'stop') {
       // console.log('event propagation stopped', e)
-      e.stopPropagation();
+      e?.stopPropagation();
     }
     if (this.defaultAction === 'cancel') {
-      e.preventDefault();
+      e?.preventDefault();
     }
 
     let resolveThisEvent = () => {};

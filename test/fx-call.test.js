@@ -63,6 +63,50 @@ describe('fx-call', () => {
   });
 });
 
+describe('fx-call executes the called action like any other', () => {
+  it("honours the called action's own if", async () => {
+    const el = await fixture(`
+      <fx-fore>
+        <fx-model><fx-instance type="html"><data><count>0</count></data></fx-instance></fx-model>
+        <fx-action id="guarded" if="count &lt; 0">
+          <fx-setvalue ref="count" value=". + 10"></fx-setvalue>
+        </fx-action>
+        <fx-setvalue id="increment" ref="count" value=". + 1"></fx-setvalue>
+        <fx-trigger>
+          <button>call</button>
+          <fx-call action="guarded"></fx-call>
+          <fx-call action="increment"></fx-call>
+        </fx-trigger>
+      </fx-fore>`);
+    if (!el.ready) await oneEvent(el, 'ready');
+    el.querySelector('button').click();
+    await waitUntil(() => count(el) !== '0');
+    expect(count(el)).to.equal('1');
+  });
+
+  it('runs the update cycle when nothing around it does', async () => {
+    // with a delay, the iterations of a while loop after the first run on their own,
+    // outside of the trigger that started them
+    const el = await fixture(`
+      <fx-fore>
+        <fx-model>
+          <fx-instance type="html"><data><count>0</count><double>0</double></data></fx-instance>
+          <fx-bind ref="double" calculate="../count * 2"></fx-bind>
+        </fx-model>
+        <fx-setvalue id="increment" ref="count" value=". + 1"></fx-setvalue>
+        <fx-trigger>
+          <button>call</button>
+          <fx-call action="increment" while="count &lt; 3" delay="10"></fx-call>
+        </fx-trigger>
+      </fx-fore>`);
+    if (!el.ready) await oneEvent(el, 'ready');
+    el.querySelector('button').click();
+    await waitUntil(() => count(el) === '3');
+    const double = () => el.getModel().getDefaultContext().querySelector('double').textContent;
+    await waitUntil(() => double() === '6', `double is ${double()}, not recalculated`);
+  });
+});
+
 describe('fx-call with the same action id in several forms', () => {
   it('performs the action of its own form', async () => {
     const markup = `
