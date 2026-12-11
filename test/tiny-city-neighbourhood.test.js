@@ -131,7 +131,7 @@ describe('Tiny City neighbourhoods and happiness', () => {
 
   it('calculates employment coverage, 1 without a workforce', async () => {
     const el = await city({
-      town: [tile(4, 4, 'shop'), tile(4, 5, 'road'), ...utilities],
+      town: [catalog('shop', 'jobs', 10), tile(4, 4, 'shop'), tile(4, 5, 'road'), ...utilities],
       residents: [population(20)],
       noJobs: [tile(4, 4, 'grass')],
     });
@@ -262,6 +262,7 @@ describe('Tiny City neighbourhoods and happiness', () => {
   it('recalculates when one action changes tiles and population together', async () => {
     const el = await city({
       everything: [
+        catalog('shop', 'jobs', 10),
         ...connectedHouse,
         ...utilities,
         tile(4, 4, 'shop'),

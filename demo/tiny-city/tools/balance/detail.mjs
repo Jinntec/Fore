@@ -5,13 +5,13 @@
  * application by cypress/e2e/tiny-city-balance.cy.ts.
  */
 import fs from 'node:fs';
-import { loadCatalog } from './catalog.mjs';
+import { loadCatalog, ORIGINAL } from './catalog.mjs';
 import { search } from './search.mjs';
 import { play, sequence } from './strategy.mjs';
 
 const catalogues = {
-  baseline: {},
-  proposed: { $objective: { happiness: 80 }, factory: { cost: 1500 }, shop: { jobs: 20 } },
+  original: ORIGINAL, // Phases 0-4
+  production: {}, // data/catalog.xml as approved in Phase 4.5
 };
 const slug = s => s.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase();
 const dir = p => new URL(p, import.meta.url);
@@ -51,17 +51,17 @@ for (const [name, overrides] of Object.entries(catalogues)) {
   console.log(name, 'families', result.families.length, 'routes', picked.size);
 }
 
-// the dead-end of the baseline: houses alone, played on the proposed catalogue, never reaches the goal
+// the dead end of the original catalogue: houses alone, played on the production catalogue, never reaches the goal
 {
-  const overrides = catalogues.proposed;
+  const overrides = catalogues.production;
   const cat = loadCatalog(overrides);
   const r = play(cat, { house: 14, order: 'balanced' }, { maxDays: 25, untilVictory: false });
   const route = {
-    catalogue: 'proposed', overrides, xml: cat.xml, family: 'houses only', kind: 'control', label: r.label, won: r.victoryDay !== null, victoryDay: r.victoryDay,
+    catalogue: 'production', overrides, xml: cat.xml, family: 'houses only', kind: 'control', label: r.label, won: r.victoryDay !== null, victoryDay: r.victoryDay,
     builds: r.log.map(([day, what]) => { const [type, xy] = what.split(' '); const [x, y] = xy.split(',').map(Number); return { day, type, x, y }; }),
     expected: r.days.map(d => ({ day: d.day, income: d.income, expenses: d.expenses, migration: d.migration, population: d.population, treasury: d.treasury, happiness: d.happiness, streak: d.streak })),
   };
   allRoutes.push(route);
   fs.writeFileSync(dir('routes/routes.json'), JSON.stringify(allRoutes));
-  console.log('control: houses only on the proposed catalogue, victory:', route.victoryDay);
+  console.log('control: houses only on the production catalogue, victory:', route.victoryDay);
 }

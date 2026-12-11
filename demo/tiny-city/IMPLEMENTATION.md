@@ -47,7 +47,7 @@ Maintainer requirements added for Phase 4:
 
 Acceptance: empty city advances to day 2 with unchanged treasury/population; a connected, fully supplied house with no jobs and initial zero population grows by 10 on first day (pre-turn happiness 100); next day uses the newly derived happiness and population, not stale values. For a house, road, solar and water tower, first day costs 24 and income is zero. Repeated refresh does not change day or treasury. Negative treasury prevents paid building but not demolition or next day. Verify objective and streak reset with deterministic fixtures. Test a full playable route to the objective; report balance adjustments separately rather than silently changing rules.
 
-## Phase 4.5 — playability and balancing (done, awaiting review)
+## Phase 4.5 — playability and balancing (done, approved)
 Investigate whether the existing simulation rules support several meaningful construction strategies, without new building types or mechanics. The current catalogue is the baseline and stays unchanged; recommend parameter changes with evidence for maintainer approval.
 
 - Retain the independent simulation as a development-only balancing tool (`tools/balance/`). It must not be loaded by the application and reads catalogue parameters from `data/catalog.xml` instead of duplicating constants.
@@ -58,6 +58,8 @@ Investigate whether the existing simulation rules support several meaningful con
 - No visual polish, overlays, persistence or undo implementation. Zero application JavaScript; no Fore core changes. Do not change the production catalogue without approval.
 
 Acceptance: the findings and recommendations in PROGRESS.md are backed by reproducible tool output; recommended routes replay in the application with daily figures equal to the simulation.
+
+Outcome (approved): objective happiness 80, factory cost 1500 and shop jobs 20 are applied to `data/catalog.xml`; the specification, the affected tests and the reference routes are updated and re-verified. The simulator and the opt-in replay suite stay. Raw results are not tracked. No mechanics are added against soft locks; instead *declarative contextual warnings* (missing infrastructure, financial danger, reliably detectable unrecoverable situations) are planned as derived statistics after Phase 5.
 
 ## Phase 5 — visual polish and release candidate
 Replace placeholders with coherent original/licensed SVG assets. Polish responsive layout, focus, selected states, feedback, accessible names and contrast. Test narrow and wide layouts. Add concise help and a visible source/inspect entry point. Integrate with demo navigation/build using verified conventions.

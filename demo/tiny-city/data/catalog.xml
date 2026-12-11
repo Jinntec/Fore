@@ -19,7 +19,7 @@
   <happiness base="40" employment-weight="25" energy-weight="20" water-weight="15"
              amenity-min="-40" amenity-max="20" pollution-max="100"/>
   <simulation migration-limit="10"/>
-  <objective population="100" happiness="75" balance="0" days="5"/>
+  <objective population="100" happiness="80" balance="0" days="5"/>
   <building type="grass" label="Grass" purchasable="false"
             description="Empty land, ready to build on."
             cost="0" maintenance="0" housing="0" jobs="0"
@@ -29,12 +29,12 @@
             cost="500" maintenance="5" housing="10" jobs="0"
             energy-demand="2" water-demand="3" energy-supply="0" water-supply="0" requires-road="true"/>
   <building type="shop" label="Shop" purchasable="true"
-            description="10 jobs. Needs an adjacent road."
-            cost="800" maintenance="8" housing="0" jobs="10"
+            description="20 jobs. Needs an adjacent road."
+            cost="800" maintenance="8" housing="0" jobs="20"
             energy-demand="3" water-demand="2" energy-supply="0" water-supply="0" requires-road="true"/>
   <building type="factory" label="Factory" purchasable="true"
             description="40 jobs, but pollutes its surroundings. Needs an adjacent road."
-            cost="2000" maintenance="30" housing="0" jobs="40"
+            cost="1500" maintenance="30" housing="0" jobs="40"
             energy-demand="15" water-demand="5" energy-supply="0" water-supply="0" requires-road="true"
             pollution="20" pollution-radius="3"/>
   <building type="road" label="Road" purchasable="true"

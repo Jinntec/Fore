@@ -93,7 +93,7 @@ describe('Tiny City statistics', () => {
       ),
     ).to.deep.equal({
       'installed-housing': 10,
-      'installed-jobs': 50,
+      'installed-jobs': 60,
       'energy-demand': 20,
       'water-demand': 10,
       'energy-supply': 50,
@@ -135,6 +135,7 @@ describe('Tiny City statistics', () => {
   it('recalculates after construction and demolition, in both directions', async () => {
     const el = await city({
       town: [
+        catalog('shop', 'jobs', 10),
         tile(3, 3, 'house'),
         tile(3, 4, 'road'),
         tile(4, 4, 'shop'),
@@ -278,7 +279,13 @@ describe('Tiny City statistics', () => {
 
   it('chains population -> workforce -> employment -> income -> balance', async () => {
     const el = await city({
-      town: [tile(4, 4, 'shop'), tile(4, 5, 'road'), tile(10, 10, 'solar'), tile(11, 10, 'water')],
+      town: [
+        catalog('shop', 'jobs', 10),
+        tile(4, 4, 'shop'),
+        tile(4, 5, 'road'),
+        tile(10, 10, 'solar'),
+        tile(11, 10, 'water'),
+      ],
       // the stored population changes only on a day transition (Phase 4); set here as authoritative input
       residents: [population(20)],
       fewer: [population(5)],
@@ -311,7 +318,12 @@ describe('Tiny City statistics', () => {
 
   it('chains tile -> road-jobs -> effective-jobs -> employment -> income -> balance', async () => {
     const el = await city({
-      setup: [tile(4, 4, 'shop'), tile(10, 10, 'solar'), tile(11, 10, 'water')],
+      setup: [
+        catalog('shop', 'jobs', 10),
+        tile(4, 4, 'shop'),
+        tile(10, 10, 'solar'),
+        tile(11, 10, 'water'),
+      ],
       residents: [population(20)],
       connect: [tile(4, 5, 'road')],
       disconnect: [tile(4, 5, 'grass')],
@@ -344,7 +356,13 @@ describe('Tiny City statistics', () => {
 
   it('chains catalogue supply -> coverage -> effective jobs -> employment -> income', async () => {
     const el = await city({
-      setup: [tile(4, 4, 'shop'), tile(4, 5, 'road'), tile(10, 10, 'solar'), tile(11, 10, 'water')],
+      setup: [
+        catalog('shop', 'jobs', 10),
+        tile(4, 4, 'shop'),
+        tile(4, 5, 'road'),
+        tile(10, 10, 'solar'),
+        tile(11, 10, 'water'),
+      ],
       residents: [population(20)],
       weakSolar: [catalog('solar', 'energy-supply', 1)],
     });
@@ -362,7 +380,13 @@ describe('Tiny City statistics', () => {
 
   it('takes the economy rules from the catalogue', async () => {
     const el = await city({
-      setup: [tile(4, 4, 'shop'), tile(4, 5, 'road'), tile(10, 10, 'solar'), tile(11, 10, 'water')],
+      setup: [
+        catalog('shop', 'jobs', 10),
+        tile(4, 4, 'shop'),
+        tile(4, 5, 'road'),
+        tile(10, 10, 'solar'),
+        tile(11, 10, 'water'),
+      ],
       residents: [population(20)],
       residentIncome: [["instance('catalog')/economy/@income-per-resident", "'5'"]],
       share: [["instance('catalog')/economy/@workforce-share", "'0.25'"]],

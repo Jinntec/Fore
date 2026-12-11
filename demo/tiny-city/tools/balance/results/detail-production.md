@@ -1,4 +1,4 @@
-## Catalogue: proposed {"$objective":{"happiness":80},"factory":{"cost":1500},"shop":{"jobs":20}}
+## Catalogue: production {}
 
 ### industrial (fastest): H11 S0 F1 P0 balanced
 

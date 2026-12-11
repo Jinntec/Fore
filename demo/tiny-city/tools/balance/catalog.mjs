@@ -28,6 +28,9 @@ function setAttributes(xml, open, values) {
   });
 }
 
+/** The catalogue of Phases 0-4, before the Phase 4.5 balancing decisions. data/catalog.xml now carries the approved values. */
+export const ORIGINAL = { $objective: { happiness: 75 }, factory: { cost: 2000 }, shop: { jobs: 10 } };
+
 export function loadCatalog(overrides = {}) {
   let xml = fs.readFileSync(CATALOG_URL, 'utf8');
   for (const [key, values] of Object.entries(overrides)) {

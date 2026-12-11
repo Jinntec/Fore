@@ -153,7 +153,13 @@ describe('Tiny City time and economy', () => {
   it('empties an overcrowded city gradually after demolition', async () => {
     const el = await city({
       // three connected houses along the road at (3, 6), and a shop on it with 10 jobs
-      build: [...house, ...play('house', 2, 6), ...play('house', 4, 6), ...play('shop', 3, 7)],
+      build: [
+        catalog('shop', 'jobs', 10),
+        ...house,
+        ...play('house', 2, 6),
+        ...play('house', 4, 6),
+        ...play('shop', 3, 7),
+      ],
       residents: [population(30)],
       demolish: [...play('demolish', 2, 6), ...play('demolish', 4, 6)],
       next: [nextDay],

@@ -157,25 +157,25 @@ describe('Tiny City - Phase 1: interactive map', () => {
 
   it('rejects a building the treasury cannot pay for, without changing treasury or map', () => {
     tool('factory').click();
-    [1, 2, 3, 4, 5].forEach(x => tile(x, 1).click());
-    value('city', 'treasury').should('equal', '0');
-    treasuryText().should('have.text', '€0');
+    [1, 2, 3, 4, 5, 6].forEach(x => tile(x, 1).click());
+    value('city', 'treasury').should('equal', '1000');
+    treasuryText().should('have.text', '€1,000');
 
     citySnapshot().then(before => {
-      tile(6, 1).click();
+      tile(7, 1).click();
       feedback().should(
         'have.text',
-        'Not enough money: a factory costs €2000, the treasury holds €0.',
+        'Not enough money: a factory costs €1500, the treasury holds €1000.',
       );
       citySnapshot().should('equal', before);
-      tileType(6, 1).should('equal', 'grass');
-      tile(6, 1).should('have.attr', 'data-type', 'grass');
+      tileType(7, 1).should('equal', 'grass');
+      tile(7, 1).should('have.attr', 'data-type', 'grass');
     });
-    // a cheaper building is still refused at €0
+    // the guard compares the price: a cheaper building is still accepted
     tool('road').click();
-    tile(6, 1).click();
-    tileType(6, 1).should('equal', 'grass');
-    value('city', 'treasury').should('equal', '0');
+    tile(7, 1).click();
+    tileType(7, 1).should('equal', 'road');
+    value('city', 'treasury').should('equal', '950');
   });
 
   it('demolishes without refund or fee', () => {
@@ -340,10 +340,10 @@ describe('Tiny City - Phase 2: reactive statistics', () => {
     build('water', 12, 12);
 
     stat('installed-housing').should('equal', '10');
-    stat('installed-jobs').should('equal', '50');
+    stat('installed-jobs').should('equal', '60');
     stat('expenses').should('equal', '64');
     shown('stat-installed-housing').should('have.text', '10');
-    shown('stat-installed-jobs').should('have.text', '50');
+    shown('stat-installed-jobs').should('have.text', '60');
     shown('stat-energy').should('have.text', '50 / 20');
     shown('stat-water').should('have.text', '100 / 10');
     shown('stat-energy-coverage').should('have.text', '100%');
@@ -355,7 +355,7 @@ describe('Tiny City - Phase 2: reactive statistics', () => {
     shown('stat-projected-balance').should('have.text', '−€64');
     cy.get('.stat-balance').should('have.text', '−€64').and('have.attr', 'data-sign', 'negative');
     // a projection, not a transaction
-    city('treasury').should('equal', String(10000 - 500 - 800 - 2000 - 50 - 300 - 1200 - 900));
+    city('treasury').should('equal', String(10000 - 500 - 800 - 1500 - 50 - 300 - 1200 - 900));
     city('day').should('equal', '1');
     city('population').should('equal', '0');
   });
@@ -600,12 +600,14 @@ describe('Tiny City - Phase 4: time and economy', () => {
   });
 
   it('shows a negative treasury and keeps time going', () => {
-    // spend almost everything: 4 factories, a solar farm and a water tower (€10,100 would not fit)
+    // spend almost everything: 5 factories, a solar farm and a water tower (a sixth factory would not fit)
     build('solar', 12, 12);
     build('water', 11, 12);
-    ['factory', 'factory', 'factory'].forEach((t, i) => build(t, 1 + i * 2, 1));
+    ['factory', 'factory', 'factory', 'factory', 'factory'].forEach((t, i) =>
+      build(t, 1 + i * 2, 1),
+    );
     build('road', 2, 2);
-    city('treasury').should('equal', String(10000 - 1200 - 900 - 6000 - 50));
+    city('treasury').should('equal', String(10000 - 1200 - 900 - 7500 - 50));
     for (let d = 1; d <= 20; d++) nextDay(d);
     city('treasury').then(t => expect(Number(t)).to.be.lessThan(0));
     cy.get('.stat-treasury')
@@ -634,30 +636,26 @@ describe('Tiny City - Phase 4: time and economy', () => {
   });
 
   it('can be won from €10,000 with legal moves only, then played on (playability route)', () => {
-    // Route B (PROGRESS.md, Phase 4): 11 houses on row 5 and 11 road tiles on row 6, a solar farm and a
-    // water tower, 2 shops on row 7 at once; one more shop on days 10, 13, 15 and 17, when affordable.
-    // Expected reports: [day, income, expenses, migration, population, treasury, happiness, streak],
-    // computed by an independent simulation of TINY-CITY.md's rules.
+    // 11 houses on row 5 and 11 road tiles on row 6, a solar farm, a water tower and 2 shops on row 7, all
+    // built on day 1 (Phase 4.5: the commercial route on the approved catalogue). Expected reports:
+    // [day, income, expenses, migration, population, treasury, happiness, streak], computed by the
+    // independent simulation of TINY-CITY.md's rules (demo/tiny-city/tools/balance: node check.mjs).
     const expected = [
       [1, 0, 100, 10, 10, 150, 100, 0],
       [2, 54, 100, 10, 20, 104, 100, 0],
       [3, 108, 100, 10, 30, 112, 100, 0],
       [4, 162, 100, 10, 40, 174, 100, 0],
-      [5, 200, 100, 10, 50, 274, 96, 0],
-      [6, 230, 100, 10, 60, 404, 92, 0],
-      [7, 260, 100, 10, 70, 564, 89, 0],
-      [8, 290, 100, 10, 80, 754, 87, 0],
-      [9, 320, 100, 10, 90, 974, 85, 0],
-      [10, 390, 108, 7, 97, 456, 89, 0],
-      [11, 411, 108, -1, 96, 759, 88, 0],
-      [12, 408, 108, 0, 96, 1059, 88, 0],
-      [13, 448, 116, 6, 102, 591, 93, 1],
-      [14, 466, 116, -2, 100, 941, 91, 2],
-      [15, 500, 124, 5, 105, 517, 96, 3],
-      [16, 515, 124, -1, 104, 908, 95, 4],
-      [17, 552, 132, 4, 108, 528, 99, 5],
+      [5, 216, 100, 10, 50, 290, 100, 0],
+      [6, 270, 100, 10, 60, 460, 100, 0],
+      [7, 324, 100, 10, 70, 684, 100, 0],
+      [8, 370, 100, 10, 80, 954, 99, 0],
+      [9, 400, 100, 10, 90, 1254, 96, 0],
+      [10, 430, 100, 10, 100, 1584, 94, 1],
+      [11, 460, 100, 1, 101, 1944, 92, 2],
+      [12, 463, 100, 0, 101, 2307, 92, 3],
+      [13, 463, 100, 0, 101, 2670, 92, 4],
+      [14, 463, 100, 0, 101, 3033, 92, 5],
     ];
-    const later: Record<number, number> = { 10: 3, 13: 4, 15: 5, 17: 6 }; // day -> shop column on row 7
 
     build('solar', 12, 12);
     build('water', 11, 12);
@@ -668,7 +666,6 @@ describe('Tiny City - Phase 4: time and economy', () => {
     city('treasury').should('equal', '250');
 
     expected.forEach(([d]) => {
-      if (later[d]) build('shop', later[d], 7);
       nextDay(d);
     });
     reports().then(rs => {
@@ -686,19 +683,19 @@ describe('Tiny City - Phase 4: time and economy', () => {
       );
       expect(actual).to.deep.equal(expected);
     });
-    city('objective-reached-day').should('equal', '17');
+    city('objective-reached-day').should('equal', '14');
     cy.get('.feedback')
       .invoke('text')
-      .should('match', /^Goal reached on day 17: 5 days in a row/);
-    cy.get('.goal-reached').should('be.visible').and('contain.text', 'Goal reached on day 17.');
+      .should('match', /^Goal reached on day 14: 5 days in a row/);
+    cy.get('.goal-reached').should('be.visible').and('contain.text', 'Goal reached on day 14.');
     cy.get('.goal-streak').should('have.text', '5 / 5');
 
     // sandbox: building and time go on, the goal stays reached
     build('park', 1, 4);
-    nextDay(18);
+    nextDay(15);
     cy.get('.feedback')
       .invoke('text')
-      .should('match', /^Day 18 completed/);
-    city('objective-reached-day').should('equal', '17');
+      .should('match', /^Day 15 completed/);
+    city('objective-reached-day').should('equal', '14');
   });
 });

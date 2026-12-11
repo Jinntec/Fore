@@ -16,3 +16,7 @@ CLAUDE.local.md
 cypress/downloads/
 /cypress/screenshots/
 coverage/
+
+# Tiny City balance tool: regenerable raw results
+demo/tiny-city/tools/balance/results/grid.json
+demo/tiny-city/tools/balance/results/rows.json

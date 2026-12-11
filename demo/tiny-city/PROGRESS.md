@@ -2,14 +2,14 @@
 
 | Phase | Status |
 |---|---|
-| 4.5 — playability and balancing | **complete, awaiting maintainer review** (investigation; catalogue unchanged) |
+| 4.5 — playability and balancing | approved; the three catalogue changes are applied and re-verified |
 | 4 — time and economy | approved |
 | 3 — neighbourhoods and happiness | approved |
 | 2 — reactive statistics | approved |
 | 1 — interactive map | approved |
 | 0 — capability audit | approved |
 
-**Base:** branch `tiny-city` = `dev` `4e600787` + Tiny City + **merge of `model-changesets` `a64cc40f`** (see [Merge of model-changesets](#merge-of-model-changesets) under Phase 2). Phase 3 was committed as `a4ec1f3e`. Phase 4 was committed as `0299ae99`. **Phase 4.5 is uncommitted.**
+**Base:** branch `tiny-city` = `dev` `4e600787` + Tiny City + **merge of `model-changesets` `a64cc40f`** (see [Merge of model-changesets](#merge-of-model-changesets) under Phase 2). Phase 3 was committed as `a4ec1f3e`. Phase 4 was committed as `0299ae99`, the Phase 4.5 study as `e373cf44` (pushed); the approved Phase 4.5 changes follow in a separate commit.
 
 **Accepted decisions** for all phases are recorded in [TINY-CITY.md, Accepted decisions](TINY-CITY.md#accepted-decisions).
 
@@ -25,8 +25,8 @@ Open items carried forward:
 | | |
 |---|---|
 | Authorized phase | Phase 4.5 (investigation; Phase 4 approved) |
-| Status | **Complete, stopped for maintainer review** |
-| Production catalogue | **unchanged**; changes are proposed below |
+| Status | **Approved.** The study was committed as `e373cf44`; the approved catalogue changes were applied afterwards (section *Applied after approval*) |
+| Production catalogue | objective happiness 80, factory cost 1500, shop jobs 20 (applied after approval) |
 | Fore core / application JavaScript | none / 0 lines |
 | New code | `demo/tiny-city/tools/balance/` (development only, never loaded by the page), `cypress/e2e/tiny-city-balance.cy.ts` (opt-in) |
 
@@ -89,7 +89,7 @@ Minimum treasury of the best route per family for the candidates examined (`resu
 | **+ shop jobs 20** | **fails** | **254** | **382** | **312** | **314** | **254** | **274** | **244** |
 | shop 15, shop cost 700 | fails | 254 | 382 | 191 | 414 | 254 | 173 | 202 |
 
-### Recommendation (for maintainer approval, not applied)
+### Recommendation (approved and applied; see *Applied after approval* below)
 
 In `data/catalog.xml`:
 
@@ -142,12 +142,38 @@ Why it works: with 20 jobs a shop earns 20 × €4 − €8 = €72/day for €8
 | `npm run test:model` | 109 passed |
 | `npx cypress run --spec cypress/e2e/tiny-city.cy.ts` | 27 passing |
 
-### Questions for the maintainer
+### Maintainer decisions and what was applied
 
-1. Approve the three parameter changes (objective happiness 80, factory cost 1500, shop jobs 20), a smaller subset, or another set? On approval I change the catalogue, the spec text, the Phase 4 route test and re-verify.
-2. How to treat the plant-less soft lock: accept Reset as the exit, or approve a UI hint / mechanic in a later phase?
-3. Keep the replay spec opt-in, or run it in CI (about 5 minutes)?
-4. Keep `results/grid.json` (1 MB, regenerable) out of the repository?
+The maintainer approved Phase 4.5 with these decisions:
+
+1. **All three catalogue changes are applied** in `data/catalog.xml`: objective happiness 75 → **80**, factory cost 2000 → **1500**, shop jobs 10 → **20** (shop description: "20 jobs").
+2. **Specification, tests and reference routes updated and re-verified** (below).
+3. **The balance simulator and the replay suite stay.** The replay suite remains opt-in.
+4. **Regenerable raw results are not tracked** (`.gitignore`: `results/grid.json`, `results/rows.json`).
+5. **No new economic mechanics against soft locks.** Instead, *declarative contextual warnings* are planned for missing infrastructure (houses without a power or water plant, buildings without a road), financial danger and reliably detectable unrecoverable situations. They are derived statistics in the existing warnings list, not rules. Reset remains the exit from a dead end.
+6. All decisions are recorded in TINY-CITY.md (Accepted decisions) and here.
+7. The completed Phase 4.5 is committed separately from Phase 5.
+
+### Applied after approval
+
+| Area | Change |
+|---|---|
+| `data/catalog.xml` | objective happiness 80; factory `cost` 1500; shop `jobs` 20 and its description |
+| TINY-CITY.md | catalogue table, objective, intro and the approved decisions |
+| Unit tests (4 files, 9 tests) | tests whose arithmetic depends on a 10-job shop now pin it with `catalog('shop', 'jobs', 10)` and keep their meaning; others use the new numbers (60 installed jobs for one of each type, factory refusal at €1,499, treasury €8,500 after one factory) |
+| `tiny-city.cy.ts` (4 tests) | refusal test buys six factories (€1,000 left, a seventh is refused with "a factory costs €1500, the treasury holds €1000", a road is still accepted); the installed-jobs figure is 60; the negative-treasury test buys five factories; the **playability route is now the commercial route** (11 houses, 11 road tiles, solar, water, 2 shops, all on day 1): victory on **day 14**, treasury €3,033, happiness 92, reports compared with `node check.mjs` |
+| Balance tool | `ORIGINAL` (the Phase 0–4 values) in `catalog.mjs`; `detail.mjs` writes `original` and `production` catalogues; `check.mjs` reproduces the production route, `--original` reproduces Phase 4's route B (victory day 17) |
+| Reference routes | `routes/routes.json` regenerated: 13 routes on the original catalogue, 7 on the production catalogue and the houses-only control |
+
+### Verification after the change
+
+| Command | Result |
+|---|---|
+| `npx vitest run test/tiny-city` | 60 passed, 4 expected fail |
+| `npx cypress run --spec cypress/e2e/tiny-city.cy.ts` | 27 passing |
+| `npx cypress run --spec cypress/e2e/tiny-city-balance.cy.ts --env balance=true` | 1 passing, 5 min 12 s: every route replays with real clicks and every daily report equals the simulation |
+| `npm test` | 146 files passed (1 skipped); 1389 passed, 4 expected fail, 26 skipped, 0 failed |
+| `node check.mjs`, `node check.mjs --original` | victory day 14 (production), day 17 (original) |
 
 ---
 

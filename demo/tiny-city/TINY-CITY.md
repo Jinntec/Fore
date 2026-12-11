@@ -1,12 +1,12 @@
 # Tiny City — product and architecture specification
 
-Status: v0.1 in progress. Phases 0–4 approved; Phase 4.5 (balancing) awaiting review. Decisions taken during implementation are recorded under [Accepted decisions](#accepted-decisions) and folded into the sections below.
+Status: v0.1 in progress. Phases 0–4.5 approved; Phase 5 (visual polish) in progress. Decisions taken during implementation are recorded under [Accepted decisions](#accepted-decisions) and folded into the sections below.
 
 ## Purpose
 Build a charming, playable city-building game that demonstrates Fore as a general-purpose data-driven application framework. The city is the model, not a second state store hidden behind the UI. Target zero application-specific JavaScript; Fore itself and its normal dependencies are permitted. Any exception requires documentation and approval.
 
 ## Player experience
-Start with a 12 × 12 grass grid, €10,000, day 1 and zero inhabitants. Select a building from a palette, then select an empty tile to construct it. Demolition is a separate tool. Inspect any tile, see its costs and local conditions, and advance time manually. The objective is to reach 100 inhabitants, happiness of at least 75 and a nonnegative daily balance for five consecutive days. Continue in sandbox mode after success. No automatic clock in v0.1.
+Start with a 12 × 12 grass grid, €10,000, day 1 and zero inhabitants. Select a building from a palette, then select an empty tile to construct it. Demolition is a separate tool. Inspect any tile, see its costs and local conditions, and advance time manually. The objective is to reach 100 inhabitants, happiness of at least 80 and a nonnegative daily balance for five consecutive days. Continue in sandbox mode after success. No automatic clock in v0.1.
 
 The screen contains a compact statistics header, building palette, central square map, selected-tile inspector, daily report and controls for next day, reset and eventually undo/redo and save/load. On narrow screens stack the panels. Use keyboard-operable native buttons, visible focus, meaningful accessible names and textual equivalents for colour-coded indicators. Announce action outcomes without announcing every recalculated statistic.
 
@@ -16,8 +16,8 @@ All numbers are fictional starting values for playtesting. Costs and maintenance
 | Type | Cost | Daily maintenance | Housing | Jobs | Energy demand | Water demand | Energy supply | Water supply |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | house | 500 | 5 | 10 | 0 | 2 | 3 | 0 | 0 |
-| shop | 800 | 8 | 0 | 10 | 3 | 2 | 0 | 0 |
-| factory | 2000 | 30 | 0 | 40 | 15 | 5 | 0 | 0 |
+| shop | 800 | 8 | 0 | 20 | 3 | 2 | 0 | 0 |
+| factory | 1500 | 30 | 0 | 40 | 15 | 5 | 0 | 0 |
 | road | 50 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | park | 300 | 2 | 0 | 0 | 0 | 0 | 0 | 0 |
 | solar | 1200 | 10 | 0 | 0 | 0 | 0 | 50 | 0 |
@@ -28,7 +28,7 @@ The catalogue also holds the city-wide rule constants, so no numerical rule is d
 - `<economy workforce-share="0.6" income-per-resident="3" income-per-employee="4"/>`
 - `<happiness base="40" employment-weight="25" energy-weight="20" water-weight="15" amenity-min="-40" amenity-max="20" pollution-max="100"/>`
 - `<simulation migration-limit="10"/>`
-- `<objective population="100" happiness="75" balance="0" days="5"/>`
+- `<objective population="100" happiness="80" balance="0" days="5"/>`
 
 A building with `connects="true"` (the road) gives road access to its orthogonal neighbours. A residential building is any building with housing capacity greater than zero, whatever its type name.
 
@@ -153,7 +153,12 @@ Decisions by the maintainer, by phase. They are reflected in the sections above.
 - Next Day must eventually be undoable as **one transaction**: the history insertion, population, treasury, day, streak and victory state together. Derived statistics and transient UI state must not take part in undo. Undo stays disabled until the corresponding Fore issue is resolved (FORE-ISSUES #6).
 - The timing-dependent model test finding stays in FORE-ISSUES.md.
 
-**Phase 4.5 (playability and balancing)** is an investigation. The catalogue above is the baseline and is unchanged; recommended parameter changes are proposed in PROGRESS.md with evidence and are applied only after the maintainer approves them.
+**Phase 4.5 review (approved).**
+
+- The three recommended parameter changes are applied: objective happiness 75 → **80**, factory cost 2000 → **1500**, shop jobs 10 → **20**. The tables above carry the approved values. No building type or mechanic was added. The evidence is in PROGRESS.md (Phase 4.5).
+- The balance simulator (`tools/balance/`, development only, never loaded by the page) and the replay suite (`cypress/e2e/tiny-city-balance.cy.ts`) are kept. The replay suite stays opt-in (`--env balance=true`).
+- Regenerable raw results (`tools/balance/results/grid.json`, `rows.json`) are not tracked by Git.
+- **No new economic mechanics will be added to prevent soft locks.** Instead, *declarative contextual warnings* are planned for: missing infrastructure (houses without a power or water plant, buildings without a road), financial danger (a treasury that cannot pay the next days' maintenance) and reliably detectable unrecoverable situations (no income, no money to build the missing plant, nobody to move in). They are derived statistics shown in the existing warnings list, not new rules, and are scheduled after Phase 5. Reset stays the exit from a dead end.
 
 **Possible future Fore enhancements**, recorded and not implemented:
 

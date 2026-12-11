@@ -177,22 +177,22 @@ describe('Tiny City capabilities', () => {
             </fx-action>
           </fx-action>
         </fx-trigger>
-        <fx-trigger id="broke"><button></button><fx-setvalue ref="instance('city')/treasury" value="'1999'"></fx-setvalue></fx-trigger>
+        <fx-trigger id="broke"><button></button><fx-setvalue ref="instance('city')/treasury" value="'1499'"></fx-setvalue></fx-trigger>
         ${place('clear', 1, 1, 'grass')}`,
     });
     await run(el, 'build');
-    expect(cityValue(el, 'treasury')).to.equal('8000');
+    expect(cityValue(el, 'treasury')).to.equal('8500');
     expect(typeAt(el, 1, 1)).to.equal('factory');
 
     // occupied
     await run(el, 'build');
-    expect(cityValue(el, 'treasury')).to.equal('8000');
+    expect(cityValue(el, 'treasury')).to.equal('8500');
 
     // insufficient funds
     await run(el, 'clear');
     await run(el, 'broke');
     await run(el, 'build');
-    expect(cityValue(el, 'treasury')).to.equal('1999');
+    expect(cityValue(el, 'treasury')).to.equal('1499');
     expect(typeAt(el, 1, 1)).to.equal('grass');
   });
 

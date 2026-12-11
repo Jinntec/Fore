@@ -1,4 +1,4 @@
-## Catalogue: baseline {}
+## Catalogue: original {"$objective":{"happiness":75},"factory":{"cost":2000},"shop":{"jobs":10}}
 
 ### residential + parks (fastest): H13 S0 F0 P1 balanced
 
