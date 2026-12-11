@@ -270,6 +270,10 @@ export class FxRepeat extends withDraggability(UIElement, false) {
 
       const inserted = detail.insertedNodes;
       const insertionIndex = this.nodeset.indexOf(inserted) + 1; // 1-based
+      // The inserted node is not one of ours: this is the nested repeat of another row, eg.
+      // rows inserted by one iterating action, where the row before is not refreshed yet.
+      // The batched refresh of that row renders its items.
+      if (insertionIndex === 0) return;
       const relIdx = insertionIndex - 1; // 0-based logical index of the inserted row
 
       const repeatItems = Array.from(
