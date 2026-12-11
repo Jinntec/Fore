@@ -97,10 +97,7 @@ export default class FxUpload extends XfAbstractControl {
     if (!file) return; // the file selection was cancelled
 
     this.evalInContext();
-    if (this.getModelItem()?.readonly) {
-      console.warn('attempt to change readonly node', this.getModelItem());
-      return;
-    }
+    if (this._refuseReadonlyInput()) return;
 
     let content = await this._readFile(file);
     if (file.type.endsWith('xml')) {
@@ -169,10 +166,7 @@ export default class FxUpload extends XfAbstractControl {
    * @param val the new value to be set
    */
   setValue(val) {
-    if (this.getModelItem()?.readonly) {
-      console.warn('attempt to change readonly node', this.getModelItem());
-      return;
-    }
+    if (this._refuseReadonlyInput()) return;
     const model = this.getModel();
     const undoManager = model?.getEffectiveUndoManager();
     undoManager?.beginCapture();

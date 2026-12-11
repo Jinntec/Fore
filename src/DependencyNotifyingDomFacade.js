@@ -1,5 +1,8 @@
 import { getBucketsForNode } from 'fontoxpath';
 
+// the DOM's number, spelled out: the facade also has to work where there is no global `Node`
+const ATTRIBUTE_NODE = 2;
+
 /**
  * A DomFacade that will intercept any and all accesses to _nodes_ from an XPath. Basically the same
  * as the `depends` function, but less explicit and will automatically be called for any node that
@@ -19,10 +22,21 @@ export class DependencyNotifyingDomFacade {
    * they are read from; without it, adding one is not noticed by a read that returned something else (or nothing).
    * Off by default: ref bindings resolve a ModelItem for every touched node, so this creates ModelItems for the
    * parents of everything they read. Meant for consumers that only compare nodes (template expressions).
+   * `onChildrenRead`: called with every node whose list of children (or attributes) the expression
+   * reads, whether it returned something or not. Adding or removing a child changes what is read.
+   * `touchEmpty`: report a node without children whose children are asked for. Its value is empty, and nothing else
+   * says that this was read from it - eg. if it is the context node of the expression.
    */
   constructor(onNodeTouched, options = {}) {
     this._onNodeTouched = onNodeTouched;
     this._touchOrigin = !!options.touchOrigin;
+    this._touchEmpty = !!options.touchEmpty;
+    this._onChildrenRead = options.onChildrenRead;
+  }
+
+  _readsChildrenOf(node) {
+    this._onChildrenRead?.(node);
+    if (this._touchOrigin || (this._touchEmpty && !node.firstChild)) this._onNodeTouched(node);
   }
 
   /**
@@ -46,6 +60,7 @@ export class DependencyNotifyingDomFacade {
   }
 
   getChildNodeCount(node) {
+    this._onChildrenRead?.(node);
     return node.childNodes.length;
   }
 
@@ -56,6 +71,7 @@ export class DependencyNotifyingDomFacade {
    * @param  node -
    */
   getAllAttributes(node) {
+    this._onChildrenRead?.(node);
     this._onNodeTouched(node); // <== Important!
     return Array.from(node.attributes);
   }
@@ -67,6 +83,7 @@ export class DependencyNotifyingDomFacade {
    * @param  attributeName -
    */
   getAttribute(node, attributeName) {
+    this._onChildrenRead?.(node);
     const attr = node.getAttributeNode(attributeName);
     // without the attribute, depend on the element: the attribute may be added
     if (attr || this._touchOrigin) this._onNodeTouched(attr ?? node);
@@ -82,7 +99,7 @@ export class DependencyNotifyingDomFacade {
    */
   getChildNodes(node, bucket) {
     // the list of children changes when one is added, moved or removed
-    if (this._touchOrigin) this._onNodeTouched(node);
+    this._readsChildrenOf(node);
     const matchingNodes = Array.from(node.childNodes).filter(
       childNode => !bucket || getBucketsForNode(childNode).includes(bucket),
     );
@@ -96,7 +113,7 @@ export class DependencyNotifyingDomFacade {
    * @param  node -
    */
   getData(node) {
-    if (node.nodeType === Node.ATTRIBUTE_NODE) {
+    if (node.nodeType === ATTRIBUTE_NODE) {
       this._onNodeTouched(node);
       return node.value;
     }
@@ -113,7 +130,7 @@ export class DependencyNotifyingDomFacade {
    * @param  bucket - The bucket that matches the attribute that will be used.
    */
   getFirstChild(node, bucket) {
-    if (this._touchOrigin) this._onNodeTouched(node);
+    this._readsChildrenOf(node);
     for (const child of node.childNodes) {
       if (!bucket || getBucketsForNode(child).includes(bucket)) {
         this._onNodeTouched(child);
@@ -131,6 +148,7 @@ export class DependencyNotifyingDomFacade {
    * @param  bucket - The bucket that matches the attribute that will be used.
    */
   getLastChild(node, bucket) {
+    this._onChildrenRead?.(node);
     if (this._touchOrigin) this._onNodeTouched(node);
     const children = Array.from(node.childNodes).filter(
       child => !bucket || getBucketsForNode(child).includes(bucket),
@@ -149,6 +167,7 @@ export class DependencyNotifyingDomFacade {
    */
   getNextSibling(node, bucket) {
     // siblings are the children of the parent
+    if (node.parentNode) this._onChildrenRead?.(node.parentNode);
     if (this._touchOrigin && node.parentNode) this._onNodeTouched(node.parentNode);
     for (let sibling = node.nextSibling; sibling; sibling = sibling.nextSibling) {
       if (bucket && !getBucketsForNode(sibling).includes(bucket)) {
@@ -170,7 +189,7 @@ export class DependencyNotifyingDomFacade {
   getParentNode(node) {
     // Deliberately not notifying: navigating up must not register a dependency on the parent.
     // an attribute has no parentNode: its parent is the element it belongs to
-    return node.nodeType === Node.ATTRIBUTE_NODE ? node.ownerElement : node.parentNode;
+    return node.nodeType === ATTRIBUTE_NODE ? node.ownerElement : node.parentNode;
   }
 
   /**
@@ -181,6 +200,7 @@ export class DependencyNotifyingDomFacade {
    * @param  bucket - The bucket that matches the attribute that will be used.
    */
   getPreviousSibling(node, bucket) {
+    if (node.parentNode) this._onChildrenRead?.(node.parentNode);
     if (this._touchOrigin && node.parentNode) this._onNodeTouched(node.parentNode);
     for (let sibling = node.previousSibling; sibling; sibling = sibling.previousSibling) {
       // eslint-disable-next-line no-continue

@@ -364,7 +364,6 @@ export class FxFore extends HTMLElement {
     // this.mergePartial = this.hasAttribute('merge-partial')? true:false;
     this.mergePartial = false;
     this.createNodes = this.hasAttribute('create-nodes') ? true : false;
-    this._localNamesWithChanges = new Set();
     this.setAttribute('role', 'form'); // set aria role
     this._pendingRefresh = false;
 
@@ -971,17 +970,6 @@ export class FxFore extends HTMLElement {
   }
 
   /**
-   * Signal something happened with an element with the given local name. This will be used in the
-   * next (non-forceful) refresh to detect whether a component (usually a repeat) should update
-   *
-   * @param {string} localNameOfElement
-   */
-  signalChangeToElement(localNameOfElement) {
-    if (typeof localNameOfElement !== 'string' || !localNameOfElement) return;
-    this._localNamesWithChanges.add(localNameOfElement);
-  }
-
-  /**
    * Raise a flag that there might be new template expressions under some node. This happens with
    * repeats updating (new repeat items can have new template expressions) or switches changing their case (new case = new raw HTML)
    *
@@ -1111,6 +1099,8 @@ export class FxFore extends HTMLElement {
     this.isRefreshPhase = true;
 
     const refreshStart = performance.now();
+    // what happened in the model up to here is what this refresh shows
+    const changes = this._takeModelChanges();
     const isFullRefresh = force === true || this.initialRun;
     const batchedCount = this.batchedNotifications.size;
 
@@ -1118,9 +1108,6 @@ export class FxFore extends HTMLElement {
       if (isFullRefresh) {
         performance.mark('force-refresh-start');
         console.log('🔄 🔴🔴🔴 ### full refresh() on ', this);
-        // A full refresh re-evaluates every ref anyway — pending structural-change
-        // signals are consumed by it.
-        this._localNamesWithChanges.clear();
         await Fore.refreshChildren(this, force);
         performance.mark('force-refresh-end');
         performance.measure('force-refresh', 'force-refresh-start', 'force-refresh-end');
@@ -1128,9 +1115,11 @@ export class FxFore extends HTMLElement {
         // Evaluate UI variables synchronously so the batched-notification drain below
         // still starts in the same tick as refresh() itself — sync listeners (e.g.
         // action-performed) depend on that ordering.
+        // rows follow the nodes the model says came, went or moved
+        if (changes?.structure?.length || changes?.restructured) this._refreshRepeatsOfStructure();
         const variableConsumerRefreshes = this._refreshUIVariables();
-        const structuralConsumerRefreshes = this._refreshStructuralDependents();
-        await this._processBatchedNotifications();
+        const structuralConsumerRefreshes = this._refreshStructuralDependents(changes);
+        await this._processBatchedNotifications(changes);
         const consumerRefreshes = [...variableConsumerRefreshes, ...structuralConsumerRefreshes];
         if (consumerRefreshes.length > 0) {
           await Promise.all(consumerRefreshes);
@@ -1164,7 +1153,7 @@ export class FxFore extends HTMLElement {
         batchedCount,
       };
 
-      Fore.dispatch(this, 'refresh-done', {});
+      Fore.dispatch(this, 'refresh-done', { changes });
 
       const subFores = Array.from(this.querySelectorAll('fx-fore'));
       for (const subFore of subFores) {
@@ -1185,6 +1174,34 @@ export class FxFore extends HTMLElement {
       }
     }
   }
+  /**
+   * The form is driven by the changesets of its model: this takes what happened there since the
+   * last time and notes what of it has to be shown.
+   *
+   * @param {import('./model/changeset.js').Changeset} [into] the changeset to add the new one to
+   * @returns {import('./model/changeset.js').Changeset|undefined}
+   */
+  _takeModelChanges(into) {
+    const changes = this.getModel()?.takeChanges?.();
+    if (!changes) return into;
+    // the controls of a removed item, or they would be orphaned: the refresh would not reach them
+    // without their model item
+    changes.removed.forEach(item => {
+      item.observers?.forEach(observer => {
+        if (typeof observer?.refresh === 'function') this.addToBatchedNotifications(observer);
+      });
+    });
+    changes.items.forEach(item => this.addToBatchedNotifications(item));
+    if (!into) return changes;
+    // what came or went while a refresh ran reaches the rows with that refresh
+    if (changes.structure.length || changes.restructured) this._refreshRepeatsOfStructure();
+    Object.keys(into).forEach(key => {
+      if (key === 'restructured') into[key] ||= changes[key];
+      else into[key].push(...changes[key]);
+    });
+    return into;
+  }
+
   /**
    * Add a ModelItem to the batch of notifications to be processed at the end of the refresh phase
    * @param {ModelItem | import('./ui/UIElement.js').UIElement} item - The ModelItem or UI Element to add to the batch
@@ -1257,9 +1274,24 @@ export class FxFore extends HTMLElement {
   }
 
   /**
-   * Consumes the structural-change signals produced by fx-insert/fx-delete/fx-append/
-   * fx-setattribute (signalChangeToElement). Elements whose ref expressions may be
-   * affected by child-list changes to nodes with the signalled local names are
+   * After the model reported nodes coming, going or moving: the repeats which select other nodes
+   * than they show rows for are refreshed. This is what drives their rows, whatever changed the
+   * data (an action, a submission, a script, the model on its own).
+   *
+   * @private
+   */
+  _refreshRepeatsOfStructure() {
+    this.querySelectorAll('fx-repeat').forEach(repeat => {
+      // Nested subforms consume their own changes
+      if (repeat.closest('fx-fore') !== this) return;
+      if (repeat.followsStructureChange?.()) this.addToBatchedNotifications(repeat);
+    });
+  }
+
+  /**
+   * Consumes the names of the elements the model reports to have been inserted, removed or inserted
+   * into (`changes.structureNames`). Elements whose ref expressions may be
+   * affected by child-list changes to nodes with those local names are
    * refreshed — this catches refs that hold no observer on the changed node itself
    * (e.g. a count() over rows that were inserted or deleted, or an attribute that
    * did not exist when the ref was last evaluated).
@@ -1270,13 +1302,13 @@ export class FxFore extends HTMLElement {
    * Synchronous by design, like _refreshUIVariables — returns the consumer refresh()
    * promises for the caller to await after the batched-notification drain.
    *
+   * @param {import('./model/changeset.js').Changeset} [changes]
    * @returns {Promise[]}
    * @private
    */
-  _refreshStructuralDependents() {
-    if (this._localNamesWithChanges.size === 0) return [];
-    const changedNames = Array.from(this._localNamesWithChanges);
-    this._localNamesWithChanges.clear();
+  _refreshStructuralDependents(changes) {
+    const changedNames = changes?.structureNames;
+    if (!changedNames?.length) return [];
 
     const refreshPromises = [];
     this.querySelectorAll('[ref]').forEach(el => {
@@ -1301,7 +1333,7 @@ export class FxFore extends HTMLElement {
    * before refresh-done fires — prevents _isRefreshing from being true when the
    * next user input event arrives.
    */
-  async _processBatchedNotifications() {
+  async _processBatchedNotifications(changes) {
     if (this.batchedNotifications.size > 0) {
       console.log(`🔄 🎯  ### processing ${this.batchedNotifications.size} batched notifications`);
       console.log('🔄 🎯  ### processing ', Array.from(this.batchedNotifications));
@@ -1354,11 +1386,12 @@ export class FxFore extends HTMLElement {
         await Promise.all(refreshPromises);
       }
 
-      // Items added to batchedNotifications during the async Promise.all phase
-      // (e.g. by a second event listener that fired after the batch was cleared)
-      // are picked up here so they aren't lost.
+      // What happened in the model meanwhile, and items added to batchedNotifications during the
+      // async Promise.all phase (e.g. by a second event listener that fired after the batch was
+      // cleared), are picked up here so they aren't lost.
+      this._takeModelChanges(changes);
       if (this.batchedNotifications.size > 0) {
-        await this._processBatchedNotifications();
+        await this._processBatchedNotifications(changes);
       }
     }
   }

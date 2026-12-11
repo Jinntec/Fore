@@ -1,4 +1,7 @@
 import { AbstractAction } from './abstract-action.js';
+import { emptied, emptiedJson } from '../model/emptied.js';
+import { clampedIndex } from '../model/index-of.js';
+import { NEXT_TO_ATTRIBUTE, nothingToInsert, selectsNoArray } from '../model/messages.js';
 import getInScopeContext from '../getInScopeContext.js';
 import {
   evaluateXPathToNodes,
@@ -164,26 +167,6 @@ export class FxInsert extends AbstractAction {
     return t.startsWith('?') || /^instance\s*\(/.test(t);
   }
 
-  _deepClone(value) {
-    // Prefer structuredClone when available
-    if (typeof structuredClone === 'function') return structuredClone(value);
-    return JSON.parse(JSON.stringify(value));
-  }
-
-  _clearJsonValues(value) {
-    // Produce an “empty” structure with same keys/shape.
-    if (Array.isArray(value)) return value.map(v => this._clearJsonValues(v));
-    if (value && typeof value === 'object') {
-      const out = {};
-      for (const [k, v] of Object.entries(value)) {
-        out[k] = this._clearJsonValues(v);
-      }
-      return out;
-    }
-    // primitives: clear to empty string (inputs render blank)
-    return '';
-  }
-
   _resolveRepeatElement() {
     // Don’t use XPathUtil.getClosest here: it can receive non-Elements and then `.matches()` explodes.
     return this && this.nodeType === Node.ELEMENT_NODE && typeof this.closest === 'function'
@@ -197,7 +180,8 @@ export class FxInsert extends AbstractAction {
     // can be a DOM node (trigger/button), not a JSON lens node.
     const target = this._resolveJsonRefToNode(this.ref);
     if (!target || !target.__jsonlens__) {
-      throw new Error('fx-insert JSON mode: ref did not resolve to a JSON lens node');
+      this._fail(selectsNoArray(this.ref));
+      return [];
     }
 
     // Determine array container + insertion index
@@ -221,7 +205,8 @@ export class FxInsert extends AbstractAction {
     } else {
       // ref points to the array itself
       if (!Array.isArray(arrayNode.value)) {
-        throw new Error('fx-insert JSON mode: target is not an array');
+        this._fail(selectsNoArray(this.ref));
+        return [];
       }
 
       const len = arrayNode.value.length;
@@ -256,6 +241,8 @@ export class FxInsert extends AbstractAction {
         insertIndex = len;
       }
     }
+
+    if (this._refuseReadonly(arrayNode, 'inserted into')) return [];
 
     // ------------------------------------------------------------
     // IMPORTANT: update repeat index even if action is outside repeat
@@ -306,7 +293,7 @@ export class FxInsert extends AbstractAction {
           : evaluateXPathToFirstNode(this.origin, inscope, this);
 
         if (originNode && originNode.__jsonlens__) {
-          templateValue = this._deepClone(originNode.value);
+          templateValue = structuredClone(originNode.value);
         } else {
           // origin was present but did not resolve -> keep old behavior: fall back
           templateValue = null;
@@ -339,7 +326,7 @@ export class FxInsert extends AbstractAction {
       // Fallback: clone last item if it exists, else insert empty object
       const len = arrayNode.value.length;
       if (len > 0) {
-        templateValue = this._deepClone(arrayNode.value[len - 1]);
+        templateValue = structuredClone(arrayNode.value[len - 1]);
       } else {
         templateValue = {};
       }
@@ -350,14 +337,14 @@ export class FxInsert extends AbstractAction {
     // Only the implicit fallback clone gets cleared (unless keep-values is set).
     const newValue =
       this.keepValues || hasExplicitOriginOrTemplate
-        ? this._deepClone(templateValue)
-        : this._clearJsonValues(templateValue);
+        ? structuredClone(templateValue)
+        : emptiedJson(templateValue);
 
     const instanceId = XPathUtil.resolveInstance(this, this.ref);
     const instance = this.getModel().getInstance(instanceId);
 
     // JSONNode keeps its children in sync with the raw data
-    arrayNode.insert(newValue, insertIndex);
+    this.getModel().insertIntoArray(arrayNode, newValue, insertIndex);
 
     const insertedNode = arrayNode.children?.[insertIndex] || null;
 
@@ -430,7 +417,7 @@ export class FxInsert extends AbstractAction {
         );
       }
       if (originSequenceClone && !this.keepValues) {
-        this._clear(originSequenceClone);
+        emptied(originSequenceClone);
       }
     }
     return originSequenceClone;
@@ -466,9 +453,22 @@ export class FxInsert extends AbstractAction {
 
     const created = fore._createNodes(parentRef, base);
     if (!created) return base;
+    // levels appear somewhere below here
+    this._createdBelow = base;
     if (!created.parentNode) base.appendChild(created);
     const parent = evaluateXPathToFirstNode(parentRef, base, this);
     return parent?.nodeType === Node.ELEMENT_NODE ? parent : base;
+  }
+
+  /** the ancestors of a node up to and including `top`, none without a `top` */
+  _ancestorsUpTo(node, top) {
+    const ancestors = [];
+    let current = top ? node?.parentNode : null;
+    while (current) {
+      ancestors.push(current);
+      current = current === top ? null : current.parentNode;
+    }
+    return ancestors;
   }
 
   _getInsertIndex(inscope, targetSequence) {
@@ -588,26 +588,33 @@ export class FxInsert extends AbstractAction {
     }
 
     const originSequenceClone = this._cloneOriginSequence(inscope, targetSequence);
-    if (!originSequenceClone) return;
+    if (!originSequenceClone) {
+      this._fail(nothingToInsert(this.ref));
+      return [];
+    }
 
     let insertLocationNode;
     let index;
 
     if (targetSequence.length === 0) {
+      // checked before missing parents are created
+      if (this._refuseReadonly(context ?? inscope, 'inserted into')) return [];
+
       if (context) {
         insertLocationNode = this._getOrCreateParentOfEmptyTarget(context);
+        if (this._refuseReadonly(insertLocationNode, 'inserted into')) return [];
         insertLocationNode.appendChild(originSequenceClone);
-        fore.signalChangeToElement(insertLocationNode.localName);
-        fore.signalChangeToElement(originSequenceClone.localName);
         index = 1;
       } else if (!inscope && this.getOwnerForm().createNodes) {
         const repeat = this.getOwnerForm().querySelector(this.origin);
         inscope = getInScopeContext(repeat, repeat.ref);
+        if (this._refuseReadonly(inscope, 'inserted into')) return [];
         insertLocationNode = inscope;
         inscope.appendChild(originSequenceClone);
         index = inscope.length - 1;
       } else {
         insertLocationNode = this._getOrCreateParentOfEmptyTarget(inscope);
+        if (this._refuseReadonly(insertLocationNode, 'inserted into')) return [];
         insertLocationNode.appendChild(originSequenceClone);
         index = 1;
       }
@@ -623,48 +630,23 @@ export class FxInsert extends AbstractAction {
       fore.signalChangeToElement(insertLocationNode.parentNode.localName);
       fore.signalChangeToElement(originSequenceClone.localName);
     } else {
-      if (this.hasAttribute('at')) {
-        index = evaluateXPathToNumber(this.getAttribute('at'), inscope, this);
-        insertLocationNode = targetSequence[index - 1]; // 1-based
-      } else {
-        index = targetSequence.length;
-        insertLocationNode = targetSequence[targetSequence.length - 1];
-      }
+      // like the model: an index out of range is the first or the last node
+      const at = this.hasAttribute('at')
+        ? evaluateXPathToNumber(this.getAttribute('at'), inscope, this)
+        : undefined;
+      index = clampedIndex(at, targetSequence.length);
+      insertLocationNode = targetSequence[index - 1];
 
-      if (!insertLocationNode) {
-        index = 1;
-        insertLocationNode = targetSequence;
-        const ctxIndex = evaluateXPathToNumber(
-          'count(preceding::*)',
-          targetSequence,
-          this.getOwnerForm(),
-        );
-        index = ctxIndex + 1;
+      if (insertLocationNode.nodeType === Node.ATTRIBUTE_NODE) {
+        this._fail(NEXT_TO_ATTRIBUTE);
+        return [];
       }
+      const into = insertLocationNode.parentNode;
+      if (this._refuseReadonly(into, 'inserted into')) return [];
 
-      if (this.position && this.position === 'before') {
-        insertLocationNode.parentNode.insertBefore(originSequenceClone, insertLocationNode);
-        fore.signalChangeToElement(insertLocationNode.parentNode.localName);
-        fore.signalChangeToElement(originSequenceClone.localName);
-      }
-
-      if (this.position && this.position === 'after') {
-        index += 1;
-        if (this.hasAttribute('context') && this.hasAttribute('ref')) {
-          inscope.append(originSequenceClone);
-          fore.signalChangeToElement(insertLocationNode.localName);
-          fore.signalChangeToElement(originSequenceClone.localName);
-        } else if (this.hasAttribute('context')) {
-          index = 1;
-          insertLocationNode.prepend(originSequenceClone);
-          fore.signalChangeToElement(insertLocationNode.localName);
-          fore.signalChangeToElement(originSequenceClone.localName);
-        } else {
-          insertLocationNode.insertAdjacentElement('afterend', originSequenceClone);
-          fore.signalChangeToElement(insertLocationNode.localName);
-          fore.signalChangeToElement(originSequenceClone.localName);
-        }
-      }
+      const before = this.position === 'before';
+      into.insertBefore(originSequenceClone, before ? insertLocationNode : insertLocationNode.nextSibling);
+      if (!before) index += 1;
     }
 
     const xpath = getPath(insertLocationNode, instanceId);
@@ -678,6 +660,18 @@ export class FxInsert extends AbstractAction {
         detail: { action: this, event: this.event, path },
       }),
     );
+
+    // adding the node changed the children of its parent, besides where it was put
+    this.getModel().structureChanged(
+      [
+        originSequenceClone?.parentNode ?? originSequenceClone?.ownerElement,
+        insertLocationNode,
+        insertLocationNode?.parentNode,
+        ...this._ancestorsUpTo(originSequenceClone, this._createdBelow),
+      ],
+      [originSequenceClone],
+    );
+    this._createdBelow = null;
 
     await Fore.dispatch(inst, 'insert', {
       insertedNodes: originSequenceClone,
@@ -721,28 +715,6 @@ export class FxInsert extends AbstractAction {
     super.actionPerformed();
   }
 
-  /**
-   * clear all text nodes and attribute values to get a 'clean' template. Elements are kept, so the
-   * inserted node has the same structure as the one it was cloned from.
-   * @param n
-   * @private
-   */
-  _clear(n) {
-    // clear attrs, but leave namespace declarations alone
-    Array.from(n.attributes)
-      .filter(attr => attr.namespaceURI !== 'http://www.w3.org/2000/xmlns/')
-      .forEach(attr => {
-        attr.value = '';
-      });
-
-    Array.from(n.childNodes).forEach(child => {
-      if (child.nodeType === Node.ELEMENT_NODE) {
-        this._clear(child);
-      } else if (child.nodeType === Node.TEXT_NODE || child.nodeType === Node.CDATA_SECTION_NODE) {
-        child.remove();
-      }
-    });
-  }
 }
 
 if (!customElements.get('fx-insert')) {

@@ -4,10 +4,17 @@ import { FxContainer } from './fx-container.js';
 
 /**
  * `fx-group`
- * a container allowing to switch between fx-case elements
+ * Groups UI elements and optionally sets a common binding context for them via `ref`.
+ * Children evaluate their own `ref` relative to the group's bound node.
  *
+ * Like all containers, a group reacts only to the `relevant` facet: a non-relevant (or missing)
+ * bound node hides the whole subtree. Sets `role="group"` on itself.
  *
- *  * todo: implement
+ * Attributes:
+ * - `ref` (optional) - binding expression; becomes the context node for children
+ * - `collapse` - reflected boolean flag for CSS styling; no built-in behavior
+ * - `on-demand` - hidden until activated (e.g. via fx-control-menu); dispatches `show-group`
+ *
  * @customElement
  */
 class FxGroup extends FxContainer {

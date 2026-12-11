@@ -150,10 +150,6 @@
                             <fx-setvalue ref="lasty" value="../posy/string()"></fx-setvalue>
                             <fx-setvalue ref="mouse/start/x" value="../../end/x/string()"></fx-setvalue>
                             <fx-setvalue ref="mouse/start/y" value="../../end/y/string()"></fx-setvalue>
-                            <!-- Not sure why this is necessary;
-                                 either something to do with the recalc algorithm that I have forgotten, or a bug :-) -->
-                            <fx-setvalue ref="mouse/move/x" value="0"></fx-setvalue>
-                            <fx-setvalue ref="mouse/move/y" value="0"></fx-setvalue>
                         </fx-action>
                         <fx-action event="dblclick" defaultAction="cancel">
                             <fx-setvalue ref="zoom" value="string(if(. &gt;= ../maxzoom) then ../maxzoom else . + 1)"></fx-setvalue>
