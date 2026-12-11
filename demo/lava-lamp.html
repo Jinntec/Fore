@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, minimum-scale=1, initial-scale=1, user-scalable=yes" name="viewport"/>
+
+    <title>Lava Lamp</title>
+
+    <link href="../resources/vars.css" rel="stylesheet">
+    <link href="../resources/fore.css" rel="stylesheet">
+    <link href="../resources/demo.css" rel="stylesheet">
+
+    <style>
+        .lava {
+            display: grid;
+            grid-template-columns: minmax(220px, 320px) 1fr;
+            gap: 2rem;
+            align-items: start;
+            background: radial-gradient(ellipse at 30% 60%, #1c1626 0%, #0b0a10 70%);
+            color: #e9e3f2;
+            border-radius: 12px;
+            padding: 1.5rem;
+        }
+        @media (max-width: 640px) {
+            .lava { grid-template-columns: 1fr; }
+        }
+
+        .lava .lamp {
+            display: block;
+            width: 100%;
+            height: auto;
+            overflow: visible;
+        }
+        /* the wax moves between ticks with a short transition, so the motion looks continuous */
+        .lava .blob {
+            transition: transform 70ms linear, r 70ms linear;
+        }
+        .lava .glow {
+            transition: opacity 0.8s ease;
+        }
+        .lava[data-on='false'] .glow { opacity: 0; }
+        .lava[data-on='false'] .liquid { filter: brightness(0.35) saturate(0.6); }
+        .lava .liquid { transition: filter 0.8s ease; }
+
+        .lava .controls {
+            display: grid;
+            grid-template-columns: auto 1fr auto;
+            gap: 0.6rem 0.9rem;
+            align-items: center;
+        }
+        .lava .controls h2 {
+            grid-column: 1 / -1;
+            margin: 0.4rem 0 0;
+            font-size: 0.8rem;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: #a99bbd;
+        }
+        .lava .controls label {
+            font-size: 0.95rem;
+        }
+        .lava .controls fx-control {
+            display: contents;
+        }
+        .lava .controls input[type='range'] {
+            width: 100%;
+            accent-color: var(--wax);
+        }
+        .lava .controls input[type='color'] {
+            width: 3rem;
+            height: 1.8rem;
+            border: none;
+            background: none;
+            cursor: pointer;
+        }
+        .lava .controls output {
+            font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+            font-size: 0.85rem;
+            min-width: 4ch;
+            text-align: right;
+            color: #a99bbd;
+        }
+        .lava .row {
+            grid-column: 1 / -1;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+        .lava .row button {
+            font: inherit;
+            font-size: 0.9rem;
+            padding: 0.35rem 0.8rem;
+            border-radius: 999px;
+            border: 1px solid #4a3d5c;
+            background: #1d1828;
+            color: inherit;
+            cursor: pointer;
+        }
+        .lava .row button:hover { border-color: var(--wax); }
+        .lava .power button {
+            border-color: var(--wax);
+            box-shadow: 0 0 12px color-mix(in srgb, var(--wax) 45%, transparent);
+        }
+        .lava[data-on='false'] .power button { box-shadow: none; border-color: #4a3d5c; }
+    </style>
+</head>
+<body>
+<fore-corner href="../doc/demos.html" title="Back to Demos"></fore-corner>
+<div class="wrapper">
+
+    <h1>Lava Lamp</h1>
+    <p>Warm wax rises, cools, and sinks again, and blobs merge and split on the way. Play with the
+        controls: the speed, how much heat the lamp has, the number and size of the blobs, where the light
+        comes from and how shiny the wax is, and of course the colours.</p>
+    <p>No JavaScript and no library. A <code>calculate</code> bind per blob turns one clock value into a
+        position, a size and a stretch, using <code>math:sin</code> and <code>math:cos</code>. The rest is
+        SVG: a blur and a threshold melt the blobs into one shape, and a second blur turns that shape into
+        a height map, which a diffuse and a specular light then shade. Each control changes a value in the
+        model, and the picture follows.</p>
+
+    <fx-fore class="lava" data-on="{instance()/on}"
+             style="--wax: {instance()/wax}">
+        <fx-model>
+            <!--
+            The lamp, its controls and its blobs; phase is the clock the blobs move by.
+            For each blob, @f is how fast it goes up and down, @p where it starts in its cycle, @s its
+            size and @q its sideways drift. @css is calculated.
+            -->
+            <fx-instance type="html">
+                <lamp>
+                    <on>true</on>
+                    <phase>0</phase>
+                    <speed>1</speed>
+                    <heat>0.85</heat>
+                    <count>7</count>
+                    <size>20</size>
+                    <angle>35</angle>
+                    <shine>0.8</shine>
+                    <wax>#ff5a1f</wax>
+                    <liquid>#5a1470</liquid>
+                    <light>#fff1dc</light>
+                    <blobs>
+                        <b f="0.62" p="0.0" s="1.25" q="0.4" css=""></b>
+                        <b f="0.81" p="2.1" s="0.85" q="1.9" css=""></b>
+                        <b f="0.55" p="4.0" s="1.05" q="3.3" css=""></b>
+                        <b f="0.93" p="1.2" s="0.7" q="0.9" css=""></b>
+                        <b f="0.70" p="3.1" s="1.15" q="5.1" css=""></b>
+                        <b f="1.08" p="5.2" s="0.65" q="2.6" css=""></b>
+                        <b f="0.48" p="0.7" s="0.95" q="4.4" css=""></b>
+                        <b f="0.86" p="2.7" s="0.8" q="0.2" css=""></b>
+                        <b f="0.66" p="4.6" s="1.0" q="3.8" css=""></b>
+                        <b f="1.15" p="3.7" s="0.6" q="1.4" css=""></b>
+                    </blobs>
+                </lamp>
+            </fx-instance>
+
+            <!--
+            Where a blob is at this moment. $u goes from 0 (at the bottom) to 1 (at the top) and back, and
+            the heat scales how high that is. A blob stretches while it moves and is round when it turns.
+            The glass narrows towards the top, so the sideways drift does too.
+            -->
+            <fx-bind ref="blobs/b/@css" calculate="
+                let $b := ..,
+                    $lamp := instance(),
+                    $theta := number($lamp/phase) * number($b/@f) + number($b/@p),
+                    $u := 0.5 - 0.5 * math:cos($theta),
+                    $v := abs(math:sin($theta)),
+                    $y := 378 - $u * number($lamp/heat) * 270,
+                    $r := number($lamp/size) * number($b/@s) * (1 + 0.12 * math:sin($theta * 1.7 + number($b/@q))),
+                    $room := max((0, 36 + ($y - 95) div 285 * 26 - $r * 0.6)),
+                    $x := 110 + $room * math:sin($theta * 0.5 + number($b/@q))
+                return
+                    if (count($b/preceding-sibling::b) ge number($lamp/count)) then 'display: none'
+                    else concat('transform: translate(', round($x * 10) div 10, 'px, ', round($y * 10) div 10,
+                                'px) scale(', 1 - 0.12 * $v, ', ', 1 + 0.24 * $v, '); r: ', round($r * 10) div 10, 'px')"></fx-bind>
+        </fx-model>
+
+        <!--
+        One clock for the life of the page; it only moves the wax while the lamp is on. Starting a loop on
+        every switch-on would leave the old one running if the lamp is switched off and on quickly.
+        -->
+        <fx-action event="ready">
+            <fx-call action="tick" while="true()" delay="40"></fx-call>
+        </fx-action>
+        <fx-action id="tick">
+            <fx-setvalue ref="instance()/phase" value="instance()/phase + 0.03 * instance()/speed"
+                         if="instance()/on = 'true'"></fx-setvalue>
+        </fx-action>
+
+        <svg class="lamp" viewBox="0 0 220 520" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <!-- the inside of the glass -->
+                <clipPath id="glass-clip">
+                    <path d="M74 92 L146 92 C160 190 176 300 176 382 L44 382 C44 300 60 190 74 92 Z"></path>
+                </clipPath>
+
+                <!-- the liquid, lit from below by the bulb -->
+                <linearGradient id="liquid-fill" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0"
+                          style="stop-color: color-mix(in srgb, {instance()/liquid} 45%, black)"></stop>
+                    <stop offset="0.65" style="stop-color: {instance()/liquid}"></stop>
+                    <stop offset="1"
+                          style="stop-color: color-mix(in srgb, {instance()/liquid} 55%, {instance()/wax})"></stop>
+                </linearGradient>
+                <!-- darker towards the sides, as a round glass would be -->
+                <linearGradient id="glass-shade" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0" stop-color="#000" stop-opacity="0.55"></stop>
+                    <stop offset="0.25" stop-color="#000" stop-opacity="0"></stop>
+                    <stop offset="0.75" stop-color="#000" stop-opacity="0"></stop>
+                    <stop offset="1" stop-color="#000" stop-opacity="0.6"></stop>
+                </linearGradient>
+                <linearGradient id="glass-shine" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0" stop-color="#fff" stop-opacity="0"></stop>
+                    <stop offset="0.5" stop-color="#fff" stop-opacity="0.35"></stop>
+                    <stop offset="1" stop-color="#fff" stop-opacity="0"></stop>
+                </linearGradient>
+                <linearGradient id="chrome" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0" stop-color="#1e2026"></stop>
+                    <stop offset="0.22" stop-color="#d9dee6"></stop>
+                    <stop offset="0.4" stop-color="#5a606a"></stop>
+                    <stop offset="0.7" stop-color="#a8b0bb"></stop>
+                    <stop offset="1" stop-color="#1b1d22"></stop>
+                </linearGradient>
+                <radialGradient id="bulb-glow">
+                    <stop offset="0" style="stop-color: {instance()/wax}" stop-opacity="0.9"></stop>
+                    <stop offset="1" style="stop-color: {instance()/wax}" stop-opacity="0"></stop>
+                </radialGradient>
+
+                <!--
+                The wax. Blur and threshold melt the blobs into one shape (goo). Blurred once more, that
+                shape is a height map: thick in the middle of a blob, thin at its edge. Diffuse light
+                shades it, specular light adds the highlight. The light colours are CSS, so they can be
+                template expressions; the light's direction comes from rotating the whole filter (see below).
+                The filter region is the circle the glass sweeps when turned around the lamp's centre.
+                -->
+                <filter id="wax" filterUnits="userSpaceOnUse" x="-70" y="60" width="360" height="370"
+                        color-interpolation-filters="sRGB">
+                    <feGaussianBlur in="SourceGraphic" stdDeviation="9" result="blur"></feGaussianBlur>
+                    <feColorMatrix in="blur" type="matrix" result="goo"
+                                   values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 26 -10"></feColorMatrix>
+                    <!-- four small blurs instead of one big one: the browser blurs big radii at a lower
+                         resolution, and the lighting would show every coarse pixel -->
+                    <feGaussianBlur in="goo" stdDeviation="4.5"></feGaussianBlur>
+                    <feGaussianBlur stdDeviation="4.5"></feGaussianBlur>
+                    <feGaussianBlur stdDeviation="4.5"></feGaussianBlur>
+                    <feGaussianBlur stdDeviation="4.5" result="height"></feGaussianBlur>
+                    <feDiffuseLighting in="height" surfaceScale="6" diffuseConstant="1.15" result="diffuse"
+                                       style="lighting-color: {instance()/light}">
+                        <fePointLight x="10" y="60" z="140"></fePointLight>
+                    </feDiffuseLighting>
+                    <feSpecularLighting in="height" surfaceScale="6" specularConstant="1.3"
+                                        specularExponent="26" result="spec"
+                                        style="lighting-color: color-mix(in srgb, {instance()/light} {round(instance()/shine * 100)}%, black)">
+                        <fePointLight x="10" y="60" z="140"></fePointLight>
+                    </feSpecularLighting>
+                    <!-- wax colour × light, plus some ambient light so the shadow side isn't black -->
+                    <feComposite in="goo" in2="diffuse" operator="arithmetic" k1="1" k2="0.3" result="lit"></feComposite>
+                    <feComposite in="lit" in2="goo" operator="in" result="body"></feComposite>
+                    <feComposite in="spec" in2="goo" operator="in" result="highlight"></feComposite>
+                    <feComposite in="body" in2="highlight" operator="arithmetic" k2="1" k3="1"></feComposite>
+                </filter>
+            </defs>
+
+            <!-- light from the bulb, around the lamp -->
+            <ellipse class="glow" cx="110" cy="300" rx="120" ry="230" fill="url(#bulb-glow)" opacity="0.35"></ellipse>
+
+            <!-- cap -->
+            <path d="M82 30 L138 30 L148 92 L72 92 Z" fill="url(#chrome)"></path>
+            <ellipse cx="110" cy="30" rx="28" ry="5" fill="#3a3f47"></ellipse>
+
+            <g clip-path="url(#glass-clip)">
+                <rect class="liquid" x="0" y="80" width="220" height="320" fill="url(#liquid-fill)"></rect>
+
+                <!--
+                The light sits at a fixed place in the filter. Turning the group that has the filter turns
+                the light around the lamp; turning the wax back inside it keeps the blobs where they are.
+                -->
+                <g style="transform-origin: 110px 240px; transform: rotate({instance()/angle - 35}deg)">
+                    <g filter="url(#wax)">
+                        <g style="transform-origin: 110px 240px; transform: rotate({35 - instance()/angle}deg); fill: {instance()/wax}">
+                            <!-- the pool of wax at the bottom, which the blobs leave and fall back into -->
+                            <ellipse cx="110" cy="392" rx="74" ry="24"></ellipse>
+                            <circle class="blob" style="{instance()/blobs/b[1]/@css}"></circle>
+                            <circle class="blob" style="{instance()/blobs/b[2]/@css}"></circle>
+                            <circle class="blob" style="{instance()/blobs/b[3]/@css}"></circle>
+                            <circle class="blob" style="{instance()/blobs/b[4]/@css}"></circle>
+                            <circle class="blob" style="{instance()/blobs/b[5]/@css}"></circle>
+                            <circle class="blob" style="{instance()/blobs/b[6]/@css}"></circle>
+                            <circle class="blob" style="{instance()/blobs/b[7]/@css}"></circle>
+                            <circle class="blob" style="{instance()/blobs/b[8]/@css}"></circle>
+                            <circle class="blob" style="{instance()/blobs/b[9]/@css}"></circle>
+                            <circle class="blob" style="{instance()/blobs/b[10]/@css}"></circle>
+                        </g>
+                    </g>
+                </g>
+
+                <rect x="0" y="80" width="220" height="320" fill="url(#glass-shade)"></rect>
+                <rect x="62" y="80" width="18" height="320" fill="url(#glass-shine)" transform="rotate(-4 70 240)"></rect>
+            </g>
+
+            <!-- base -->
+            <path d="M44 382 L176 382 C170 420 150 440 150 450 L190 508 L30 508 L70 450 C70 440 50 420 44 382 Z"
+                  fill="url(#chrome)"></path>
+            <ellipse class="glow" cx="110" cy="383" rx="66" ry="5" style="fill: {instance()/wax}" opacity="0.8"></ellipse>
+            <ellipse cx="110" cy="508" rx="80" ry="6" fill="#16181d"></ellipse>
+        </svg>
+
+        <div class="controls">
+            <div class="row power">
+                <fx-trigger>
+                    <button>{if (instance()/on = 'true') then '⏻ Switch off' else '⏻ Switch on'}</button>
+                    <fx-setvalue ref="instance()/on"
+                                 value="if (instance()/on = 'true') then 'false' else 'true'"></fx-setvalue>
+                </fx-trigger>
+            </div>
+
+            <h2>Motion</h2>
+            <fx-control ref="instance()/speed" update-event="input">
+                <label>Speed</label>
+                <input class="widget" type="range" min="0.1" max="4" step="0.1">
+            </fx-control>
+            <output>{format-number(instance()/speed, '0.0')}×</output>
+
+            <fx-control ref="instance()/heat" update-event="input">
+                <label>Heat</label>
+                <input class="widget" type="range" min="0.2" max="1" step="0.05">
+            </fx-control>
+            <output>{round(instance()/heat * 100)} %</output>
+
+            <h2>Wax</h2>
+            <fx-control ref="instance()/count" update-event="input">
+                <label>Blobs</label>
+                <input class="widget" type="range" min="1" max="10" step="1">
+            </fx-control>
+            <output>{instance()/count}</output>
+
+            <fx-control ref="instance()/size" update-event="input">
+                <label>Size</label>
+                <input class="widget" type="range" min="8" max="34" step="1">
+            </fx-control>
+            <output>{instance()/size}</output>
+
+            <h2>Light</h2>
+            <fx-control ref="instance()/angle" update-event="input">
+                <label>Direction</label>
+                <input class="widget" type="range" min="0" max="360" step="5">
+            </fx-control>
+            <output>{instance()/angle}°</output>
+
+            <fx-control ref="instance()/shine" update-event="input">
+                <label>Shine</label>
+                <input class="widget" type="range" min="0" max="1" step="0.05">
+            </fx-control>
+            <output>{round(instance()/shine * 100)} %</output>
+
+            <h2>Colours</h2>
+            <fx-control ref="instance()/wax" update-event="input">
+                <label>Wax</label>
+                <input class="widget" type="color">
+            </fx-control>
+            <output>{instance()/wax}</output>
+
+            <fx-control ref="instance()/liquid" update-event="input">
+                <label>Liquid</label>
+                <input class="widget" type="color">
+            </fx-control>
+            <output>{instance()/liquid}</output>
+
+            <fx-control ref="instance()/light" update-event="input">
+                <label>Light</label>
+                <input class="widget" type="color">
+            </fx-control>
+            <output>{instance()/light}</output>
+
+            <div class="row">
+                <fx-trigger>
+                    <button>Classic</button>
+                    <fx-setvalue ref="instance()/wax" value="'#ff5a1f'"></fx-setvalue>
+                    <fx-setvalue ref="instance()/liquid" value="'#5a1470'"></fx-setvalue>
+                    <fx-setvalue ref="instance()/light" value="'#fff1dc'"></fx-setvalue>
+                </fx-trigger>
+                <fx-trigger>
+                    <button>Ocean</button>
+                    <fx-setvalue ref="instance()/wax" value="'#2fe0d0'"></fx-setvalue>
+                    <fx-setvalue ref="instance()/liquid" value="'#0b2a6b'"></fx-setvalue>
+                    <fx-setvalue ref="instance()/light" value="'#e4f6ff'"></fx-setvalue>
+                </fx-trigger>
+                <fx-trigger>
+                    <button>Toxic</button>
+                    <fx-setvalue ref="instance()/wax" value="'#a6ff2e'"></fx-setvalue>
+                    <fx-setvalue ref="instance()/liquid" value="'#123a16'"></fx-setvalue>
+                    <fx-setvalue ref="instance()/light" value="'#f4ffe0'"></fx-setvalue>
+                </fx-trigger>
+                <fx-trigger>
+                    <button>Cherry</button>
+                    <fx-setvalue ref="instance()/wax" value="'#ff2d55'"></fx-setvalue>
+                    <fx-setvalue ref="instance()/liquid" value="'#f4c7d6'"></fx-setvalue>
+                    <fx-setvalue ref="instance()/light" value="'#ffffff'"></fx-setvalue>
+                </fx-trigger>
+            </div>
+        </div>
+    </fx-fore>
+
+</div>
+<script type="module" src="./demo.js"></script>
+</body>
+</html>
