@@ -16,26 +16,51 @@ const DEMO = '/demo/tiny-city';
 let modelMarkup;
 async function demoModel() {
   if (!modelMarkup) {
-    const model = new DOMParser().parseFromString(demoPage, 'text/html').querySelector('fx-model');
-    modelMarkup = model.outerHTML.replaceAll('src="data/', `src="${DEMO}/data/`);
+    const page = new DOMParser().parseFromString(demoPage, 'text/html');
+    // the model and the page's named top-level actions (apply-tool, next-day), as the game has them
+    const actions = Array.from(page.querySelectorAll('fx-fore > fx-action[id]')).map(
+      a => a.outerHTML,
+    );
+    modelMarkup = [page.querySelector('fx-model').outerHTML, ...actions]
+      .join('\n')
+      .replaceAll('src="data/', `src="${DEMO}/data/`);
   }
   return modelMarkup;
 }
 
-/** the demo's model, plus a trigger per entry of `actions`: { id: [ref, value] , ... } */
+/**
+ * One step of a test trigger: [ref, value] sets a value; { call: id } runs a page action
+ * (next-day, apply-tool); { reset: instance } resets an instance from its src.
+ */
+function step(s) {
+  if (Array.isArray(s)) return `<fx-setvalue ref="${s[0]}" value="${s[1]}"></fx-setvalue>`;
+  if (s.call) return `<fx-call action="${s.call}"></fx-call>`;
+  if (s.reset) return `<fx-reset instance="${s.reset}"></fx-reset>`;
+  throw new Error(`unknown step ${JSON.stringify(s)}`);
+}
+
+/** the demo's model and actions, plus a trigger per entry of `actions`: { id: [step, ...], ... } */
 export async function city(actions = {}) {
   const triggers = Object.entries(actions)
     .map(
       ([id, steps]) => `
-        <fx-trigger id="${id}"><button></button><fx-action>
-          ${steps.map(([ref, value]) => `<fx-setvalue ref="${ref}" value="${value}"></fx-setvalue>`).join('')}
-        </fx-action></fx-trigger>`,
+        <fx-trigger id="${id}"><button></button><fx-action>${steps.map(step).join('')}</fx-action></fx-trigger>`,
     )
     .join('');
   const el = fixtureSync(`<fx-fore>${await demoModel()}${triggers}</fx-fore>`);
   await oneEvent(el, 'refresh-done');
   return el;
 }
+
+/** Next Day, as the "Next day" button runs it */
+export const nextDay = { call: 'next-day' };
+/** a player action: choose a tool, select a tile (as the map does), apply the tool */
+export const play = (tool, x, y) => [
+  ["instance('ui')/tool", `'${tool}'`],
+  ["instance('ui')/x", `'${x}'`],
+  ["instance('ui')/y", `'${y}'`],
+  { call: 'apply-tool' },
+];
 
 export const tile = (x, y, type) => [
   `instance('city')/map/tile[@x = ${x}][@y = ${y}]/@type`,
@@ -53,6 +78,14 @@ export const stats = el =>
   Object.fromEntries(
     Array.from(doc(el, 'stats').documentElement.children).map(e => [e.localName, e.textContent]),
   );
+/** the committed reports, as plain objects of their attributes */
+export const history = el =>
+  Array.from(doc(el, 'history').documentElement.children).map(r =>
+    Object.fromEntries(Array.from(r.attributes).map(a => [a.name, a.value])),
+  );
+/** a value of the city instance */
+export const cityValue = (el, name) => doc(el, 'city').querySelector(name).textContent;
+
 export const authoritative = el => {
   const c = doc(el, 'city');
   return ['day', 'treasury', 'population'].map(n => c.querySelector(n).textContent).join('|');

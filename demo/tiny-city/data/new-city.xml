@@ -2,12 +2,15 @@
 <!--
   Tiny City: the initial scenario. Authoritative persistent state only: one tile per coordinate.
   Derived statistics live in the separate 'stats' instance (statistics.xml) and are never saved.
+  Committed daily reports live in the separate 'history' instance (history.xml).
+  objective-reached-day: the day on which the goal streak was first completed (empty until then).
 -->
 <city version="1" name="New Fore">
   <day>1</day>
   <treasury>10000</treasury>
   <population>0</population>
   <success-streak>0</success-streak>
+  <objective-reached-day/>
   <map width="12" height="12">
     <tile x="1" y="1" type="grass"/><tile x="2" y="1" type="grass"/><tile x="3" y="1" type="grass"/><tile x="4" y="1" type="grass"/><tile x="5" y="1" type="grass"/><tile x="6" y="1" type="grass"/><tile x="7" y="1" type="grass"/><tile x="8" y="1" type="grass"/><tile x="9" y="1" type="grass"/><tile x="10" y="1" type="grass"/><tile x="11" y="1" type="grass"/><tile x="12" y="1" type="grass"/>
     <tile x="1" y="2" type="grass"/><tile x="2" y="2" type="grass"/><tile x="3" y="2" type="grass"/><tile x="4" y="2" type="grass"/><tile x="5" y="2" type="grass"/><tile x="6" y="2" type="grass"/><tile x="7" y="2" type="grass"/><tile x="8" y="2" type="grass"/><tile x="9" y="2" type="grass"/><tile x="10" y="2" type="grass"/><tile x="11" y="2" type="grass"/><tile x="12" y="2" type="grass"/>
@@ -22,5 +25,4 @@
     <tile x="1" y="11" type="grass"/><tile x="2" y="11" type="grass"/><tile x="3" y="11" type="grass"/><tile x="4" y="11" type="grass"/><tile x="5" y="11" type="grass"/><tile x="6" y="11" type="grass"/><tile x="7" y="11" type="grass"/><tile x="8" y="11" type="grass"/><tile x="9" y="11" type="grass"/><tile x="10" y="11" type="grass"/><tile x="11" y="11" type="grass"/><tile x="12" y="11" type="grass"/>
     <tile x="1" y="12" type="grass"/><tile x="2" y="12" type="grass"/><tile x="3" y="12" type="grass"/><tile x="4" y="12" type="grass"/><tile x="5" y="12" type="grass"/><tile x="6" y="12" type="grass"/><tile x="7" y="12" type="grass"/><tile x="8" y="12" type="grass"/><tile x="9" y="12" type="grass"/><tile x="10" y="12" type="grass"/><tile x="11" y="12" type="grass"/><tile x="12" y="12" type="grass"/>
   </map>
-  <last-day/>
 </city>

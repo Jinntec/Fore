@@ -511,3 +511,194 @@ describe('Tiny City - Phase 3: neighbourhoods and happiness', () => {
     cy.get('.stat-happiness').should('have.text', '100');
   });
 });
+
+describe('Tiny City - Phase 4: time and economy', () => {
+  const fore = () => cy.get('fx-fore.tiny-city');
+  const city = (name: string) =>
+    fore().then(
+      $f => $f[0].getModel().getInstance('city').getInstanceData().querySelector(name)?.textContent,
+    );
+  const reports = () =>
+    fore().then($f =>
+      Array.from(
+        $f[0].getModel().getInstance('history').getInstanceData().documentElement.children,
+      ).map(r =>
+        Object.fromEntries(Array.from((r as Element).attributes).map(a => [a.name, a.value])),
+      ),
+    );
+  const tool = (name: string) => cy.get(`.tiny-city button.tool[data-tool="${name}"]`);
+  const tile = (x: number, y: number) => cy.get('#map button.tile').eq((y - 1) * 12 + (x - 1));
+  const build = (type: string, x: number, y: number) => {
+    tool(type).click();
+    tile(x, y).click();
+    tile(x, y).should('have.attr', 'data-type', type);
+  };
+  const nextDay = (completed: number) => {
+    cy.get('.next-day button').click();
+    city('day').should('equal', String(completed + 1));
+  };
+
+  let consoleErrors: string[];
+
+  beforeEach(() => {
+    consoleErrors = [];
+    cy.visit('tiny-city/index.html', {
+      onBeforeLoad(win) {
+        const original = win.console.error.bind(win.console);
+        win.console.error = (...args: unknown[]) => {
+          consoleErrors.push(args.map(String).join(' '));
+          original(...args);
+        };
+      },
+    });
+    cy.get('#map button.tile').should('have.length', 144);
+    tile(12, 12).should('have.attr', 'aria-label', 'Grass, column 12, row 12');
+  });
+
+  afterEach(() => {
+    cy.then(() => expect(consoleErrors, 'console errors').to.deep.equal([]));
+  });
+
+  it('advances an empty city and shows the completed day apart from the projection', () => {
+    cy.get('.report-empty').should('be.visible');
+    nextDay(1);
+    cy.get('.feedback').should(
+      'have.text',
+      'Day 1 completed: income €0, maintenance €0, balance €0. Nobody moved.',
+    );
+    cy.get('.stat-day').should('have.text', '2');
+    cy.get('.report-empty').should('not.be.visible');
+    cy.get('.report-day').should('have.text', '1');
+    cy.get('.report-treasury').should('have.text', '€10,000');
+    cy.get('#history .history-row').should('have.length', 1);
+  });
+
+  it('settles a house, shows migration, the missing-jobs warning and the history', () => {
+    build('house', 3, 5);
+    build('road', 3, 6);
+    build('solar', 12, 12);
+    build('water', 11, 12);
+    cy.get('.stat-target-population').should('have.text', '10');
+    cy.get('.stat-projected-migration').should('have.text', '+10');
+    cy.get('.warning-jobs').should('not.be.visible');
+    nextDay(1);
+    cy.get('.feedback').should(
+      'have.text',
+      'Day 1 completed: income €0, maintenance €24, balance −€24. 10 residents moved in.',
+    );
+    cy.get('.report-balance').should('have.text', '−€24');
+    cy.get('.report-migration').should('have.text', '+10');
+    cy.get('.stat-population').should('have.text', '10');
+    cy.get('.warning-jobs')
+      .should('be.visible')
+      .and('have.text', 'Not enough jobs: 6 of 6 workers have no job.');
+    nextDay(2);
+    cy.get('.report-migration').should('have.text', '−3');
+    cy.get('#history .history-row').should('have.length', 2);
+    cy.get('#history .history-row').first().should('contain.text', 'Day 1:');
+    cy.get('#history .history-row').last().should('contain.text', 'Day 2:');
+  });
+
+  it('shows a negative treasury and keeps time going', () => {
+    // spend almost everything: 4 factories, a solar farm and a water tower (€10,100 would not fit)
+    build('solar', 12, 12);
+    build('water', 11, 12);
+    ['factory', 'factory', 'factory'].forEach((t, i) => build(t, 1 + i * 2, 1));
+    build('road', 2, 2);
+    city('treasury').should('equal', String(10000 - 1200 - 900 - 6000 - 50));
+    for (let d = 1; d <= 20; d++) nextDay(d);
+    city('treasury').then(t => expect(Number(t)).to.be.lessThan(0));
+    cy.get('.stat-treasury')
+      .should('have.attr', 'data-sign', 'negative')
+      .invoke('text')
+      .should('match', /^−€/);
+    tool('park').click();
+    tile(6, 6).click();
+    cy.get('.feedback')
+      .invoke('text')
+      .should('match', /^Not enough money: a park costs €300, the treasury holds −€/);
+    tile(6, 6).should('have.attr', 'data-type', 'grass');
+  });
+
+  it('clears the history and the goal on reset', () => {
+    build('house', 3, 5);
+    nextDay(1);
+    nextDay(2);
+    cy.on('window:confirm', () => true);
+    cy.get('.reset button').click();
+    city('day').should('equal', '1');
+    reports().should('deep.equal', []);
+    cy.get('.report-empty').should('be.visible');
+    cy.get('#history .history-row').should('have.length', 0);
+    cy.get('.goal-streak').should('have.text', '0 / 5');
+  });
+
+  it('can be won from €10,000 with legal moves only, then played on (playability route)', () => {
+    // Route B (PROGRESS.md, Phase 4): 11 houses on row 5 and 11 road tiles on row 6, a solar farm and a
+    // water tower, 2 shops on row 7 at once; one more shop on days 10, 13, 15 and 17, when affordable.
+    // Expected reports: [day, income, expenses, migration, population, treasury, happiness, streak],
+    // computed by an independent simulation of TINY-CITY.md's rules.
+    const expected = [
+      [1, 0, 100, 10, 10, 150, 100, 0],
+      [2, 54, 100, 10, 20, 104, 100, 0],
+      [3, 108, 100, 10, 30, 112, 100, 0],
+      [4, 162, 100, 10, 40, 174, 100, 0],
+      [5, 200, 100, 10, 50, 274, 96, 0],
+      [6, 230, 100, 10, 60, 404, 92, 0],
+      [7, 260, 100, 10, 70, 564, 89, 0],
+      [8, 290, 100, 10, 80, 754, 87, 0],
+      [9, 320, 100, 10, 90, 974, 85, 0],
+      [10, 390, 108, 7, 97, 456, 89, 0],
+      [11, 411, 108, -1, 96, 759, 88, 0],
+      [12, 408, 108, 0, 96, 1059, 88, 0],
+      [13, 448, 116, 6, 102, 591, 93, 1],
+      [14, 466, 116, -2, 100, 941, 91, 2],
+      [15, 500, 124, 5, 105, 517, 96, 3],
+      [16, 515, 124, -1, 104, 908, 95, 4],
+      [17, 552, 132, 4, 108, 528, 99, 5],
+    ];
+    const later: Record<number, number> = { 10: 3, 13: 4, 15: 5, 17: 6 }; // day -> shop column on row 7
+
+    build('solar', 12, 12);
+    build('water', 11, 12);
+    for (let x = 1; x <= 11; x++) build('road', x, 6);
+    for (let x = 1; x <= 11; x++) build('house', x, 5);
+    build('shop', 1, 7);
+    build('shop', 2, 7);
+    city('treasury').should('equal', '250');
+
+    expected.forEach(([d]) => {
+      if (later[d]) build('shop', later[d], 7);
+      nextDay(d);
+    });
+    reports().then(rs => {
+      const actual = rs.map(r =>
+        [
+          'day',
+          'income',
+          'expenses',
+          'migration',
+          'population',
+          'treasury',
+          'happiness',
+          'streak',
+        ].map(k => Number(r[k])),
+      );
+      expect(actual).to.deep.equal(expected);
+    });
+    city('objective-reached-day').should('equal', '17');
+    cy.get('.feedback')
+      .invoke('text')
+      .should('match', /^Goal reached on day 17: 5 days in a row/);
+    cy.get('.goal-reached').should('be.visible').and('contain.text', 'Goal reached on day 17.');
+    cy.get('.goal-streak').should('have.text', '5 / 5');
+
+    // sandbox: building and time go on, the goal stays reached
+    build('park', 1, 4);
+    nextDay(18);
+    cy.get('.feedback')
+      .invoke('text')
+      .should('match', /^Day 18 completed/);
+    city('objective-reached-day').should('equal', '17');
+  });
+});

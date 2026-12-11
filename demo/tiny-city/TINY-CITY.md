@@ -1,6 +1,6 @@
 # Tiny City — product and architecture specification
 
-Status: proposed v0.1; subject to Phase 0 capability review.
+Status: v0.1 in progress. Phases 0–3 approved; Phase 4 awaiting review. Decisions taken during implementation are recorded under [Accepted decisions](#accepted-decisions) and folded into the sections below.
 
 ## Purpose
 Build a charming, playable city-building game that demonstrates Fore as a general-purpose data-driven application framework. The city is the model, not a second state store hidden behind the UI. Target zero application-specific JavaScript; Fore itself and its normal dependencies are permitted. Any exception requires documentation and approval.
@@ -23,6 +23,15 @@ All numbers are fictional starting values for playtesting. Costs and maintenance
 | solar | 1200 | 10 | 0 | 0 | 0 | 0 | 50 | 0 |
 | water | 900 | 8 | 0 | 0 | 0 | 0 | 0 | 100 |
 
+The catalogue also holds the city-wide rule constants, so no numerical rule is duplicated in markup:
+
+- `<economy workforce-share="0.6" income-per-resident="3" income-per-employee="4"/>`
+- `<happiness base="40" employment-weight="25" energy-weight="20" water-weight="15" amenity-min="-40" amenity-max="20" pollution-max="100"/>`
+- `<simulation migration-limit="10"/>`
+- `<objective population="100" happiness="75" balance="0" days="5"/>`
+
+A building with `connects="true"` (the road) gives road access to its orthogonal neighbours. A residential building is any building with housing capacity greater than zero, whatever its type name.
+
 Grass is not purchasable. Houses, shops and factories require an orthogonally adjacent road to operate; construction itself is allowed without one. Other buildings operate without road access in v0.1. Utilities are pooled globally, not routed through networks. Parks contribute 10 happiness points within Manhattan distance 2; factories impose 20 pollution points within distance 3, whether operational or not. No diagonal adjacency, wrapping, traffic, individual citizens or pathfinding.
 
 ## State and instances
@@ -32,27 +41,38 @@ Use XML as authoritative state. The following is a conceptual schema, not verifi
 <city version="1" name="New Fore">
   <day>1</day><treasury>10000</treasury>
   <population>0</population><success-streak>0</success-streak>
+  <objective-reached-day/><!-- the day the goal streak was first completed -->
   <map width="12" height="12">
     <tile x="1" y="1" type="grass"/>
     <!-- exactly one tile for every coordinate -->
   </map>
-  <statistics><!-- derived fields --></statistics>
-  <last-day><!-- committed daily report --></last-day>
 </city>
 ```
 
-Separate instances: `city` (persistent state and derived statistics), `catalog` (building definitions), `ui` (selected tool, selected coordinate, overlay, feedback), `history` (daily snapshots). History is persistent when save/load is implemented. Derived fields are recomputed after loading, never trusted as authoritative. Keep tile identity stable by mutating its type rather than replacing the tile. The catalogue supplies labels, asset references, costs, maintenance, capacities, demands, supplies, road requirements, park and pollution effects/radii. The palette is generated from it. Avoid duplicating numerical rules in markup or CSS.
+Separate instances, all loaded from XML files:
+
+| Instance | Kind | Content |
+|---|---|---|
+| `city` | authoritative | persistent state only, as above |
+| `history` | authoritative | one committed `<report>` per completed day, oldest first; written only by Next Day, cleared by reset |
+| `catalog` | rules | buildings and rule constants |
+| `stats` | derived | every statistic, all calculated; never saved or trusted |
+| `ui` | transient | selected tool, selected coordinate, overlay, feedback |
+| `templates` | read-only | node templates for insertion (the daily report) |
+
+History is persistent when save/load is implemented. The derived statistics are a separate instance rather than a `<statistics>` element in `city`, so that saving `city` can never include derived values. The last completed day is the last entry of `history`, not a separate `<last-day>`. Derived fields are recomputed after loading, never trusted as authoritative. Keep tile identity stable by mutating its type rather than replacing the tile. The catalogue supplies labels, asset references, costs, maintenance, capacities, demands, supplies, road requirements, park and pollution effects/radii. The palette is generated from it. Avoid duplicating numerical rules in markup or CSS.
 
 ## Simulation rules
 ### Reactive calculations
-- Installed capacity and jobs: sum catalogue values across placed buildings.
+- Installed capacity and jobs: sum catalogue values across placed buildings. Missing or non-integer catalogue values count as zero.
 - Road-enabled capacity/jobs: sum only eligible buildings with required road access.
 - Energy/water demand: sum installed demand, including disconnected buildings (deliberate conservative simplification). Supply: sum installed production.
-- Utility coverage: min(1, supply / demand), or 1 when demand is zero. Effective housing and jobs = floor(road-enabled capacity/jobs × min(energy coverage, water coverage)).
+- Utility coverage: min(1, supply / demand), or 1 when demand is zero. Effective housing and jobs = floor(road-enabled capacity/jobs × min(energy coverage, water coverage)), computed exactly with integers: min(c, (c × min(s, d)) div d) per utility.
 - Workforce = floor(population × 0.6); employment = min(workforce, effective jobs). Employment coverage = employment/workforce, or 1 if workforce is zero.
-- For each house, local amenity score = clamp(sum nearby park effects − sum nearby factory effects, −40, 20). City amenity score is the mean across houses, or zero if none. Pollution overlay uses summed factory effects clamped to 0–100.
-- Happiness = round(clamp(40 + 25 × employment coverage + 20 × energy coverage + 15 × water coverage + city amenity score, 0, 100)).
+- For each residential building, local amenity score = clamp(sum nearby park effects − sum nearby factory effects, −40, 20). City amenity score is the mean across all residential buildings, connected to a road or not, or zero if there are none. Pollution overlay uses summed factory effects clamped to 0–100.
+- Happiness = round(clamp(40 + 25 × employment coverage + 20 × energy coverage + 15 × water coverage + city amenity score, 0, 100)). The raw sum is first rounded to six decimals, so that floating-point noise cannot change the result: employment 2 of 7 with energy 1 of 56 is exactly 62.5 and must give 63. `round` rounds halves upwards (XPath `round`).
 - Projected daily income = 3 × population + 4 × employment. Expenses = sum maintenance of all placed buildings. Balance = income − expenses.
+- Infrastructure warnings: buildings that need a road and have none; energy or water shortage; residents above effective housing (overcrowding); workers without a job (workforce above effective jobs, never shown for an empty city).
 
 Use calculated bindings or reusable XPath/XQuery expressions, according to verified dependency semantics. Do not introduce cyclic calculations. Actual population is stored, not calculated from capacity; it changes on a day transition only. Construction may temporarily leave more residents than effective capacity. Display this as a warning.
 
@@ -63,11 +83,14 @@ Validate coordinates, selected catalogue entry, empty tile and sufficient funds 
 Snapshot all pre-turn derived values before writing any state. Use those values consistently throughout the action; do not rely on intermediate recalculation timing.
 
 1. Compute income, expenses and resulting treasury from the pre-turn state.
-2. Target population = floor(effective housing × happiness / 100).
-3. Move actual population toward target by at most 10 inhabitants per day (clamp at zero).
+2. Target population = floor(effective housing × happiness / 100), in integer arithmetic.
+3. Move actual population toward target by at most the catalogue's migration limit (10) per day, in either direction; never below zero.
 4. Commit treasury, population and increment day exactly once.
-5. Store a daily report with day, income, expenses, migration, resulting treasury and population. Append a history entry when history is implemented.
-6. Evaluate success against post-turn population, happiness and projected balance; increment or reset success streak once per turn. If this requires a separate supported lifecycle step, document and test it rather than adding arbitrary refresh calls.
+5. Append a daily report to `history`: day, pre-turn income, expenses, balance, happiness, effective housing and target; population before, migration, resulting population and treasury; then whether the objective was met and the streak.
+6. Evaluate success against post-turn population, happiness and projected balance; increment or reset success streak once per turn. Inside one Fore action, calculated values stay at their pre-turn values until the update cycle runs, so Next Day runs one explicit `<fx-update/>` after committing and before judging (verified, see PROGRESS.md Phase 4).
+7. The first time the streak reaches the objective's number of days, record the day in `objective-reached-day` and announce it. Play continues (sandbox); the goal is not announced again.
+
+Financial and migration figures are integers throughout.
 
 Negative treasury is allowed through maintenance but prevents further paid construction. Demolition and advancing days remain available. No game-over lockout. Reset restores the initial scenario with confirmation.
 
@@ -82,3 +105,45 @@ Use current Fore conventions, not assumed historical APIs. Prefer native HTML/CS
 
 ## Definition of v0.1 done
 Playable from an empty map to the stated objective, with construction, demolition, reactive statistics, spatial effects, daily economy, migration, feedback and coherent graphics. Keyboard operation and reset work. Automated tests cover state transitions and visible updates. Undo and export/import are desired follow-up features, not blockers for the first playable release. All assumptions and JS exceptions are recorded.
+
+## Accepted decisions
+
+Decisions by the maintainer, by phase. They are reflected in the sections above.
+
+**Phase 1:**
+
+- Location `demo/tiny-city/` with `data/` and `assets/`; 12 × 12 release target; larger maps are benchmarks only.
+- Aggregate bindings instead of per-tile model items.
+- Inline XPath 3.1 with chained calculated nodes; no custom functions for reactive rules while the related Fore defects are open.
+- One tab stop per tile; native skip navigation around the map planned; roving focus deferred.
+- Fore defects recorded separately with reproductions (FORE-ISSUES.md).
+- Undo stays disabled until UI state can be excluded per instance.
+- Graphics mapped to building types in CSS for now; catalogue-driven graphics remain the goal (SVG sprites to be investigated in Phase 5).
+
+**Phase 2:**
+
+- Derived statistics in a separate `stats` instance.
+- Rule constants in the catalogue.
+- `connects="true"` marks road connectivity.
+- The integer form of the effective-capacity formula.
+
+**Phase 3:**
+
+- `road-access` (a list of `' x,y '` keys of the tiles next to a road) is approved as a shared derived string index.
+- The happiness constants are in the catalogue.
+- Residential means housing > 0.
+- Disconnected residential buildings count in the amenity mean.
+- Happiness is pre-rounded to six decimals, and the regression test is kept.
+
+**Phase 4:**
+
+- Migration limit and objective parameters in the catalogue.
+- A separate authoritative `history` instance.
+- Integer arithmetic for money and migration.
+- No bankruptcy lockout: negative treasury blocks only paid construction.
+
+**Possible future Fore enhancements**, recorded and not implemented:
+
+- structured reactive XPath values (maps and arrays as calculated values);
+- binding-level performance profiling in Fore DevTools.
+

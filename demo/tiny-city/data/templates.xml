@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Tiny City: node templates for fx-insert. Read-only; never changed at runtime.
+
+  report: one completed day. Financial figures and happiness are the pre-turn values the day was
+  settled with; population and treasury are the results; streak and objective-met are judged on
+  the post-turn statistics.
+-->
+<templates>
+  <report day="" income="" expenses="" balance="" happiness="" effective-housing=""
+          target="" population-before="" migration="" population="" treasury=""
+          objective-met="" streak=""/>
+</templates>

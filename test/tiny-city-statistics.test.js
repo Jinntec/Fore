@@ -29,7 +29,7 @@ describe('Tiny City statistics', () => {
   it('only calculates nodes of the stats instance', async () => {
     const el = await city();
     const refs = Array.from(el.querySelectorAll('fx-bind')).map(b => b.getAttribute('ref'));
-    expect(refs).to.have.length(24);
+    expect(refs).to.have.length(28);
     refs.forEach(ref => expect(ref, ref).to.match(/^instance\('stats'\)\//));
   });
 
@@ -60,6 +60,10 @@ describe('Tiny City statistics', () => {
       happiness: '100',
       'unconnected-buildings': '0',
       overcrowding: '0',
+      'target-population': '0',
+      'projected-migration': '0',
+      unemployment: '0',
+      'objective-met': '0',
     });
   });
 

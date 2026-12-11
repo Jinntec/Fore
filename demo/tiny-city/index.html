@@ -34,6 +34,10 @@
         <fx-instance id="ui" src="data/ui.xml"></fx-instance>
         <!-- derived only: every element is calculated below, never saved or trusted -->
         <fx-instance id="stats" src="data/statistics.xml"></fx-instance>
+        <!-- committed daily reports, oldest first: authoritative, written only by Next Day -->
+        <fx-instance id="history" src="data/history.xml"></fx-instance>
+        <!-- read-only node templates for fx-insert -->
+        <fx-instance id="templates" src="data/templates.xml"></fx-instance>
 
         <!--
           Statistics (TINY-CITY.md, Reactive calculations). Authoring rules, see PROGRESS.md, Phase 2:
@@ -230,6 +234,32 @@
         <!-- warnings: residents above usable homes (construction may leave more residents than homes) -->
         <fx-bind ref="instance('stats')/overcrowding" calculate="
             max((0, xs:integer((instance('city')/population[. castable as xs:integer], 0)[1]) - number(../effective-housing)))"></fx-bind>
+
+        <!-- Phase 4: what Next Day would do with the current values -->
+
+        <!-- target population = floor(effective housing x happiness / 100), integers only -->
+        <fx-bind ref="instance('stats')/target-population" calculate="
+            (xs:integer(../effective-housing) * xs:integer(../happiness)) idiv 100"></fx-bind>
+        <!-- toward the target by at most the catalogue's migration limit, never below 0 residents -->
+        <fx-bind ref="instance('stats')/projected-migration" calculate="
+            let $population := xs:integer((instance('city')/population[. castable as xs:integer], 0)[1]),
+                $target := xs:integer(../target-population),
+                $limit := xs:integer((instance('catalog')/simulation/@migration-limit[. castable as xs:integer], 0)[1])
+            return max((min(($target - $population, $limit)), -$limit, -$population))"></fx-bind>
+        <!-- workers without a job (0 without a workforce) -->
+        <fx-bind ref="instance('stats')/unemployment" calculate="
+            max((0, number(../workforce) - number(../effective-jobs)))"></fx-bind>
+        <!--
+          1 when the current values meet the objective, else 0. Next Day reads it after the day is
+          committed and recalculated, so the objective is judged on post-turn values.
+        -->
+        <fx-bind ref="instance('stats')/objective-met" calculate="
+            let $goal := instance('catalog')/objective
+            return if (xs:integer((instance('city')/population[. castable as xs:integer], 0)[1])
+                           ge xs:integer(($goal/@population[. castable as xs:integer], 0)[1])
+                       and number(../happiness) ge number(($goal/@happiness[. castable as xs:double], 0)[1])
+                       and number(../balance) ge number(($goal/@balance[. castable as xs:double], 0)[1]))
+                   then 1 else 0"></fx-bind>
     </fx-model>
 
     <!--
@@ -275,7 +305,8 @@
         </fx-action>
         <fx-action if="$tile-count = 1 and $building-count = 1 and $current = 'grass' and $funds lt $cost">
             <fx-setvalue ref="instance('ui')/feedback"
-                         value="concat('Not enough money: a ', lower-case($label), ' costs €', $cost, ', the treasury holds €', $funds, '.')"></fx-setvalue>
+                         value="concat('Not enough money: a ', lower-case($label), ' costs €', $cost, ', the treasury holds ',
+                                       if ($funds lt 0) then concat('−€', -$funds) else concat('€', $funds), '.')"></fx-setvalue>
         </fx-action>
         <fx-action if="$tile-count = 1 and $building-count != 1 and not($tool = ('inspect', 'demolish'))">
             <fx-setvalue ref="instance('ui')/feedback" value="concat('Unknown tool: ', $tool, '.')"></fx-setvalue>
@@ -293,20 +324,93 @@
         <!-- 'inspect' only selects the tile; the inspector shows it -->
     </fx-action>
 
+    <!--
+      Next Day (TINY-CITY.md, Next day). One outermost action:
+      1. snapshot the pre-turn values as atomic numbers (xs:integer), before anything is written;
+      2. commit treasury, population and day once, and append the day's report to the history;
+      3. <fx-update/>: the statistics are calculated values, which inside an action stay at their
+         pre-turn values until the update cycle runs (verified on model-changesets, PROGRESS.md
+         Phase 4). One explicit update gives the post-turn values; it costs one rebuild and
+         recalculation, about the cost of one construction;
+      4. judge the objective on the post-turn values; update streak, report and goal.
+    -->
+    <fx-action id="next-day">
+        <!-- 1. pre-turn snapshot -->
+        <fx-var name="day" value="xs:integer(instance('city')/day)"></fx-var>
+        <fx-var name="treasury" value="xs:integer(instance('city')/treasury)"></fx-var>
+        <fx-var name="population" value="xs:integer(instance('city')/population)"></fx-var>
+        <fx-var name="income" value="xs:integer(floor(number(instance('stats')/income)))"></fx-var>
+        <fx-var name="expenses" value="xs:integer(instance('stats')/expenses)"></fx-var>
+        <fx-var name="happiness" value="xs:integer(instance('stats')/happiness)"></fx-var>
+        <fx-var name="effective-housing" value="xs:integer(instance('stats')/effective-housing)"></fx-var>
+        <fx-var name="target" value="xs:integer(instance('stats')/target-population)"></fx-var>
+        <fx-var name="migration" value="xs:integer(instance('stats')/projected-migration)"></fx-var>
+        <fx-var name="balance" value="$income - $expenses"></fx-var>
+        <fx-var name="new-treasury" value="$treasury + $balance"></fx-var>
+        <fx-var name="new-population" value="$population + $migration"></fx-var>
+
+        <!-- 2. commit once -->
+        <fx-setvalue ref="instance('city')/treasury" value="$new-treasury"></fx-setvalue>
+        <fx-setvalue ref="instance('city')/population" value="$new-population"></fx-setvalue>
+        <fx-setvalue ref="instance('city')/day" value="$day + 1"></fx-setvalue>
+        <fx-insert context="instance('history')" ref="instance('history')/report"
+                   origin="instance('templates')/report"></fx-insert>
+        <fx-setvalue ref="instance('history')/report[last()]/@day" value="$day"></fx-setvalue>
+        <fx-setvalue ref="instance('history')/report[last()]/@income" value="$income"></fx-setvalue>
+        <fx-setvalue ref="instance('history')/report[last()]/@expenses" value="$expenses"></fx-setvalue>
+        <fx-setvalue ref="instance('history')/report[last()]/@balance" value="$balance"></fx-setvalue>
+        <fx-setvalue ref="instance('history')/report[last()]/@happiness" value="$happiness"></fx-setvalue>
+        <fx-setvalue ref="instance('history')/report[last()]/@effective-housing" value="$effective-housing"></fx-setvalue>
+        <fx-setvalue ref="instance('history')/report[last()]/@target" value="$target"></fx-setvalue>
+        <fx-setvalue ref="instance('history')/report[last()]/@population-before" value="$population"></fx-setvalue>
+        <fx-setvalue ref="instance('history')/report[last()]/@migration" value="$migration"></fx-setvalue>
+        <fx-setvalue ref="instance('history')/report[last()]/@population" value="$new-population"></fx-setvalue>
+        <fx-setvalue ref="instance('history')/report[last()]/@treasury" value="$new-treasury"></fx-setvalue>
+
+        <!-- 3. post-turn values -->
+        <fx-update></fx-update>
+
+        <!-- 4. objective on post-turn values -->
+        <fx-var name="met" value="xs:integer(instance('stats')/objective-met)"></fx-var>
+        <fx-var name="streak" value="if ($met = 1) then xs:integer(instance('city')/success-streak) + 1 else 0"></fx-var>
+        <fx-var name="required" value="xs:integer((instance('catalog')/objective/@days[. castable as xs:integer], 0)[1])"></fx-var>
+        <fx-setvalue ref="instance('city')/success-streak" value="$streak"></fx-setvalue>
+        <fx-setvalue ref="instance('history')/report[last()]/@objective-met" value="$met"></fx-setvalue>
+        <fx-setvalue ref="instance('history')/report[last()]/@streak" value="$streak"></fx-setvalue>
+        <fx-setvalue ref="instance('ui')/feedback"
+                     value="concat('Day ', $day, ' completed: income €', $income, ', maintenance €', $expenses,
+                                   ', balance ', if ($balance lt 0) then concat('−€', -$balance) else concat('€', $balance), '. ',
+                                   if ($migration gt 0) then concat($migration, if ($migration = 1) then ' resident moved in.' else ' residents moved in.')
+                                   else if ($migration lt 0) then concat(-$migration, if ($migration = -1) then ' resident moved out.' else ' residents moved out.')
+                                   else 'Nobody moved.')"></fx-setvalue>
+        <!-- the first time the streak completes: record and announce the goal; play continues -->
+        <fx-action if="$streak ge $required and instance('city')/objective-reached-day = ''">
+            <fx-setvalue ref="instance('city')/objective-reached-day" value="$day"></fx-setvalue>
+            <fx-setvalue ref="instance('ui')/feedback"
+                         value="concat('Goal reached on day ', $day, ': ', $required,
+                                       ' days in a row with enough inhabitants, happy residents and a positive balance. Keep building: the city is yours.')"></fx-setvalue>
+        </fx-action>
+    </fx-action>
+
     <header class="city-header">
         <h1>Tiny City</h1>
         <dl class="stats" aria-label="City statistics">
             <div><dt>Day</dt><dd class="stat-day">{instance('city')/day}</dd></div>
-            <div><dt>Treasury</dt><dd class="stat-treasury">€{format-number(number(instance('city')/treasury), '#,##0')}</dd></div>
+            <div><dt>Treasury</dt><dd class="stat-treasury" data-sign="{if (number(instance('city')/treasury) lt 0) then 'negative' else 'positive'}">{if (number(instance('city')/treasury) lt 0) then '−' else ''}€{format-number(abs(number(instance('city')/treasury)), '#,##0')}</dd></div>
             <div><dt>Population</dt><dd class="stat-population">{instance('city')/population}</dd></div>
             <div><dt>Happiness</dt><dd class="stat-happiness">{instance('stats')/happiness}</dd></div>
             <div><dt>Daily balance</dt><dd class="stat-balance" data-sign="{if (number(instance('stats')/balance) lt 0) then 'negative' else 'positive'}">{if (number(instance('stats')/balance) lt 0) then '−' else ''}€{format-number(abs(number(instance('stats')/balance)), '#,##0')}</dd></div>
         </dl>
         <div class="controls">
+            <fx-trigger class="next-day">
+                <button type="button">Next day</button>
+                <fx-call action="next-day"></fx-call>
+            </fx-trigger>
             <fx-trigger class="reset">
                 <button type="button">Reset city</button>
-                <fx-confirm message="Reset Tiny City to the initial scenario? All buildings and money will be lost.">
+                <fx-confirm message="Reset Tiny City to the initial scenario? All buildings, money and history will be lost.">
                     <fx-reset instance="city"></fx-reset>
+                    <fx-reset instance="history"></fx-reset>
                     <fx-reset instance="ui"></fx-reset>
                     <fx-setvalue ref="instance('ui')/feedback" value="'The city was reset to the initial scenario.'"></fx-setvalue>
                 </fx-confirm>
@@ -318,6 +422,7 @@
     <p class="feedback" role="status" aria-live="polite">{instance('ui')/feedback}</p>
 
     <main class="layout">
+        <div class="column-left">
         <section class="palette-panel" aria-labelledby="palette-title">
             <h2 id="palette-title">Tools</h2>
             <div class="tools">
@@ -364,6 +469,21 @@
             </fx-repeat>
         </section>
 
+        <!-- the goal (catalogue <objective>), judged after every day on the post-turn values -->
+        <section class="goal" aria-labelledby="goal-title">
+            <h2 id="goal-title">Goal</h2>
+            <p class="goal-text">Reach {instance('catalog')/objective/@population} inhabitants, happiness of at least {instance('catalog')/objective/@happiness} and a daily balance of at least €{instance('catalog')/objective/@balance}, for {instance('catalog')/objective/@days} days in a row.</p>
+            <dl class="stat-list goal-progress">
+                <div><dt>Inhabitants</dt><dd class="goal-population">{instance('city')/population} / {instance('catalog')/objective/@population} <span class="goal-mark">{if (number(instance('city')/population) ge number(instance('catalog')/objective/@population)) then 'met' else 'not yet'}</span></dd></div>
+                <div><dt>Happiness</dt><dd class="goal-happiness">{instance('stats')/happiness} / {instance('catalog')/objective/@happiness} <span class="goal-mark">{if (number(instance('stats')/happiness) ge number(instance('catalog')/objective/@happiness)) then 'met' else 'not yet'}</span></dd></div>
+                <div><dt>Daily balance</dt><dd class="goal-balance">{if (number(instance('stats')/balance) lt 0) then concat('−€', format-number(-number(instance('stats')/balance), '#,##0')) else concat('€', format-number(number(instance('stats')/balance), '#,##0'))} <span class="goal-mark">{if (number(instance('stats')/balance) ge number(instance('catalog')/objective/@balance)) then 'met' else 'not yet'}</span></dd></div>
+                <div><dt>Days in a row</dt><dd class="goal-streak">{instance('city')/success-streak} / {instance('catalog')/objective/@days}</dd></div>
+            </dl>
+            <p class="goal-reached {if (instance('city')/objective-reached-day = '') then 'is-hidden' else ''}">Goal reached on day {instance('city')/objective-reached-day}. Keep building as long as you like.</p>
+        </section>
+        </div>
+
+        <div class="column-center">
         <section class="map-panel" aria-labelledby="map-title">
             <h2 id="map-title" class="visually-hidden">Map</h2>
             <div class="map-frame" style="--map-width: {instance('city')/map/@width}">
@@ -383,6 +503,31 @@
                 </fx-repeat>
             </div>
         </section>
+
+        <!-- the completed day: committed history, separate from the projected next day -->
+        <section class="day-report" aria-labelledby="day-report-title">
+            <h2 id="day-report-title">Last completed day</h2>
+            <p class="report-empty {if (exists(instance('history')/report)) then 'is-hidden' else ''}">No day completed yet. Build, then press Next day.</p>
+            <fx-group ref="instance('history')/report[last()]">
+                <dl class="stat-list report">
+                    <div><dt>Day</dt><dd class="report-day">{@day}</dd></div>
+                    <div><dt>Income</dt><dd class="report-income">€{format-number(number(@income), '#,##0')}</dd></div>
+                    <div><dt>Maintenance</dt><dd class="report-expenses">€{format-number(number(@expenses), '#,##0')}</dd></div>
+                    <div><dt>Balance</dt><dd class="report-balance">{if (number(@balance) lt 0) then concat('−€', format-number(-number(@balance), '#,##0')) else concat('€', format-number(number(@balance), '#,##0'))}</dd></div>
+                    <div><dt>Happiness</dt><dd class="report-happiness">{@happiness}</dd></div>
+                    <div><dt>Migration (target {@target})</dt><dd class="report-migration">{if (number(@migration) gt 0) then concat('+', @migration) else if (number(@migration) lt 0) then concat('−', -number(@migration)) else '0'}</dd></div>
+                    <div><dt>Inhabitants</dt><dd class="report-population">{@population}</dd></div>
+                    <div><dt>Treasury</dt><dd class="report-treasury">{if (number(@treasury) lt 0) then concat('−€', format-number(-number(@treasury), '#,##0')) else concat('€', format-number(number(@treasury), '#,##0'))}</dd></div>
+                </dl>
+            </fx-group>
+            <h3 class="{if (exists(instance('history')/report)) then '' else 'is-hidden'}">Recent days</h3>
+            <fx-repeat id="history" class="history" ref="instance('history')/report[position() gt last() - 7]">
+                <template>
+                    <p class="history-row">Day {@day}: balance {if (number(@balance) lt 0) then concat('−€', format-number(-number(@balance), '#,##0')) else concat('€', format-number(number(@balance), '#,##0'))}, {if (number(@migration) gt 0) then concat('+', @migration) else if (number(@migration) lt 0) then concat('−', -number(@migration)) else '0'} residents, {@population} inhabitants, treasury {if (number(@treasury) lt 0) then concat('−€', format-number(-number(@treasury), '#,##0')) else concat('€', format-number(number(@treasury), '#,##0'))}</p>
+                </template>
+            </fx-repeat>
+        </section>
+        </div>
 
         <section class="inspector" aria-labelledby="inspector-title">
             <h2 id="inspector-title">Selected tile</h2>
@@ -414,10 +559,11 @@
                     </div>
                     <div>
                         <dt>Parks nearby</dt>
-                        <dd class="local-parks">+{let $t := . return
+                        <dd class="local-parks">{let $t := ., $sum := 
                             sum(for $b in instance('catalog')/building[@amenity castable as xs:integer][@amenity-radius castable as xs:integer],
                                     $s in instance('city')/map/tile[@type = $b/@type][abs(@x - $t/@x) + abs(@y - $t/@y) le xs:integer($b/@amenity-radius)]
-                                return xs:integer($b/@amenity))}</dd>
+                                return xs:integer($b/@amenity))
+                            return if ($sum gt 0) then concat('+', $sum) else '0'}</dd>
                     </div>
                     <div>
                         <dt>Pollution</dt>
@@ -452,8 +598,9 @@
                 <li class="warning-road {if (number(instance('stats')/unconnected-buildings) gt 0) then '' else 'is-hidden'}">{instance('stats')/unconnected-buildings} {if (number(instance('stats')/unconnected-buildings) = 1) then 'building has no road next to it and does' else 'buildings have no road next to them and do'} not operate.</li>
                 <li class="warning-energy {if (number(instance('stats')/energy-coverage) lt 1) then '' else 'is-hidden'}">Energy shortage: {instance('stats')/energy-supply} of {instance('stats')/energy-demand} units supplied.</li>
                 <li class="warning-water {if (number(instance('stats')/water-coverage) lt 1) then '' else 'is-hidden'}">Water shortage: {instance('stats')/water-supply} of {instance('stats')/water-demand} units supplied.</li>
+                <li class="warning-jobs {if (number(instance('stats')/unemployment) gt 0) then '' else 'is-hidden'}">Not enough jobs: {instance('stats')/unemployment} of {instance('stats')/workforce} workers have no job.</li>
                 <li class="warning-overcrowding {if (number(instance('stats')/overcrowding) gt 0) then '' else 'is-hidden'}">Overcrowded: {instance('stats')/overcrowding} more {if (number(instance('stats')/overcrowding) = 1) then 'resident' else 'residents'} than usable homes.</li>
-                <li class="warning-none {if (number(instance('stats')/unconnected-buildings) = 0 and number(instance('stats')/energy-coverage) ge 1 and number(instance('stats')/water-coverage) ge 1 and number(instance('stats')/overcrowding) = 0) then '' else 'is-hidden'}">No infrastructure problems.</li>
+                <li class="warning-none {if (number(instance('stats')/unconnected-buildings) = 0 and number(instance('stats')/energy-coverage) ge 1 and number(instance('stats')/water-coverage) ge 1 and number(instance('stats')/overcrowding) = 0 and number(instance('stats')/unemployment) = 0) then '' else 'is-hidden'}">No problems.</li>
             </ul>
             <h3>Happiness</h3>
             <dl class="stat-list">
@@ -483,10 +630,12 @@
                 <div><dt>Water supply / demand</dt><dd class="stat-water">{instance('stats')/water-supply} / {instance('stats')/water-demand}</dd></div>
                 <div><dt>Water coverage</dt><dd class="stat-water-coverage">{round(number(instance('stats')/water-coverage) * 100)}%</dd></div>
             </dl>
-            <h3>Projected day</h3>
+            <h3>Projected next day</h3>
             <dl class="stat-list">
                 <div><dt>Income</dt><dd class="stat-income">€{format-number(number(instance('stats')/income), '#,##0')}</dd></div>
                 <div><dt>Expenses (maintenance)</dt><dd class="stat-expenses">€{format-number(number(instance('stats')/expenses), '#,##0')}</dd></div>
+                <div><dt>Target population</dt><dd class="stat-target-population">{instance('stats')/target-population}</dd></div>
+                <div><dt>Expected migration</dt><dd class="stat-projected-migration">{let $m := number(instance('stats')/projected-migration) return if ($m gt 0) then concat('+', $m) else if ($m lt 0) then concat('−', -$m) else '0'}</dd></div>
                 <div><dt>Balance</dt><dd class="stat-projected-balance">{if (number(instance('stats')/balance) lt 0) then '−' else ''}€{format-number(abs(number(instance('stats')/balance)), '#,##0')}</dd></div>
             </dl>
         </section>

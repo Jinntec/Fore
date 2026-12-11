@@ -41,4 +41,9 @@
   <!-- infrastructure warnings (Phase 3) -->
   <unconnected-buildings>0</unconnected-buildings>
   <overcrowding>0</overcrowding>
+  <!-- time and economy (Phase 4): what the next day would do, and the objective on current values -->
+  <target-population>0</target-population>
+  <projected-migration>0</projected-migration>
+  <unemployment>0</unemployment>
+  <objective-met>0</objective-met>
 </statistics>

@@ -9,11 +9,17 @@
   <happiness>: happiness = round(clamp(base + employment-weight x employment coverage
     + energy-weight x energy coverage + water-weight x water coverage + city amenity, 0, 100));
     a house's local amenity is clamped to amenity-min..amenity-max, tile pollution to 0..pollution-max.
+  <simulation>: daily rules of Next Day. The population moves toward
+    floor(effective housing x happiness / 100) by at most migration-limit residents per day.
+  <objective>: the goal. Met after a day when population >= population, happiness >= happiness and
+    the projected daily balance >= balance, on `days` consecutive days.
 -->
 <catalog version="1">
   <economy workforce-share="0.6" income-per-resident="3" income-per-employee="4"/>
   <happiness base="40" employment-weight="25" energy-weight="20" water-weight="15"
              amenity-min="-40" amenity-max="20" pollution-max="100"/>
+  <simulation migration-limit="10"/>
+  <objective population="100" happiness="75" balance="0" days="5"/>
   <building type="grass" label="Grass" purchasable="false"
             description="Empty land, ready to build on."
             cost="0" maintenance="0" housing="0" jobs="0"

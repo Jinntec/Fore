@@ -2,26 +2,248 @@
 
 | Phase | Status |
 |---|---|
-| 3 — neighbourhoods and happiness | **complete, awaiting maintainer review** |
+| 4 — time and economy | **complete, awaiting maintainer review** |
+| 3 — neighbourhoods and happiness | approved |
 | 2 — reactive statistics | approved |
 | 1 — interactive map | approved |
 | 0 — capability audit | approved |
 
-**Base:** branch `tiny-city` = `dev` `4e600787` + Tiny City + **merge of `model-changesets` `a64cc40f`** (maintainer decision, to work on the latest model). See [Merge of model-changesets](#merge-of-model-changesets) under Phase 2.
+**Base:** branch `tiny-city` = `dev` `4e600787` + Tiny City + **merge of `model-changesets` `a64cc40f`** (see [Merge of model-changesets](#merge-of-model-changesets) under Phase 2). Phase 3 was committed as `a4ec1f3e`. **Phase 4 is uncommitted.**
+
+**Accepted decisions** for all phases are recorded in [TINY-CITY.md, Accepted decisions](TINY-CITY.md#accepted-decisions).
 
 Open items carried forward:
 
-- The questions at the end of Phase 3. The Phase 2 questions were not answered individually; Phase 3 keeps those choices.
+- The questions at the end of Phase 4.
 - Undo stays disabled until instance-level undo exclusion is resolved (FORE-ISSUES #6).
 - Skip navigation and an SVG sprite investigation are planned for Phase 5.
-- Fore defects are tracked in [FORE-ISSUES.md](FORE-ISSUES.md), with file-ready texts in [issues/](issues/README.md).
+- Fore defects are tracked in [FORE-ISSUES.md](FORE-ISSUES.md), with file-ready texts in [issues/](issues/README.md). Enhancement ideas (structured reactive values, binding-level profiling) are recorded there too.
+
+## Phase 4 — time and economy
+
+| | |
+|---|---|
+| Authorized phase | Phase 4 only (Phase 3 approved) |
+| Status | **Complete, stopped for maintainer review** |
+| Checkout | branch `tiny-city` at `a4ec1f3e` plus uncommitted Phase 4 changes; nothing committed or pushed |
+| Fore core changes | none |
+| Application JavaScript | **0 lines** |
+| Explicit update actions | **one `<fx-update/>` in Next Day**: required and measured, see below |
+| Undo | still disabled |
+
+### Maintainer decisions applied (from the Phase 3 review)
+
+- **`road-access`** is approved as a shared derived string index. Structured reactive values (maps and arrays) are recorded as a possible Fore enhancement in FORE-ISSUES.md.
+- **The happiness constants** stay in the catalogue.
+- **Residential buildings** are those with housing > 0. Disconnected ones count in the amenity mean.
+- **Happiness** is pre-rounded to six decimals. This is documented in TINY-CITY.md, and the regression test is kept.
+- **The Phase 2 decisions** are now recorded explicitly: in TINY-CITY.md (Accepted decisions and the rule text) and in the Phase 2 section below.
+- **The Phase 3 performance measurements** are kept for Phase 10 (IMPLEMENTATION.md). There is no core optimisation.
+- **Binding-level profiling** is recorded as a Fore DevTools idea (FORE-ISSUES.md, IMPLEMENTATION.md Phase 9).
+
+### Data
+
+| File | Change |
+|---|---|
+| `data/catalog.xml` | `<simulation migration-limit="10"/>`; `<objective population="100" happiness="75" balance="0" days="5"/>` |
+| `data/new-city.xml` | `<objective-reached-day/>` added; `<last-day/>` removed, because the last entry of `history` is the completed day |
+| `data/history.xml` | **new** authoritative instance `history`: `<report>` elements, oldest first |
+| `data/templates.xml` | **new** read-only instance `templates`: the `<report>` template for `fx-insert` |
+| `data/statistics.xml` | new derived nodes `target-population`, `projected-migration`, `unemployment`, `objective-met` |
+
+A report carries:
+
+- `day`;
+- the pre-turn `income`, `expenses`, `balance`, `happiness`, `effective-housing` and `target`;
+- `population-before`, `migration`, and the resulting `population` and `treasury`;
+- the post-turn `objective-met` and `streak`.
+
+All values are integers.
+
+### Next Day (`<fx-action id="next-day">`, one outermost action, run by the *Next day* button through `fx-call`)
+
+1. **Snapshot.** Twelve `fx-var`s cast to `xs:integer` before anything is written: day, treasury, population, income, expenses, happiness, effective housing, target, migration, plus the derived balance, new treasury and new population. Casting makes them atomic values, not node references.
+2. **Commit once.**
+   - `treasury := treasury + income − expenses`, `population := population + migration`, `day := day + 1`.
+   - `fx-insert` appends a copy of the template to `history`, and 11 `fx-setvalue`s fill its attributes from the snapshot.
+3. **`<fx-update/>`.**
+4. **Judge the objective on post-turn values.**
+   - `objective-met` is read after the update, and the streak is set to `streak + 1` or 0.
+   - The report's `objective-met` and `streak` are set.
+   - The feedback reports the day.
+5. **First success.** If the streak reaches the objective's days and `objective-reached-day` is empty: record the day and announce the goal in the live region. Play continues; later days are reported normally.
+
+**Migration**, in the derived node `projected-migration`, so that the panel shows what Next Day will do:
+
+`max((min((target − population, limit)), −limit, −population))`
+
+with `target = (effective-housing × happiness) idiv 100`, all in integers.
+
+**Objective**, in the derived node `objective-met`: population ≥ goal, happiness ≥ goal and projected balance ≥ goal. The goal values come from the catalogue. Next Day reads the node only after `fx-update`, so the goal is judged on the post-turn values.
+
+**Why the one `<fx-update/>` (requirement 20), verified on the merged model:**
+
+| | `workforce` read in the same action after setting the population to 50 |
+|---|---|
+| no `fx-update` | **0**, the pre-turn value: stale |
+| with `<fx-update/>` before the read | **30**: fresh |
+
+The probe used the demo's own model.
+
+- **Cost of the extra update:** one rebuild and recalculation, `updateModelCount` 2 instead of 1.
+- **Measured Next Day, click until feedback:**
+  - 0.32–0.41 s in the route city (11 houses, 6 shops, 100 inhabitants);
+  - 0.34–0.41 s in the crowded city (56 houses, 300 inhabitants).
+
+  That is about the cost of one construction (0.29–0.36 s). There are no other explicit updates.
+
+### Interface
+
+- **Header:** a *Next day* button. Treasury and balance show a sign ("−€8") and turn red when negative.
+- **Goal panel (left column):**
+  - the objective text, built from the catalogue;
+  - inhabitants, happiness and daily balance against their goals, each marked "met" or "not yet";
+  - days in a row, n / 5;
+  - "Goal reached on day N. Keep building…" once reached.
+- **Last completed day (under the map):**
+  - the committed report: day, income, maintenance, balance, happiness, migration with its target, inhabitants and treasury;
+  - *Recent days*, the last 7 reports.
+
+  It is kept apart from *Projected next day* in the statistics panel, which now also shows the target population and the expected migration.
+- **Warnings:** *Not enough jobs: N of M workers have no job.* It is never shown for an empty city.
+- **Feedback** (live region): "Day N completed: income €…, maintenance €…, balance …. N residents moved in/out." or "Nobody moved."; on first success, "Goal reached on day N: 5 days in a row …".
+- **Reset** also resets `history`. The confirmation text says that the history is lost too.
+
+### Playability: a legal route from €10,000 to victory
+
+**Method:**
+
+- I wrote an independent JavaScript simulation of TINY-CITY.md's rules (a throwaway in the scratchpad, not part of the demo) and used it to search build orders. Builds come from a fixed queue: each day, before pressing Next day, the next items are built if the treasury can pay for them.
+- The chosen route is **replayed with real clicks** in Cypress ("can be won from €10,000 with legal moves only"). All 17 daily reports of the app equal the simulator's numbers. Two independent implementations therefore agree.
+
+**Route B:**
+
+- **Day 1:**
+  - solar farm (12, 12) and water tower (11, 12);
+  - road on row 6, columns 1–11;
+  - houses on row 5, columns 1–11;
+  - shops at (1, 7) and (2, 7).
+
+  €9,750 spent, €250 left.
+- **Later:** one more shop on row 7 on days 10, 13, 15 and 17, at columns 3, 4, 5 and 6.
+
+| Day | Income | Maintenance | Balance | Migration | Inhabitants | Treasury | Happiness (pre) | Happiness (post) | Streak |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | 0 | 100 | −100 | +10 | 10 | 150 | 100 | 100 | 0 |
+| 2 | 54 | 100 | −46 | +10 | 20 | 104 | 100 | 100 | 0 |
+| 3 | 108 | 100 | 8 | +10 | 30 | 112 | 100 | 100 | 0 |
+| 4 | 162 | 100 | 62 | +10 | 40 | 174 | 100 | 96 | 0 |
+| 5 | 200 | 100 | 100 | +10 | 50 | 274 | 96 | 92 | 0 |
+| 6 | 230 | 100 | 130 | +10 | 60 | 404 | 92 | 89 | 0 |
+| 7 | 260 | 100 | 160 | +10 | 70 | 564 | 89 | 87 | 0 |
+| 8 | 290 | 100 | 190 | +10 | 80 | 754 | 87 | 85 | 0 |
+| 9 | 320 | 100 | 220 | +10 | 90 | 974 | 85 | 84 | 0 |
+| 10 | 390 | 108 | 282 | +7 | 97 | 456 | 89 | 88 | 0 |
+| 11 | 411 | 108 | 303 | −1 | 96 | 759 | 88 | 88 | 0 |
+| 12 | 408 | 108 | 300 | 0 | 96 | 1,059 | 88 | 88 | 0 |
+| 13 | 448 | 116 | 332 | +6 | 102 | 591 | 93 | 91 | 1 |
+| 14 | 466 | 116 | 350 | −2 | 100 | 941 | 91 | 92 | 2 |
+| 15 | 500 | 124 | 376 | +5 | 105 | 517 | 96 | 95 | 3 |
+| 16 | 515 | 124 | 391 | −1 | 104 | 908 | 95 | 95 | 4 |
+| 17 | 552 | 132 | 420 | +4 | 108 | 528 | 99 | 98 | **5: goal reached on day 17** |
+
+The treasury in the table is after the day's builds and the day's balance.
+
+**Balancing observations.** No rule was changed.
+
+- **The objective is reachable in 17 days** with an ordinary layout. Other queues reached it on days 16–19. One of them (10 houses, 6 shops) dipped to −€150 on the way and still won on day 19.
+- **Jobs are the binding constraint, not money.** A city of houses alone loses residents: without jobs employment coverage is 0, happiness 75, and the target is 75 % of the homes. From about 40 inhabitants on, every shop raises the target noticeably.
+- **The margin around 100 inhabitants is thin.** The population oscillates by a few residents around its target (−1, −2 on days 11, 14 and 16), because happiness depends on employment coverage, which falls as the population grows. Route B stays ≥ 100 from day 13. With exactly 10 houses (eh = 100), 100 inhabitants require happiness 100.
+- **Parks and factories are never needed.** A factory's pollution (−20 within 3) makes it unattractive next to housing, and 6 shops supply the 60 jobs. *Possible adjustments, not applied:* fewer jobs per shop, or a cheaper or less polluting factory, would give the factory a role.
+- **The first days are tight** (€104 minimum on route B). Building more on day 1 leads to a negative treasury, which blocks construction until income recovers. There is no lockout.
+
+### Tests
+
+**New unit tests, `test/tiny-city-time.test.js` (15).** They run the page's own `next-day` and `apply-tool` actions. The harness `test/tiny-city-model.js` now also loads the page's named top-level actions.
+
+| Required test | Test |
+|---|---|
+| Empty city advancing one day | "advances an empty city by one day …" (day 2, €10,000, 0 inhabitants, the exact report) |
+| Pre-turn income and maintenance | "settles the first day of a supplied house: maintenance 24, no income, 10 arrivals" |
+| New arrivals don't earn income | "does not let new arrivals earn income on the day they arrive" (0, then 3 × 10 + 4 × 6 = 54) |
+| Positive and negative migration | "moves residents out when the target falls …" (+10, −3) |
+| Migration limit and exact target | "moves exactly to the target …" (limit 50: exactly 30; limit 4: −4 toward the target 22) |
+| Population nonnegative | "never makes the population negative" (5 → 0, then 0) |
+| Overcrowding after demolition, gradual emigration | "empties an overcrowded city gradually" (30 → 20 → 10 → 10, targets 8, 9, 10) |
+| Catalogue simulation parameters | migration limit, income per resident; goal parameters in the objective tests |
+| Negative treasury, time goes on | "lets the treasury go negative …" (−€8; paid construction refused; demolition and days continue) |
+| Daily reports and history order | "keeps the reports in order and every figure an integer" (chained treasury and population) |
+| Reset | "resets the city, the goal and the history …" |
+| Streak: increments, resets, threshold, continued play | "judges the goal on post-turn values, counts the streak, resets it and records the first win" |
+| Post-turn, not stale pre-turn | the same test (met only through the arrivals) and "uses the post-turn happiness, not the pre-turn one" |
+| Recalculation never advances time | "never advances time, changes the city or writes history while only recalculating" |
+| Insufficient-jobs warning | "warns about missing jobs only when there are workers without one" |
+
+**New Cypress tests, Phase 4 block (5):**
+
+- empty city and report display;
+- a house's first days, the jobs warning and the history list;
+- negative treasury over 20 days, with a refused construction and the sign display;
+- reset clearing history and goal;
+- the **playability route**, ending in victory on day 17, one more construction and day 18 in sandbox play.
+
+**Changes to earlier tests:**
+
+- the statistics test counts 28 binds and lists the 4 new nodes in the empty-city values;
+- the harness loads the page's top-level actions.
+
+**Results (2026-12-11, merged branch):**
+
+| Command | Result |
+|---|---|
+| `npx vitest run test/tiny-city` (5 files) | **60 passed**, 4 expected fail (#1–#4) |
+| `npm test` | 146 files passed (1 skipped); **1389 passed**, 4 expected fail, 26 skipped, 0 failed |
+| `npm run test:model` | 14 files, **109 passed** |
+| `npx cypress run --spec cypress/e2e/tiny-city.cy.ts` | **27 passing** (Phase 1: 13, Phase 2: 5, Phase 3: 4, Phase 4: 5); no console errors |
+
+**Not a Tiny City failure:** one earlier full `npm test` run failed `test/model-recalculation.test.js` ("is noted for updateModel() …", `rebuildMs > 0` measured as 0). The branch test is timing-dependent. It passed in three isolated runs and in the following full run, which is the one reported above. It is recorded in FORE-ISSUES.md.
+
+### Deviations and design notes
+
+1. **There is no `<last-day>` in `city`.** The completed day is the last `history` report, so there is a single source.
+2. **The `templates` instance** holds the report template for `fx-insert`, keeping templates out of authoritative data.
+3. **`objective-met` and `projected-migration` are derived nodes.** The same definition drives the goal panel, the projection and Next Day. Next Day reads them as snapshots: before the commit for migration, after `fx-update` for the objective.
+4. **The report also stores pre-turn happiness, effective housing and target** (more than the minimum listed in the spec), so that migration can be explained.
+5. **"Announce success when first reached":** the day is recorded in `objective-reached-day` and announced once. A later streak of 5 is not announced again.
+6. **Recent days lists the last 7 reports.** All reports are kept in `history`; the chart belongs to Phase 7.
+
+### Questions for the maintainer
+
+1. **Balancing:** factories and parks are not needed to win. Keep v0.1 as is, or try one of the proposed adjustments in a later phase (reported separately)?
+2. **The goal announcement** comes only once (first success). Should a later return to a 5-day streak be acknowledged?
+3. **Recent days** shows 7 reports. Fine for v0.1?
+4. **Undo (Phase 6):** should Next Day be undoable? The spec asks to decide; the `history` instance would then need to be part of the undo snapshot.
+
+### Next recommended phase
+
+Phase 5, visual polish and release candidate:
+
+- original SVG assets (with an investigation of SVG sprites);
+- responsive layout;
+- skip navigation;
+- help;
+- demo integration (`doc/demos.html` with `class="updated"`).
+
+Do not start it until it is authorized.
+
+---
 
 ## Phase 3 — neighbourhoods and happiness
 
 | | |
 |---|---|
 | Authorized phase | Phase 3 only (Phase 2 approved) |
-| Status | **Complete, stopped for maintainer review** |
+| Status | **Complete — approved by the maintainer** (decisions recorded in TINY-CITY.md and under Phase 4) |
 | Checkout | branch `tiny-city` (`dev` + `model-changesets` merge); nothing committed or pushed in this phase |
 | Fore core changes | none |
 | Application JavaScript | **0 lines** |
@@ -209,6 +431,16 @@ Phase 4, time and economy:
 - Undo still disabled.
 
 **Also done during this phase, at the maintainer's request:** every Fore finding was checked against the unmerged `model-changesets` branch (`a64cc40f`); see [FORE-ISSUES.md, Relation to model-changesets](FORE-ISSUES.md#relation-to-model-changesets).
+
+**Maintainer decisions** (approved with Phase 2, recorded explicitly at the maintainer's request in Phase 4):
+
+- the separate derived `stats` instance;
+- the economy constants in the catalogue;
+- `connects="true"` for road connectivity;
+- the exact integer form of the effective-capacity formula;
+- `utility-coverage` kept as a display value.
+
+The approved rule text is in TINY-CITY.md.
 
 ### How to run
 

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Tiny City: committed daily reports, oldest first. Authoritative: written only by Next Day, one
+  <report> per completed day (see templates.xml), cleared by reset. Never derived or recalculated.
+-->
+<history/>

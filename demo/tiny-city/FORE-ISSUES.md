@@ -293,6 +293,21 @@ It is declared as a property in `src/actions/abstract-action.js:83-86` and never
 - `test/tiny-city-statistics.test.js` passes there unchanged (15 tests).
 - #1–#4 remain candidates for separate issues.
 
+## Possible future enhancements (not defects)
+
+Recorded by maintainer decision (Phase 3 review); not implemented.
+
+- **Structured reactive XPath values.**
+  - Calculated values are strings in instance nodes. Tiny City had to encode the tiles with road access as a `' x,y '` key string (`stats/road-access`), and it rebuilds the per-source effect arrays inside the one calculate that uses them.
+  - Calculated maps or arrays (XPath 3.1), held by the model and readable by other calculates with dependency tracking, would make such derived indexes first-class.
+- **Binding-level performance profiling in Fore DevTools.**
+  - Phase 3 had to find a 2.8 s recalculation by re-evaluating every bind expression outside Fore, with fontoxpath directly. The two culprits were per-tile road scans inside predicates.
+  - A per-bind time and evaluation count in the debugger (`debugInfo.lastCycle` has only totals) would show this directly.
+
+## Observed in the model-changesets test suite (not Tiny City)
+
+- **`test/model-recalculation.test.js:251` is timing-dependent.** It asserts `rebuildMs > 0`, which failed once in a full `npm test` run on `tiny-city` (2026-12-11, "expected +0 to be above +0"). It passed in 3 isolated runs and in the next full run. A fast rebuild can measure 0 ms at the timer's resolution.
+
 ## Corrected Phase 0 assumption (not an issue)
 
 Phase 0 expected two tab stops per tile, because every `fx-repeatitem` has `tabindex="0"`. **Verified in Chrome (Playwright and Cypress):** the repeat item's shadow root uses `delegatesFocus`, so the item itself is not a sequential focus stop. Tab goes straight to the button inside, giving one stop per tile. Other browsers were not tested.
