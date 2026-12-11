@@ -85,6 +85,28 @@ Open items carried forward:
 - The grass is one tile repeated; variation would need a catalogue concept (variants), so it was left out.
 - Contextual warnings (Phase 4.5 decision 5) are planned, not implemented.
 
+### Screenshots
+
+`review/phase-5/` holds five screenshots (empty city, developed city with connected roads, parks and a factory, city with infrastructure problems, and the 390 px mobile layout; see its README).
+
+### Technical debt
+
+| Item | Why it is debt | Plan |
+|---|---|---|
+| `.tile[aria-label$='no road access']::after` in `tiny-city.css` | The badge is driven by the **words** of the accessible name. Human-readable accessibility text must not decide visual state: a translated name would silently remove the badge. It was chosen to avoid a second per-tile expression (about 40 ms per action, see Decision 1). | Retained temporarily by maintainer decision. Replace with a language-independent state attribute once the per-tile cost is addressed (Phase 10), or when internationalization starts. |
+
+### Performance measurements kept for Phase 10
+
+Placing a park in a 12 × 12 city with 24 buildings, click until the feedback is shown, single runs on one machine (Chromium, dev server):
+
+| Implementation | Per action |
+|---|---|
+| Phases 1–4 markup (CSS type mapping) | about 300 ms |
+| Phase 5, naive connected roads (map scan per tile) | about 530 ms |
+| Phase 5, shared derived road index `stats/road-tiles` (shipped) | about 385 ms |
+
+**Investigation target for Phase 10:** ordinary building placement below 100 ms. It is a target to investigate, not an acceptance criterion. Adding or removing a road should change the graphics of at most five tiles, yet the shared index can invalidate every expression that reads it. The use case is recorded in FORE-ISSUES.md (*Possible future enhancements*).
+
 ### Questions for the maintainer
 
 1. Is the visual direction (flat top-down sprites, warm paper palette, terracotta accent) the right look for the flagship, or should another style be explored?

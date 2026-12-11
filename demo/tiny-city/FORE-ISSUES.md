@@ -223,7 +223,9 @@ It is declared as a property in `src/actions/abstract-action.js:83-86` and never
 
 **Expected hazard:** an `<img>` in a repeat template exists in the document as soon as the template is cloned, with its literal `src="{…}"`. The browser would request that URL before Fore evaluates the expression. This was **not verified by execution**; Tiny City avoided the pattern.
 
-**What the demo does instead:** tiles carry `data-type="{@type}"`, and `tiny-city.css` maps types to graphics. An unevaluated attribute value simply matches no rule. Asset references therefore live in CSS, not in the catalogue (see PROGRESS.md, deviations).
+**What the demo did in Phases 1–4:** tiles carried `data-type="{@type}"`, and `tiny-city.css` mapped types to graphics. An unevaluated attribute value simply matches no rule.
+
+**Phase 5 update (verified for one case):** an SVG `<use href="assets/tiles.svg#{…}">` in a repeat template is safe, because the unevaluated and the evaluated `href` name the same file; only the fragment differs, and a fragment is never sent. The network log of the Phase 5 Cypress test shows no request other than the page's own files and `tiles.svg`, and no failed request. The hazard for `<img src="{…}">` itself remains **unverified by execution**. See PATTERNS.md.
 
 ---
 
@@ -300,6 +302,11 @@ Recorded by maintainer decision (Phase 3 review); not implemented.
 - **Structured reactive XPath values.**
   - Calculated values are strings in instance nodes. Tiny City had to encode the tiles with road access as a `' x,y '` key string (`stats/road-access`), and it rebuilds the per-source effect arrays inside the one calculate that uses them.
   - Calculated maps or arrays (XPath 3.1), held by the model and readable by other calculates with dependency tracking, would make such derived indexes first-class.
+- **Local UI updates from shared derived values** (Phase 5 use case, Phase 5 review).
+  - Connected roads need the road tiles around each tile. A per-tile map scan made every action 230 ms slower (about 300 to 530 ms). One shared derived key list (`stats/road-tiles`) brought it to about 385 ms.
+  - Adding or removing a road should affect the graphics of **at most five tiles** (itself and its four neighbours). The shared index changes as one value, so every expression that reads it is invalidated, not five.
+  - The open question for Fore is how to get local updates when many expressions depend on one shared derived value. Candidates: structured reactive values (a calculated map or array whose entries are tracked separately), finer-grained dependency tracking, binding-level profiling, template-expression invalidation analysis, and measuring XPath evaluation separately from dependency tracking and DOM updates.
+  - Target to investigate in Phase 10: ordinary building placement below 100 ms. Not a current acceptance criterion; no Fore core change is proposed in this phase.
 - **Binding-level performance profiling in Fore DevTools.**
   - Phase 3 had to find a 2.8 s recalculation by re-evaluating every bind expression outside Fore, with fontoxpath directly. The two culprits were per-tile road scans inside predicates.
   - A per-bind time and evaluation count in the debugger (`debugInfo.lastCycle` has only totals) would show this directly.

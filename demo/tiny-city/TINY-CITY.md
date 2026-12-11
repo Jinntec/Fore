@@ -106,6 +106,14 @@ Use current Fore conventions, not assumed historical APIs. Prefer native HTML/CS
 ## Definition of v0.1 done
 Playable from an empty map to the stated objective, with construction, demolition, reactive statistics, spatial effects, daily economy, migration, feedback and coherent graphics. Keyboard operation and reset work. Automated tests cover state transitions and visible updates. Undo and export/import are desired follow-up features, not blockers for the first playable release. All assumptions and JS exceptions are recorded.
 
+## Release acceptance criteria
+
+Beyond the tests listed per phase, a published release of v0.1 is accepted only after:
+
+- **Firefox and Safari** (current releases) have been used to play the demo from an empty map to the objective and to the reset dialog, with the Tiny City Cypress scenarios run or replayed by hand. The external SVG `<use>` sprites, the native `<dialog>`, `aria-label`-driven badges and the responsive layout are the features most likely to differ. Phase 5 was verified in Chromium only.
+- The footer links to the application source **at the revision that was released** (a tag or commit URL), not to the moving `dev` branch.
+- No console errors, no failed requests and no requests to other origins (checked by the Phase 5 Cypress test in Chromium; repeat by hand in the other browsers).
+
 ## Accepted decisions
 
 Decisions by the maintainer, by phase. They are reflected in the sections above.
@@ -160,7 +168,16 @@ Decisions by the maintainer, by phase. They are reflected in the sections above.
 - Regenerable raw results (`tools/balance/results/grid.json`, `rows.json`) are not tracked by Git.
 - **No new economic mechanics will be added to prevent soft locks.** Instead, *declarative contextual warnings* are planned for: missing infrastructure (houses without a power or water plant, buildings without a road), financial danger (a treasury that cannot pay the next days' maintenance) and reliably detectable unrecoverable situations (no income, no money to build the missing plant, nobody to move in). They are derived statistics shown in the existing warnings list, not new rules, and are scheduled after Phase 5. Reset stays the exit from a dead end.
 
-**Phase 5 (visual polish), implemented, awaiting review.** Original CC0 sprites in one SVG file drawn through `<use>`, named by the catalogue's `sprite` attribute; visually connected roads from the derived `stats/road-tiles`; a "no road" badge and accessible name; responsive layout (320 px to wide screens); skip links; a styled modal `<dialog>` for the reset (declarative `fx-show` and `fx-hide`); a how-to-play disclosure; a demo entry in `doc/demos.html`. No simulation mechanics and no application JavaScript were added.
+**Phase 5 review (provisionally approved, subject to visual review).**
+
+- External SVG sprites with catalogue-driven graphic selection; connected roads from 16 directional variants and the shared derived `road-tiles` index; native skip navigation, responsive layout and declarative dialog handling.
+- The visual direction stays: flat top-down sprites, warm paper palette, terracotta accents. No additional simulation mechanics.
+- The footer has separate links for the application source and the Fore documentation; released versions will link to the source revision (see *Release acceptance criteria*).
+- Firefox and Safari verification are release acceptance criteria.
+- The CSS rule `[aria-label$='no road access']` is **technical debt** (PROGRESS.md): human-readable accessibility text must not determine visual state, particularly with internationalization in mind. It stays for now.
+- Phase 5 measurements are preserved for Phase 10 (IMPLEMENTATION.md, FORE-ISSUES.md).
+
+**Phase 5 (visual polish), as implemented.** Original CC0 sprites in one SVG file drawn through `<use>`, named by the catalogue's `sprite` attribute; visually connected roads from the derived `stats/road-tiles`; a "no road" badge and accessible name; responsive layout (320 px to wide screens); skip links; a styled modal `<dialog>` for the reset (declarative `fx-show` and `fx-hide`); a how-to-play disclosure; a demo entry in `doc/demos.html`. No simulation mechanics and no application JavaScript were added.
 
 **Possible future Fore enhancements**, recorded and not implemented:
 

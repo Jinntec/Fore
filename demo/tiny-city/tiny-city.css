@@ -611,7 +611,7 @@ body {
   font-size: 0.9rem;
 }
 .goal-mark {
-  margin-left: 0.3rem;
+  display: block;
   font-size: 0.8rem;
   font-weight: 400;
   color: var(--tc-muted);
@@ -668,6 +668,14 @@ body {
 }
 .city-footer a {
   color: var(--tc-accent-strong);
+}
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
 }
 
 /* ---- preferences ------------------------------------------------------------------------------------ */
