@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Tiny City: transient interface state. Never part of the saved city. -->
+<ui>
+  <tool>inspect</tool>
+  <x/>
+  <y/>
+  <feedback/>
+</ui>

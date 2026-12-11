@@ -1,0 +1,293 @@
+/*
+  Tiny City - functional placeholder styles (Phase 1). Final visual design comes later.
+
+  Tile graphics are mapped from the building type here. They are not taken from the catalogue:
+  an <img src="{...}"> would request the literal, unevaluated URL as soon as the template is cloned
+  (see PROGRESS.md). An unresolved data-type="{@type}" simply matches no rule.
+*/
+:root {
+  --tc-cream: #f6f0e1;
+  --tc-ink: #2f3a40;
+  --tc-slate: #4d5f6b;
+  --tc-terracotta: #b8583a;
+  --tc-green: #8fae6b;
+  --tc-focus: #1d6fd6;
+}
+
+.tiny-city {
+  display: block;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 1rem;
+  color: var(--tc-ink);
+  font-family: system-ui, sans-serif;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.is-hidden {
+  display: none;
+}
+
+/* ---- header ---------------------------------------------------------------------------- */
+.city-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+  padding: 0.5rem 1rem;
+  background: var(--tc-cream);
+  border-radius: 0.5rem;
+}
+.city-header h1 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin: 0;
+}
+.stats div {
+  display: flex;
+  gap: 0.35rem;
+}
+.stats dt {
+  color: var(--tc-slate);
+}
+.stats dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.controls {
+  margin-left: auto;
+}
+
+.feedback {
+  min-height: 1.5em;
+  margin: 0.5rem 0;
+  padding: 0.25rem 1rem;
+  border-left: 4px solid var(--tc-terracotta);
+}
+
+/* ---- layout: palette | map | inspector; stacked on narrow screens ---------------------- */
+.layout {
+  display: grid;
+  grid-template-columns: 12rem minmax(0, 1fr) 16rem;
+  gap: 1rem;
+  align-items: start;
+}
+/* palette and map span both rows of the right column (inspector, statistics) */
+.palette-panel,
+.map-panel {
+  grid-row: span 2;
+}
+@media (max-width: 56rem) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .palette-panel,
+  .map-panel {
+    grid-row: auto;
+  }
+}
+.layout h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.1rem;
+}
+
+/* ---- buttons ----------------------------------------------------------------------------- */
+.tiny-city button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.tiny-city button:focus-visible {
+  outline: 3px solid var(--tc-focus);
+  outline-offset: 2px;
+}
+
+/* ---- tools and palette ------------------------------------------------------------------- */
+.tools,
+.palette {
+  display: grid;
+  gap: 0.35rem;
+}
+.palette {
+  margin-top: 0.35rem;
+}
+.tool {
+  display: grid;
+  grid-template-columns: 2rem 1fr auto;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.3rem 0.5rem;
+  background: white;
+  border: 2px solid #cfc8b6;
+  border-radius: 0.4rem;
+  text-align: left;
+}
+.tool[aria-pressed='true'] {
+  border-color: var(--tc-terracotta);
+  background: var(--tc-cream);
+  font-weight: 600;
+}
+.tool .icon {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.25rem;
+  background: center / cover no-repeat var(--asset, none);
+}
+.tool[data-tool='inspect'] .icon {
+  background: var(--tc-cream);
+  border: 2px solid var(--tc-slate);
+  border-radius: 50%;
+}
+.tool[data-tool='demolish'] .icon {
+  background: repeating-linear-gradient(45deg, #e1b04a 0 6px, var(--tc-ink) 6px 12px);
+}
+.tool .cost {
+  color: var(--tc-slate);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- map --------------------------------------------------------------------------------- */
+.map-frame {
+  max-width: 40rem;
+  margin: 0 auto;
+}
+/* fx-repeat's own list is display: contents - the repeat host is the grid, each fx-repeatitem a cell */
+.map {
+  display: grid;
+  grid-template-columns: repeat(var(--map-width, 12), minmax(0, 1fr));
+  gap: 2px;
+  padding: 2px;
+  background: #6f8f4f;
+  border-radius: 0.4rem;
+}
+.map fx-repeatitem {
+  display: block;
+  /* the button inside is the focus target; the item only delegates focus to it */
+  outline: none;
+}
+.map fx-trigger {
+  display: block;
+}
+.tile {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: center / cover no-repeat var(--asset, var(--tc-green));
+}
+.tile[aria-current='true'] {
+  box-shadow: inset 0 0 0 3px var(--tc-cream), inset 0 0 0 5px var(--tc-terracotta);
+}
+
+/* ---- inspector --------------------------------------------------------------------------- */
+.inspector {
+  padding: 0.75rem;
+  background: var(--tc-cream);
+  border-radius: 0.5rem;
+}
+.inspector fx-group[nonrelevant] {
+  display: none;
+}
+.inspector-head {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+.tile-preview {
+  flex: none;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 0.25rem;
+  background: center / cover no-repeat var(--asset, var(--tc-green));
+}
+.inspector-head p {
+  margin: 0;
+}
+.inspector-label {
+  font-weight: 600;
+}
+.inspector-facts {
+  display: grid;
+  gap: 0.2rem;
+  margin: 0.5rem 0;
+}
+.inspector-facts div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.inspector-facts dt {
+  color: var(--tc-slate);
+}
+.inspector-facts dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.inspector-note {
+  color: var(--tc-slate);
+  font-size: 0.85rem;
+}
+
+/* ---- statistics ---------------------------------------------------------------------------- */
+.stats dd[data-sign='negative'] {
+  color: var(--tc-terracotta);
+}
+.statistics {
+  grid-column: 3;
+  padding: 0.75rem;
+  background: var(--tc-cream);
+  border-radius: 0.5rem;
+}
+@media (max-width: 56rem) {
+  .statistics {
+    grid-column: auto;
+  }
+}
+.statistics h3 {
+  margin: 0.75rem 0 0.25rem;
+  font-size: 0.95rem;
+  color: var(--tc-slate);
+}
+.stat-list {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0;
+}
+.stat-list div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.stat-list dd {
+  margin: 0;
+  white-space: nowrap;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- type -> placeholder graphic ---------------------------------------------------------- */
+[data-type='grass'] { --asset: url(assets/grass.svg); }
+[data-type='house'] { --asset: url(assets/house.svg); }
+[data-type='shop'] { --asset: url(assets/shop.svg); }
+[data-type='factory'] { --asset: url(assets/factory.svg); }
+[data-type='road'] { --asset: url(assets/road.svg); }
+[data-type='park'] { --asset: url(assets/park.svg); }
+[data-type='solar'] { --asset: url(assets/solar.svg); }
+[data-type='water'] { --asset: url(assets/water.svg); }

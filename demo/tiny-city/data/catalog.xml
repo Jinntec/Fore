@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Tiny City building catalogue. All numbers are fictional playtest values (TINY-CITY.md).
+  Missing numeric capabilities default to zero. Tile graphics are mapped by @type in tiny-city.css.
+  amenity / amenity-radius: happiness points for houses within that Manhattan distance (parks).
+  pollution / pollution-radius: pollution points within that distance (factories, operational or not).
+  connects="true": this building gives orthogonally adjacent tiles road access (roads).
+  <economy>: city-wide rule constants used by the statistics (TINY-CITY.md, Simulation rules).
+-->
+<catalog version="1">
+  <economy workforce-share="0.6" income-per-resident="3" income-per-employee="4"/>
+  <building type="grass" label="Grass" purchasable="false"
+            description="Empty land, ready to build on."
+            cost="0" maintenance="0" housing="0" jobs="0"
+            energy-demand="0" water-demand="0" energy-supply="0" water-supply="0" requires-road="false"/>
+  <building type="house" label="House" purchasable="true"
+            description="Homes for up to 10 inhabitants. Needs an adjacent road."
+            cost="500" maintenance="5" housing="10" jobs="0"
+            energy-demand="2" water-demand="3" energy-supply="0" water-supply="0" requires-road="true"/>
+  <building type="shop" label="Shop" purchasable="true"
+            description="10 jobs. Needs an adjacent road."
+            cost="800" maintenance="8" housing="0" jobs="10"
+            energy-demand="3" water-demand="2" energy-supply="0" water-supply="0" requires-road="true"/>
+  <building type="factory" label="Factory" purchasable="true"
+            description="40 jobs, but pollutes its surroundings. Needs an adjacent road."
+            cost="2000" maintenance="30" housing="0" jobs="40"
+            energy-demand="15" water-demand="5" energy-supply="0" water-supply="0" requires-road="true"
+            pollution="20" pollution-radius="3"/>
+  <building type="road" label="Road" purchasable="true"
+            description="Connects houses, shops and factories."
+            cost="50" maintenance="1" housing="0" jobs="0"
+            energy-demand="0" water-demand="0" energy-supply="0" water-supply="0" requires-road="false"
+            connects="true"/>
+  <building type="park" label="Park" purchasable="true"
+            description="Makes nearby houses happier."
+            cost="300" maintenance="2" housing="0" jobs="0"
+            energy-demand="0" water-demand="0" energy-supply="0" water-supply="0" requires-road="false"
+            amenity="10" amenity-radius="2"/>
+  <building type="solar" label="Solar farm" purchasable="true"
+            description="Supplies 50 energy units to the whole city."
+            cost="1200" maintenance="10" housing="0" jobs="0"
+            energy-demand="0" water-demand="0" energy-supply="50" water-supply="0" requires-road="false"/>
+  <building type="water" label="Water tower" purchasable="true"
+            description="Supplies 100 water units to the whole city."
+            cost="900" maintenance="8" housing="0" jobs="0"
+            energy-demand="0" water-demand="0" energy-supply="0" water-supply="100" requires-road="false"/>
+</catalog>

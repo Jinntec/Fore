@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, minimum-scale=1, initial-scale=1, user-scalable=yes" name="viewport"/>
+
+    <title>Tiny City</title>
+
+    <link href="../../resources/vars.css" rel="stylesheet">
+    <link href="../../resources/fore.css" rel="stylesheet">
+    <link href="tiny-city.css" rel="stylesheet">
+</head>
+<body>
+<fore-corner href="../../doc/demos.html" title="Back to demos"></fore-corner>
+
+<!--
+  Tiny City - a small city builder written in Fore, without application JavaScript.
+
+  The city is the model: instance 'city' holds the persistent state (one <tile> per coordinate,
+  whose @type is mutated in place), 'catalog' the building definitions, 'ui' the transient
+  interface state (selected tool, selected tile, feedback). Every player action is an fx-action;
+  see 'apply-tool' below for construction, demolition and inspection.
+-->
+<fx-fore class="tiny-city">
+    <fx-model>
+        <!-- first instance = default; the explicit id keeps instance('city') valid everywhere -->
+        <fx-instance id="city" src="data/new-city.xml"></fx-instance>
+        <fx-instance id="catalog" src="data/catalog.xml"></fx-instance>
+        <!--
+          All instances are XML files on purpose: an inline type="html" instance is parsed into the
+          XHTML namespace, and comparing it with these no-namespace instances inside a predicate
+          silently matches nothing (see PROGRESS.md, Fore issues).
+        -->
+        <fx-instance id="ui" src="data/ui.xml"></fx-instance>
+        <!-- derived only: every element is calculated below, never saved or trusted -->
+        <fx-instance id="stats" src="data/statistics.xml"></fx-instance>
+
+        <!--
+          Statistics (TINY-CITY.md, Reactive calculations). Authoring rules, see PROGRESS.md, Phase 2:
+
+          - Aggregates are catalogue-first: they read every catalogue entry and every tile type,
+            whatever is built, so a building type placed later and a catalogue value edited later
+            are dependencies from the start (FORE-ISSUES.md #5a). A missing or non-integer
+            catalogue value counts as 0.
+          - Every expression reads all of its inputs on a path that is always evaluated: guards
+            are arithmetic, not if-branches that would skip a read (#5b).
+          - Statistics build on each other through ../name (chained calculated nodes).
+          - Only the 'stats' instance is calculated: treasury, population and day are never
+            written by a recalculation.
+        -->
+
+        <!-- installed: every placed building, connected or not -->
+        <fx-bind ref="instance('stats')/installed-housing" calculate="
+            sum(for $b in instance('catalog')/building
+                return count(instance('city')/map/tile[@type = $b/@type])
+                     * xs:integer(($b/@housing[. castable as xs:integer], 0)[1]))"></fx-bind>
+        <fx-bind ref="instance('stats')/installed-jobs" calculate="
+            sum(for $b in instance('catalog')/building
+                return count(instance('city')/map/tile[@type = $b/@type])
+                     * xs:integer(($b/@jobs[. castable as xs:integer], 0)[1]))"></fx-bind>
+        <fx-bind ref="instance('stats')/energy-demand" calculate="
+            sum(for $b in instance('catalog')/building
+                return count(instance('city')/map/tile[@type = $b/@type])
+                     * xs:integer(($b/@energy-demand[. castable as xs:integer], 0)[1]))"></fx-bind>
+        <fx-bind ref="instance('stats')/water-demand" calculate="
+            sum(for $b in instance('catalog')/building
+                return count(instance('city')/map/tile[@type = $b/@type])
+                     * xs:integer(($b/@water-demand[. castable as xs:integer], 0)[1]))"></fx-bind>
+        <fx-bind ref="instance('stats')/energy-supply" calculate="
+            sum(for $b in instance('catalog')/building
+                return count(instance('city')/map/tile[@type = $b/@type])
+                     * xs:integer(($b/@energy-supply[. castable as xs:integer], 0)[1]))"></fx-bind>
+        <fx-bind ref="instance('stats')/water-supply" calculate="
+            sum(for $b in instance('catalog')/building
+                return count(instance('city')/map/tile[@type = $b/@type])
+                     * xs:integer(($b/@water-supply[. castable as xs:integer], 0)[1]))"></fx-bind>
+
+        <!--
+          road-enabled: a building with requires-road="true" counts only with an orthogonally
+          adjacent tile of a connecting type (connects="true": roads). Other buildings always count.
+        -->
+        <fx-bind ref="instance('stats')/road-housing" calculate="
+            sum(for $b in instance('catalog')/building
+                return xs:integer(($b/@housing[. castable as xs:integer], 0)[1])
+                     * count(instance('city')/map/tile[@type = $b/@type]
+                         [not($b/@requires-road = 'true')
+                          or (some $r in instance('city')/map/tile[@type = instance('catalog')/building[@connects = 'true']/@type]
+                              satisfies abs($r/@x - @x) + abs($r/@y - @y) = 1)]))"></fx-bind>
+        <fx-bind ref="instance('stats')/road-jobs" calculate="
+            sum(for $b in instance('catalog')/building
+                return xs:integer(($b/@jobs[. castable as xs:integer], 0)[1])
+                     * count(instance('city')/map/tile[@type = $b/@type]
+                         [not($b/@requires-road = 'true')
+                          or (some $r in instance('city')/map/tile[@type = instance('catalog')/building[@connects = 'true']/@type]
+                              satisfies abs($r/@x - @x) + abs($r/@y - @y) = 1)]))"></fx-bind>
+
+        <!--
+          coverage = min(1, supply / demand), 1 without demand. Written as
+          supply div max(demand, 1) + (1 if there is no demand), so that supply is read whatever
+          the demand is (an if-branch would skip it).
+        -->
+        <fx-bind ref="instance('stats')/energy-coverage" calculate="
+            let $supply := number(../energy-supply), $demand := number(../energy-demand)
+            return min((1, $supply div max(($demand, 1)) + (if ($demand gt 0) then 0 else 1)))"></fx-bind>
+        <fx-bind ref="instance('stats')/water-coverage" calculate="
+            let $supply := number(../water-supply), $demand := number(../water-demand)
+            return min((1, $supply div max(($demand, 1)) + (if ($demand gt 0) then 0 else 1)))"></fx-bind>
+        <fx-bind ref="instance('stats')/utility-coverage" calculate="
+            min((number(../energy-coverage), number(../water-coverage)))"></fx-bind>
+
+        <!--
+          effective = floor(road-enabled x min(energy coverage, water coverage)), computed with
+          integers: floor(c x min(1, s/d)) = min(c, (c x s) idiv d). The coverage ratios themselves
+          are floating point (50 div 60 x 60 is not exactly 50).
+        -->
+        <fx-bind ref="instance('stats')/effective-housing" calculate="
+            let $capacity := number(../road-housing),
+                $energy-supply := number(../energy-supply), $energy-demand := number(../energy-demand),
+                $water-supply := number(../water-supply), $water-demand := number(../water-demand)
+            return min(($capacity,
+                ($capacity * min(($energy-supply, $energy-demand))) idiv max(($energy-demand, 1))
+                    + (if ($energy-demand gt 0) then 0 else $capacity),
+                ($capacity * min(($water-supply, $water-demand))) idiv max(($water-demand, 1))
+                    + (if ($water-demand gt 0) then 0 else $capacity)))"></fx-bind>
+        <fx-bind ref="instance('stats')/effective-jobs" calculate="
+            let $capacity := number(../road-jobs),
+                $energy-supply := number(../energy-supply), $energy-demand := number(../energy-demand),
+                $water-supply := number(../water-supply), $water-demand := number(../water-demand)
+            return min(($capacity,
+                ($capacity * min(($energy-supply, $energy-demand))) idiv max(($energy-demand, 1))
+                    + (if ($energy-demand gt 0) then 0 else $capacity),
+                ($capacity * min(($water-supply, $water-demand))) idiv max(($water-demand, 1))
+                    + (if ($water-demand gt 0) then 0 else $capacity)))"></fx-bind>
+
+        <!-- labour, from the stored population (it changes on a day transition only, Phase 4) -->
+        <fx-bind ref="instance('stats')/workforce" calculate="
+            floor(xs:decimal((instance('city')/population[. castable as xs:decimal], 0)[1])
+                * xs:decimal((instance('catalog')/economy/@workforce-share[. castable as xs:decimal], 0)[1]))"></fx-bind>
+        <fx-bind ref="instance('stats')/employment" calculate="
+            min((number(../workforce), number(../effective-jobs)))"></fx-bind>
+
+        <!-- projected daily economy -->
+        <fx-bind ref="instance('stats')/income" calculate="
+            xs:decimal((instance('catalog')/economy/@income-per-resident[. castable as xs:decimal], 0)[1])
+                * xs:decimal((instance('city')/population[. castable as xs:decimal], 0)[1])
+            + xs:decimal((instance('catalog')/economy/@income-per-employee[. castable as xs:decimal], 0)[1])
+                * number(../employment)"></fx-bind>
+        <fx-bind ref="instance('stats')/expenses" calculate="
+            sum(for $b in instance('catalog')/building
+                return count(instance('city')/map/tile[@type = $b/@type])
+                     * xs:integer(($b/@maintenance[. castable as xs:integer], 0)[1]))"></fx-bind>
+        <fx-bind ref="instance('stats')/balance" calculate="
+            number(../income) - number(../expenses)"></fx-bind>
+    </fx-model>
+
+    <!--
+      apply-tool: run for the selected tile (instance('ui')/x, y) with the selected tool.
+
+      Everything the outcome depends on is read into variables first, before any mutation, so each
+      branch below is decided on the same pre-action state and exactly one of them runs. A
+      construction deducts the cost and sets the tile type in one outermost action: one update,
+      and (once undo is enabled) one undo step. Invalid operations change neither treasury nor map.
+    -->
+    <fx-action id="apply-tool">
+        <fx-var name="tool" value="string(instance('ui')/tool)"></fx-var>
+        <fx-var name="x" value="string(instance('ui')/x)"></fx-var>
+        <fx-var name="y" value="string(instance('ui')/y)"></fx-var>
+        <fx-var name="tile-count" value="count(instance('city')/map/tile[@x = $x][@y = $y])"></fx-var>
+        <fx-var name="current" value="string(instance('city')/map/tile[@x = $x][@y = $y]/@type)"></fx-var>
+        <fx-var name="current-label" value="string(instance('catalog')/building[@type = $current]/@label)"></fx-var>
+        <fx-var name="building-count" value="count(instance('catalog')/building[@type = $tool][@purchasable = 'true'])"></fx-var>
+        <fx-var name="label" value="string(instance('catalog')/building[@type = $tool]/@label)"></fx-var>
+        <fx-var name="cost" value="number((instance('catalog')/building[@type = $tool]/@cost, 0)[1])"></fx-var>
+        <fx-var name="funds" value="number(instance('city')/treasury)"></fx-var>
+        <fx-var name="where" value="concat('column ', $x, ', row ', $y)"></fx-var>
+
+        <fx-action if="$tile-count != 1">
+            <fx-setvalue ref="instance('ui')/feedback" value="'No valid tile is selected.'"></fx-setvalue>
+        </fx-action>
+
+        <!-- construction -->
+        <fx-action if="$tile-count = 1 and $building-count = 1 and $current = 'grass' and $funds ge $cost">
+            <fx-setvalue ref="instance('city')/treasury" value=". - $cost"></fx-setvalue>
+            <fx-setvalue ref="instance('city')/map/tile[@x = $x][@y = $y]/@type" value="$tool"></fx-setvalue>
+            <fx-setvalue ref="instance('ui')/feedback"
+                         value="concat('Built a ', lower-case($label), ' at ', $where, ' for €', $cost, '.')"></fx-setvalue>
+        </fx-action>
+        <fx-action if="$tile-count = 1 and $building-count = 1 and $current != 'grass'">
+            <fx-setvalue ref="instance('ui')/feedback"
+                         value="concat('Cannot build here: ', $where, ' is occupied by a ', lower-case($current-label), '. Demolish it first.')"></fx-setvalue>
+        </fx-action>
+        <fx-action if="$tile-count = 1 and $building-count = 1 and $current = 'grass' and $funds lt $cost">
+            <fx-setvalue ref="instance('ui')/feedback"
+                         value="concat('Not enough money: a ', lower-case($label), ' costs €', $cost, ', the treasury holds €', $funds, '.')"></fx-setvalue>
+        </fx-action>
+        <fx-action if="$tile-count = 1 and $building-count != 1 and not($tool = ('inspect', 'demolish'))">
+            <fx-setvalue ref="instance('ui')/feedback" value="concat('Unknown tool: ', $tool, '.')"></fx-setvalue>
+        </fx-action>
+
+        <!-- demolition: no refund, no fee -->
+        <fx-action if="$tile-count = 1 and $tool = 'demolish' and $current != 'grass'">
+            <fx-setvalue ref="instance('city')/map/tile[@x = $x][@y = $y]/@type" value="'grass'"></fx-setvalue>
+            <fx-setvalue ref="instance('ui')/feedback"
+                         value="concat('Demolished the ', lower-case($current-label), ' at ', $where, '.')"></fx-setvalue>
+        </fx-action>
+        <fx-action if="$tile-count = 1 and $tool = 'demolish' and $current = 'grass'">
+            <fx-setvalue ref="instance('ui')/feedback" value="concat('Nothing to demolish at ', $where, '.')"></fx-setvalue>
+        </fx-action>
+        <!-- 'inspect' only selects the tile; the inspector shows it -->
+    </fx-action>
+
+    <header class="city-header">
+        <h1>Tiny City</h1>
+        <dl class="stats" aria-label="City statistics">
+            <div><dt>Day</dt><dd class="stat-day">{instance('city')/day}</dd></div>
+            <div><dt>Treasury</dt><dd class="stat-treasury">€{format-number(number(instance('city')/treasury), '#,##0')}</dd></div>
+            <div><dt>Population</dt><dd class="stat-population">{instance('city')/population}</dd></div>
+            <div><dt>Daily balance</dt><dd class="stat-balance" data-sign="{if (number(instance('stats')/balance) lt 0) then 'negative' else 'positive'}">{if (number(instance('stats')/balance) lt 0) then '−' else ''}€{format-number(abs(number(instance('stats')/balance)), '#,##0')}</dd></div>
+        </dl>
+        <div class="controls">
+            <fx-trigger class="reset">
+                <button type="button">Reset city</button>
+                <fx-confirm message="Reset Tiny City to the initial scenario? All buildings and money will be lost.">
+                    <fx-reset instance="city"></fx-reset>
+                    <fx-reset instance="ui"></fx-reset>
+                    <fx-setvalue ref="instance('ui')/feedback" value="'The city was reset to the initial scenario.'"></fx-setvalue>
+                </fx-confirm>
+            </fx-trigger>
+        </div>
+    </header>
+
+    <!-- action outcomes are announced here; recalculated statistics are not -->
+    <p class="feedback" role="status" aria-live="polite">{instance('ui')/feedback}</p>
+
+    <main class="layout">
+        <section class="palette-panel" aria-labelledby="palette-title">
+            <h2 id="palette-title">Tools</h2>
+            <div class="tools">
+                <fx-trigger>
+                    <button type="button" class="tool" data-tool="inspect"
+                            aria-pressed="{instance('ui')/tool = 'inspect'}">
+                        <span class="icon" aria-hidden="true"></span>
+                        <span class="name">Inspect</span>
+                    </button>
+                    <fx-action>
+                        <fx-setvalue ref="instance('ui')/tool" value="'inspect'"></fx-setvalue>
+                        <fx-setvalue ref="instance('ui')/feedback" value="'Inspect: select any tile to see its details.'"></fx-setvalue>
+                    </fx-action>
+                </fx-trigger>
+                <fx-trigger>
+                    <button type="button" class="tool" data-tool="demolish"
+                            aria-pressed="{instance('ui')/tool = 'demolish'}">
+                        <span class="icon" aria-hidden="true"></span>
+                        <span class="name">Demolish</span>
+                    </button>
+                    <fx-action>
+                        <fx-setvalue ref="instance('ui')/tool" value="'demolish'"></fx-setvalue>
+                        <fx-setvalue ref="instance('ui')/feedback" value="'Demolish: select a building to clear its tile. There is no refund.'"></fx-setvalue>
+                    </fx-action>
+                </fx-trigger>
+            </div>
+            <!-- the palette is generated from the catalogue -->
+            <fx-repeat id="palette" class="palette" ref="instance('catalog')/building[@purchasable = 'true']">
+                <template>
+                    <fx-trigger>
+                        <button type="button" class="tool" data-tool="{@type}" data-type="{@type}"
+                                aria-pressed="{@type = instance('ui')/tool}" title="{@description}">
+                            <span class="icon" aria-hidden="true"></span>
+                            <span class="name">{@label}</span>
+                            <span class="cost">€{@cost}</span>
+                        </button>
+                        <fx-action>
+                            <fx-setvalue ref="instance('ui')/tool" value="@type"></fx-setvalue>
+                            <fx-setvalue ref="instance('ui')/feedback"
+                                         value="concat(@label, ' selected: choose an empty tile to build (€', @cost, ').')"></fx-setvalue>
+                        </fx-action>
+                    </fx-trigger>
+                </template>
+            </fx-repeat>
+        </section>
+
+        <section class="map-panel" aria-labelledby="map-title">
+            <h2 id="map-title" class="visually-hidden">Map</h2>
+            <div class="map-frame" style="--map-width: {instance('city')/map/@width}">
+                <fx-repeat id="map" class="map" ref="instance('city')/map/tile">
+                    <template>
+                        <fx-trigger>
+                            <button type="button" class="tile" data-type="{@type}"
+                                    aria-current="{@x = instance('ui')/x and @y = instance('ui')/y}"
+                                    aria-label="{let $t := . return instance('catalog')/building[@type = $t/@type]/@label}, column {@x}, row {@y}"></button>
+                            <fx-action>
+                                <fx-setvalue ref="instance('ui')/x" value="@x"></fx-setvalue>
+                                <fx-setvalue ref="instance('ui')/y" value="@y"></fx-setvalue>
+                                <fx-call action="apply-tool"></fx-call>
+                            </fx-action>
+                        </fx-trigger>
+                    </template>
+                </fx-repeat>
+            </div>
+        </section>
+
+        <section class="inspector" aria-labelledby="inspector-title">
+            <h2 id="inspector-title">Selected tile</h2>
+            <p class="inspector-empty {if (instance('ui')/x = '') then '' else 'is-hidden'}">Select a tile to inspect it.</p>
+            <fx-group ref="instance('city')/map/tile[@x = instance('ui')/x][@y = instance('ui')/y]">
+                <div class="inspector-head">
+                    <span class="tile-preview" data-type="{@type}" aria-hidden="true"></span>
+                    <div>
+                        <p class="inspector-label">{let $t := . return instance('catalog')/building[@type = $t/@type]/@label}</p>
+                        <p class="inspector-where">Column {@x}, row {@y}</p>
+                    </div>
+                </div>
+                <p class="inspector-description">{let $t := . return instance('catalog')/building[@type = $t/@type]/@description}</p>
+                <dl class="inspector-facts">
+                    <div><dt>Building cost</dt><dd class="fact-cost">€{let $t := . return instance('catalog')/building[@type = $t/@type]/@cost}</dd></div>
+                    <div><dt>Daily maintenance</dt><dd class="fact-maintenance">€{let $t := . return instance('catalog')/building[@type = $t/@type]/@maintenance}</dd></div>
+                    <div><dt>Housing</dt><dd class="fact-housing">{let $t := . return instance('catalog')/building[@type = $t/@type]/@housing}</dd></div>
+                    <div><dt>Jobs</dt><dd class="fact-jobs">{let $t := . return instance('catalog')/building[@type = $t/@type]/@jobs}</dd></div>
+                    <div><dt>Energy demand / supply</dt><dd>{let $t := . return instance('catalog')/building[@type = $t/@type]/@energy-demand} / {let $t := . return instance('catalog')/building[@type = $t/@type]/@energy-supply}</dd></div>
+                    <div><dt>Water demand / supply</dt><dd>{let $t := . return instance('catalog')/building[@type = $t/@type]/@water-demand} / {let $t := . return instance('catalog')/building[@type = $t/@type]/@water-supply}</dd></div>
+                    <div><dt>Needs road access</dt><dd>{let $t := . return if (instance('catalog')/building[@type = $t/@type]/@requires-road = 'true') then 'yes' else 'no'}</dd></div>
+                </dl>
+                <p class="inspector-note">Local conditions (road access, amenities, pollution) arrive in a later phase.</p>
+            </fx-group>
+        </section>
+
+        <!-- derived statistics, all from instance('stats'); recalculated, never announced -->
+        <section class="statistics" aria-labelledby="statistics-title">
+            <h2 id="statistics-title">City statistics</h2>
+            <h3>Homes</h3>
+            <dl class="stat-list">
+                <div><dt>Inhabitants</dt><dd class="stat-inhabitants">{instance('city')/population}</dd></div>
+                <div><dt>Usable homes</dt><dd class="stat-effective-housing">{instance('stats')/effective-housing}</dd></div>
+                <div><dt>With road access</dt><dd class="stat-road-housing">{instance('stats')/road-housing}</dd></div>
+                <div><dt>Built</dt><dd class="stat-installed-housing">{instance('stats')/installed-housing}</dd></div>
+            </dl>
+            <h3>Jobs</h3>
+            <dl class="stat-list">
+                <div><dt>Workforce</dt><dd class="stat-workforce">{instance('stats')/workforce}</dd></div>
+                <div><dt>Employed</dt><dd class="stat-employment">{instance('stats')/employment}</dd></div>
+                <div><dt>Usable jobs</dt><dd class="stat-effective-jobs">{instance('stats')/effective-jobs}</dd></div>
+                <div><dt>With road access</dt><dd class="stat-road-jobs">{instance('stats')/road-jobs}</dd></div>
+                <div><dt>Built</dt><dd class="stat-installed-jobs">{instance('stats')/installed-jobs}</dd></div>
+            </dl>
+            <h3>Utilities</h3>
+            <dl class="stat-list">
+                <div><dt>Energy supply / demand</dt><dd class="stat-energy">{instance('stats')/energy-supply} / {instance('stats')/energy-demand}</dd></div>
+                <div><dt>Energy coverage</dt><dd class="stat-energy-coverage">{round(number(instance('stats')/energy-coverage) * 100)}%</dd></div>
+                <div><dt>Water supply / demand</dt><dd class="stat-water">{instance('stats')/water-supply} / {instance('stats')/water-demand}</dd></div>
+                <div><dt>Water coverage</dt><dd class="stat-water-coverage">{round(number(instance('stats')/water-coverage) * 100)}%</dd></div>
+            </dl>
+            <h3>Projected day</h3>
+            <dl class="stat-list">
+                <div><dt>Income</dt><dd class="stat-income">€{format-number(number(instance('stats')/income), '#,##0')}</dd></div>
+                <div><dt>Expenses (maintenance)</dt><dd class="stat-expenses">€{format-number(number(instance('stats')/expenses), '#,##0')}</dd></div>
+                <div><dt>Balance</dt><dd class="stat-projected-balance">{if (number(instance('stats')/balance) lt 0) then '−' else ''}€{format-number(abs(number(instance('stats')/balance)), '#,##0')}</dd></div>
+            </dl>
+        </section>
+    </main>
+</fx-fore>
+
+<script type="module" src="../demo.js"></script>
+</body>
+</html>

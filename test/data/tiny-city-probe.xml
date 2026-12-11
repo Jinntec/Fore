@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- bind targets for test/tiny-city.test.js (the demo's own statistics arrive in Phase 2) -->
+<probe>
+  <housing/>
+  <maintenance/>
+  <road-housing/>
+  <amenity/>
+  <workforce/>
+  <report/>
+</probe>

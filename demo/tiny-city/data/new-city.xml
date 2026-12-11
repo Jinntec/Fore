@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Tiny City: the initial scenario. Authoritative persistent state only: one tile per coordinate.
+  Derived statistics live in the separate 'stats' instance (statistics.xml) and are never saved.
+-->
+<city version="1" name="New Fore">
+  <day>1</day>
+  <treasury>10000</treasury>
+  <population>0</population>
+  <success-streak>0</success-streak>
+  <map width="12" height="12">
+    <tile x="1" y="1" type="grass"/><tile x="2" y="1" type="grass"/><tile x="3" y="1" type="grass"/><tile x="4" y="1" type="grass"/><tile x="5" y="1" type="grass"/><tile x="6" y="1" type="grass"/><tile x="7" y="1" type="grass"/><tile x="8" y="1" type="grass"/><tile x="9" y="1" type="grass"/><tile x="10" y="1" type="grass"/><tile x="11" y="1" type="grass"/><tile x="12" y="1" type="grass"/>
+    <tile x="1" y="2" type="grass"/><tile x="2" y="2" type="grass"/><tile x="3" y="2" type="grass"/><tile x="4" y="2" type="grass"/><tile x="5" y="2" type="grass"/><tile x="6" y="2" type="grass"/><tile x="7" y="2" type="grass"/><tile x="8" y="2" type="grass"/><tile x="9" y="2" type="grass"/><tile x="10" y="2" type="grass"/><tile x="11" y="2" type="grass"/><tile x="12" y="2" type="grass"/>
+    <tile x="1" y="3" type="grass"/><tile x="2" y="3" type="grass"/><tile x="3" y="3" type="grass"/><tile x="4" y="3" type="grass"/><tile x="5" y="3" type="grass"/><tile x="6" y="3" type="grass"/><tile x="7" y="3" type="grass"/><tile x="8" y="3" type="grass"/><tile x="9" y="3" type="grass"/><tile x="10" y="3" type="grass"/><tile x="11" y="3" type="grass"/><tile x="12" y="3" type="grass"/>
+    <tile x="1" y="4" type="grass"/><tile x="2" y="4" type="grass"/><tile x="3" y="4" type="grass"/><tile x="4" y="4" type="grass"/><tile x="5" y="4" type="grass"/><tile x="6" y="4" type="grass"/><tile x="7" y="4" type="grass"/><tile x="8" y="4" type="grass"/><tile x="9" y="4" type="grass"/><tile x="10" y="4" type="grass"/><tile x="11" y="4" type="grass"/><tile x="12" y="4" type="grass"/>
+    <tile x="1" y="5" type="grass"/><tile x="2" y="5" type="grass"/><tile x="3" y="5" type="grass"/><tile x="4" y="5" type="grass"/><tile x="5" y="5" type="grass"/><tile x="6" y="5" type="grass"/><tile x="7" y="5" type="grass"/><tile x="8" y="5" type="grass"/><tile x="9" y="5" type="grass"/><tile x="10" y="5" type="grass"/><tile x="11" y="5" type="grass"/><tile x="12" y="5" type="grass"/>
+    <tile x="1" y="6" type="grass"/><tile x="2" y="6" type="grass"/><tile x="3" y="6" type="grass"/><tile x="4" y="6" type="grass"/><tile x="5" y="6" type="grass"/><tile x="6" y="6" type="grass"/><tile x="7" y="6" type="grass"/><tile x="8" y="6" type="grass"/><tile x="9" y="6" type="grass"/><tile x="10" y="6" type="grass"/><tile x="11" y="6" type="grass"/><tile x="12" y="6" type="grass"/>
+    <tile x="1" y="7" type="grass"/><tile x="2" y="7" type="grass"/><tile x="3" y="7" type="grass"/><tile x="4" y="7" type="grass"/><tile x="5" y="7" type="grass"/><tile x="6" y="7" type="grass"/><tile x="7" y="7" type="grass"/><tile x="8" y="7" type="grass"/><tile x="9" y="7" type="grass"/><tile x="10" y="7" type="grass"/><tile x="11" y="7" type="grass"/><tile x="12" y="7" type="grass"/>
+    <tile x="1" y="8" type="grass"/><tile x="2" y="8" type="grass"/><tile x="3" y="8" type="grass"/><tile x="4" y="8" type="grass"/><tile x="5" y="8" type="grass"/><tile x="6" y="8" type="grass"/><tile x="7" y="8" type="grass"/><tile x="8" y="8" type="grass"/><tile x="9" y="8" type="grass"/><tile x="10" y="8" type="grass"/><tile x="11" y="8" type="grass"/><tile x="12" y="8" type="grass"/>
+    <tile x="1" y="9" type="grass"/><tile x="2" y="9" type="grass"/><tile x="3" y="9" type="grass"/><tile x="4" y="9" type="grass"/><tile x="5" y="9" type="grass"/><tile x="6" y="9" type="grass"/><tile x="7" y="9" type="grass"/><tile x="8" y="9" type="grass"/><tile x="9" y="9" type="grass"/><tile x="10" y="9" type="grass"/><tile x="11" y="9" type="grass"/><tile x="12" y="9" type="grass"/>
+    <tile x="1" y="10" type="grass"/><tile x="2" y="10" type="grass"/><tile x="3" y="10" type="grass"/><tile x="4" y="10" type="grass"/><tile x="5" y="10" type="grass"/><tile x="6" y="10" type="grass"/><tile x="7" y="10" type="grass"/><tile x="8" y="10" type="grass"/><tile x="9" y="10" type="grass"/><tile x="10" y="10" type="grass"/><tile x="11" y="10" type="grass"/><tile x="12" y="10" type="grass"/>
+    <tile x="1" y="11" type="grass"/><tile x="2" y="11" type="grass"/><tile x="3" y="11" type="grass"/><tile x="4" y="11" type="grass"/><tile x="5" y="11" type="grass"/><tile x="6" y="11" type="grass"/><tile x="7" y="11" type="grass"/><tile x="8" y="11" type="grass"/><tile x="9" y="11" type="grass"/><tile x="10" y="11" type="grass"/><tile x="11" y="11" type="grass"/><tile x="12" y="11" type="grass"/>
+    <tile x="1" y="12" type="grass"/><tile x="2" y="12" type="grass"/><tile x="3" y="12" type="grass"/><tile x="4" y="12" type="grass"/><tile x="5" y="12" type="grass"/><tile x="6" y="12" type="grass"/><tile x="7" y="12" type="grass"/><tile x="8" y="12" type="grass"/><tile x="9" y="12" type="grass"/><tile x="10" y="12" type="grass"/><tile x="11" y="12" type="grass"/><tile x="12" y="12" type="grass"/>
+  </map>
+  <last-day/>
+</city>

@@ -1,0 +1,65 @@
+# Tiny City — staged implementation plan
+
+Read TINY-CITY.md first. It defines proposed game rules. Execute only the phase explicitly authorized by the maintainer. Keep each completed phase runnable. Do not modify Fore core without separate approval.
+
+## Phase 0 — repository and capability audit (only phase initially authorized)
+Inspect the current checkout, specification, authoring checks, relevant source and demos. Record branch/commit and actual paths. Verify rather than assume:
+
+- Instance variables, external XML loading, cross-instance references and initialization.
+- Repeat context, nested templates, actual repeat DOM wrappers, event targeting, dynamic classes/styles and SVG support.
+- Calculated bindings, cross-instance dependency tracking, aggregation over tile attributes, custom XPath/XQuery functions and supported math functions.
+- Conditional actions, variables and their scope/lifetime, pre-mutation snapshots, action batching, sequencing and event dispatch. Determine how to commit a day consistently and evaluate post-turn success without advancing time during recalculation.
+- UndoManager transaction boundaries, whether derived values and history are restored, and current persistence APIs.
+- Current demo imports, dev server, test commands, authoring validation, CI conventions and DevTools activation.
+- Expected overhead of 144 tiles and spatial queries. Identify any likely dependency invalidation issues.
+
+For each capability give evidence (file path, symbol or example, and relevant test). Distinguish verified by execution, verified by source inspection, and unverified. If a minimal probe is needed, propose it or use a temporary scratch probe without committing changes; record commands/results. Do not start game implementation. Create only the progress report in the proposed demo directory (or report a more appropriate directory). Include recommended exact markup patterns, unresolved questions, proposed spec corrections, and a go/no-go recommendation for Phase 1. Stop for review.
+
+## Phase 1 — interactive map
+Create the demo shell, XML instances, complete 144-tile map, catalogue, generated palette, tile inspector, construction and demolition. Use simple placeholder graphics. Implement reset and feedback. Keep map tile identity stable. Use repository conventions confirmed in Phase 0.
+
+Acceptance: 144 unique tiles; house placement changes treasury 10000 → 9500; occupied tile and insufficient funds reject atomically; demolition leaves treasury unchanged; selecting a tool does not mutate city; keyboard operation works; reset restores initial state. No console errors. Test both model and rendered UI.
+
+## Phase 2 — reactive statistics
+Implement installed capacity/jobs, road-enabled capacity/jobs (initially use adjacency if verified), utility totals/coverage, effective capacity/jobs, workforce, employment and projected income/expenses. Keep population stored at zero until Phase 4. Render statistics from the same model.
+
+Acceptance: one house, shop, factory, road, park, solar and water tower yield installed housing 10, jobs 50, energy demand 20, water demand 10, supply 50/100, maintenance 64. Verify updates after construction and demolition without manual synchronization. Zero demand never produces NaN. Disconnected houses have zero effective capacity. Confirm catalogue-driven calculations.
+
+## Phase 3 — neighbourhoods and happiness
+Implement Manhattan adjacency and radius rules, local amenity and pollution calculations, happiness, and infrastructure warnings. Prefer reusable expressions/functions supported by current Fore. Avoid per-tile global scans when only houses need calculations.
+
+Acceptance: diagonal road does not connect a house; adjacent road does; edge tiles do not wrap; park distance 2 contributes 10 and distance 3 contributes zero; factory distance 3 contributes −20 and distance 4 contributes zero; overlapping effects sum and clamp; happiness stays 0–100. Verify changes in both directions after demolition.
+
+## Phase 4 — time and economy
+Implement Next Day as an explicit action with pre-turn snapshot semantics, population migration, treasury update, daily report, success streak and reset. Add a small daily history if needed for reliable reporting. Never advance time during model recalculation.
+
+Acceptance: empty city advances to day 2 with unchanged treasury/population; a connected, fully supplied house with no jobs and initial zero population grows by 10 on first day (pre-turn happiness 100); next day uses the newly derived happiness and population, not stale values. For a house, road, solar and water tower, first day costs 24 and income is zero. Repeated refresh does not change day or treasury. Negative treasury prevents paid building but not demolition or next day. Verify objective and streak reset with deterministic fixtures. Test a full playable route to the objective; report balance adjustments separately rather than silently changing rules.
+
+## Phase 5 — visual polish and release candidate
+Replace placeholders with coherent original/licensed SVG assets. Polish responsive layout, focus, selected states, feedback, accessible names and contrast. Test narrow and wide layouts. Add concise help and a visible source/inspect entry point. Integrate with demo navigation/build using verified conventions.
+
+Acceptance: playable v0.1 as defined in specification; no broken assets, external runtime asset dependencies, console errors or inaccessible essential controls. Run relevant unit/browser tests and authoring checks; record exact commands and results. Do not claim zero application JS unless verified.
+
+## Phase 6 — undo and persistence
+Integrate verified UndoManager APIs. Decide and document whether a daily turn is undoable; if so restore all persistent state and history atomically. Implement XML save/load with version, coordinate uniqueness, known types, numeric bounds and required fields validation. Reject invalid imports without modifying current city. Recompute derived state. Keep UI state separate.
+
+Acceptance: construction and demolition undo/redo restore map and treasury; new action after undo follows current UndoManager semantics; export/import roundtrip restores persistent state; malformed or unsupported data rejected safely.
+
+## Phase 7 — overlays and charts
+Add normal, pollution, happiness, road access and utility overlays. Use explicit legends. Utility overlay must reflect global coverage, not imply per-building routing. Add daily history visualization with SVG or native HTML/CSS.
+
+Acceptance: switching overlays changes no persistent state; overlays update after relevant mutations; chart agrees with committed reports; accessible textual equivalents available.
+
+## Phase 8 — creative mode and scenarios
+Add editable catalogue in sandbox mode, validated numeric fields, and scenario loading. Catalogue changes update palette and derived state without rewriting historical payments. Do not accept executable expressions or markup from imported scenarios.
+
+Acceptance: changing a park radius affects nearby houses; changing house cost affects future purchases only; scenario reset is deterministic; invalid catalogue entries are rejected.
+
+## Phase 9 — developer mode
+Integrate existing Fore inspection tools through supported mechanisms. Expose live instances and available dependency/event/performance information. Keep debug overhead out of normal play. Document any missing instrumentation instead of changing core.
+
+## Phase 10 — performance
+Benchmark 12×12, 20×20, 32×32 and optionally larger maps using reproducible scenarios. Measure initialization, single placement, demolition, day advancement, recalculation and refresh counts/timings when available. Record hardware/browser, warmup and repeated measurements. Separate XPath cost from rendering where possible. Do not set arbitrary performance targets before baseline. Propose optimizations separately.
+
+## Progress report protocol
+Maintain PROGRESS.md with checkout revision, authorized phase, status, files changed, decisions and rationale, evidence, test commands/results, known defects, deviations, JS line count/bridges, and next recommended phase. Include unresolved blockers and questions for the maintainer. At each phase end stop and report. Never claim tests passed if they were not run. Do not commit or push unless explicitly authorized by the maintainer or existing repository workflow requires it and the maintainer has approved that workflow.

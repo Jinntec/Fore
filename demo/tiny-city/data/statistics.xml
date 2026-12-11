@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Tiny City: derived statistics. Every element is a calculated node (see the fx-binds in index.html);
+  nothing here is authoritative, saved or trusted - it is recomputed from 'city' and 'catalog'.
+
+  The start values are those of an empty city. They are not used as results: they keep every input
+  a valid number while Fore builds the dependency graph (when calculates are evaluated before the
+  first recalculation).
+-->
+<statistics>
+  <!-- installed: every placed building, connected or not -->
+  <installed-housing>0</installed-housing>
+  <installed-jobs>0</installed-jobs>
+  <energy-demand>0</energy-demand>
+  <water-demand>0</water-demand>
+  <energy-supply>0</energy-supply>
+  <water-supply>0</water-supply>
+  <!-- road-enabled: buildings that need road access count only with an adjacent road -->
+  <road-housing>0</road-housing>
+  <road-jobs>0</road-jobs>
+  <!-- utilities: min(1, supply / demand), 1 without demand -->
+  <energy-coverage>1</energy-coverage>
+  <water-coverage>1</water-coverage>
+  <utility-coverage>1</utility-coverage>
+  <!-- effective = floor(road-enabled x utility coverage) -->
+  <effective-housing>0</effective-housing>
+  <effective-jobs>0</effective-jobs>
+  <!-- labour, from the stored (actual) population -->
+  <workforce>0</workforce>
+  <employment>0</employment>
+  <!-- projected daily economy -->
+  <income>0</income>
+  <expenses>0</expenses>
+  <balance>0</balance>
+</statistics>

@@ -1,0 +1,726 @@
+# Tiny City — progress report
+
+| Phase | Status |
+|---|---|
+| 2 — reactive statistics | **complete, awaiting maintainer review** |
+| 1 — interactive map | approved |
+| 0 — capability audit | approved |
+
+Open items carried forward:
+
+- Questions 1–4 at the end of Phase 2.
+- Undo stays disabled until instance-level undo exclusion is resolved (FORE-ISSUES #6).
+- Skip navigation and an SVG sprite investigation are planned for Phase 5.
+- Fore defects are tracked in [FORE-ISSUES.md](FORE-ISSUES.md), with file-ready texts in [issues/](issues/README.md). Each is also checked against `model-changesets`.
+
+## Phase 2 — reactive statistics
+
+| | |
+|---|---|
+| Authorized phase | Phase 2 only (Phase 1 approved) |
+| Status | **Complete, stopped for maintainer review** |
+| Checkout | branch `dev`, commit `4e600787`, Fore `5.3.0`; nothing committed or pushed |
+| Fore core changes | none |
+| Application JavaScript | **0 lines** (still only the shared `demo/demo.js`) |
+| Explicit refresh or update actions added | **none**; every statistic follows from bindings |
+
+**Maintainer decisions applied:**
+
+- CSS-based asset mapping kept.
+- One tab stop per tile; native skip navigation planned (below).
+- Confirmed defects kept in FORE-ISSUES.md, with separate issue texts in `issues/`.
+- The dependency-tracking issue (#5) treated as a correctness defect.
+- Undo still disabled.
+
+**Also done during this phase, at the maintainer's request:** every Fore finding was checked against the unmerged `model-changesets` branch (`a64cc40f`); see [FORE-ISSUES.md, Relation to model-changesets](FORE-ISSUES.md#relation-to-model-changesets).
+
+### How to run
+
+```bash
+npm start   # then open http://localhost:8090/demo/tiny-city/index.html
+npx vitest run test/tiny-city.test.js test/tiny-city-statistics.test.js test/tiny-city-fore-issues.test.js
+npx cypress run --spec cypress/e2e/tiny-city.cy.ts   # needs npm start
+```
+
+### Files changed or added
+
+| File | Change |
+|---|---|
+| `index.html` | `stats` instance; 18 calculated bindings; *City statistics* panel; *Daily balance* in the header |
+| `tiny-city.css` | statistics panel; negative balance colour; palette and map span two rows, so the inspector and statistics stack in the right column |
+| `data/statistics.xml` | **new**: the derived-state instance, pre-filled with the values of an empty city |
+| `data/new-city.xml` | `<statistics/>` removed (see deviations) |
+| `data/catalog.xml` | `<economy workforce-share income-per-resident income-per-employee/>`; `connects="true"` on road |
+| `test/tiny-city-statistics.test.js` | **new**: 15 tests against the demo's own model |
+| `test/tiny-city-fore-issues.test.js` | 3 new `it.fails`: #5 variants b and c, and #13 |
+| `cypress/e2e/tiny-city.cy.ts` | 5 new tests (Phase 2 block); the 13 Phase 1 tests are unchanged |
+| `FORE-ISSUES.md` | each finding checked against `model-changesets`; #5 rewritten as a correctness defect; #13 added |
+| `issues/` | **new**: separate issue descriptions for the 8 confirmed defects |
+
+### State separation
+
+| Kind | Where | Written by |
+|---|---|---|
+| Authoritative | `instance('city')`: day, treasury, population, success streak, map tiles | actions only (build, demolish, reset; Next Day in Phase 4) |
+| Rules and data | `instance('catalog')`: buildings and the `<economy>` constants | nobody at runtime (tests edit it to prove catalogue-driven recalculation) |
+| Derived | `instance('stats')`: 18 elements, **every one calculated** | the model's calculates only. Recalculated from scratch after loading or reset, never saved or trusted |
+| Transient UI | `instance('ui')`: tool, selected x/y, feedback | UI actions |
+
+A unit test asserts that every `fx-bind` in the page binds into `instance('stats')`. No calculation can therefore touch the treasury, population or day. A second test asserts that construction, catalogue edits, demolition and forced recalculation leave them unchanged.
+
+### Formulas
+
+Notation: `count(T)` is the number of tiles of type T. `cat(T, a)` is the catalogue attribute `a` of building T; a missing or non-integer value counts as 0. Σ runs over **all catalogue buildings** (catalogue-first, see below).
+
+| Statistic | Definition (TINY-CITY.md) | Written as |
+|---|---|---|
+| `installed-housing`, `installed-jobs` | Σ catalogue values over placed buildings | Σ_T count(T) × cat(T, housing \| jobs) |
+| `energy-demand`, `water-demand` | Σ installed demand, disconnected buildings included | Σ_T count(T) × cat(T, …-demand) |
+| `energy-supply`, `water-supply` | Σ installed production | Σ_T count(T) × cat(T, …-supply) |
+| `road-housing`, `road-jobs` | capacity of buildings with road access | Σ_T cat(T, housing \| jobs) × count(tiles of T where `requires-road ≠ 'true'`, or where some tile of a `connects="true"` type is at Manhattan distance 1) |
+| `energy-coverage`, `water-coverage` | min(1, supply / demand); 1 when demand is 0 | `min((1, $s div max(($d, 1)) + (if ($d gt 0) then 0 else 1)))` |
+| `utility-coverage` | min(energy, water coverage) | `min((../energy-coverage, ../water-coverage))`. Not in the spec's list; shown for clarity, not used by other formulas |
+| `effective-housing`, `effective-jobs` | floor(road-enabled × min(energy coverage, water coverage)) | `min(($c, ($c × min($es,$ed)) idiv max($ed,1) + [$c if $ed = 0], same for water))`. Exact integer form, see below |
+| `workforce` | floor(population × 0.6) | `floor(xs:decimal(population) × xs:decimal(economy/@workforce-share))` |
+| `employment` | min(workforce, effective jobs) | `min((../workforce, ../effective-jobs))` |
+| `income` | 3 × population + 4 × employment | `economy/@income-per-resident × population + economy/@income-per-employee × ../employment` |
+| `expenses` | Σ maintenance of all placed buildings | Σ_T count(T) × cat(T, maintenance) |
+| `balance` | income − expenses | `../income − ../expenses` |
+
+**Three authoring rules** come from FORE-ISSUES #5. They are documented in a comment in the model.
+
+1. **Catalogue-first aggregates.** The sum runs over catalogue entries and counts the tiles of each type. Every catalogue entry and every tile type is therefore read at rebuild, even for building types placed only later. The tile-first form misses later types on `dev` (#5a).
+2. **No input behind an `if` branch.** Coverage is written arithmetically, so the supply is read even when the demand is 0 (#5b). The `if` that remains only adds a constant.
+3. **Pre-filled derived state.** `statistics.xml` ships with valid empty-city values, so no evaluation fails while dependencies are collected (#5c). Every catalogue and population read is guarded with `castable as`, so a broken value counts as 0 instead of producing NaN.
+
+**Why effective capacity uses integers:** the spec's `floor(c × min(1, s/d))` fails in floating point. With 100 homes, 100 energy demand and 57 supply, `0.57 × 100` is `56.99999999999999`, and the floor gives 56. `min(c, (c × min(s, d)) idiv d)` is the same value computed exactly. One test covers this case. The coverage ratios themselves are displayed rounded to whole percent.
+
+### Dependency diagram
+
+Solid arrows are calculated dependencies (`../` chains or instance reads). Boxes on the left are authoritative state or catalogue data.
+
+```mermaid
+flowchart LR
+  tiles[(city: map tiles)]
+  pop[(city: population)]
+  cat[(catalog: buildings)]
+  eco[(catalog: economy)]
+
+  tiles --> ih[installed-housing] & ij[installed-jobs] & ed[energy-demand] & wd[water-demand] & es[energy-supply] & ws[water-supply] & ex[expenses]
+  cat --> ih & ij & ed & wd & es & ws & ex
+  tiles --> rh[road-housing] & rj[road-jobs]
+  cat --> rh & rj
+
+  es & ed --> ec[energy-coverage]
+  ws & wd --> wc[water-coverage]
+  ec & wc --> uc[utility-coverage]
+
+  rh & es & ed & ws & wd --> eh[effective-housing]
+  rj & es & ed & ws & wd --> ej[effective-jobs]
+
+  pop & eco --> wf[workforce]
+  wf & ej --> em[employment]
+  pop & eco & em --> in[income]
+  in & ex --> bal[balance]
+```
+
+**Longest chains:**
+
+- `tile → road-jobs → effective-jobs → employment → income → balance`: 5 calculated levels.
+- `catalogue supply → energy-supply → effective-jobs → employment → income → balance`: 5 levels.
+- `population → workforce → employment → income → balance`: 4 levels.
+
+All of them are tested in both directions. `effective-housing` feeds nothing yet; it becomes the input of Phase 4 migration. `installed-*` and `utility-coverage` are shown in the panel only.
+
+**Not implemented (later phases, as instructed):**
+
+- employment coverage and happiness (Phase 3; employment coverage is only needed by happiness);
+- local amenity and pollution, and warnings such as residents above effective capacity (Phase 3/4);
+- any time-dependent rule (Phase 4).
+
+Phase 2 uses road adjacency only, as IMPLEMENTATION.md allows ("initially use adjacency if verified").
+
+### Display
+
+- **Header:** *Daily balance*, with a sign and `data-sign="negative"` for a red value. The colour is not the only cue.
+- **Panel:** a *City statistics* panel under the inspector, with plain `dl` lists.
+  - *Homes:* inhabitants, usable homes, with road access, built.
+  - *Jobs:* workforce, employed, usable, with road access, built.
+  - *Utilities:* supply / demand, coverage %.
+  - *Projected day:* income, expenses, balance.
+- Statistics are not in a live region: as the spec says, outcomes are announced but statistics are not.
+- Styling is functional only.
+
+### Test results (2026-12-11, this checkout)
+
+| Command | Result |
+|---|---|
+| `npx vitest run test/tiny-city-statistics.test.js` | **15 passed** |
+| `npx vitest run test/tiny-city.test.js test/tiny-city-statistics.test.js test/tiny-city-fore-issues.test.js` | 28 passed, **8 expected fail** (the confirmed defect reproductions), 0 failed |
+| `npm test` (full unit suite) | **125 files passed** (1 skipped); 1181 passed, 8 expected fail, 26 skipped, 0 failed |
+| `npx cypress run --spec cypress/e2e/tiny-city.cy.ts` | **18 passing**: the 13 Phase 1 tests, unchanged, plus 5 Phase 2 tests; no console errors (spied in every test) |
+| Same unit files on `model-changesets` `a64cc40f` (scratch export) | statistics 15/15 pass; the #5 (×3) and #13 reproductions report "expected to fail", i.e. fixed there |
+| `npx prettier --check` on the changed test files | clean |
+
+**Phase 2 acceptance (IMPLEMENTATION.md):**
+
+| Criterion | Evidence |
+|---|---|
+| One of each building: housing 10, jobs 50, energy demand 20, water demand 10, supply 50/100, maintenance 64 | unit test, "sums one building of each type…"; Cypress test, the same plus the displayed values |
+| Updates after construction and demolition without manual synchronization | unit test, "recalculates after construction and demolition…"; Cypress test, "updates usable homes…" (build road, water, solar, then demolish the road) |
+| Zero demand never produces NaN | unit tests, "empty city", "never divides by zero"; `expectFinite` checks all 18 values in 5 tests |
+| Disconnected houses have zero effective capacity | unit tests (acceptance city, adjacency test); Cypress |
+| Catalogue-driven calculations | unit tests: catalogue edits to jobs, maintenance, `requires-road`, supply, housing and demand, and the economy constants, **all on types absent when the model was built** |
+| Population stays 0 | unit and Cypress tests (the population is set only by tests that exercise the labour chain) |
+
+**Additional requirements from the maintainer's brief:**
+
+| Requirement | Evidence |
+|---|---|
+| Chains of at least 3 levels | 3 chain tests (4–5 levels), each changing the root and checking every level |
+| Types absent at initial construction | every test starts from the empty city; "house first, power later" builds in the order that broke tile-first formulas |
+| Numeric edge cases | empty city; supply without demand; demand without supply; partial supply (57/100 exact; 50/60 shown as 83%); invalid catalogue values (`'lots'`, `''`) |
+| All statistics finite | `expectFinite` regex plus `Number.isFinite` over every element |
+| Recalculation never mutates treasury, population or day | structural test (all binds target `stats`) plus behavioural test, including a forced `updateModel()` and `refresh(true)` |
+
+### Deviations from the specification
+
+1. **Derived statistics are in a separate `stats` instance**, not in `<statistics>` inside `city`. TINY-CITY.md lists the `city` instance as "persistent state and derived statistics".
+   - The separation makes "never trusted, recomputed after load" structural: save and load in Phase 6 can serialize `city` without derived values.
+   - `fx-reset instance="city"` cannot leave stale statistics.
+   - The tests can prove that nothing calculated is authoritative.
+2. **The economy constants are in the catalogue** (`<economy workforce-share="0.6" income-per-resident="3" income-per-employee="4"/>`), not in the formulas, following "avoid duplicating numerical rules in markup". The values are the spec's.
+3. **Road connectivity is a catalogue attribute** (`connects="true"` on road), not the literal `'road'` in the formula.
+4. **The effective capacity formula is the exact integer equivalent** of the spec's, for the floating-point reason above.
+5. **`utility-coverage`** was added for display; it is not in the spec.
+
+### Fore findings in this phase
+
+- **New: FORE-ISSUES #13** (correctness, high). When one action changes two inputs of chains that later join, the join is computed with a stale value. Example: `j = b + c` with `b ← a ← x` and `c ← y`, where x and y are set in one action, gives j = 8 instead of 14.
+  - Likely cause: the recalculation subgraph in `fx-model.js` keeps no edges between dependants.
+  - Fixed on `model-changesets`. A full `fx-update` repairs it on `dev`.
+  - The statistics tests change one kind of input per action, and the test file says why.
+  - Tiny City's own actions change one input at a time.
+- **#5 now has three variants:** (a) data-selected reads, (b) reads inside a branch not taken, (c) a failed evaluation during collection. Each has an `it.fails`, and all three are fixed on `model-changesets`. The authoring rules above work around them on `dev`.
+- Separate, file-ready issue descriptions for the 8 confirmed defects are in `issues/` (nothing filed).
+
+### Planned (not implemented): skip navigation around the map
+
+Following the maintainer's decision for v0.1: one tab stop per tile, native skip navigation only, no roving focus or arrow keys.
+
+- Before the map, a visually hidden link that becomes visible on focus: *Skip map* (`href="#statistics-title"`, or to a section after the map). It is a plain `<a>`, so no JavaScript.
+- After the palette, a link *Go to map* pointing at the first tile is **not** planned. A link cannot target a shadow-delegated repeat item reliably without JS; to be verified in Phase 5.
+- Each panel has a heading (`h2`), so screen-reader users can also jump by heading.
+- Phase 5 will verify the order: header → *Skip map* → palette → map (144 stops) → inspector → statistics.
+
+### Known limitations
+
+- The aggregates scan all tiles for each of the 8 catalogue entries (about 8 × 144 comparisons per aggregate); adjacency scans all roads for each candidate tile. This is fine at 12×12; measuring it belongs to Phase 10.
+- The empty feedback paragraph shows its left border before the first message (Phase 1 styling, to be fixed in Phase 5).
+
+### Questions for the maintainer
+
+1. **The separate `stats` instance:** accept it, and update TINY-CITY.md's instance list?
+2. **Economy constants and `connects` in the catalogue:** accept them as catalogue schema?
+3. **FORE-ISSUES #13:** file it now against `dev`, or treat it as fixed by `model-changesets`? The same question applies to #5. It affects whether Phase 4 must rely on `<fx-update/>` (planned anyway) for correctness.
+4. **The `model-changesets` recalculation slowdown** (2–3× on placements in the Phase 0 probe): should Phase 10 benchmark both branches with the real Phase 2 model?
+
+### Next recommended phase
+
+Phase 3, neighbourhoods and happiness:
+
+- per-house amenity and pollution with Manhattan radii;
+- employment coverage;
+- happiness;
+- infrastructure warnings.
+
+Phase 2's adjacency rule is already in place. The verified catalogue-first and branch-free rules carry over. Do not start it until it is authorized.
+
+---
+
+## Phase 1 — interactive map
+
+| | |
+|---|---|
+| Authorized phase | Phase 1 only (Phase 0 approved; §4 corrections accepted) |
+| Status | **Complete — approved by the maintainer** (decisions on its questions are recorded below) |
+| Checkout | branch `dev`, commit `4e600787`, Fore `5.3.0`. Unchanged; nothing committed or pushed. |
+| Fore core changes | None |
+| Application JavaScript | **0 lines.** The page loads the repository's shared `demo/demo.js` (it imports `index.js` plus demo helpers such as the `fore-corner` back link), like the other game demos. Tiny City has no script of its own. |
+
+**Maintainer decisions applied in this phase:**
+
+- `demo/tiny-city/index.html` with `data/` and `assets/` subfolders.
+- A 12×12 release target; larger maps are benchmarks only.
+- Aggregate bindings rather than per-tile model items.
+- Inline XPath 3.1 and chained calculated nodes; no custom functions for reactive rules.
+- UI state to be excluded from undo later (instance opt-out preferred, no core change now).
+- One focus target per tile.
+- Fore issues recorded separately with reproductions.
+- Phase 0 probes preserved as tests.
+- No core changes; no application JavaScript.
+
+### How to run
+
+```bash
+npm start                                              # Vite dev server on port 8090
+# open http://localhost:8090/demo/tiny-city/index.html
+npx vitest run test/tiny-city.test.js test/tiny-city-fore-issues.test.js   # unit tests
+npx cypress run --spec cypress/e2e/tiny-city.cy.ts     # end to end, needs npm start
+```
+
+**Playing:** choose a building in *Tools*, then click (or Tab to and press Enter on) an empty tile.
+
+- *Demolish* clears a tile.
+- *Inspect* only selects a tile.
+- The inspector shows the selected tile's catalogue data.
+- *Reset city* asks for confirmation.
+
+The demo is **not yet linked** from `doc/demos.html`; that belongs to Phase 5.
+
+### Files
+
+| File | Purpose |
+|---|---|
+| `demo/tiny-city/index.html` | The demo: model, the `apply-tool` action, header, feedback, palette, map, inspector (211 lines) |
+| `demo/tiny-city/tiny-city.css` | Functional placeholder styles, responsive layout, and the type → graphic mapping |
+| `demo/tiny-city/data/new-city.xml` | Initial scenario: day 1, €10,000, population 0, 144 grass tiles |
+| `demo/tiny-city/data/catalog.xml` | Building catalogue: every value from TINY-CITY.md, plus label, description, `purchasable`, `requires-road`, amenity/pollution and their radii |
+| `demo/tiny-city/data/ui.xml` | Transient UI state: tool, selected x/y, feedback |
+| `demo/tiny-city/assets/*.svg` | 8 placeholder tiles, 64×64. Original and drawn for this demo (CC0); no external requests |
+| `demo/tiny-city/FORE-ISSUES.md` | Fore defects and performance issues, with reproductions (new; maintainer request) |
+| `test/tiny-city.test.js` | The preserved Phase 0 probes as permanent tests, using the demo's real data files (10 tests) |
+| `test/tiny-city-fore-issues.test.js` | Minimal reproductions of the Fore issues (5 `it.fails` + 3 pinned behaviours) |
+| `test/data/tiny-city-probe.xml` | Bind targets for `test/tiny-city.test.js` (the demo's statistics arrive in Phase 2) |
+| `cypress/e2e/tiny-city.cy.ts` | Phase 1 acceptance, end to end, model and rendered UI (13 tests) |
+| `demo/tiny-city/PROGRESS.md` | This report |
+
+### Implementation
+
+**Instances.** There are three XML instances: `city` (first, so it is the default; explicit `id`), `catalog` and `ui`.
+
+- All three are loaded with `src` from `data/`.
+- The `ui` instance was first inline (`type="html"`). That silently broke every predicate comparing UI state with the city (FORE-ISSUES #4), so it moved to `data/ui.xml`.
+- `<statistics/>` and `<last-day/>` stay empty until Phases 2 and 4.
+
+**Construction, demolition and inspection** all run through one shared action, `<fx-action id="apply-tool">`. A tile trigger sets `ui/x` and `ui/y`, then runs `<fx-call action="apply-tool">`, all inside one `fx-action`, so it is a single outermost action.
+
+`apply-tool` first reads everything the outcome depends on into `fx-var`s, as atomic values: tool, coordinates, tile count, current type, catalogue entry count, cost and funds. Then mutually exclusive `fx-action if="…"` branches run on those snapshots:
+
+| Situation | Result |
+|---|---|
+| Invalid coordinates | Feedback only |
+| Valid build | Treasury `. - $cost` and tile `@type`, plus feedback (one update) |
+| Occupied tile | Feedback only |
+| Insufficient funds | Feedback only |
+| Unknown tool | Feedback only |
+| Demolish a building | Tile set to `grass`, no refund or fee |
+| Demolish grass | Feedback only |
+| Inspect | Selection only |
+
+Because the conditions read snapshots, a branch can never see the state a previous branch just wrote. A rejected action changes neither treasury nor map, which is verified by comparing serialized city state.
+
+**Tile identity** is stable: only `@type` is set, and the test checks node identity.
+
+**Palette.** An `fx-repeat` over `instance('catalog')/building[@purchasable = 'true']` (label, cost, description as `title`), plus fixed *Inspect* and *Demolish* buttons. The selected tool has `aria-pressed="true"`. Selecting a tool writes only to `ui`.
+
+**Map.** An `fx-repeat` over the 144 tiles, laid out as a CSS grid on the repeat host. The column count comes from `--map-width: {instance('city')/map/@width}`, not from CSS. Each tile is a native `<button>` inside `fx-trigger` with:
+
+- `data-type="{@type}"`;
+- `aria-label="{label}, column {@x}, row {@y}"` (the label is looked up in the catalogue);
+- `aria-current` set on the selected tile.
+
+**Inspector.** An `fx-group` bound to `instance('city')/map/tile[@x = instance('ui')/x][@y = instance('ui')/y]` shows the type, coordinates, description and the catalogue's cost, maintenance, housing, jobs, utility demand/supply and road requirement. While nothing is selected it is non-relevant, and a hint is shown instead. Local conditions are labelled as arriving in later phases.
+
+**Feedback.** A `role="status"` `aria-live="polite"` paragraph shows `ui/feedback`, which every action outcome and tool selection sets. Statistics are not announced.
+
+**Reset.** `fx-confirm` (native confirm dialog) → `fx-reset instance="city"` and `instance="ui"`, plus feedback.
+
+**Keyboard.** All controls are native buttons with a visible `:focus-visible` outline. **There is one tab stop per tile without any core change** (corrects Phase 0 §2.5; see FORE-ISSUES "Corrected Phase 0 assumption"). Enter activates tools and tiles. Focus stays on a tile after building on it, because the tile is updated in place. Tabbing past the map means passing 144 tiles; arrow-key (roving) navigation would need JavaScript or core support, so it is deferred (§5).
+
+### Decisions and rationale
+
+- **All instances are XML files**, because of FORE-ISSUES #4. This also gives clean data with self-closing tiles and a deterministic `fx-reset`.
+- **Aggregates are catalogue-first:** `sum(for $b in catalog/building return count(tiles[@type = $b/@type]) * $b/@x)`. The tile-first form misses dependencies recorded only at rebuild (FORE-ISSUES #5). This is not used in Phase 1 itself, but it is the pattern for Phase 2, and the preserved tests use it.
+- **One shared `apply-tool` action** rather than 144 copies of the logic in the tile template. The template holds only the coordinate setvalues and an `fx-call`.
+- **Graphics come from CSS keyed on `data-type`**, not `<img src="{…}">`. See the deviation below.
+- **Undo is not enabled**, because UI changes would become undo steps (FORE-ISSUES #6; maintainer direction is an instance opt-out later).
+- **No "Next day" button yet** (Phase 4).
+
+### Test results (run on 2026-12-11, this checkout)
+
+| Command | Result |
+|---|---|
+| `npx cypress run --spec cypress/e2e/tiny-city.cy.ts` (against the running dev server) | **13 passing**, 0 failing |
+| `npx vitest run test/tiny-city.test.js test/tiny-city-fore-issues.test.js` | **13 passed, 5 expected fail** (the `it.fails` defect repros), 0 failed |
+| `npm test` (full unit suite) | **124 files passed** (1 skipped); 1166 tests passed, 5 expected fail, 26 skipped, 0 failed |
+| `npx prettier --write` on the three new test files | formatted. `npm run lint` excludes `test/` and `cypress/` via `.eslintignore`, so lint does not cover them |
+| Manual check (Playwright, Chrome) | wide and 420 px layouts; Tab order; build, reject and inspect; no console errors or warnings on load |
+
+Each `it.fails` was also run as a plain `it` to confirm it fails on its intended assertion. The Cypress spec asserts **no `console.error`** in every test.
+
+**Phase 1 acceptance → evidence** (`cypress/e2e/tiny-city.cy.ts`):
+
+| Acceptance criterion | Covered by |
+|---|---|
+| 144 unique tiles (model coordinates and accessible names) | "starts with 144 unique grass tiles…" |
+| House placement 10000 → 9500 (model, header, tile, inspector, feedback) | "builds a house…" |
+| Occupied tile rejected atomically | "rejects building on an occupied tile…" (city serialization unchanged) |
+| Insufficient funds rejected atomically | "rejects a building the treasury cannot pay for…" (5 factories → €0, 6th refused, road refused) |
+| Demolition leaves treasury unchanged | "demolishes without refund or fee" |
+| Selecting a tool does not mutate the city | "selecting tools never mutates the city" (all 9 tools) |
+| Keyboard operation | "is keyboard operable…" (`cy.press(Tab)`, Enter on tool and tile, one stop per tile) |
+| Reset restores the initial state | "resets to the initial scenario after confirmation" and "keeps the city when the reset is cancelled" |
+| No console errors | `afterEach` in every test |
+| Also covered | palette generated from catalogue; tile node identity kept; inspection does not mutate; live region |
+
+### Deviations from the specification
+
+1. **Asset references live in `tiny-city.css`, keyed by type, not in the catalogue.** A templated `<img src>` would be fetched before evaluation (FORE-ISSUES #12, not verified by execution). The catalogue still supplies labels, costs, capacities and effects. Revisit in Phase 5: a non-fetching attribute, or an SVG sprite, could restore catalogue-driven assets.
+2. **The `ui` instance is an XML file, not inline markup** (FORE-ISSUES #4).
+3. **Catalogue attribute names:**
+   - `requires-road` (true/false);
+   - effects as `amenity`/`amenity-radius` (park) and `pollution`/`pollution-radius` (factory);
+   - added `label`, `description` and `purchasable` (grass is `false`).
+4. **Reset uses the native `confirm()` dialog** through `fx-confirm`. It is functional and keyboard-accessible, but not styleable; revisit in Phase 5.
+
+### Known defects and limitations
+
+- **Tab order:** 144 tile stops between the palette and the inspector (no roving tabindex without JS or core support).
+- **Repeated feedback:** an identical feedback text repeated (for example the same rejection twice) may not be re-announced by screen readers, because the live region text does not change.
+- **Browser coverage:** tested in Chrome/Electron only; keyboard behaviour in Firefox and Safari is not verified.
+- **Graphics:** placeholders only.
+- **Navigation:** the demo is not linked from `doc/demos.html` yet.
+
+### Corrections to Phase 0 findings (discovered in Phase 1)
+
+| Phase 0 statement | Correction |
+|---|---|
+| §2.3: `fx-setvalue/@value` is evaluated relative to the target node | Only outside repeats. **Inside a repeat item it is evaluated against the repeat item** (FORE-ISSUES #7). Phase 0's P5 (`value="@x"` in a tile template) was already consistent with this. |
+| §2.5 / §5.3: two tab stops per tile | **One** tab stop. `fx-repeatitem` uses `delegatesFocus`, so the item is skipped (verified with Playwright and Cypress in Chrome). |
+| §2.1: inline `type="html"` instances are fine | Not when mixed with XML instances in a predicate (FORE-ISSUES #4). Use XML files. |
+| §2.1/2.2: cross-instance dependencies are tracked | True, but only for nodes read **at the last rebuild** (FORE-ISSUES #5). Use catalogue-first aggregates. |
+| §3.1: inline `ui` instance pattern | Replaced by `<fx-instance id="ui" src="data/ui.xml">`. |
+| §3.2: tile-first aggregate pattern | Replaced by the catalogue-first pattern. |
+
+### Questions for the maintainer
+
+1. **Assets:** keep the CSS mapping (deviation 1), or should Phase 5 restore catalogue-driven asset references, for example through an SVG sprite with `<use href>`?
+2. **Tab order:** are 144 sequential tab stops acceptable for v0.1, or should a skip link around the map, or roving focus (needs JS or core), be planned?
+3. **Fore issues:** FORE-ISSUES.md #4 and #5 are silent and easy to hit. Do you want them raised as GitHub issues? I have not created any.
+
+**Maintainer answers** (given with the Phase 2 authorization):
+
+1. Keep the CSS mapping for now. Catalogue-driven graphics remain the goal; investigate SVG sprites in Phase 5.
+2. One tab stop per tile is accepted for v0.1. Plan native skip navigation (planned in Phase 2); roving focus and arrow keys are deferred.
+3. Keep confirmed defects in FORE-ISSUES.md and prepare separate issue descriptions (done in Phase 2: `issues/`); do not modify Fore core. #5 is to be treated as a correctness defect. Undo stays disabled until the instance-level undo exclusion question is resolved.
+
+### Next recommended phase
+
+**Phase 2 — reactive statistics.** Add the statistics elements to `data/new-city.xml` and bind them with catalogue-first aggregate calculates, chained through `statistics/*`. It is ready to start; the questions above do not block it.
+
+---
+
+## Phase 0 — repository and capability audit
+
+| | |
+|---|---|
+| Authorized phase | Phase 0 only |
+| Status | **Complete — approved by the maintainer** (corrections found later are listed under Phase 1) |
+| Checkout | branch `dev`, commit `4e600787` ("Execute the action fx-call calls, instead of only performing it"), Fore `5.3.0` |
+| Working tree at start | `M README.md`, untracked `demo/tiny-city/`, `ts/` (all pre-existing, untouched) |
+| Files changed | `demo/tiny-city/PROGRESS.md` (new). Nothing else. |
+| Fore core changes | None |
+| Commits / pushes | None |
+| Application JS | 0 lines (no game code written) |
+
+### Method
+
+Evidence levels used throughout:
+
+- **EXEC** — verified by execution in a temporary Vitest browser probe (real Chrome, same harness as `npm test`).
+- **SRC** — verified by source inspection (file:line given).
+- **UNVERIFIED** — inferred or not tested; listed explicitly.
+
+The probes were temporary files `test/zz-tiny-city-probe*.test.js`. They were run with
+`npx vitest run test/zz-tiny-city-probe.test.js test/zz-tiny-city-probe3.test.js`, then **removed from `test/`**. Nothing was committed. They built a full 12×12 city instance (144 `<tile>` elements), a catalogue instance, a UI instance and the bind/action patterns proposed below. Each probe is described with its result in the evidence sections; the results are reproduced from the run logs. The full unit suite and Cypress were **not** run (no Fore code changed).
+
+---
+
+## 1. Summary of findings
+
+**Go for Phase 1**, with the specification corrections in §4. Every mechanism the game needs exists in current Fore and was demonstrated by execution on a 144-tile map. Five authoring rules must be followed (§3), and three Fore issues should be decided by the maintainer (§5).
+
+What works as the specification hopes:
+
+- **Cross-instance calculates.** Aggregates over the 144 tiles joined against `instance('catalog')`, recalculated when a tile's `@type` changes and when a catalogue value changes (EXEC).
+- **Spatial rules in pure XPath 3.1.** Manhattan neighbourhoods, radius rules and clamps all work, with correct dependency tracking in both directions (build and demolish) (EXEC).
+- **Atomic, guarded construction.** One `<fx-action if="…">` gives one update and one undo step. Rejected builds change nothing (EXEC).
+- **Next Day with true pre-turn snapshots.** `fx-var` + `number()` gives snapshots, writes are committed once, and an explicit `<fx-update/>` then makes post-turn derived values available inside the same action (EXEC).
+- **Undo/redo, reset and recalculation.** Undo/redo restore all instances and recompute derived values. `fx-reset` restores the load-time state (EXEC).
+- **Tile rendering.** A 144-tile `fx-repeat` with `{…}` template expressions in `class`/`style`/`aria-label` updates the clicked tile's class (EXEC).
+
+What the specification must change, or what needs care:
+
+- **Expression context.** Calculate expressions are evaluated with the **bound node as context**. `fx-setvalue/@value` is evaluated with the **target node** as context. Paths must be written accordingly (two probe failures were caused by exactly this, not by Fore).
+- **XPath, not XQuery.** Bind and action expressions are **XPath 3.1, not XQuery**: no `for … let … return` FLWOR, no `declare function`. `current()` is a stub.
+- **Custom functions.** Model reads inside `fx-function` bodies are **not dependency-tracked**, and XPath functions declared with a numeric return type return **empty**. Do not put game rules in `fx-function`s.
+- **Stale reads mid-action.** Calculated values read after a mutation **in the same action are stale** until the outermost action ends, or until an explicit `<fx-update/>`.
+- **UI state and undo.** UI state in the same model **becomes undo steps** (selecting a tool is undoable and undoes before the last build). This needs a decision before Phase 6.
+- **Rebuild cost.** It grows superlinearly with map size; this matters for Next Day (which needs one rebuild via `fx-update`) and for Phase 10, not for 12×12.
+
+---
+
+## 2. Capability evidence
+
+### 2.1 Instances, loading, cross-instance references, initialisation
+
+| Capability | Result | Evidence |
+|---|---|---|
+| Multiple instances, `instance('id')` | ✅ EXEC | Probes used `default`, `catalog`, `ui`. `instance('id')` returns the root **element** (SRC `src/xpath-evaluation.js:2408-2465`), so `instance('city')/map/tile` is correct. |
+| Inline XML | ✅ EXEC, with constraint | Inline content requires `type="html"` (SRC `src/fx-instance.js:433-465`; inline `type="xml"` is rejected). HTML parsing means **no self-closing tags** (`<tile …></tile>`) and lower-cased names. |
+| External XML (`src`) | ✅ SRC | `src="url"`, `src="localStore:key"`, `#querystring` (`src/fx-instance.js:40-54`; tests `test/fx-instance-loading.test.js`, `test/data-src.test.js`). Parsed as `application/xml`, so self-closing tiles are fine. |
+| Default instance id | ✅ SRC | First instance is default; its id is `default` unless set (`src/fx-instance.js:109-151`, `test/instance-default.test.js`). **The authoring check flags `instance('default')`** when no element has `id="default"` (`src/authoring-check.js:76-97`). So give the first instance an explicit `id="city"`. |
+| Init order | ✅ SRC | `model-construct` → all `instance.init()` in parallel → `model-construct-done` → `updateModel()` (`src/fx-model.js:399-480`). UI processing starts after `model-construct-done` (`src/fx-fore.js:146`). The `ready` event is fired at `src/fx-fore.js:1834`. |
+| Cross-instance dependency tracking | ✅ EXEC + SRC | Touched nodes are canonicalised with **their own** instance id (`src/fx-bind.js:325-330`). Probe 3: a catalogue `@cost` edit recalculated an inline `sum(for $t … instance('catalog')/building[@type=$t/@type]/@cost)` (800 → 1300). Existing coverage: Cypress `cypress/e2e/bind-cross-instance-relevant.cy.ts`. There is **no unit test** for cross-instance `calculate`. |
+
+### 2.2 Calculated bindings, aggregation, functions
+
+| Capability | Result | Evidence |
+|---|---|---|
+| `calculate` on element and **attribute** nodes | ✅ EXEC | `statistics/*` elements, and `map/tile/@amenity` (144 attribute nodes). `src/fx-bind.js:386-434`, `test/bind.test.js:393`. |
+| **Calculate context = bound node** | ⚠️ EXEC | `count(map/tile[@type='road'])` bound to `statistics/roads` was always 0. It is correct as `count(instance('city')/map/tile[...])` or `../../map/tile`. XForms semantics; not a bug. |
+| Aggregation joined to catalogue | ✅ EXEC | `sum(for $t in instance('city')/map/tile return number((instance('catalog')/building[@type=$t/@type]/@housing, 0)[1]))` went 0 → 10 (house) → 0 (demolished). |
+| Road adjacency (orthogonal only) | ✅ EXEC | `exists(instance('city')/map/tile[@type='road'][abs(@x - $t/@x) + abs(@y - $t/@y) = 1])`: house alone gives 0, adjacent road gives 10, demolish gives 0. Also verified with a `some … satisfies` variant. Diagonal/edge cases are not yet probed (Phase 3 acceptance). |
+| Manhattan radius effects, clamp, mean | ✅ EXEC | Per-house amenity: park at distance 2 → 10; park at distance 3 → still 10 (ignored); factory at distance 3 → −10; park removed → −20. `avg` over houses → −20. Verified in both per-tile-bind form **and** single-aggregate form (§3.4). |
+| Calculate → calculate chains | ✅ EXEC | `statistics/amenity` (avg of per-tile calculated `@amenity`) updated correctly. A deeper chain order is flagged UNVERIFIED in SRC (`src/fx-model.js:1016` adds only `dep → changed` edges); Phase 2 must test a 3-level chain (capacity → effective → employment → happiness). |
+| Selective recalculation | ✅ SRC | Only dependants of changed paths are recomputed (`src/fx-model.js:990-1030`; `test/model.test.js:285,362`). Probe: 13 model items, 9 computes per Next Day. |
+| Cycle detection | ✅ SRC | `compute-exception` + throw "Cyclic" (`src/dep_graph.js:50-96`, `test/dep.test.js:184,250,274`). |
+| XPath engine / language | ✅ EXEC | fontoxpath ^3.34, `XPATH_3_1_LANGUAGE` everywhere (`src/xpath-evaluation.js:1569`). A mixed `for $s in … let $b := … return` fails with **XPST0003 "Use of XQuery FLWOR expressions in XPath is not allowed"**. Use `for … return let … return …`. Simple `let $a := …, $b := … return` is fine. |
+| Math functions | ✅ EXEC | `math:pow(2,3)=8`, `math:sqrt(16)=4`, `abs(-2)=2`, `round(2.5)=3`, `floor(2.7)=2`, `max((1,5,3))=5`, `sum(())=0`, **`avg(())` = empty** (guard it). |
+| `current()` | ❌ SRC | Stub that returns `null` (`src/xpath-evaluation.js:2241-2271`). Use `for $t in …` or `let $t := . return …`. |
+| `fx-function` — availability | ✅ EXEC | `<fx-function signature="local:f($t as xs:string)" type="text/xpath">…</fx-function>` (`src/functions/registerFunction.js`; `test/function.test.js`). Registration is **global and first-wins** by name and arity. |
+| `fx-function` — **numeric return types** | ❌ EXEC (likely defect) | `as xs:integer` / `as xs:double` / `as xs:decimal` on `text/xpath` functions return **empty**, in calculates and templates. `as item()*`, `as xs:string` and an omitted return type work. Existing tests only cover string returns for XPath functions. |
+| `fx-function` — **dependency tracking** | ❌ EXEC + SRC | The body is evaluated without the caller's dom facade (`src/functions/registerFunction.js:139-156`). A calculate calling `local:cost('house')` that reads the catalogue internally stayed at 500 after the catalogue was set to 1000. Passing the catalogue element as an argument doesn't help either (the attribute is read inside the body). Template expressions only appear correct because custom-prefixed functions are treated as volatile (re-evaluated on every refresh, `src/template-dependency-tracker.js:8-9`). |
+
+### 2.3 Actions, variables, batching, transactions
+
+| Capability | Result | Evidence |
+|---|---|---|
+| Batching | ✅ EXEC + SRC | The update cycle runs once, at the end of the **outermost** action (`src/actions/abstract-action.js:344-364, 586-632`). Nested setvalues only mark `needsUpdate`. |
+| **Stale derived values mid-action** | ⚠️ EXEC | Inside one `fx-action`: var `pre` → set tile to house → var `mid` → `pre|mid = 0|0`; after the action housing = 10. |
+| `<fx-update/>` mid-action | ✅ EXEC | Runs `rebuild` → `recalculate` → `revalidate` synchronously (`src/actions/fx-update.js:20`, `src/fx-model.js:645-680`). After it, derived values are fresh (P3b: 10; Next Day: `staleWF=0 freshWF=6`). It costs **one rebuild** (see §2.6). |
+| `fx-trigger` granularity | ⚠️ SRC | Direct children of `fx-trigger` each run as their **own** outermost action: separate update and separate undo step (`src/ui/fx-trigger.js:126-156`). Wrap multi-step logic in `<fx-action>`. |
+| `if` / `while` / `iterate` / `delay` | ✅ EXEC (`if`) + SRC | `if` is evaluated just before the action runs (`abstract-action.js:391-402`). Probe: building on an occupied tile left treasury 9500 and the map unchanged. |
+| `fx-var` | ✅ EXEC + SRC | Allowed in `fx-action`/`fx-trigger`/UI/model; lexical scope (`src/variable-scope.js:13-37`). Inside actions it is evaluated **once, in sequence** (`src/actions/fx-action.js:82-88`; `test/var.test.js:160,225`). Atomic values (`number(...)`) are true snapshots; node-valued vars are live references. Hyphenated names work (`$pre-housing`). |
+| `fx-setvalue/@value` context | ⚠️ EXEC | Evaluated relative to the **target node** (`. - $cost` works; reading a sibling needs `../`). |
+| Event plumbing | ✅ SRC | `event`/`target` attributes; `fx-dispatch` with `fx-property` → `event('name')`. The `observer` attribute is declared but **never read** (`abstract-action.js:86`). The `fx-dispatch` handler is not awaited (UNVERIFIED in practice); **do not** build the day transition on dispatched events. |
+| Reset | ✅ EXEC | `<fx-reset instance="city">` restores the load-time data (`src/fx-instance.js:226-238`). The `instance` attribute is **required**: without it the element only dispatches an error. Probe: treasury 1 → 10000, tile → grass, housing → 0. `fx-reset` runs its own immediate update (`src/actions/fx-reset.js:45-48`). |
+| Confirmation | ✅ SRC | `fx-confirm` wraps child actions (`src/actions/fx-confirm.js`, `test/fx-confirm.test.js`). It uses a native confirm dialog (UNVERIFIED for styling/accessibility). |
+| Append history | ✅ SRC | `fx-insert` with `ref`/`origin`/`position` (`src/actions/fx-insert.js:63-65`; `test/insert.test.js`). Not probed. |
+
+### 2.4 UndoManager and persistence
+
+| Capability | Result | Evidence |
+|---|---|---|
+| Activation | ✅ EXEC | `<fx-model undo>` (`src/fx-model.js:405-412`), optional `undo-depth`, `keyboard-shortcuts` for Ctrl+Z. Actions are `<fx-undo/>`/`<fx-redo/>`; events are `undo-done`/`redo-done`. |
+| Transaction = outermost action | ✅ EXEC | The guarded build (two setvalues inside one `fx-action`) produced **one** step. A complete Next Day produced **one** step. Undo of the 2nd day restored day 2, treasury 9990, population 10 **and** recomputed `workforce` = 6. |
+| Snapshot scope | ⚠️ EXEC + SRC | Snapshot clones **all instances of the model** (`src/UndoManager.js:243-256`). Probe: build (1 step) → select another tool in `ui` (2 steps). One undo then reverted **only the tool selection**, so the build stayed. History and derived values are restored with the snapshot; derived values are then recomputed. |
+| Failed `if` | UNVERIFIED | `fx-action` always sets `needsUpdate`, so a rejected build probably records an empty undo step (SRC inference). Test in Phase 6. |
+| Persistence | ✅ SRC | `fx-submission`: `replace="instance"` / `none` / `download`; `localStore:key` URLs for get/post/delete (`src/fx-submission.js:216-258, 693-710`); `fx-upload` for files. Import validation must be expressed in XPath before `fx-replace`/`fx-setvalue`, or in a staging instance. Not probed. |
+
+### 2.5 Repeat, templates, UI
+
+| Capability | Result | Evidence |
+|---|---|---|
+| DOM structure | ✅ EXEC | `fx-repeat` > `fx-repeatitem` > template content; 144 items. The template is a `<template>` child. The repeat's shadow list is `display:contents` (`src/ui/fx-repeat.js:449-473`), so `display:grid` goes **on the `fx-repeat` host** and each `fx-repeatitem` is a grid cell (pattern: `demo/fore-vs-fore.html:45-62`). |
+| Context, event targeting | ✅ EXEC | Actions inside a templated `fx-trigger` run with the tile as context: `@x`, `@y`, `@type` work. Clicking tile 15 set `ui/x=3, ui/y=2` and changed only that tile. |
+| `{…}` template expressions | ✅ EXEC | `class="tile {@type}"` → `tile grass` → `tile house` after the click. `aria-label="{@type} at {@x},{@y}"` and `style="--x:{@x}"` work. No nested braces (`src/fx-fore.js:1593-1644`). |
+| Template refresh | ✅ SRC | Re-evaluated only when a touched node is dirty (`src/template-dependency-tracker.js:116-126`). **Volatile** (re-evaluated on every refresh): `$var`, `index(`, `position(`, `current(`, `event(`, prefixed custom functions (`:8-9`). Keep tile templates free of those. |
+| Repeat refresh | ✅ SRC | Positional diff, not keyed; items are rebound only when the node identity at a position changes (`src/ui/fx-repeat.js:1889-2025`). Mutating `@type` in place (as the specification requires) never re-creates items. |
+| SVG in templates | ✅ SRC / UNVERIFIED by execution | The template scan uses `*` (`src/fx-fore.js:1381`). `demo/neon-turf.html:355-444` binds `{…}` on SVG attributes (Cypress `neon-turf.cy.ts` exists, not run here). |
+| Keyboard | ⚠️ SRC | A native `<button>` inside `fx-trigger` is keyboard-operable. **But every `fx-repeatitem` also gets `tabindex="0"` and `role="listitem"`** (`src/ui/fx-repeatitem.js:57-60`), which means two tab stops per tile (288 for the map). Clicking or focusing an item triggers a full `fore.refresh()` (`fx-repeatitem.js:29-31,74-93`). `fx-trigger` logs `console.log('target', …)` on every mousedown (`src/ui/fx-trigger.js:35-38`). |
+
+### 2.6 Performance (indicative, not a benchmark)
+
+Headless Chrome via Vitest, developer laptop, single run, no warm-up. Values are wall-clock ms of `performActions()`, including update and refresh.
+
+| Map | Model design | Init (repeat + model) | Placement | Next Day (incl. `fx-update`) | Rebuild alone |
+|---|---|---|---|---|---|
+| 12×12 | per-tile `@amenity` binds (157 model items) | 113 | 22–69 (no repeat) / 120 (via repeat click) | 85 | 48 |
+| 12×12 | single aggregate amenity bind (13 model items) | — | 33 | 58 | 38 |
+| 20×20 | per-tile | 401 | 87 / 223 | 284 | 240 |
+| 32×32 | per-tile | 1628 | 214 / 453 | 1423 | 1355 |
+| 32×32 | single aggregate | — | 178 | 933 | 891 |
+
+What these numbers show:
+
+- 12×12 is comfortably interactive.
+- **Rebuild** (graph construction with dependency-tracked evaluation of every bind) is the scaling problem. It grows roughly with tiles² because the spatial and aggregate expressions touch every tile per evaluation.
+- Rebuild happens at init, on `fx-update`, and whenever a bind's **`ref` predicate** reads a changed node (`refPredicateNeedsRebuild`, `src/fx-model.js:935`). Ordinary placements only recalculate.
+- Related source-level costs, not individually measured: linear scans in `getInstanceIdForNode` (`fx-model.js:1451`), `resolveModelItem` (`fx-bind.js:286-298`) and `refPredicateNeedsRebuild` (`fx-model.js:937-939`).
+
+---
+
+## 3. Recommended exact markup patterns
+
+All of these were executed in the probe, except where noted.
+
+### 3.1 Instances
+
+```html
+<fx-model undo>
+  <!-- first instance = default; explicit id keeps instance('city') valid for the authoring check -->
+  <fx-instance id="city" src="data/new-city.xml"></fx-instance>        <!-- src: not probed; inline type="html" was -->
+  <fx-instance id="catalog" src="data/catalog.xml"></fx-instance>
+  <fx-instance id="ui" type="html"><ui><tool>house</tool><x></x><y></y><feedback></feedback></ui></fx-instance>
+  …
+</fx-model>
+```
+
+An external XML file is preferable to 144 inline tiles: it gives clean markup, self-closing tags are allowed, and it is reusable for reset, scenarios and tests.
+
+### 3.2 Aggregates (bound in `statistics`, written with absolute instance paths)
+
+```html
+<fx-bind ref="statistics/installed-housing"
+  calculate="sum(for $t in instance('city')/map/tile
+                 return number((instance('catalog')/building[@type = $t/@type]/@housing, 0)[1]))"></fx-bind>
+```
+
+Road-enabled variant (orthogonal adjacency):
+
+```html
+calculate="sum(for $t in instance('city')/map/tile[@type = instance('catalog')/building[@road = 'true']/@type]
+               return if (exists(instance('city')/map/tile[@type = 'road'][abs(@x - $t/@x) + abs(@y - $t/@y) = 1]))
+                      then number(instance('catalog')/building[@type = $t/@type]/@housing) else 0)"
+```
+
+Reuse is achieved by **chaining calculated nodes** (`statistics/energy-coverage` reads `../energy-supply` and `../energy-demand`), not by `fx-function`s (§2.2).
+
+### 3.3 Guarded atomic construction (one update, one undo step)
+
+```html
+<fx-action if="instance('city')/map/tile[@x = instance('ui')/x][@y = instance('ui')/y]/@type = 'grass'
+               and number(instance('city')/treasury) ge number(instance('catalog')/building[@type = instance('ui')/tool]/@cost)">
+  <fx-setvalue ref="instance('city')/treasury"
+               value=". - number(instance('catalog')/building[@type = instance('ui')/tool]/@cost)"></fx-setvalue>
+  <fx-setvalue ref="instance('city')/map/tile[@x = instance('ui')/x][@y = instance('ui')/y]/@type"
+               value="instance('ui')/tool"></fx-setvalue>
+</fx-action>
+```
+
+Rejection feedback needs a sibling `fx-action` with the negated condition. The condition must be evaluated *before* the build mutates (snapshot it into an `fx-var` first) — design in Phase 1.
+
+### 3.4 Spatial rules — prefer one aggregate bind per city statistic
+
+```html
+<fx-bind ref="statistics/amenity" calculate="
+  let $tiles := instance('city')/map/tile,
+      $houses := $tiles[@type = 'house'],
+      $src := $tiles[@type = ('park', 'factory')]
+  return if (empty($houses)) then 0 else avg(
+    for $h in $houses return max((-40, min((20, sum(
+      for $s in $src return
+        let $b := instance('catalog')/building[@type = $s/@type]
+        return if (abs($s/@x - $h/@x) + abs($s/@y - $h/@y) le number($b/@radius))
+               then number($b/@effect) else 0))))))"></fx-bind>
+```
+
+This version cuts model items from 157 to 13 and rebuilds ~20–35% faster than per-tile binds (38 vs 48 ms at 12×12, 891 vs 1355 ms at 32×32). Do **not** use binds whose `ref` predicate depends on `@type` (such as `map/tile[@type='house']/@amenity`): every type change would force a full rebuild.
+
+Per-tile values for the inspector and overlays should be computed where they are displayed, with template expressions on the selected tile or the repeat item. Their cost must be measured in Phase 3/7.
+
+### 3.5 Next Day (snapshot → commit once → explicit update → post-turn evaluation)
+
+```html
+<fx-action>
+  <fx-var name="pre-housing" value="number(instance('city')/statistics/effective-housing)"></fx-var>
+  <fx-var name="pre-happiness" value="number(instance('city')/statistics/happiness)"></fx-var>
+  <fx-var name="pre-balance" value="number(instance('city')/statistics/balance)"></fx-var>
+  <fx-var name="pre-pop" value="number(instance('city')/population)"></fx-var>
+  <fx-var name="target" value="floor($pre-housing * $pre-happiness div 100)"></fx-var>
+  <fx-var name="new-pop" value="max((0, $pre-pop + max((-10, min((10, $target - $pre-pop))))))"></fx-var>
+  <fx-setvalue ref="instance('city')/treasury" value=". + $pre-balance"></fx-setvalue>
+  <fx-setvalue ref="instance('city')/population" value="$new-pop"></fx-setvalue>
+  <fx-setvalue ref="instance('city')/day" value=". + 1"></fx-setvalue>
+  <!-- report / history insert here, from the $pre-* snapshots -->
+  <fx-update></fx-update>   <!-- the one documented lifecycle step: post-turn derived values become fresh -->
+  <fx-setvalue ref="instance('city')/success-streak"
+               value="if (number(../population) ge 100 and number(../statistics/happiness) ge 75
+                          and number(../statistics/balance) ge 0) then . + 1 else 0"></fx-setvalue>
+</fx-action>
+```
+
+Executed with a simplified rule set: day 1 → 2 → 3, population 0 → 10 → 20, treasury −10 per day, `staleWF/freshWF` = `0/6` then `6/12`, one undo step per day. Refreshing never changes the day, because time advances only in this action.
+
+### 3.6 Map
+
+```html
+<fx-repeat id="map" ref="instance('city')/map/tile" class="map"> <!-- .map { display:grid; grid-template-columns: repeat(12, 1fr) } -->
+  <template>
+    <fx-trigger class="tile {@type}">
+      <button type="button" aria-label="{@type} at {@x}, {@y}">…</button>
+      <fx-action>
+        <fx-setvalue ref="instance('ui')/x" value="@x"></fx-setvalue>
+        <fx-setvalue ref="instance('ui')/y" value="@y"></fx-setvalue>
+      </fx-action>
+    </fx-trigger>
+  </template>
+</fx-repeat>
+```
+
+Load Fore like the other game demos (`demo/minesweeper.html:9-11,225`): `vars.css`, `fore.css`, `demo.css` and `<script type="module" src="../demo.js">`. `demo/demo.js` is shared repository infrastructure (it imports `index.js`), not application JS.
+
+---
+
+## 4. Proposed specification corrections
+
+1. **Instance syntax.** The first instance is `id="city"`; refer to it as `instance('city')` everywhere. Prefer an external `data/*.xml` for the initial city and the catalogue.
+2. **Expression context.** State that `calculate` is evaluated in the context of the bound node and `fx-setvalue/@value` in the context of the target node. Use absolute `instance('…')/…` paths in game rules.
+3. **"Reusable XPath/XQuery expressions"** → "chained calculated nodes in `statistics`". Bind and action expressions are XPath 3.1 only. Do not use `fx-function` for rules (no dependency tracking; numeric return types broken).
+4. **Per-tile derived state.** Do not store per-tile derived values in the model in v0.1. Compute city-level statistics with aggregate binds, and per-tile display values in templates. "Avoid per-tile global scans when only houses need calculations" (Phase 3) is achievable via `$tiles[@type='house']` inside one aggregate, not via a predicate-filtered bind.
+5. **Next Day step 6.** Document `<fx-update/>` after the commit as the single supported lifecycle step. Acknowledge that it causes one rebuild (≈40–50 ms at 12×12).
+6. **Numeric edge cases.** `avg(())` is empty; `round(2.5) = 3` (half toward +∞, so `round(-2.5) = -2`). Guard zero demand with `if`. The specification already asks for this; restate it as a test.
+7. **Undo granularity.** Construction and demolition must be wrapped in `fx-action` (not direct `fx-trigger` children) to become one step. UI-instance changes currently also become undo steps (§5.1).
+8. **Reset.** `fx-reset` needs `instance="…"` per instance (city, ui, history), and resets to load-time data.
+9. **Keyboard model.** The specification should decide between the default (two tab stops per tile, 288 for the map) and a single focusable element per tile. The latter needs either `fx-repeatitem` focus behaviour to change or a different element structure (§5.3).
+10. **Phase 2/4 acceptance arithmetic** was checked and is consistent with the catalogue: maintenance 5+8+30+1+2+10+8 = 64; jobs 50; energy demand 20; water demand 10; the first-day cost for house+road+solar+water is 24. Initial happiness with population 0 and no amenities is 40+25+20+15 = 100. A rough route to the objective (10 houses, ~6 shops, roads, 1 solar, 1 water tower) is economically positive (≈ +400/day at 100 inhabitants) and takes ≥10 days of migration; this will be verified in Phase 4.
+
+## 5. Unresolved questions for the maintainer
+
+1. **UI state vs undo (Phase 6 blocker, not Phase 1).** All instances of a model are snapshotted. Choosing a tool, or inspecting a tile, creates undo steps and interleaves with builds. Options:
+   - (a) accept it;
+   - (b) host the UI state in a separate `fx-fore`/model (UNVERIFIED whether a nested model's actions can target the parent `city` instance cleanly);
+   - (c) a small core feature such as an undo opt-out on `fx-instance` (needs approval).
+
+   Which direction do you prefer?
+2. **Core defects found (no changes made).** May these be raised or fixed separately?
+   - (a) XPath `fx-function` with a numeric return type returns empty;
+   - (b) `fx-function` bodies are not dependency-tracked;
+   - (c) `current()` is a stub;
+   - (d) the stray `console.log('target', …)` in `fx-trigger` on mousedown;
+   - (e) the declared-but-unused `observer` attribute on actions.
+3. **Tile focus.** Is it acceptable for each tile to have two tab stops (`fx-repeatitem tabindex=0` plus the button)? If not, is a core option to suppress repeat-item focusability acceptable?
+4. **Rejected-action undo steps.** If a rejected `fx-action if=` turns out to record an empty undo step (to be verified), should that be fixed in core?
+5. **Scale goal.** Rebuild cost is ~1.4 s at 32×32 with these rules. Is 32×32 a release goal (it would need rebuild optimisation in core) or a benchmark only?
+6. **Demo location.** Should it be `demo/tiny-city/index.html` with `data/` and `assets/` subfolders (precedent: `demo/foreign-samples/`, `demo/booking/`), linked from the Fun section of `doc/demos.html` with `class="updated"`?
+
+## 6. Repository conventions confirmed
+
+- Dev server: `npm start` (Vite, port 8090).
+- Unit tests: `npm test` (Vitest browser mode, `test/**/*.test.js`).
+- E2E: `npx cypress run --spec cypress/e2e/<spec>.cy.ts` with `baseUrl` `http://localhost:8090/demo/`. Pattern: `cypress/e2e/minesweeper.cy.ts`.
+- CI (`.github/workflows/main.yml`): build, unit tests, coverage check, package verification, Cypress run.
+- Authoring check: on by default after `ready` (`src/fx-fore.js:1849-1866`); disable with `no-check`. It checks `instance()`/`index()` ids, action targets and `fx-reset instance`.
+- Debug tools: `?debug` (fx-debugger), `?lens` / `<fx-lens>` (`tools/debug/`); `model.debugInfo` exposes rebuild/recalculate counts and per-phase timings (used for §2.6). `devtools/` contains only untracked `node_modules`; there is no Fore DevTools integration in this checkout.
+
+## 7. Known defects / deviations
+
+- No game code; no deviations from the authorized scope.
+- §2.6 timings are single-run indications only.
+- Not verified by execution: SVG template bindings, external `src` loading for the city, `fx-insert` history, the `fx-confirm` UX, persistence, and keyboard behaviour in a real page.
+
+## 8. Next recommended phase
+
+**Phase 1 — GO**, using the patterns in §3 and the corrections in §4. Phase 1 should also turn the probe scenarios into permanent tests in a Tiny City test file: cross-instance aggregate, guarded build atomicity, reset, and repeat class update. Question §5.1 must be answered before Phase 6. Questions §5.3 and §5.6 would ideally be answered before Phase 1.
