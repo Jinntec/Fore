@@ -1609,12 +1609,17 @@ export class FxFore extends HTMLElement {
 
     // Expressions whose result follows from the nodes they read are skipped while those did not change
     const tracker = this._templateTracker;
-    const tracked = tracker.canTrack(String(expr ?? ''), formElement);
+    const blocks = String(expr ?? '').match(/{[^}]*}/g) || [];
+    const tracked = tracker.canTrack(
+      String(expr ?? ''),
+      formElement,
+      blocks.map(block => block.slice(1, -1)),
+    );
     let contexts = null;
     let touched = null;
     let facade = null;
     if (tracked) {
-      contexts = (String(expr ?? '').match(/{[^}]*}/g) || []).map(match =>
+      contexts = blocks.map(match =>
         match === '{}' ? null : getInScopeContext(node, match.substring(1, match.length - 1)),
       );
       if (tracker.isFresh(node, contexts)) return;

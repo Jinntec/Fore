@@ -1,12 +1,14 @@
 import { DependencyNotifyingDomFacade } from './DependencyNotifyingDomFacade.js';
+import { usesOnlyOwnVariables } from './xpath-local-variables.js';
 
 /**
- * Expressions that read something other than instance nodes: variables, the event, repeat indexes, the clock, custom
- * (prefixed) functions, JSON lenses. Their result cannot be derived from the nodes they touched, so they are
+ * Expressions that read something other than instance nodes: the event, repeat indexes, the clock, custom
+ * (prefixed) functions, JSON lenses. Variables from outside are the other such input; they are looked for separately,
+ * as an expression may well bind variables of its own. Their result cannot be derived from the nodes they touched, so they are
  * evaluated on every refresh.
  */
 const VOLATILE_EXPR =
-  /\$|\?|\b(?:index|event|depends|context|current|element|log|logtree|parse|fore-attr|local-date|local-dateTime|position|last|random|uuid|id|doc|collection|unparsed-text)\s*\(|\bcurrent-(?:date|time|dateTime)|\b(?!(?:fn|math|map|array|xs|xf|xsl)\b)[\w-]+:[\w-]+\s*\(/;
+  /\?|\b(?:index|event|depends|context|current|element|log|logtree|parse|fore-attr|local-date|local-dateTime|position|last|random|uuid|id|doc|collection|unparsed-text)\s*\(|\bcurrent-(?:date|time|dateTime)|\b(?!(?:fn|math|map|array|xs|xf|xsl)\b)[\w-]+:[\w-]+\s*\(/;
 
 /**
  * Lets a fx-fore skip template expressions (`{...}` in text and attributes) whose input did not change.
@@ -84,10 +86,13 @@ export class TemplateDependencyTracker {
   /**
    * @param {string} expr the text of the template expression
    * @param {Element} definitionElement the element it is defined on
+   * @param {string[]} [expressions] the XPath expressions in it, if `expr` is a template
    * @returns {boolean} whether the result can be derived from the nodes it touches
    */
-  canTrack(expr, definitionElement) {
+  canTrack(expr, definitionElement, expressions = [expr]) {
     if (!this._enabled || VOLATILE_EXPR.test(expr)) return false;
+    // without a `$` there is no variable, and nothing to parse
+    if (!expressions.every(e => !e.includes('$') || usesOnlyOwnVariables(e))) return false;
     return !definitionElement?.closest?.('[context],[iterate]');
   }
 
