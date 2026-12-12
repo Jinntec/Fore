@@ -326,6 +326,7 @@ Recorded by maintainer decision (Phase 3 review); not implemented.
   - Adding or removing a road should affect the graphics of **at most five tiles** (itself and its four neighbours). The shared index changes as one value, so every expression that reads it is invalidated, not five.
   - The open question for Fore is how to get local updates when many expressions depend on one shared derived value. Candidates: structured reactive values (a calculated map or array whose entries are tracked separately), finer-grained dependency tracking, binding-level profiling, template-expression invalidation analysis, and measuring XPath evaluation separately from dependency tracking and DOM updates.
   - Target to investigate in Phase 10: ordinary building placement below 100 ms. Not a current acceptance criterion; no Fore core change is proposed in this phase.
+- **Refresh instrumentation in Fore DevTools** (Phase 9): time and evaluation count per template expression, a breakdown of UI refresh by control and repeat (cycles that recalculate nothing still spend 150 ms or more there), and the dependency path that caused a node to be recalculated.
 - **Binding-level performance profiling in Fore DevTools.**
   - Phase 3 had to find a 2.8 s recalculation by re-evaluating every bind expression outside Fore, with fontoxpath directly. The two culprits were per-tile road scans inside predicates.
   - A per-bind time and evaluation count in the debugger (`debugInfo.lastCycle` has only totals) would show this directly.

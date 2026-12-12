@@ -1,6 +1,6 @@
 # Tiny City — product and architecture specification
 
-Status: v0.1 in progress. Phases 0–7 approved; Phase 8 (creative mode and scenarios) awaiting review. Decisions taken during implementation are recorded under [Accepted decisions](#accepted-decisions) and folded into the sections below.
+Status: v0.1 in progress. Phases 0–8 approved; Phase 9 (developer mode) awaiting review. Decisions taken during implementation are recorded under [Accepted decisions](#accepted-decisions) and folded into the sections below.
 
 ## Purpose
 Build a charming, playable city-building game that demonstrates Fore as a general-purpose data-driven application framework. The city is the model, not a second state store hidden behind the UI. Target zero application-specific JavaScript; Fore itself and its normal dependencies are permitted. Any exception requires documentation and approval.
@@ -136,8 +136,12 @@ The map has five views (`ui/overlay`): normal, pollution, neighbourhood (each ho
 - A **scenario** is a save at day 1 with its own rules (`scenario="true"`): map, treasury, rules; no residents, no history. Reset returns to its start; "Back to the standard game" leaves it.
 - A save carries the rules only when they differ from the shipped ones; a save without rules restores the standard rules.
 
+## Developer mode
+
+Fore's own tools, switched on by URL (`?debug`, `?lens`) and offered as plain links in the footer. They are not part of normal play and nothing of them is downloaded there.
+
 ## Later features
-Undo/redo; optional timer; Fore DevTools integration; larger map benchmarks. Editing rules must not retroactively alter paid construction costs. Imported data must not be interpreted as executable markup or expressions.
+Undo/redo; optional timer; larger map benchmarks. Editing rules must not retroactively alter paid construction costs. Imported data must not be interpreted as executable markup or expressions.
 
 ## Architecture constraints
 Use current Fore conventions, not assumed historical APIs. Prefer native HTML/CSS/SVG and existing Fore actions. No parallel JS store, manual synchronization, or gratuitous refresh/recalculate calls. Separate immediate derivation from explicit time transitions. No Fore core changes without approval. Document missing capabilities and proposed alternatives. Keep demo self-contained and use repository conventions for build, tests and assets.

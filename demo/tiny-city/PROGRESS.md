@@ -2,7 +2,8 @@
 
 | Phase | Status |
 |---|---|
-| 8 — creative mode and scenarios | **complete, awaiting maintainer review** (uncommitted) |
+| 9 — developer mode | **complete, awaiting maintainer review** (uncommitted) |
+| 8 — creative mode and scenarios | approved, committed |
 | 7 — map views and history chart | approved, committed |
 | 6 — saving and loading (undo not integrated) | approved, committed |
 | 5.5 — contextual guidance | approved, committed |
@@ -24,9 +25,65 @@ Open items carried forward:
 - Undo stays disabled until instance-level undo exclusion is resolved (FORE-ISSUES #6).
 - Fore defects are tracked in [FORE-ISSUES.md](FORE-ISSUES.md), with file-ready texts in [issues/](issues/README.md). Enhancement ideas (structured reactive values, binding-level profiling) are recorded there too.
 
+## Phase 9 — developer mode
+
+**Status:** complete, awaiting maintainer review. Nothing is committed. No application JavaScript, no Fore core changes.
+
+### What was built
+
+Fore already ships the tools and switches them on by URL: `?debug` attaches `fx-debugger`, `?lens` loads `fx-lens`. So developer mode is **three plain links** in a closed *For developers* block in the footer (debugger, data lens, play without tools), with a warning that the reload starts a new city. Nothing of the tools is downloaded in normal play (only the two small loader modules Fore's `index.js` always imports), which a test asserts.
+
+### What the tools show for Tiny City
+
+| Need | Where |
+|---|---|
+| Live instances | *Data lens*: all 12, updating while playing; *Instances* tab |
+| Dependencies | *Graphs* tab: nodes, edges, calculation order (753 nodes and 4862 edges at start); *Bindings*: all 56 with their expressions |
+| Events | *Events* tab: actions, update-cycle and data events, filterable |
+| What an action changed | *Changes* tab: values and states per refresh, with old and new value |
+| Performance | *Performance* tab: rebuild, recalculate, revalidate, refresh and recalculated-node count for the last cycles |
+
+Observed once with the debugger attached (its own overhead included): the first, full cycle took 1162 ms; a partial cycle that recalculated 83 nodes took 802 ms (259 ms recalculate, 543 ms UI refresh); cycles that recalculated **no** node still spent 154–177 ms in UI refresh. That last figure is a lead for Phase 10.
+
+### Cost
+
+| Page | Placement (mean of 6, DOM clicks) |
+|---|---|
+| normal | 459 and 460 ms |
+| `?lens` | 466 ms |
+| `?debug` | 537 ms (about +80 ms) |
+
+### Missing instrumentation (documented, not built)
+
+- **Time per bind.** The debugger has totals per phase; finding the two 1-second binds in Phase 3 meant re-evaluating each expression outside Fore.
+- **Time and count per template expression.** Phase 7's cost came from three expressions on 144 tiles; no tool showed which expressions a refresh evaluated or what they cost.
+- **A breakdown of UI refresh** (which controls and repeats), in particular for cycles with nothing recalculated.
+- **Why a node was recalculated:** the graph lists edges, but not the path from the changed node for one cycle.
+
+These are recorded in FORE-ISSUES.md under possible enhancements.
+
+### Verification
+
+| Check | Result |
+|---|---|
+| `tiny-city.cy.ts` | 75 passing (4 new: no tool in normal play; the footer links; debugger attached with its tabs, instances and timings; data lens with the instances, following the game) |
+| `npm test` | 1474 passed, 4 expected fail, 26 skipped, 0 failed |
+| `npm run test:model` | 109 passed |
+| Replay | not run: no change to model, actions or binds in this phase |
+
+### Limits
+
+- The tools attach by reloading, so they cannot be opened on a city in progress: save first, then load on the tool page.
+- The links rely on the page importing Fore's `index.js` (it loads the source through `demo/demo.js`). A published copy built from a bundle without the debug loaders would ignore the parameters.
+- The debugger panel covers most of the map until its header is double-clicked.
+
+### Screenshots
+
+`review/phase-9/`: `01-debugger-graphs`, `02-debugger-performance`, `03-debugger-changes`, `04-data-lens`, `05-footer-links`.
+
 ## Phase 8 — creative mode and scenarios
 
-**Status:** complete, awaiting maintainer review. Nothing is committed. No application JavaScript, no Fore core changes, no new mechanics.
+**Status:** approved and committed. No application JavaScript, no Fore core changes, no new mechanics.
 
 ### What was built
 

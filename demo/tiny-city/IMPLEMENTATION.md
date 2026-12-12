@@ -96,12 +96,12 @@ Add normal, pollution, happiness, road access and utility overlays. Use explicit
 
 Acceptance: switching overlays changes no persistent state; overlays update after relevant mutations; chart agrees with committed reports; accessible textual equivalents available.
 
-## Phase 8 — creative mode and scenarios (done, awaiting review)
+## Phase 8 — creative mode and scenarios (done, committed)
 Add editable catalogue in sandbox mode, validated numeric fields, and scenario loading. Catalogue changes update palette and derived state without rewriting historical payments. Do not accept executable expressions or markup from imported scenarios.
 
 Acceptance: changing a park radius affects nearby houses; changing house cost affects future purchases only; scenario reset is deterministic; invalid catalogue entries are rejected.
 
-## Phase 9 — developer mode
+## Phase 9 — developer mode (done, awaiting review)
 Candidate from Phase 3: binding-level performance profiling (time per calculate) as a Fore DevTools enhancement; record as missing instrumentation, do not change core.
 
 Integrate existing Fore inspection tools through supported mechanisms. Expose live instances and available dependency/event/performance information. Keep debug overhead out of normal play. Document any missing instrumentation instead of changing core.
@@ -115,6 +115,8 @@ Carry over the measurements recorded in PROGRESS.md:
 - Phase 5 placement costs: about 300 ms before, 530 ms with a naive connected-road scan, 385 ms with the shared `road-tiles` index. **Investigate below 100 ms for ordinary placement** (a target, not an acceptance criterion), and the local-update use case in FORE-ISSUES.md.
 
 - Phase 7: three per-tile template expressions raised a placement from about 400 ms to 460 ms (PROGRESS.md, Phase 7).
+
+- Phase 9 (debugger): UI refresh costs 150 ms or more even in cycles that recalculate nothing.
 
 No core optimisation in earlier phases.
 

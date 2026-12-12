@@ -1449,6 +1449,19 @@
             <li><a href="https://github.com/Jinntec/Fore/tree/dev/demo/tiny-city" rel="noopener">Application source</a> (<code>demo/tiny-city</code>)</li>
             <li><a href="https://jinntec.github.io/fore-docs/" rel="noopener">Fore documentation</a></li>
         </ul>
+        <!--
+          Phase 9 - developer mode: Fore's own tools, switched on by a URL parameter. Plain links, so no
+          code runs for them in normal play; the tools are only downloaded when asked for.
+        -->
+        <details class="developer">
+            <summary>For developers: look inside this page</summary>
+            <p>Both links open the page again with a Fore tool attached. The reload starts a new city, so save yours first (<em>Save and load</em>).</p>
+            <ul>
+                <li><a href="index.html?debug">Fore debugger</a>: bindings, dependency graph, events, what each refresh changed and how long it took. Double-click its header to fold it away.</li>
+                <li><a href="index.html?lens">Data lens</a>: the live data of every instance, from the city and its statistics to the rule limits.</li>
+                <li><a href="index.html">Play without tools</a></li>
+            </ul>
+        </details>
     </footer>
 </fx-fore>
 

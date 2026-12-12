@@ -1612,3 +1612,79 @@ describe('Tiny City - Phase 8: creative mode and scenarios', () => {
     );
   });
 });
+
+describe('Tiny City - Phase 9: developer mode', () => {
+  const tile = (x: number, y: number) => cy.get('#map button.tile').eq((y - 1) * 12 + (x - 1));
+  const requested = () =>
+    cy
+      .window()
+      .then(win =>
+        win.performance
+          .getEntriesByType('resource')
+          .map(e => e.name.split('?')[0].split('/').pop() as string),
+      );
+  const ready = () => {
+    cy.get('#map button.tile').should('have.length', 144);
+    tile(12, 12).should('have.attr', 'aria-label', 'Grass, column 12, row 12');
+  };
+  /** builds a house by DOM clicks: the debugger panel covers part of the map */
+  const buildHouse = () => {
+    cy.get('.tiny-city button.tool[data-tool="house"]').click({ force: true });
+    tile(2, 2).click({ force: true });
+    cy.get('.stat-treasury').should('have.text', '€9,500');
+  };
+
+  beforeEach(() => cy.viewport(1280, 900));
+
+  it('loads no developer tool in normal play', () => {
+    cy.visit('tiny-city/index.html');
+    ready();
+    cy.get('fx-debugger').should('not.exist');
+    cy.get('fx-lens').should('not.exist');
+    requested().should(names => {
+      expect(names).not.to.include('fx-debugger.js');
+      expect(names).not.to.include('fx-lens.js');
+    });
+  });
+
+  it('offers both tools as plain links in the footer', () => {
+    cy.visit('tiny-city/index.html');
+    ready();
+    cy.get('details.developer').should('not.have.attr', 'open');
+    cy.get('details.developer > summary').click();
+    cy.get('.developer a').should($a => {
+      expect($a.toArray().map(a => a.getAttribute('href'))).to.deep.equal([
+        'index.html?debug',
+        'index.html?lens',
+        'index.html',
+      ]);
+    });
+  });
+
+  it('attaches the Fore debugger to the running game', () => {
+    cy.visit('tiny-city/index.html?debug');
+    ready();
+    cy.get('fx-debugger').should('exist');
+    buildHouse();
+    ['Graphs', 'Events', 'Changes', 'Performance', 'Instances', 'Bindings'].forEach(tab => {
+      cy.get('fx-debugger').find('button').contains(tab).should('exist');
+    });
+    cy.get('fx-debugger').find('button').contains('Instances').click({ force: true });
+    cy.get('fx-debugger').should('contain.text', 'base-catalog');
+    cy.get('fx-debugger').find('button').contains('Performance').click({ force: true });
+    cy.get('fx-debugger').should('contain.text', 'Recalculate');
+  });
+
+  it('opens the data lens with every instance, and it follows the game', () => {
+    cy.visit('tiny-city/index.html?lens');
+    ready();
+    cy.get('fx-lens summary').should($s => {
+      const names = $s.toArray().map(e => e.textContent!.trim().split('#')[1]);
+      expect(names).to.include.members(['city', 'stats', 'history', 'draft', 'scenario']);
+    });
+    cy.contains('fx-lens summary', '#city').click();
+    cy.get('fx-lens').should('contain.text', '10000');
+    buildHouse();
+    cy.get('fx-lens').should('contain.text', '9500');
+  });
+});
