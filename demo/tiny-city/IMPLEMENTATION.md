@@ -68,10 +68,10 @@ Acceptance: playable v0.1 as defined in specification; no broken assets, externa
 
 Outcome: original sprite file drawn through `<use>` and named by the catalogue; connected road tiles; responsive layout from 320 px; skip links, focus rings, contrast, axe clean; a `<dialog>` for reset; help, source link and a `doc/demos.html` entry. Reference: PROGRESS.md, Phase 5. Contextual warnings (Phase 4.5 decision 5) are not part of Phase 5.
 
-## Phase 5.5 — contextual guidance (done, awaiting review)
+## Phase 5.5 — contextual guidance (done, committed)
 Declarative, actionable guidance (Phase 4.5 decision 5): missing infrastructure, road access, financial danger, recoverable debt and provable dead ends, all derived from `stats` with catalogue numbers. No JavaScript, no core changes, no new mechanics. Reference: PROGRESS.md, Phase 5.5; TINY-CITY.md, Contextual guidance.
 
-## Phase 6 — undo and persistence
+## Phase 6 — undo and persistence (persistence done, awaiting review; undo not started)
 Planning clarification (Phase 5 review): **persistence is separate from undo and is not blocked by FORE-ISSUES #6.** Which instance takes part in which:
 
 | Instance | Persistence | Undo |
@@ -84,6 +84,8 @@ Planning clarification (Phase 5 review): **persistence is separate from undo and
 | `templates` | no | no |
 
 Next Day must eventually be **one undo transaction** with every authoritative city and history mutation. No application-specific undo workaround. **Undo stays disabled until Fore can exclude individual instances from undo tracking.** Phase 6 has not started.
+
+Outcome (persistence): save in the browser and as a file, staged load with derived validation, review before replace; see PROGRESS.md, Phase 6 and TINY-CITY.md, Saving and loading. Undo is deliberately not integrated.
 
 Integrate verified UndoManager APIs. Decide and document whether a daily turn is undoable; if so restore all persistent state and history atomically. Implement XML save/load with version, coordinate uniqueness, known types, numeric bounds and required fields validation. Reject invalid imports without modifying current city. Recompute derived state. Keep UI state separate.
 

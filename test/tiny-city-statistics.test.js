@@ -26,11 +26,13 @@ import {
 } from './tiny-city-model.js';
 
 describe('Tiny City statistics', () => {
-  it('only calculates nodes of the stats instance', async () => {
+  it('only calculates derived nodes: the stats instance and the transient import staging area', async () => {
     const el = await city();
     const refs = Array.from(el.querySelectorAll('fx-bind')).map(b => b.getAttribute('ref'));
-    expect(refs).to.have.length(42);
-    refs.forEach(ref => expect(ref, ref).to.match(/^instance\('stats'\)\//));
+    // 42 statistics + 4 judgements of a staged save (Phase 6); never the city or the history
+    expect(refs).to.have.length(46);
+    expect(refs.filter(r => r.startsWith("instance('stats')/"))).to.have.length(42);
+    refs.forEach(ref => expect(ref, ref).to.match(/^instance\('(stats|import)'\)\//));
   });
 
   it('gives an empty city zero statistics and full coverage', async () => {

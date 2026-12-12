@@ -30,12 +30,13 @@ async function demoModel() {
 
 /**
  * One step of a test trigger: [ref, value] sets a value; { call: id } runs a page action
- * (next-day, apply-tool); { reset: instance } resets an instance from its src.
+ * (next-day, apply-tool); { reset: instance } resets an instance from its src; { send: id } sends a submission.
  */
 function step(s) {
   if (Array.isArray(s)) return `<fx-setvalue ref="${s[0]}" value="${s[1]}"></fx-setvalue>`;
   if (s.call) return `<fx-call action="${s.call}"></fx-call>`;
   if (s.reset) return `<fx-reset instance="${s.reset}"></fx-reset>`;
+  if (s.send) return `<fx-send submission="${s.send}"></fx-send>`;
   throw new Error(`unknown step ${JSON.stringify(s)}`);
 }
 
@@ -109,3 +110,20 @@ export const pick = (el, ...names) => {
   const s = stats(el);
   return Object.fromEntries(names.map(n => [n, Number(s[n])]));
 };
+
+/**
+ * puts an XML text into the staging instance `import`, as a chosen file would (the untrusted input of
+ * the Phase 6 load path), and lets the model and the page settle
+ */
+export async function stage(el, xmlText) {
+  const staged = doc(el, 'import');
+  const file = staged.querySelector('file');
+  file.textContent = '';
+  const parsed = new DOMParser().parseFromString(xmlText, 'application/xml');
+  file.append(staged.importNode(parsed.documentElement, true));
+  el.getModel().updateModel();
+  await el.refresh(true);
+}
+
+/** the serialized outgoing save, after the `build-package` action ran */
+export const savedText = el => new XMLSerializer().serializeToString(doc(el, 'package'));

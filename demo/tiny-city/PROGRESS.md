@@ -2,7 +2,8 @@
 
 | Phase | Status |
 |---|---|
-| 5.5 — contextual guidance | **complete, awaiting maintainer review** (uncommitted) |
+| 6 — saving and loading (undo not integrated) | **complete, awaiting maintainer review** (uncommitted) |
+| 5.5 — contextual guidance | approved, committed |
 | 5 — visual polish and release candidate | approved (provisionally), committed |
 | 4.5 — playability and balancing | approved; the three catalogue changes are applied and re-verified |
 | 4 — time and economy | approved |
@@ -20,6 +21,52 @@ Open items carried forward:
 - The questions at the end of Phase 4.
 - Undo stays disabled until instance-level undo exclusion is resolved (FORE-ISSUES #6).
 - Fore defects are tracked in [FORE-ISSUES.md](FORE-ISSUES.md), with file-ready texts in [issues/](issues/README.md). Enhancement ideas (structured reactive values, binding-level profiling) are recorded there too.
+
+## Phase 6 — saving and loading
+
+**Status:** complete, awaiting maintainer review. Nothing is committed. **Undo is not integrated** (maintainer decision, Phase 5 review): Fore still snapshots every instance, UI state included (FORE-ISSUES #6), and no application workaround was added. Fore core and the simulation are unchanged.
+
+### What was built
+
+- **Save:** *Save in this browser* (`localStorage`, key `tiny-city/save`) and *Export as file* (`tiny-city-save.xml`). Both send the `package` instance, which the `build-package` action fills with a copy of `city` and `history` (nothing derived or transient).
+- **Load:** *Read from this browser* or *Choose a save file* put the document into the staging instance `import`. Four derived binds judge it (`present`, `error`, `valid`, `summary`). The panel shows "Ready to load: day 1, treasury €9,450, 0 residents, 2 buildings" or the reason it is refused; only *Load this city* (the `load-import` action, guarded by `valid = 1`) replaces `city` and `history`, resets the interface state and lets the statistics recalculate.
+- **Validation** (all declarative, numbers from `catalog/persistence`): root and **format version**; exactly one city, map and history; required whole numbers; **bounds** (day, amounts, streak ≤ objective days); map size; **unique** in-range coordinates; **known** tile types; one complete, ordered report per finished day. The first broken rule is named in plain language. Text that is not XML is flagged as such; a file that is not well-formed never reaches staging and says so in the feedback line.
+- **Safety:** an import is data. Markup or `{…}` in a tile type is rejected as an unknown type and never evaluated (tested with a `<script>` payload). A rejected import changes neither the city, the history nor the statistics (asserted).
+- **Unchanged:** `stats` still holds the 42 statistics; the bind test now allows `stats` and the transient `import` only (46 binds), never `city` or `history`.
+
+### Verification
+
+| Check | Result |
+|---|---|
+| `test/tiny-city-persistence.test.js` (new) | 38 tests: save content; quiet empty staging; round trip (authoritative values, history, tiles and the recomputed statistics equal); play on after a load; **28 rejection cases**, each asserting the reason, an unchanged city and history; non-XML text; hostile content stays data; discard; browser storage save/read/load, "nothing saved yet", corrupt browser save |
+| `npx vitest run test/tiny-city` | 109 passed, 4 expected fail |
+| `npm test` | 1438 passed, 4 expected fail, 26 skipped, 0 failed |
+| `npm run test:model` | 109 passed |
+| `tiny-city.cy.ts` | 58 passing (10 new Phase 6: closed quiet panel; save, reset and load back; "nothing saved"; import of an exported file; 3 rejected files with reasons; malformed XML; play on after a load; keyboard + axe in a rejected state) |
+| By hand, Chromium (Playwright) | export downloads `tiny-city-save.xml`; that file imports and loads; save/read/load in the browser; no console errors; no horizontal overflow at 390 px |
+
+### Performance
+
+Placement is unchanged (≈396–452 ms; Phase 5.5: 381–402 ms), because the four new binds sit on the `import` instance and recalculate only when it changes. The new actions, measured once in Chromium: *Save in this browser* ≈ 0.6 s including opening the panel, *Read and judge* ≈ 1.0 s, *Load this city* ≈ 1.8 s. Loading replaces two instances structurally, so it runs the full rebuild (FORE-ISSUES #8); that is acceptable for an explicit, rare action, and a candidate for the Phase 10 optimisation pass.
+
+### Findings for Fore (FORE-ISSUES.md)
+
+- **#14** `fx-upload`'s file input has no accessible name (axe `label`). The visible label is not associated with the input. The axe assertion excludes that one control and says why.
+- **#15** Cypress hides a `target` attribute (own `getAttribute` wrappers answering `undefined`), so `<fx-submission replace="download" target="…">` cannot be exercised by Cypress. The download was checked in plain Chromium; Cypress asserts the import side.
+- **#16** A templated `target="{…}"` on `<fx-send>` breaks the page at load. The download name is therefore the literal `tiny-city-save.xml`, not one with the day in it.
+
+### Decisions for review
+
+1. **One save document** with city and history rather than two stores, so a load is judged and applied as a whole.
+2. **Review before replace:** nothing is loaded until the player presses *Load this city*; reading a file or the browser save changes nothing. There is no separate confirmation dialog, because the preview with its summary is the confirmation.
+3. **No autosave.** Saving is explicit; nothing is written without a click.
+4. **`persistence` in the catalogue** holds the format version and the bounds. The localStorage key is a literal in `index.html` (a submission URL cannot be catalogue-driven without JavaScript).
+5. **Undo:** not started, as decided. The data it will need is the `city` and `history` pair this phase already treats as one unit.
+6. **Catalogue changes between save and load:** a tile type removed from the catalogue is rejected as unknown; costs and rules always come from the current catalogue.
+
+### Screenshots
+
+`review/phase-6/`: `00-panel-closed-open`, `01-ready-to-load`, `02-rejected-duplicate-tile`, `03-mobile-390`.
 
 ## Phase 5.5 — contextual guidance
 

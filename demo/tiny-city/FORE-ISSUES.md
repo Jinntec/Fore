@@ -30,6 +30,9 @@ Executable reproductions are in [`test/tiny-city-fore-issues.test.js`](../../tes
 | 11 | The `observer` attribute on actions is declared but never read | defect | low | source | still present | not used |
 | 12 | Templated `<img src="{…}">` would fetch the unevaluated URL | authoring hazard | low | **unverified** | not checked | graphics mapped in CSS |
 | 13 | A calculate joining two chains whose inputs change in one action keeps a stale value | **correctness defect** (Phase 2) | **high (silent, wrong totals)** | `it.fails` on `dev`; regression test on `tiny-city` | **fixed** | tests change one kind of input per action; the game never changes two in one action |
+| 14 | `fx-upload`'s file input has no accessible name (the `label` is a sibling `<span>`, not associated) | defect (accessibility) | medium (axe `label`, WCAG 2 A) | source + axe | not checked | the control is excluded from the axe assertion; the visible label stays |
+| 15 | An element with a `target` attribute is wrapped by Cypress: `getAttribute('target')` answers `undefined`, so `<fx-submission replace="download" target="…">` fails under Cypress only | tooling hazard | low | Cypress run | not checked | download verified in plain Chromium; Cypress asserts the import side only |
+| 16 | `target="{…}"` on `<fx-send>` is read as an id selector at load and breaks the page (`querySelectorAll('[id=\'…{…}…\']')`) | defect | medium | seen once | not checked | a literal `target` on the submission |
 
 ---
 
@@ -267,6 +270,22 @@ It is declared as a property in `src/actions/abstract-action.js:83-86` and never
 - Phase 2 actions change one input at a time: a tile, or a catalogue value.
 - The statistics tests change one kind of input per action, and the test file says why.
 - Phase 4 ends the day transition with `<fx-update/>` anyway (snapshot semantics, see PROGRESS.md). That full rebuild and recalculation is computed in the correct order.
+
+## 14. `fx-upload`'s file input has no accessible name
+
+`fx-upload` renders `<span class="upload-label" part="label"></span><slot></slot><input type="file">` in its shadow root. The `label` attribute fills the span, but nothing associates it with the input, so axe reports `label` (WCAG 2 A) for the input and a screen reader announces an unnamed file field. `aria-labelledby` cannot reach across the shadow boundary from the page.
+
+**Suggested fix:** render a real `<label>` around or for the input, or copy the `label` attribute to `aria-label` on the input.
+
+**What Tiny City does:** the visible label ("Choose a save file") stays; the Cypress axe checks exclude `fx-upload.import-file` and say why. The panel's other controls are checked.
+
+## 15. Cypress hides the `target` attribute of an element
+
+Under Cypress, an element that carries a `target` attribute gets own `getAttribute`, `setAttribute` and `removeAttribute` wrappers that answer `undefined` for it. `<fx-submission replace="download" target="file.xml">` reads its download name with `getAttribute('target')`, so the export fails with `export-file needs to specify "target" attribute` in Cypress and works in a normal browser (checked in Chromium: the download is `tiny-city-save.xml`). The Cypress suite therefore asserts the import side and the unit tests assert the saved document.
+
+## 16. A templated `target` on `<fx-send>` breaks the page
+
+`<fx-send target="name-{instance('city')/day}.xml">` raised `Failed to execute 'querySelectorAll' … '[id='name-{instance('city')/day}.xml']' is not a valid selector` while the page loaded, and no tile rendered. `target` on any element seems to be treated as an id reference before its template is evaluated. Seen once; not isolated further. The download name is a literal on the submission instead, so the file is `tiny-city-save.xml`, not `tiny-city-day-N.xml`.
 
 ## Relation to model-changesets
 

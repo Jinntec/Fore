@@ -1144,3 +1144,173 @@ describe('Tiny City - Phase 5.5: contextual guidance', () => {
     void order;
   });
 });
+
+describe('Tiny City - Phase 6: saving and loading', () => {
+  const tool = (name: string) => cy.get(`.tiny-city button.tool[data-tool="${name}"]`);
+  const tile = (x: number, y: number) => cy.get('#map button.tile').eq((y - 1) * 12 + (x - 1));
+  const build = (type: string, x: number, y: number) => {
+    tool(type).click();
+    tile(x, y).click();
+  };
+  const openPanel = () => cy.get('details.save-panel > summary').click();
+  const choose = (fixture: string) =>
+    cy
+      .get('fx-upload.import-file')
+      .find('input[type=file]', { includeShadowDom: true })
+      .selectFile(`cypress/fixtures/tiny-city/${fixture}`, { force: true });
+  const reset = () => {
+    cy.get('.reset button').click();
+    cy.get('.confirm-reset button').click();
+  };
+
+  let consoleErrors: string[];
+
+  beforeEach(() => {
+    consoleErrors = [];
+    cy.viewport(1280, 900);
+    cy.visit('tiny-city/index.html', {
+      onBeforeLoad(win) {
+        win.localStorage.removeItem('tiny-city/save');
+        const original = win.console.error.bind(win.console);
+        win.console.error = (...args: unknown[]) => {
+          consoleErrors.push(args.map(String).join(' '));
+          original(...args);
+        };
+      },
+    });
+    cy.get('#map button.tile').should('have.length', 144);
+    tile(12, 12).should('have.attr', 'aria-label', 'Grass, column 12, row 12');
+  });
+
+  afterEach(() => {
+    cy.then(() => expect(consoleErrors, 'console errors').to.deep.equal([]));
+  });
+
+  it('keeps the panel closed and quiet until it is opened', () => {
+    cy.get('details.save-panel').should('not.have.attr', 'open');
+    openPanel();
+    cy.get('.import-review').should('not.be.visible');
+    cy.get('.save-local button').should('be.visible');
+    cy.get('.export-file button').should('be.visible');
+    cy.get('.read-local button').should('be.visible');
+    cy.get('fx-upload.import-file').should('be.visible');
+  });
+
+  it('saves in the browser, survives a reset, and loads the saved city back', () => {
+    build('road', 5, 6);
+    build('house', 6, 6);
+    cy.get('.stat-treasury').should('have.text', '€9,450');
+    openPanel();
+    cy.get('.save-local button').click();
+    cy.get('.feedback').should('have.text', 'Saved day 1 in this browser.');
+    cy.window().then(win =>
+      expect(win.localStorage.getItem('tiny-city/save')).to.contain('<tiny-city-save'),
+    );
+
+    reset();
+    cy.get('.stat-treasury').should('have.text', '€10,000');
+    tile(6, 6).should('have.attr', 'aria-label', 'Grass, column 6, row 6');
+
+    cy.get('.read-local button').click();
+    // what was read is shown first; the city is not touched yet
+    cy.get('.import-ok')
+      .should('be.visible')
+      .and('contain.text', 'day 1, treasury €9,450, 0 residents, 2 buildings');
+    cy.get('.stat-treasury').should('have.text', '€10,000');
+    cy.get('.load-import button').click();
+    cy.get('.feedback').should('have.text', 'Loaded the saved city, day 1.');
+    cy.get('.stat-treasury').should('have.text', '€9,450');
+    tile(6, 6).should('have.attr', 'aria-label', 'House, column 6, row 6');
+    cy.get('.import-review').should('not.be.visible');
+  });
+
+  it('says so when nothing has been saved in the browser', () => {
+    openPanel();
+    cy.get('.read-local button').click();
+    cy.get('.feedback').should('have.text', 'No city has been saved in this browser yet.');
+    cy.get('.import-review').should('not.be.visible');
+    cy.get('.stat-treasury').should('have.text', '€10,000');
+  });
+
+  // The download itself is not asserted here: Cypress wraps getAttribute on elements with a `target`
+  // attribute (answers undefined), and Fore reads the download name of <fx-submission replace="download"
+  // target="..."> from that attribute, so the click fails under Cypress only. It was checked in a plain
+  // Chromium run (file tiny-city-save.xml, the same document as the fixture) and the save content is
+  // covered by the unit tests. See PROGRESS.md, Phase 6.
+  it('imports a file as the export writes it, and loads it after a reset', () => {
+    build('road', 5, 6);
+    build('house', 6, 6);
+    reset();
+    openPanel();
+    choose('valid-day1.xml');
+    cy.get('.import-ok').should('be.visible').and('contain.text', 'Ready to load');
+    cy.get('.load-import button').click();
+    cy.get('.stat-treasury').should('have.text', '€9,450');
+    tile(5, 6).should('have.attr', 'aria-label', 'Road, column 5, row 6');
+    tile(6, 6).should('have.attr', 'aria-label', 'House, column 6, row 6');
+  });
+
+  [
+    ['duplicate-tile.xml', 'Two tiles share the same coordinates.'],
+    ['unsupported-version.xml', 'This save has format version 2; this game reads version 1.'],
+    ['unknown-building.xml', 'A tile has a building type that this game does not know.'],
+  ].forEach(([file, message]) => {
+    it(`rejects ${file} with a reason and keeps the city as it is`, () => {
+      build('house', 3, 3);
+      cy.get('.stat-treasury').should('have.text', '€9,500');
+      openPanel();
+      choose(file);
+      cy.get('.import-error')
+        .should('be.visible')
+        .and('contain.text', 'This save cannot be loaded.')
+        .and('contain.text', message)
+        .and('contain.text', 'Your city has not been changed.');
+      cy.get('.load-import').should('not.be.visible');
+      cy.get('.stat-treasury').should('have.text', '€9,500');
+      tile(3, 3)
+        .should('have.attr', 'aria-label')
+        .and('match', /^House, column 3, row 3/);
+      cy.get('.discard-import button').click();
+      cy.get('.import-review').should('not.be.visible');
+    });
+  });
+
+  it('says so when the file is not well-formed XML, and changes nothing', () => {
+    build('house', 3, 3);
+    openPanel();
+    choose('not-xml.xml');
+    cy.get('.feedback')
+      .should('contain.text', 'not well-formed XML')
+      .and('contain.text', 'Nothing was changed.');
+    cy.get('.import-review').should('not.be.visible');
+    cy.get('.stat-treasury').should('have.text', '€9,500');
+    // Fore reports the rejected file once on the console; that is the expected, only error here
+    cy.then(() => {
+      expect(consoleErrors).to.have.length(1);
+      expect(consoleErrors[0]).to.contain("'not-xml.xml' is not well-formed XML");
+      consoleErrors.length = 0;
+    });
+  });
+
+  it('plays on after a load: Next day works and the history continues', () => {
+    openPanel();
+    choose('valid-day1.xml');
+    cy.get('.load-import button').click();
+    cy.get('.next-day button').click();
+    cy.get('.stat-day').should('have.text', '2');
+    cy.get('#history .history-row').should('have.length', 1);
+  });
+
+  it('is keyboard operable and passes axe, also with a rejected save shown', () => {
+    // fx-upload's file input has no accessible name (FORE-ISSUES #14); the rest of the panel is checked
+    const scope = { include: ['.tiny-city'], exclude: ['fx-upload.import-file'] };
+    const options = { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa'] } };
+    cy.injectAxe();
+    openPanel();
+    cy.get('.save-local button').focus().should('have.focus');
+    cy.checkA11y(scope, options);
+    choose('duplicate-tile.xml');
+    cy.get('.import-error').should('be.visible');
+    cy.checkA11y(scope, options);
+  });
+});

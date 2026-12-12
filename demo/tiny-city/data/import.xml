@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Tiny City: staging area for an incoming save (file or browser storage). Transient and never part of
+  the city. `file` receives the untrusted document; `present`, `error`, `valid` and `summary` are
+  calculated from it (index.html, Phase 6). Nothing is copied into the city unless `valid` is 1.
+-->
+<import>
+  <name/>
+  <mimetype/>
+  <file/>
+  <present>0</present>
+  <error/>
+  <valid>0</valid>
+  <summary/>
+</import>

@@ -76,3 +76,14 @@ JavaScript. Keep the DOM order equal to the reading and tab order and move panel
 Statistics recalculate constantly; announcing them would flood a screen reader. Only action outcomes go into
 one `role="status"` region. Items that should interrupt (a confirmed dead end) use `role="alert"` on an element
 that is shown and hidden with `display`.
+
+## 8. Untrusted input: stage, judge by derivation, then copy
+
+An incoming document (file, browser storage) never replaces authoritative state directly. It is put into a
+transient staging instance; `fx-bind` calculates on that instance name the first broken rule (`error`) and
+a `valid` flag; the UI shows a preview or the reason; and one guarded action (`if="… = 1"`) copies the
+parts with `fx-replace`. Rejection therefore costs nothing: no state was touched, and the same rules run in
+unit tests by writing a document into the staging node. `fx-upload` appends the parsed XML under the node
+it is bound to; for browser storage use `<fx-submission method="get" instance="import" into="file"
+replace="instance">`, which appends the stored root there. Read every input of the rule chain in a `let`
+first (§4), and use nested `if` rather than `and` before a cast.

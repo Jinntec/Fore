@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Tiny City: the outgoing save document, built by the Save and Export actions from the persistent state
+  only: a copy of the city and the history. Never read by the game. Transient.
+-->
+<tiny-city-save format="tiny-city" version="1"/>

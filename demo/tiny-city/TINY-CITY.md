@@ -1,6 +1,6 @@
 # Tiny City — product and architecture specification
 
-Status: v0.1 in progress. Phases 0–5 approved; Phase 5.5 (contextual guidance) awaiting review. Decisions taken during implementation are recorded under [Accepted decisions](#accepted-decisions) and folded into the sections below.
+Status: v0.1 in progress. Phases 0–5.5 approved; Phase 6 (saving and loading; undo still disabled) awaiting review. Decisions taken during implementation are recorded under [Accepted decisions](#accepted-decisions) and folded into the sections below.
 
 ## Purpose
 Build a charming, playable city-building game that demonstrates Fore as a general-purpose data-driven application framework. The city is the model, not a second state store hidden behind the UI. Target zero application-specific JavaScript; Fore itself and its normal dependencies are permitted. Any exception requires documentation and approval.
@@ -107,8 +107,27 @@ A Guidance panel lists, in plain language, what is wrong and what to do about it
 - **Financial danger** appears when the money lasts only `runway-days` more days at the current loss, either while the start-up money is being eaten by upkeep, or when the city would lose money even at its target population.
 - A **dead end** is only declared when it is provable: nobody lives here and the treasury is below the cheapest possible start (a lower bound), so no legal move can change anything. Reset is the way out. Everything else is communicated as danger, never as a dead end.
 
+## Saving and loading
+
+Persistence is separate from undo (FORE-ISSUES #6 does not block it). What takes part:
+
+| Instance | Saved | Role |
+|---|---|---|
+| `city`, `history` | yes | the persistent state |
+| `catalog` | no: only its `persistence/@format-version` is compared | rules, read-only |
+| `stats`, `ui`, `templates` | no | derived, transient, read-only |
+| `package` | no | the outgoing save, built on demand |
+| `import` | no | staging area of an incoming save |
+
+- A save is one XML document: `<tiny-city-save format="tiny-city" version="1">` holding a copy of `<city>` (with its map) and `<history>`, and nothing derived. It is written to the browser (`localStorage`, key `tiny-city/save`) or exported as a file (`tiny-city-save.xml`).
+- Loading never reads straight into the game. A file or the browser save is first put into `import`; derived nodes judge it (`present`, `error`, `valid`, `summary`). The panel shows what it found ("Ready to load: day 7, …") or why it was refused, and nothing changes until the player presses *Load this city*. A rejected save leaves the city, the history and the statistics exactly as they were.
+- Validation: one root of the right format and **version** (from the catalogue), exactly one city with one map and one history; required whole numbers (day, treasury, population, success streak) and their **bounds** (day ≥ 1, limits from `persistence/@max-day` and `@max-amount`, streak ≤ the objective's days); the map size equal to the game's, one tile for each field, coordinates in range and **unique**, every tile type **known** to the catalogue; one complete report for every finished day, in order, with all numeric figures the report template names.
+- The document is only ever read as text and numbers. Markup or `{…}` in it is data and is never evaluated.
+- Loading replaces `city` and `history` with copies from the staged document, resets the interface state, and the statistics are recalculated, never trusted.
+- **Undo.** Not integrated. Fore's undo still snapshots every instance, including interface state (FORE-ISSUES #6), and no application workaround is added. When Fore can exclude instances, `city` and `history` are the ones to include, and Next Day must be one transaction.
+
 ## Later features
-Pollution, happiness, road access and utility overlays; daily history chart; undo/redo; XML export/import with validation; scenarios; editable catalogue in a separate sandbox mode; optional timer; Fore DevTools integration; larger map benchmarks. Editing rules must not retroactively alter paid construction costs. Imported data must not be interpreted as executable markup or expressions.
+Pollution, happiness, road access and utility overlays; daily history chart; undo/redo; scenarios; editable catalogue in a separate sandbox mode; optional timer; Fore DevTools integration; larger map benchmarks. Editing rules must not retroactively alter paid construction costs. Imported data must not be interpreted as executable markup or expressions.
 
 ## Architecture constraints
 Use current Fore conventions, not assumed historical APIs. Prefer native HTML/CSS/SVG and existing Fore actions. No parallel JS store, manual synchronization, or gratuitous refresh/recalculate calls. Separate immediate derivation from explicit time transitions. No Fore core changes without approval. Document missing capabilities and proposed alternatives. Keep demo self-contained and use repository conventions for build, tests and assets.

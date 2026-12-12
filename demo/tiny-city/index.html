@@ -386,7 +386,112 @@
             + number(../loss-risk) + (if (number(../unconnected-buildings) gt 0) then 1 else 0)
             + (if (number(../energy-coverage) lt 1) then 1 else 0) + (if (number(../water-coverage) lt 1) then 1 else 0)
             + (if (number(../unemployment) gt 0) then 1 else 0) + (if (number(../overcrowding) gt 0) then 1 else 0)"></fx-bind>
+
+        <!-- Phase 6: persistence. 'package' is the outgoing save, 'import' the staging area for an incoming one (both transient) -->
+        <fx-instance id="package" src="data/package.xml"></fx-instance>
+        <fx-instance id="import" src="data/import.xml"></fx-instance>
+
+        <!-- save in this browser (localStorage), export as a file, and read the saved game back into staging -->
+        <fx-submission id="save-local" ref="instance('package')" url="localStore:tiny-city/save" method="post" replace="none">
+            <fx-setvalue event="submit-done" ref="instance('ui')/feedback" value="concat('Saved day ', instance('city')/day, ' in this browser.')"></fx-setvalue>
+            <fx-setvalue event="submit-error" ref="instance('ui')/feedback" value="'The city could not be saved in this browser.'"></fx-setvalue>
+        </fx-submission>
+        <fx-submission id="export-file" ref="instance('package')" url="#echo" method="post" replace="download" target="tiny-city-save.xml">
+            <fx-setvalue event="submit-done" ref="instance('ui')/feedback" value="concat('Exported day ', instance('city')/day, ' as a file.')"></fx-setvalue>
+        </fx-submission>
+        <fx-submission id="read-local" instance="import" into="file" url="localStore:tiny-city/save" method="get" replace="instance">
+            <fx-setvalue event="submit-error" ref="instance('ui')/feedback" value="'No city has been saved in this browser yet.'"></fx-setvalue>
+        </fx-submission>
+
+        <!--
+          Phase 6 - saving and loading. A save is one XML document <tiny-city-save> holding a copy of the
+          city and the history, and nothing derived. An incoming document is untrusted: it is put into the
+          staging instance 'import' and judged there. 'error' names the first rule it breaks (empty when
+          it is fine) and the live city and history are only replaced from a document whose 'valid' is 1.
+          The data is only ever read as text and numbers; it is never evaluated.
+        -->
+        <fx-bind ref="instance('import')/present" calculate="if (exists(../file/*) or normalize-space(string(../file)) != '') then 1 else 0"></fx-bind>
+        <fx-bind ref="instance('import')/error" calculate="
+            let $present := number(../present),
+                $roots := count(../file/*), $s := ../file/tiny-city-save, $city := $s/city, $hist := $s/history,
+                $map := $city/map, $tiles := $map/tile, $reports := $hist/report,
+                $format := string(instance('catalog')/persistence/@format-version),
+                $max-day := xs:integer((instance('catalog')/persistence/@max-day[. castable as xs:integer], 0)[1]),
+                $max-amount := xs:integer((instance('catalog')/persistence/@max-amount[. castable as xs:integer], 0)[1]),
+                $days := xs:integer((instance('catalog')/objective/@days[. castable as xs:integer], 0)[1]),
+                $width := xs:integer((instance('city')/map/@width[. castable as xs:integer], 0)[1]),
+                $height := xs:integer((instance('city')/map/@height[. castable as xs:integer], 0)[1]),
+                $types := instance('catalog')/building/@type,
+                $fields := ('day', 'treasury', 'population', 'success-streak'),
+                $report-fields := instance('templates')/report/@*/name(),
+                $ok-root := $roots = 1 and exists($s),
+                $ok-version := string($s/@version) = $format,
+                $ok-parts := count($city) = 1 and count($hist) = 1 and count($map) = 1 and count($s/*) = 2,
+                $ok-fields := every $f in $fields satisfies (count($city/*[name() = $f]) = 1 and string($city/*[name() = $f]) castable as xs:integer),
+                $day := if ($ok-fields) then xs:integer($city/day) else 0,
+                $ok-ranges := $ok-fields and $day ge 1 and $day le $max-day
+                    and abs(xs:integer($city/treasury)) le $max-amount
+                    and xs:integer($city/population) ge 0 and xs:integer($city/population) le $max-amount
+                    and xs:integer($city/success-streak) ge 0 and xs:integer($city/success-streak) le $days,
+                $reached := string($city/objective-reached-day),
+                $ok-reached := count($city/objective-reached-day) = 1
+                    and ($reached = '' or ($reached castable as xs:integer and xs:integer($reached) ge 1 and xs:integer($reached) le $day)),
+                $ok-size := xs:integer(($map/@width[. castable as xs:integer], 0)[1]) = $width and xs:integer(($map/@height[. castable as xs:integer], 0)[1]) = $height and count($tiles) = $width * $height,
+                $ok-tiles := every $t in $tiles satisfies (
+                    if ($t/@x castable as xs:integer and $t/@y castable as xs:integer)
+                    then (xs:integer($t/@x) ge 1 and xs:integer($t/@x) le $width and xs:integer($t/@y) ge 1 and xs:integer($t/@y) le $height)
+                    else false()),
+                $ok-types := every $t in $tiles satisfies string($t/@type) = $types,
+                $ok-unique := count(distinct-values(for $t in $tiles return concat($t/@x, ',', $t/@y))) = count($tiles),
+                $ok-reports := count($reports) = $day - 1 and count($hist/*) = count($reports)
+                    and (every $r in $reports satisfies (every $a in $report-fields satisfies $r/@*[name() = $a] castable as xs:integer)),
+                $ok-order := every $i in 1 to count($reports) satisfies (if ($reports[$i]/@day castable as xs:integer) then xs:integer($reports[$i]/@day) = $i else false())
+            return if ($present = 0) then ''
+              else if (not($ok-root)) then 'This file is not a Tiny City save.'
+              else if (not($ok-version)) then concat('This save has format version ', string($s/@version), '; this game reads version ', $format, '.')
+              else if (not($ok-parts)) then 'The save must hold exactly one city (with one map) and one history.'
+              else if (not($ok-fields)) then 'The city is missing a required value, or it is not a whole number.'
+              else if (not($ok-ranges)) then 'A value of the city is out of range (day, treasury, population or success streak).'
+              else if (not($ok-reached)) then 'The day the objective was reached is not valid.'
+              else if (not($ok-size)) then concat('The map must be ', $width, ' × ', $height, ' tiles, one for each field.')
+              else if (not($ok-tiles)) then 'A tile has a missing or out-of-range coordinate.'
+              else if (not($ok-unique)) then 'Two tiles share the same coordinates.'
+              else if (not($ok-types)) then 'A tile has a building type that this game does not know.'
+              else if (not($ok-reports)) then 'The history must hold one complete report for every finished day.'
+              else if (not($ok-order)) then 'The history reports are not in order, day 1 first.'
+              else ''"></fx-bind>
+        <fx-bind ref="instance('import')/valid" calculate="if (number(../present) = 1 and string(../error) = '') then 1 else 0"></fx-bind>
+        <fx-bind ref="instance('import')/summary" calculate="
+            let $valid := number(../valid), $city := ../file/tiny-city-save/city
+            return if ($valid = 1)
+              then concat('day ', $city/day, ', treasury €', format-number(xs:integer($city/treasury), '#,##0'), ', ',
+                          $city/population, ' residents, ', count($city/map/tile[@type != 'grass']), ' buildings')
+              else ''"></fx-bind>
     </fx-model>
+
+    <!--
+      Phase 6 - saving and loading (TINY-CITY.md, Saving and loading). The save is built from the
+      persistent instances only and nothing derived is stored.
+    -->
+    <fx-action id="build-package">
+        <fx-delete ref="instance('package')/*"></fx-delete>
+        <fx-setvalue ref="instance('package')/@version" value="instance('catalog')/persistence/@format-version"></fx-setvalue>
+        <fx-insert context="instance('package')" origin="instance('city')"></fx-insert>
+        <fx-insert context="instance('package')" ref="instance('package')/city" origin="instance('history')"></fx-insert>
+    </fx-action>
+    <fx-action id="discard-import">
+        <fx-delete ref="instance('import')/file/*"></fx-delete>
+        <fx-setvalue ref="instance('import')/file" value="''"></fx-setvalue>
+        <fx-setvalue ref="instance('import')/name" value="''"></fx-setvalue>
+    </fx-action>
+    <!-- copies the validated staging document into the city; does nothing unless it is valid -->
+    <fx-action id="load-import" if="instance('import')/valid = 1">
+        <fx-replace ref="instance('city')" with="instance('import')/file/tiny-city-save/city"></fx-replace>
+        <fx-replace ref="instance('history')" with="instance('import')/file/tiny-city-save/history"></fx-replace>
+        <fx-reset instance="ui"></fx-reset>
+        <fx-setvalue ref="instance('ui')/feedback" value="concat('Loaded the saved city, day ', instance('city')/day, '.')"></fx-setvalue>
+        <fx-call action="discard-import"></fx-call>
+    </fx-action>
 
     <!--
       apply-tool: run for the selected tile (instance('ui')/x, y) with the selected tool.
@@ -561,6 +666,7 @@
                 <fx-action>
                     <fx-reset instance="city"></fx-reset>
                     <fx-reset instance="history"></fx-reset>
+                    <fx-reset instance="import"></fx-reset>
                     <fx-reset instance="ui"></fx-reset>
                     <fx-setvalue ref="instance('ui')/feedback" value="'The city was reset to the initial scenario.'"></fx-setvalue>
                     <fx-hide dialog="reset-dialog"></fx-hide>
@@ -581,6 +687,58 @@
             <li>Goal: {instance('catalog')/objective/@population} inhabitants, happiness of at least {instance('catalog')/objective/@happiness} and a daily balance of at least €{instance('catalog')/objective/@balance} for {instance('catalog')/objective/@days} days in a row.</li>
             <li><strong>Inspect</strong> shows any tile, <strong>Demolish</strong> clears one without a refund. With the keyboard, Tab to a tile and press Enter.</li>
         </ul>
+    </details>
+
+    <details class="save-panel">
+        <summary>Save and load</summary>
+        <div class="save-grid">
+            <div class="save-group">
+                <h2 id="save-title">Save</h2>
+                <fx-trigger class="save-local">
+                    <button type="button" class="secondary">Save in this browser</button>
+                    <fx-action>
+                        <fx-call action="build-package"></fx-call>
+                        <fx-send submission="save-local"></fx-send>
+                    </fx-action>
+                </fx-trigger>
+                <fx-trigger class="export-file">
+                    <button type="button" class="secondary">Export as file</button>
+                    <fx-action>
+                        <fx-call action="build-package"></fx-call>
+                        <fx-send submission="export-file"></fx-send>
+                    </fx-action>
+                </fx-trigger>
+            </div>
+            <div class="save-group">
+                <h2 id="load-title">Load</h2>
+                <fx-trigger class="read-local">
+                    <button type="button" class="secondary">Read from this browser</button>
+                    <fx-action>
+                        <fx-call action="discard-import"></fx-call>
+                        <fx-send submission="read-local"></fx-send>
+                    </fx-action>
+                </fx-trigger>
+                <fx-upload class="import-file" ref="instance('import')/file" filename="../name" mimetype="../mimetype" accept=".xml,application/xml,text/xml" label="Choose a save file">
+                    <!-- a file that is not well-formed XML never reaches the staging area; say so -->
+                    <fx-setvalue event="error" ref="instance('ui')/feedback" value="'That file is not well-formed XML, so it is not a Tiny City save. Nothing was changed.'"></fx-setvalue>
+                </fx-upload>
+            </div>
+        </div>
+        <!-- what was read is shown before anything changes; only a valid save can be loaded -->
+        <div class="import-review {if (instance('import')/present = 1) then '' else 'is-hidden'}">
+            <p class="import-ok {if (instance('import')/valid = 1) then '' else 'is-hidden'}"><strong>Ready to load: </strong> {instance('import')/summary}. Loading replaces the current city.</p>
+            <p class="import-error {if (instance('import')/present = 1 and instance('import')/valid = 0) then '' else 'is-hidden'}" role="alert"><strong>This save cannot be loaded. </strong> {instance('import')/error} Your city has not been changed.</p>
+            <div class="dialog-actions">
+                <fx-trigger class="load-import {if (instance('import')/valid = 1) then '' else 'is-hidden'}">
+                    <button type="button" class="primary">Load this city</button>
+                    <fx-call action="load-import"></fx-call>
+                </fx-trigger>
+                <fx-trigger class="discard-import">
+                    <button type="button" class="secondary">Discard</button>
+                    <fx-call action="discard-import"></fx-call>
+                </fx-trigger>
+            </div>
+        </div>
     </details>
 
     <main class="layout">

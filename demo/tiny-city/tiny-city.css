@@ -187,14 +187,16 @@ body {
   border-color: transparent;
 }
 
-.help {
+.help,
+.save-panel {
   margin: 0 0 0.75rem;
   padding: 0.3rem 1rem;
   background: var(--tc-surface);
   border: 1px solid var(--tc-border);
   border-radius: 0.5rem;
 }
-.help summary {
+.help summary,
+.save-panel summary {
   padding: 0.35rem 0;
   font-weight: 600;
   cursor: pointer;
@@ -731,4 +733,35 @@ body {
   .tool[aria-pressed='true'] {
     border-color: Highlight;
   }
+}
+
+/* ---- saving and loading --------------------------------------------------------------------------- */
+.save-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2rem;
+  padding: 0.5rem 0;
+}
+.save-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+.save-group h2 {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 1rem;
+}
+.import-review {
+  padding: 0.25rem 0 0.5rem;
+}
+.import-review p {
+  margin: 0.25rem 0 0.5rem;
+}
+.import-review .dialog-actions {
+  justify-content: flex-start;
+}
+.import-error {
+  color: #6e2a14;
 }
