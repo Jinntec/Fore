@@ -1,0 +1,31 @@
+diff --git a/src/model/xpath.js b/src/model/xpath.js
+index 7c7bf0a9..6e3c9d8e 100644
+--- a/src/model/xpath.js
++++ b/src/model/xpath.js
+@@ -931,7 +931,7 @@ export function evaluateXPath(
+         { ...variablesInScope, ...variables },
+         fxEvaluateXPath.ALL_RESULTS_TYPE,
+         {
+-          debug: true,
++          debug: false,
+           currentContext: { context, formElement: context.element, variables, jsonMode: 'raw' },
+           moduleImports: { xf: XFORMS_NAMESPACE_URI },
+           functionNameResolver,
+@@ -984,7 +984,7 @@ export function evaluateXPath(
+           { ...context.variables(), ...variables },
+           fxEvaluateXPath.ALL_RESULTS_TYPE,
+           {
+-            debug: true,
++            debug: false,
+             currentContext: { context, formElement: context.element, variables, jsonMode: 'raw' },
+             moduleImports: { xf: XFORMS_NAMESPACE_URI },
+             functionNameResolver,
+@@ -1009,7 +1009,7 @@ export function evaluateXPath(
+       { ...variablesInScope, ...variables },
+       fxEvaluateXPath.ALL_RESULTS_TYPE,
+       {
+-        debug: true,
++        debug: false,
+         currentContext: { context, formElement: context.element, variables },
+         moduleImports: { xf: XFORMS_NAMESPACE_URI },
+         functionNameResolver,

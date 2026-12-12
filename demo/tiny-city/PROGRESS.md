@@ -2,7 +2,7 @@
 
 | Phase | Status |
 |---|---|
-| 10 — performance | **complete, awaiting maintainer review** (uncommitted) |
+| 10 — performance | committed; follow-up experiments awaiting review |
 | 9 — developer mode | approved, committed |
 | 8 — creative mode and scenarios | approved, committed |
 | 7 — map views and history chart | approved, committed |
@@ -26,9 +26,72 @@ Open items carried forward:
 - Undo stays disabled until instance-level undo exclusion is resolved (FORE-ISSUES #6).
 - Fore defects are tracked in [FORE-ISSUES.md](FORE-ISSUES.md), with file-ready texts in [issues/](issues/README.md). Enhancement ideas (structured reactive values, binding-level profiling) are recorded there too.
 
+## Phase 10 follow-up — Fore changes tried, and `dev` against `model-changesets`
+
+**Status:** change 1 is implemented on `template-local-variables`; changes 2 and 3 were only tried in throwaway copies. Uncommitted. Patches and numbers: `bench/followup/`.
+
+### Change 1 implemented (branch `template-local-variables`)
+
+Template expressions and `fx-output` values whose variables are all bound inside the expression are now skipped while what they read is unchanged. The check walks XPath's syntax tree with its scoping (`src/xpath-local-variables.js`); anything it does not know counts as an outside variable. Tests in `test/template-dependencies.test.js`.
+
+Against the Phase 10 baseline, developed cities (`bench/followup/change-1-local-variables.json`):
+
+| Median ms | 12×12 | 20×20 | 32×32 |
+|---|---|---|---|
+| Place a house | 570 → 428 | 1596 → 1200 | 4858 → 3911 |
+| Demolish | 490 → 342 | 1310 → 911 | 3679 → 2724 |
+| Select a tile | 187 → 69 | 426 → 125 | 1011 → 256 |
+| Next day | 559 → 439 | 1315 → 993 | 3556 → 2712 |
+
+Verification: `npm test` 1500 passed, 4 expected fail; `npm run test:model` 109 passed; the whole Cypress suite 283 passed, 2 skipped. `npm run lint` was not run as a whole.
+
+Limit: a template block cannot contain braces (existing behaviour of `{…}` splitting), so maps and inline functions cannot be written there.
+
+### Three Fore changes, together (developed cities, median ms)
+
+| | 12×12 | 20×20 | 32×32 |
+|---|---|---|---|
+| Place a house | 570 → 339 | 1606 → 943 | 4987 → 3130 |
+| Demolish | 490 → 276 | 1317 → 717 | 3816 → 2177 |
+| Select a tile | 189 → 67 | 435 → 122 | 1039 → 254 |
+| Next day | 568 → 392 | 1331 → 858 | 3661 → 2392 |
+
+One at a time (park placement, 12×12 and 20×20):
+
+1. **Track expressions that bind their own variables** (`track-local-variables.patch`): −25 % at both sizes; tile selection 189 → 75 and 435 → 133 ms. `TemplateDependencyTracker` treats any `$` as outside input, so an expression with its own `let` is re-evaluated on every refresh.
+2. **Hand the XPath engine only the attribute it asks for** (`attribute-by-name.patch`): −11 to −12 %. The experiment is incomplete: prefixed attributes need handling.
+3. **Switch off `fontoxpath`'s `debug` mode** (`xpath-debug-off.patch`), left on in `evaluateXPath`: about −3 %, within noise. Error messages may lose detail.
+
+With all three applied plus change 4 below: `npm test` 1474 passed, 4 expected fail, 0 failed; `npm run test:model` 109 passed.
+
+**Tried and dropped:** 4. count tiles per type once in the demo's statistics: −5 % at 12×12, +4 % at 20×20. Phase 10 proposed it; it does not help.
+
+**`//` in expressions:** the demo has two, `$cand//@*` in the rule validators, over the candidate catalogue only; they do not run during play.
+
+### `dev` (4e600787) against this branch
+
+The same demo, both measured the same day with `demo/demo.js` reduced to the Fore import.
+
+| Developed 12×12 / 32×32, ms | `dev` | `model-changesets` | with the three changes |
+|---|---|---|---|
+| Place a house | 376 / 2726 | 570 / 4987 | 339 / 3130 |
+| Demolish | 373 / 2702 | 490 / 3816 | 276 / 2177 |
+| Select a tile | 187 / 1028 | 189 / 1039 | 67 / 254 |
+| Next day | 555 / 4445 | 568 / 3661 | 392 / 2392 |
+
+- `model-changesets` makes placing and demolishing 30–83 % slower across all sizes. `Next day` is about equal at 12×12 and up to 19 % faster at 32×32 (`dev` spends 650 ms there building path keys). Page load is up to 0.24 s slower.
+- In the placement profile the difference is more time in the XPath engine (339 → 452 ms at 12×12) and in Fore (41 → 91 ms); `getAllAttributes` of the dependency-tracking facade appears there only on `model-changesets`. The cause is not established.
+- **The comparison is not like for like.** On `dev`, 66 of the 149 Tiny City tests fail (all 9 files affected). One short play sequence gave identical values on both. The failures were not analysed.
+
+### Web workers — for a later investigation
+
+Maintainer's idea: move the **model** work off the main thread. `model-changesets` should make this possible: the model can run without a page (`createEvaluationContext`, `vite.build-model.config.js`) and it reports what changed, so a worker could own the data and send changesets to the UI.
+
+To investigate: what a worker needs (an XML DOM such as `slimdom`, and the cost of XPath on it compared with the native DOM), how actions and the update cycle work across the asynchronous boundary, and what stays on the main thread. Template expressions read instance data during the UI refresh, so they need either the data mirrored there or their results computed in the worker. Not tried or measured.
+
 ## Phase 10 — performance
 
-**Status:** complete, awaiting maintainer review. Nothing is committed. A baseline and proposals only: **no optimisation was applied**, and neither the demo nor Fore changed.
+**Status:** committed. A baseline and proposals only: **no optimisation was applied**, and neither the demo nor Fore changed.
 
 ### Method
 
@@ -79,7 +142,7 @@ Not reached. Without any per-tile expression a 12×12 placement still takes abou
 **In the demo (no Fore change).** The effect of each is *not measured* unless a number is given.
 
 1. Skip the overlay work per tile in the normal view. Upper bound: the overlay row above.
-2. Count tiles per type once and let the statistics read the counts; several binds rescan all tiles (8–11 ms each at 12×12).
+2. Count tiles per type once and let the statistics read the counts. *Tried in the follow-up: no gain.*
 3. Restructure `city-amenity` (only matters above 12×12).
 4. Simplify the accessible-name expression **without** dropping information a screen-reader user needs. Upper bound: the accessible-name row above.
 

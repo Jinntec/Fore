@@ -1,0 +1,20 @@
+diff --git a/src/DependencyNotifyingDomFacade.js b/src/DependencyNotifyingDomFacade.js
+index 8411371c..43272532 100644
+--- a/src/DependencyNotifyingDomFacade.js
++++ b/src/DependencyNotifyingDomFacade.js
+@@ -70,9 +70,14 @@ export class DependencyNotifyingDomFacade {
+    *
+    * @param  node -
+    */
+-  getAllAttributes(node) {
++  getAllAttributes(node, bucket) {
+     this._onChildrenRead?.(node);
+     this._onNodeTouched(node); // <== Important!
++    // experiment: hand out only the attribute the engine asks for
++    if (bucket?.startsWith('name-')) {
++      const attr = node.getAttributeNode(bucket.slice(5));
++      return attr ? [attr] : [];
++    }
+     return Array.from(node.attributes);
+   }
+ 

@@ -331,6 +331,8 @@ Recorded by maintainer decision (Phase 3 review); not implemented.
   - Selecting a tile recalculates nothing but costs 187, 426 and 1011 ms on 12×12, 20×20 and 32×32 maps: every tile reads the shared selection, though two change.
   - `DependencyNotifyingDomFacade.getAllAttributes` is the hottest Fore function (41–279 ms own time per placement). Whether fetching only the named attribute helps is not verified.
   - Recalculation costs 2–2.7 times a plain evaluation of all calculate expressions.
+  - **Tried in the Phase 10 follow-up** (the first one is now implemented on `template-local-variables`; the others are in `bench/followup/*.patch`): treating `let`/`for`/quantifier variables as local lets template tracking skip expressions that use them (placement −25 %, tile selection −60 to −70 %); returning only the named attribute from `getAllAttributes` (−11 %); `debug: false` in `evaluateXPath` (about −3 %). Together, in developed cities, −37 to −76 % on map actions and tile selection.
+  - `model-changesets` against `dev`: placing and demolishing are 30–83 % slower (PROGRESS.md).
 - **Refresh instrumentation in Fore DevTools** (Phase 9): time and evaluation count per template expression, a breakdown of UI refresh by control and repeat (cycles that recalculate nothing still spend 150 ms or more there), and the dependency path that caused a node to be recalculated.
 - **Binding-level performance profiling in Fore DevTools.**
   - Phase 3 had to find a 2.8 s recalculation by re-evaluating every bind expression outside Fore, with fontoxpath directly. The two culprits were per-tile road scans inside predicates.

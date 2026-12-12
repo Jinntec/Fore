@@ -1,0 +1,487 @@
+{
+  "date": "2026-12-12",
+  "machine": "Apple M2, 8 cores, 24 GB, darwin 27.2.0",
+  "browser": "Chrome 158.0.8127.108, headless, 1280×900, Vite dev server (unbundled source)",
+  "method": {
+    "warmup": 3,
+    "repetitions": 10,
+    "initLoads": 5,
+    "quietMs": 300
+  },
+  "cities": {
+    "12×12 empty": {
+      "tiles": 144,
+      "buildings": 0
+    },
+    "12×12 developed": {
+      "tiles": 144,
+      "buildings": 72
+    },
+    "20×20 empty": {
+      "tiles": 400,
+      "buildings": 0
+    },
+    "20×20 developed": {
+      "tiles": 400,
+      "buildings": 190
+    },
+    "32×32 empty": {
+      "tiles": 1024,
+      "buildings": 0
+    },
+    "32×32 developed": {
+      "tiles": 1024,
+      "buildings": 496
+    }
+  },
+  "init": {},
+  "actions": {
+    "12×12 empty": {
+      "place park": {
+        "total": 287,
+        "rebuild": 0,
+        "recalculate": 189,
+        "revalidate": 0,
+        "refresh": 282,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 36,
+        "min": 261,
+        "max": 300
+      },
+      "demolish": {
+        "total": 285,
+        "rebuild": 0,
+        "recalculate": 190,
+        "revalidate": 0,
+        "refresh": 280,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 35,
+        "min": 279,
+        "max": 288
+      },
+      "place house": {
+        "total": 348,
+        "rebuild": 0,
+        "recalculate": 250,
+        "revalidate": 0,
+        "refresh": 343,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 70,
+        "min": 335,
+        "max": 350
+      },
+      "place road": {
+        "total": 366,
+        "rebuild": 0,
+        "recalculate": 269,
+        "revalidate": 0,
+        "refresh": 362,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 60,
+        "min": 362,
+        "max": 375
+      },
+      "inspect a tile": {
+        "total": 70,
+        "rebuild": 0,
+        "recalculate": 0,
+        "revalidate": 0,
+        "refresh": 66,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 0,
+        "min": 44,
+        "max": 92
+      },
+      "next day": {
+        "total": 430,
+        "rebuild": 126,
+        "recalculate": 36,
+        "revalidate": 0,
+        "refresh": 62,
+        "refreshes": 1,
+        "cycles": 2,
+        "computes": 23,
+        "min": 397,
+        "max": 437
+      }
+    },
+    "12×12 developed": {
+      "place park": {
+        "total": 392,
+        "rebuild": 0,
+        "recalculate": 269,
+        "revalidate": 0,
+        "refresh": 388,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 43,
+        "min": 372,
+        "max": 402
+      },
+      "demolish": {
+        "total": 342,
+        "rebuild": 0,
+        "recalculate": 227,
+        "revalidate": 0,
+        "refresh": 338,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 35,
+        "min": 313,
+        "max": 348
+      },
+      "place house": {
+        "total": 428,
+        "rebuild": 0,
+        "recalculate": 308,
+        "revalidate": 0,
+        "refresh": 422,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 72,
+        "min": 414,
+        "max": 442
+      },
+      "place road": {
+        "total": 424,
+        "rebuild": 0,
+        "recalculate": 306,
+        "revalidate": 0,
+        "refresh": 420,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 60,
+        "min": 401,
+        "max": 437
+      },
+      "inspect a tile": {
+        "total": 69,
+        "rebuild": 0,
+        "recalculate": 0,
+        "revalidate": 0,
+        "refresh": 65,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 0,
+        "min": 63,
+        "max": 101
+      },
+      "next day": {
+        "total": 439,
+        "rebuild": 143,
+        "recalculate": 36,
+        "revalidate": 0,
+        "refresh": 62,
+        "refreshes": 1,
+        "cycles": 2,
+        "computes": 23,
+        "min": 422,
+        "max": 453
+      }
+    },
+    "20×20 empty": {
+      "place park": {
+        "total": 711,
+        "rebuild": 0,
+        "recalculate": 513,
+        "revalidate": 0,
+        "refresh": 704,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 36,
+        "min": 692,
+        "max": 717
+      },
+      "demolish": {
+        "total": 694,
+        "rebuild": 0,
+        "recalculate": 511,
+        "revalidate": 0,
+        "refresh": 688,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 35,
+        "min": 671,
+        "max": 699
+      },
+      "place house": {
+        "total": 850,
+        "rebuild": 0,
+        "recalculate": 666,
+        "revalidate": 0,
+        "refresh": 843,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 70,
+        "min": 826,
+        "max": 859
+      },
+      "place road": {
+        "total": 907,
+        "rebuild": 0,
+        "recalculate": 720,
+        "revalidate": 0,
+        "refresh": 901,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 60,
+        "min": 877,
+        "max": 912
+      },
+      "inspect a tile": {
+        "total": 126,
+        "rebuild": 0,
+        "recalculate": 0,
+        "revalidate": 0,
+        "refresh": 120,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 0,
+        "min": 116,
+        "max": 172
+      },
+      "next day": {
+        "total": 930,
+        "rebuild": 351,
+        "recalculate": 72,
+        "revalidate": 0,
+        "refresh": 134,
+        "refreshes": 1,
+        "cycles": 2,
+        "computes": 23,
+        "min": 908,
+        "max": 966
+      }
+    },
+    "20×20 developed": {
+      "place park": {
+        "total": 1099,
+        "rebuild": 0,
+        "recalculate": 852,
+        "revalidate": 0,
+        "refresh": 1092,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 43,
+        "min": 1083,
+        "max": 1115
+      },
+      "demolish": {
+        "total": 911,
+        "rebuild": 0,
+        "recalculate": 677,
+        "revalidate": 0,
+        "refresh": 904,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 35,
+        "min": 898,
+        "max": 930
+      },
+      "place house": {
+        "total": 1200,
+        "rebuild": 0,
+        "recalculate": 957,
+        "revalidate": 0,
+        "refresh": 1194,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 72,
+        "min": 1187,
+        "max": 1216
+      },
+      "place road": {
+        "total": 1136,
+        "rebuild": 0,
+        "recalculate": 896,
+        "revalidate": 0,
+        "refresh": 1130,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 60,
+        "min": 1130,
+        "max": 1157
+      },
+      "inspect a tile": {
+        "total": 125,
+        "rebuild": 0,
+        "recalculate": 0,
+        "revalidate": 0,
+        "refresh": 119,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 0,
+        "min": 105,
+        "max": 183
+      },
+      "next day": {
+        "total": 993,
+        "rebuild": 420,
+        "recalculate": 71,
+        "revalidate": 0,
+        "refresh": 131,
+        "refreshes": 1,
+        "cycles": 2,
+        "computes": 23,
+        "min": 966,
+        "max": 1037
+      }
+    },
+    "32×32 empty": {
+      "place park": {
+        "total": 1731,
+        "rebuild": 0,
+        "recalculate": 1304,
+        "revalidate": 1,
+        "refresh": 1719,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 36,
+        "min": 1701,
+        "max": 1781
+      },
+      "demolish": {
+        "total": 1693,
+        "rebuild": 0,
+        "recalculate": 1306,
+        "revalidate": 1,
+        "refresh": 1683,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 35,
+        "min": 1681,
+        "max": 1712
+      },
+      "place house": {
+        "total": 2085,
+        "rebuild": 0,
+        "recalculate": 1690,
+        "revalidate": 1,
+        "refresh": 2073,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 70,
+        "min": 2061,
+        "max": 2216
+      },
+      "place road": {
+        "total": 2196,
+        "rebuild": 0,
+        "recalculate": 1812,
+        "revalidate": 1,
+        "refresh": 2185,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 60,
+        "min": 2167,
+        "max": 2213
+      },
+      "inspect a tile": {
+        "total": 243,
+        "rebuild": 0,
+        "recalculate": 0,
+        "revalidate": 1,
+        "refresh": 234,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 0,
+        "min": 223,
+        "max": 254
+      },
+      "next day": {
+        "total": 2341,
+        "rebuild": 1061,
+        "recalculate": 160,
+        "revalidate": 1,
+        "refresh": 305,
+        "refreshes": 1,
+        "cycles": 2,
+        "computes": 23,
+        "min": 2320,
+        "max": 2367
+      }
+    },
+    "32×32 developed": {
+      "place park": {
+        "total": 3667,
+        "rebuild": 0,
+        "recalculate": 3099,
+        "revalidate": 1,
+        "refresh": 3652,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 43,
+        "min": 3604,
+        "max": 3748
+      },
+      "demolish": {
+        "total": 2724,
+        "rebuild": 0,
+        "recalculate": 2192,
+        "revalidate": 1,
+        "refresh": 2712,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 35,
+        "min": 2664,
+        "max": 2772
+      },
+      "place house": {
+        "total": 3911,
+        "rebuild": 0,
+        "recalculate": 3378,
+        "revalidate": 1,
+        "refresh": 3898,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 72,
+        "min": 3864,
+        "max": 3960
+      },
+      "place road": {
+        "total": 3298,
+        "rebuild": 0,
+        "recalculate": 2749,
+        "revalidate": 1,
+        "refresh": 3285,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 60,
+        "min": 3246,
+        "max": 3345
+      },
+      "inspect a tile": {
+        "total": 256,
+        "rebuild": 0,
+        "recalculate": 0,
+        "revalidate": 1,
+        "refresh": 243,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 0,
+        "min": 238,
+        "max": 259
+      },
+      "next day": {
+        "total": 2712,
+        "rebuild": 1458,
+        "recalculate": 158,
+        "revalidate": 1,
+        "refresh": 303,
+        "refreshes": 1,
+        "cycles": 2,
+        "computes": 23,
+        "min": 2693,
+        "max": 2765
+      }
+    }
+  },
+  "profile": {},
+  "expressions": {},
+  "variants": {}
+}
