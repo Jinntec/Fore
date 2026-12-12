@@ -1472,3 +1472,143 @@ describe('Tiny City - Phase 7: map views and history chart', () => {
     });
   });
 });
+
+describe('Tiny City - Phase 8: creative mode and scenarios', () => {
+  const tool = (name: string) => cy.get(`.tiny-city button.tool[data-tool="${name}"]`);
+  const tile = (x: number, y: number) => cy.get('#map button.tile').eq((y - 1) * 12 + (x - 1));
+  const build = (type: string, x: number, y: number) => {
+    tool(type).click();
+    tile(x, y).click();
+  };
+  const openCreative = () => cy.get('details.sandbox-panel > summary').click();
+  const field = (label: string) =>
+    cy.contains('.rule-editor fx-control', label).find('input, select');
+  const set = (label: string, value: string) => field(label).clear().type(value).blur();
+  const choose = (fixture: string) => {
+    cy.get('details.save-panel > summary').click();
+    cy.get('fx-upload.import-file')
+      .find('input[type=file]', { includeShadowDom: true })
+      .selectFile(`cypress/fixtures/tiny-city/${fixture}`, { force: true });
+  };
+  const reset = () => {
+    cy.get('.reset button').click();
+    cy.get('.confirm-reset button').click();
+  };
+
+  let consoleErrors: string[];
+
+  beforeEach(() => {
+    consoleErrors = [];
+    cy.viewport(1280, 900);
+    cy.visit('tiny-city/index.html', {
+      onBeforeLoad(win) {
+        const original = win.console.error.bind(win.console);
+        win.console.error = (...args: unknown[]) => {
+          consoleErrors.push(args.map(String).join(' '));
+          original(...args);
+        };
+      },
+    });
+    cy.get('#map button.tile').should('have.length', 144);
+    tile(12, 12).should('have.attr', 'aria-label', 'Grass, column 12, row 12');
+  });
+
+  afterEach(() => {
+    cy.then(() => expect(consoleErrors, 'console errors').to.deep.equal([]));
+  });
+
+  it('is closed and unmarked in the standard game', () => {
+    cy.get('details.sandbox-panel').should('not.have.attr', 'open');
+    cy.get('.rules-badge').should('not.be.visible');
+    openCreative();
+    cy.get('.rule-editor').should('not.be.visible');
+    cy.get('.standard-game').should('not.be.visible');
+  });
+
+  it('edits the rules: palette and statistics follow, past spending does not', () => {
+    build('house', 3, 3);
+    cy.get('.stat-treasury').should('have.text', '€9,500');
+    openCreative();
+    cy.get('.open-rules button').click();
+    field('Building cost').should('have.value', '500');
+    set('Building cost', '100');
+    // nothing changes before the rules are applied
+    tool('house').should('contain.text', '€500');
+    cy.get('.apply-rules button').click();
+    cy.get('.feedback').should('contain.text', 'The new rules apply from now on.');
+    tool('house').should('contain.text', '€100');
+    cy.get('.rules-badge').should('be.visible').and('have.text', 'Custom rules');
+    cy.get('.stat-treasury').should('have.text', '€9,500');
+    build('house', 4, 3);
+    cy.get('.stat-treasury').should('have.text', '€9,400');
+  });
+
+  it('offers the rules of another building and of the whole game', () => {
+    openCreative();
+    cy.get('.open-rules button').click();
+    field('Building').select('park');
+    field('Amenity radius').should('have.value', '2');
+    cy.contains('.rule-editor fx-control', 'Pollution radius').should('not.be.visible');
+    field('Goal: residents').should('have.value', '100');
+    set('Goal: residents', '40');
+    cy.get('.apply-rules button').click();
+    cy.get('.goal').should('contain.text', '40');
+  });
+
+  it('refuses a value out of bounds, says which, and keeps the old rules', () => {
+    openCreative();
+    cy.get('.open-rules button').click();
+    set('Daily maintenance', '-3');
+    cy.get('.rules-error')
+      .should('be.visible')
+      .and(
+        'contain.text',
+        'maintenance of building house must be a whole number from 0 to 100000.',
+      );
+    cy.get('.apply-rules').should('not.be.visible');
+    cy.get('.close-rules button').click();
+    cy.get('.rule-editor').should('not.be.visible');
+    cy.get('.rules-badge').should('not.be.visible');
+  });
+
+  it('loads a scenario with its rules, resets to it, and returns to the standard game', () => {
+    choose('scenario-cheap-houses.xml');
+    cy.get('.import-ok').should('contain.text', 'with its own rules (scenario)');
+    cy.get('.load-import button').click();
+    cy.get('.rules-badge').should('have.text', 'Scenario');
+    cy.get('.stat-treasury').should('have.text', '€9,900');
+    tool('house').should('contain.text', '€100');
+    build('house', 5, 5);
+    cy.get('.stat-treasury').should('have.text', '€9,800');
+    reset();
+    cy.get('.feedback').should('have.text', 'The city was reset to the start of the scenario.');
+    cy.get('.stat-treasury').should('have.text', '€9,900');
+    tile(5, 5).should('have.attr', 'aria-label', 'Grass, column 5, row 5');
+    openCreative();
+    cy.get('.standard-game button').click();
+    cy.get('.rules-badge').should('not.be.visible');
+    cy.get('.stat-treasury').should('have.text', '€10,000');
+    tool('house').should('contain.text', '€500');
+  });
+
+  it('refuses a scenario with impossible rules and keeps the game', () => {
+    choose('scenario-bad-rules.xml');
+    cy.get('.import-error')
+      .should('be.visible')
+      .and('contain.text', 'income-per-resident of economy must be a whole number from 0 to 1000.');
+    cy.get('.load-import').should('not.be.visible');
+    cy.get('.rules-badge').should('not.be.visible');
+    tool('house').should('contain.text', '€500');
+  });
+
+  it('passes axe with the editor open', () => {
+    openCreative();
+    cy.get('.open-rules button').click();
+    cy.get('.rule-editor').should('be.visible');
+    cy.injectAxe();
+    cy.checkA11y(
+      { include: ['.tiny-city'], exclude: ['fx-upload.import-file'] },
+      { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa'] } },
+    );
+  });
+});

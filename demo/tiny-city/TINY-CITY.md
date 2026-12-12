@@ -1,6 +1,6 @@
 # Tiny City — product and architecture specification
 
-Status: v0.1 in progress. Phases 0–6 approved; Phase 7 (map views and history chart) awaiting review. Decisions taken during implementation are recorded under [Accepted decisions](#accepted-decisions) and folded into the sections below.
+Status: v0.1 in progress. Phases 0–7 approved; Phase 8 (creative mode and scenarios) awaiting review. Decisions taken during implementation are recorded under [Accepted decisions](#accepted-decisions) and folded into the sections below.
 
 ## Purpose
 Build a charming, playable city-building game that demonstrates Fore as a general-purpose data-driven application framework. The city is the model, not a second state store hidden behind the UI. Target zero application-specific JavaScript; Fore itself and its normal dependencies are permitted. Any exception requires documentation and approval.
@@ -130,8 +130,14 @@ Persistence is separate from undo (FORE-ISSUES #6 does not block it). What takes
 
 The map has five views (`ui/overlay`): normal, pollution, neighbourhood (each home's parks-minus-factories score), road access and utilities (city-wide coverage; no per-building routing). A view shows its value on the tile as text, a tint by level, a legend, and the same words in the tile's accessible name. It never changes the city. A chart shows residents and treasury of the last 30 days from the committed reports, with the numbers also as text.
 
+## Creative mode and scenarios
+
+- The rules can be edited in a **draft** and apply only when valid: numbers within `data/limits.xml`; buildings, names, pictures and all other values stay as shipped. Money already spent and finished days are never recalculated.
+- A **scenario** is a save at day 1 with its own rules (`scenario="true"`): map, treasury, rules; no residents, no history. Reset returns to its start; "Back to the standard game" leaves it.
+- A save carries the rules only when they differ from the shipped ones; a save without rules restores the standard rules.
+
 ## Later features
-Undo/redo; scenarios; editable catalogue in a separate sandbox mode; optional timer; Fore DevTools integration; larger map benchmarks. Editing rules must not retroactively alter paid construction costs. Imported data must not be interpreted as executable markup or expressions.
+Undo/redo; optional timer; Fore DevTools integration; larger map benchmarks. Editing rules must not retroactively alter paid construction costs. Imported data must not be interpreted as executable markup or expressions.
 
 ## Architecture constraints
 Use current Fore conventions, not assumed historical APIs. Prefer native HTML/CSS/SVG and existing Fore actions. No parallel JS store, manual synchronization, or gratuitous refresh/recalculate calls. Separate immediate derivation from explicit time transitions. No Fore core changes without approval. Document missing capabilities and proposed alternatives. Keep demo self-contained and use repository conventions for build, tests and assets.

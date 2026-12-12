@@ -390,6 +390,11 @@
         <!-- Phase 6: persistence. 'package' is the outgoing save, 'import' the staging area for an incoming one (both transient) -->
         <fx-instance id="package" src="data/package.xml"></fx-instance>
         <fx-instance id="import" src="data/import.xml"></fx-instance>
+        <!-- creative mode: the shipped catalogue as reference (read-only), the limits, the editor's draft, the scenario -->
+        <fx-instance id="base-catalog" src="data/catalog.xml"></fx-instance>
+        <fx-instance id="limits" src="data/limits.xml"></fx-instance>
+        <fx-instance id="draft" src="data/draft.xml"></fx-instance>
+        <fx-instance id="scenario" src="data/scenario.xml"></fx-instance>
 
         <!-- save in this browser (localStorage), export as a file, and read the saved game back into staging -->
         <fx-submission id="save-local" ref="instance('package')" url="localStore:tiny-city/save" method="post" replace="none">
@@ -418,7 +423,7 @@
                 $format := string(instance('catalog')/persistence/@format-version),
                 $max-day := xs:integer((instance('catalog')/persistence/@max-day[. castable as xs:integer], 0)[1]),
                 $max-amount := xs:integer((instance('catalog')/persistence/@max-amount[. castable as xs:integer], 0)[1]),
-                $days := xs:integer((instance('catalog')/objective/@days[. castable as xs:integer], 0)[1]),
+                $days := xs:integer((($s/catalog/objective/@days, instance('catalog')/objective/@days)[. castable as xs:integer], 0)[1]),
                 $width := xs:integer((instance('city')/map/@width[. castable as xs:integer], 0)[1]),
                 $height := xs:integer((instance('city')/map/@height[. castable as xs:integer], 0)[1]),
                 $types := instance('catalog')/building/@type,
@@ -426,7 +431,8 @@
                 $report-fields := instance('templates')/report/@*/name(),
                 $ok-root := $roots = 1 and exists($s),
                 $ok-version := string($s/@version) = $format,
-                $ok-parts := count($city) = 1 and count($hist) = 1 and count($map) = 1 and count($s/*) = 2,
+                $ok-parts := count($city) = 1 and count($hist) = 1 and count($map) = 1 and count($s/catalog) le 1 and count($s/*) = 2 + count($s/catalog),
+                $rules := string(../rules-error),
                 $ok-fields := every $f in $fields satisfies (count($city/*[name() = $f]) = 1 and string($city/*[name() = $f]) castable as xs:integer),
                 $day := if ($ok-fields) then xs:integer($city/day) else 0,
                 $ok-ranges := $ok-fields and $day ge 1 and $day le $max-day
@@ -449,7 +455,8 @@
             return if ($present = 0) then ''
               else if (not($ok-root)) then 'This file is not a Tiny City save.'
               else if (not($ok-version)) then concat('This save has format version ', string($s/@version), '; this game reads version ', $format, '.')
-              else if (not($ok-parts)) then 'The save must hold exactly one city (with one map) and one history.'
+              else if (not($ok-parts)) then 'The save must hold exactly one city (with one map), one history and at most one set of rules.'
+              else if ($rules != '') then $rules
               else if (not($ok-fields)) then 'The city is missing a required value, or it is not a whole number.'
               else if (not($ok-ranges)) then 'A value of the city is out of range (day, treasury, population or success streak).'
               else if (not($ok-reached)) then 'The day the objective was reached is not valid.'
@@ -465,7 +472,9 @@
             let $valid := number(../valid), $city := ../file/tiny-city-save/city
             return if ($valid = 1)
               then concat('day ', $city/day, ', treasury €', format-number(xs:integer($city/treasury), '#,##0'), ', ',
-                          $city/population, ' residents, ', count($city/map/tile[@type != 'grass']), ' buildings')
+                          $city/population, ' residents, ', count($city/map/tile[@type != 'grass']), ' buildings',
+                          if (../file/tiny-city-save/catalog) then ', with its own rules' else '',
+                          if (../file/tiny-city-save/@scenario = 'true') then ' (scenario)' else '')
               else ''"></fx-bind>
 
         <!--
@@ -576,6 +585,75 @@
                     $y := 100 - (if ($v lt 0) then round(abs($v) * 1000 div $top) div 10 else 0)
                 return (concat(round($left * 100) div 100, '% 100%'), concat(round($left * 100) div 100, '% ', $y, '%'),
                         concat(round($right * 100) div 100, '% ', $y, '%'), concat(round($right * 100) div 100, '% 100%')), ', ')"></fx-bind>
+
+        <!--
+          Phase 8 - creative mode. Judges a catalogue that is not yet in use: the editor's draft and the rules
+          of an imported scenario (the two binds below are identical but for the candidate). Editable values
+          must be numbers within limits.xml; everything else must be exactly as shipped, so a scenario can
+          carry no markup, no new names and no expressions.
+        -->
+        <fx-bind ref="instance('draft')/rules-error" calculate="
+            let $cand := instance('draft')/catalog, $base := instance('base-catalog'), $limits := instance('limits')/limit,
+                $read := $cand//@*, $given := $cand/*, $shipped := $base/*
+            return
+              if (empty($cand)) then ''
+              else if (not(count($given) = count($shipped)
+                       and (every $o in $shipped satisfies count($given[local-name() = local-name($o)][string(@type) = string($o/@type)]) = 1)))
+                then 'The rules must list exactly the sections and buildings of this game, each once.'
+              else if (exists($given/*) or normalize-space(string($cand)) != '')
+                then 'The rules may hold values only, no further elements or text.'
+              else (
+                (for $e in $given
+                 return
+                   let $o := $shipped[local-name() = local-name($e)][string(@type) = string($e/@type)],
+                       $what := concat(local-name($e), if ($e/@type) then concat(' ', $e/@type) else '')
+                   return (
+                     if (count($e/@*) != count($o/@*) or (some $a in $e/@* satisfies empty($o/@*[name() = name($a)])))
+                       then concat('The ', $what, ' rules do not have the expected values.') else (),
+                     for $a in $e/@*
+                     return
+                       let $limit := $limits[@element = local-name($e)][@attr = name($a)]
+                       return
+                         if (empty($limit)) then
+                           (if (string($a) = string($o/@*[name() = name($a)])) then () else concat(name($a), ' of ', $what, ' may not be changed.'))
+                         else if (if ($a castable as xs:decimal)
+                                  then (xs:decimal($a) ge xs:decimal($limit/@min) and xs:decimal($a) le xs:decimal($limit/@max)
+                                        and ($limit/@decimal = 'true' or xs:decimal($a) = floor(xs:decimal($a))))
+                                  else false()) then ()
+                         else concat(name($a), ' of ', $what, ' must be a ', if ($limit/@decimal = 'true') then '' else 'whole ', 'number from ', $limit/@min, ' to ', $limit/@max, '.'))),
+                 '')[1]"></fx-bind>
+        <fx-bind ref="instance('import')/rules-error" calculate="
+            let $cand := instance('import')/file/tiny-city-save/catalog, $base := instance('base-catalog'), $limits := instance('limits')/limit,
+                $read := $cand//@*, $given := $cand/*, $shipped := $base/*
+            return
+              if (empty($cand)) then ''
+              else if (not(count($given) = count($shipped)
+                       and (every $o in $shipped satisfies count($given[local-name() = local-name($o)][string(@type) = string($o/@type)]) = 1)))
+                then 'The rules must list exactly the sections and buildings of this game, each once.'
+              else if (exists($given/*) or normalize-space(string($cand)) != '')
+                then 'The rules may hold values only, no further elements or text.'
+              else (
+                (for $e in $given
+                 return
+                   let $o := $shipped[local-name() = local-name($e)][string(@type) = string($e/@type)],
+                       $what := concat(local-name($e), if ($e/@type) then concat(' ', $e/@type) else '')
+                   return (
+                     if (count($e/@*) != count($o/@*) or (some $a in $e/@* satisfies empty($o/@*[name() = name($a)])))
+                       then concat('The ', $what, ' rules do not have the expected values.') else (),
+                     for $a in $e/@*
+                     return
+                       let $limit := $limits[@element = local-name($e)][@attr = name($a)]
+                       return
+                         if (empty($limit)) then
+                           (if (string($a) = string($o/@*[name() = name($a)])) then () else concat(name($a), ' of ', $what, ' may not be changed.'))
+                         else if (if ($a castable as xs:decimal)
+                                  then (xs:decimal($a) ge xs:decimal($limit/@min) and xs:decimal($a) le xs:decimal($limit/@max)
+                                        and ($limit/@decimal = 'true' or xs:decimal($a) = floor(xs:decimal($a))))
+                                  else false()) then ()
+                         else concat(name($a), ' of ', $what, ' must be a ', if ($limit/@decimal = 'true') then '' else 'whole ', 'number from ', $limit/@min, ' to ', $limit/@max, '.'))),
+                 '')[1]"></fx-bind>
+        <fx-bind ref="instance('draft')/valid" calculate="if (exists(../catalog) and string(../rules-error) = '') then 1 else 0"></fx-bind>
+        <fx-bind ref="instance('stats')/custom-rules" calculate="if (deep-equal(instance('catalog'), instance('base-catalog'))) then 0 else 1"></fx-bind>
     </fx-model>
 
     <!--
@@ -587,6 +665,49 @@
         <fx-setvalue ref="instance('package')/@version" value="instance('catalog')/persistence/@format-version"></fx-setvalue>
         <fx-insert context="instance('package')" origin="instance('city')"></fx-insert>
         <fx-insert context="instance('package')" ref="instance('package')/city" origin="instance('history')"></fx-insert>
+        <fx-setvalue ref="instance('package')/@scenario" value="'false'"></fx-setvalue>
+        <!-- changed rules belong to the city that was built under them -->
+        <fx-insert if="instance('stats')/custom-rules = 1" context="instance('package')" ref="instance('package')/history" origin="instance('catalog')"></fx-insert>
+    </fx-action>
+    <!-- a scenario is a starting point: this map, this money and these rules, at day 1 with nobody there yet -->
+    <fx-action id="build-scenario">
+        <fx-call action="build-package"></fx-call>
+        <fx-delete ref="instance('package')/history/report"></fx-delete>
+        <fx-delete ref="instance('package')/catalog"></fx-delete>
+        <fx-insert context="instance('package')" ref="instance('package')/history" origin="instance('catalog')"></fx-insert>
+        <fx-setvalue ref="instance('package')/city/day" value="1"></fx-setvalue>
+        <fx-setvalue ref="instance('package')/city/population" value="0"></fx-setvalue>
+        <fx-setvalue ref="instance('package')/city/success-streak" value="0"></fx-setvalue>
+        <fx-setvalue ref="instance('package')/city/objective-reached-day" value="''"></fx-setvalue>
+        <fx-setvalue ref="instance('package')/@scenario" value="'true'"></fx-setvalue>
+    </fx-action>
+    <!-- back to the start: of the scenario being played, else of the standard game -->
+    <fx-action id="restart">
+        <fx-action if="instance('scenario')/tiny-city-save">
+            <fx-replace ref="instance('catalog')" with="instance('scenario')/tiny-city-save/catalog"></fx-replace>
+            <fx-replace ref="instance('city')" with="instance('scenario')/tiny-city-save/city"></fx-replace>
+            <fx-replace ref="instance('history')" with="instance('scenario')/tiny-city-save/history"></fx-replace>
+        </fx-action>
+        <fx-action if="not(instance('scenario')/tiny-city-save)">
+            <fx-reset instance="catalog"></fx-reset>
+            <fx-reset instance="city"></fx-reset>
+            <fx-reset instance="history"></fx-reset>
+        </fx-action>
+        <fx-reset instance="import"></fx-reset>
+        <fx-reset instance="draft"></fx-reset>
+        <fx-reset instance="ui"></fx-reset>
+    </fx-action>
+    <fx-action id="open-rules">
+        <fx-delete ref="instance('draft')/catalog"></fx-delete>
+        <fx-insert context="instance('draft')" ref="instance('draft')/valid" origin="instance('catalog')"></fx-insert>
+    </fx-action>
+    <fx-action id="close-rules">
+        <fx-delete ref="instance('draft')/catalog"></fx-delete>
+    </fx-action>
+    <fx-action id="apply-rules" if="instance('draft')/valid = 1">
+        <fx-replace ref="instance('catalog')" with="instance('draft')/catalog"></fx-replace>
+        <fx-setvalue ref="instance('ui')/feedback" value="'The new rules apply from now on. Money already spent and finished days stay as they were.'"></fx-setvalue>
+        <fx-call action="close-rules"></fx-call>
     </fx-action>
     <fx-action id="discard-import">
         <fx-delete ref="instance('import')/file/*"></fx-delete>
@@ -595,8 +716,18 @@
     </fx-action>
     <!-- copies the validated staging document into the city; does nothing unless it is valid -->
     <fx-action id="load-import" if="instance('import')/valid = 1">
+        <!-- the rules of the save, or the standard ones when it carries none -->
+        <fx-action if="instance('import')/file/tiny-city-save/catalog">
+            <fx-replace ref="instance('catalog')" with="instance('import')/file/tiny-city-save/catalog"></fx-replace>
+        </fx-action>
+        <fx-action if="not(instance('import')/file/tiny-city-save/catalog)">
+            <fx-reset instance="catalog"></fx-reset>
+        </fx-action>
         <fx-replace ref="instance('city')" with="instance('import')/file/tiny-city-save/city"></fx-replace>
         <fx-replace ref="instance('history')" with="instance('import')/file/tiny-city-save/history"></fx-replace>
+        <fx-delete ref="instance('scenario')/*"></fx-delete>
+        <fx-insert if="instance('import')/file/tiny-city-save/@scenario = 'true'" context="instance('scenario')" origin="instance('import')/file/tiny-city-save"></fx-insert>
+        <fx-reset instance="draft"></fx-reset>
         <fx-reset instance="ui"></fx-reset>
         <fx-setvalue ref="instance('ui')/feedback" value="concat('Loaded the saved city, day ', instance('city')/day, '.')"></fx-setvalue>
         <fx-call action="discard-import"></fx-call>
@@ -749,6 +880,7 @@
             <div><dt>Happiness</dt><dd class="stat-happiness">{instance('stats')/happiness}</dd></div>
             <div><dt>Daily balance</dt><dd class="stat-balance" data-sign="{if (number(instance('stats')/balance) lt 0) then 'negative' else 'positive'}">{if (number(instance('stats')/balance) lt 0) then '−' else ''}€{format-number(abs(number(instance('stats')/balance)), '#,##0')}</dd></div>
         </dl>
+        <p class="rules-badge {if (instance('stats')/custom-rules = 1 or instance('scenario')/tiny-city-save) then '' else 'is-hidden'}">{if (instance('scenario')/tiny-city-save) then 'Scenario' else 'Custom rules'}</p>
         <div class="controls">
             <fx-trigger class="next-day">
                 <button type="button" class="primary">Next day</button>
@@ -773,11 +905,8 @@
             <fx-trigger class="confirm-reset">
                 <button type="button" class="primary">Reset city</button>
                 <fx-action>
-                    <fx-reset instance="city"></fx-reset>
-                    <fx-reset instance="history"></fx-reset>
-                    <fx-reset instance="import"></fx-reset>
-                    <fx-reset instance="ui"></fx-reset>
-                    <fx-setvalue ref="instance('ui')/feedback" value="'The city was reset to the initial scenario.'"></fx-setvalue>
+                    <fx-call action="restart"></fx-call>
+                    <fx-setvalue ref="instance('ui')/feedback" value="if (instance('scenario')/tiny-city-save) then 'The city was reset to the start of the scenario.' else 'The city was reset to the initial scenario.'"></fx-setvalue>
                     <fx-hide dialog="reset-dialog"></fx-hide>
                 </fx-action>
             </fx-trigger>
@@ -848,6 +977,181 @@
                 </fx-trigger>
             </div>
         </div>
+    </details>
+
+    <details class="sandbox-panel">
+        <summary>Creative mode: rules and scenarios</summary>
+        <p>Change the rules of the game, then build whatever you like. Money already spent and finished days are never recalculated. <strong>Reset city</strong> returns to the start of the scenario, or of the standard game.</p>
+        <div class="dialog-actions start">
+                <fx-trigger class="open-rules">
+                    <button type="button" class="secondary">Edit the rules</button>
+                    <fx-call action="open-rules"></fx-call>
+                </fx-trigger>
+                <fx-trigger class="export-scenario">
+                    <button type="button" class="secondary">Export as scenario</button>
+                    <fx-action>
+                        <fx-call action="build-scenario"></fx-call>
+                        <fx-send submission="export-file"></fx-send>
+                    </fx-action>
+                </fx-trigger>
+                <fx-trigger class="standard-game {if (instance('stats')/custom-rules = 1 or instance('scenario')/tiny-city-save) then '' else 'is-hidden'}">
+                    <button type="button" class="secondary">Back to the standard game</button>
+                    <fx-action>
+                        <fx-delete ref="instance('scenario')/*"></fx-delete>
+                        <fx-call action="restart"></fx-call>
+                        <fx-setvalue ref="instance('ui')/feedback" value="'A new standard game.'"></fx-setvalue>
+                    </fx-action>
+                </fx-trigger>
+        </div>
+        <p>A scenario file holds the present map, treasury and rules as a starting point. Load one under <em>Save and load</em>.</p>
+        <fx-group class="rule-editor" ref="instance('draft')/catalog">
+            <fieldset>
+                <legend>One building</legend>
+                <fx-control ref="instance('ui')/edit-type" update-event="change">
+                    <label>Building</label>
+                    <!-- the building types are fixed (a scenario cannot add or rename them) -->
+                    <select class="widget">
+                        <option value="house">House</option>
+                        <option value="shop">Shop</option>
+                        <option value="factory">Factory</option>
+                        <option value="road">Road</option>
+                        <option value="park">Park</option>
+                        <option value="solar">Solar farm</option>
+                        <option value="water">Water tower</option>
+                    </select>
+                </fx-control>
+                <div class="fields">
+                    <fx-control ref="instance('draft')/catalog/building[@type = instance('ui')/edit-type]/@cost">
+                        <label>Building cost (€)</label>
+                        <input type="number" class="widget" min="0" max="1000000" step="1">
+                    </fx-control>
+                    <fx-control ref="instance('draft')/catalog/building[@type = instance('ui')/edit-type]/@maintenance">
+                        <label>Daily maintenance (€)</label>
+                        <input type="number" class="widget" min="0" max="100000" step="1">
+                    </fx-control>
+                    <fx-control ref="instance('draft')/catalog/building[@type = instance('ui')/edit-type]/@housing">
+                        <label>Homes for residents</label>
+                        <input type="number" class="widget" min="0" max="1000" step="1">
+                    </fx-control>
+                    <fx-control ref="instance('draft')/catalog/building[@type = instance('ui')/edit-type]/@jobs">
+                        <label>Jobs</label>
+                        <input type="number" class="widget" min="0" max="1000" step="1">
+                    </fx-control>
+                    <fx-control ref="instance('draft')/catalog/building[@type = instance('ui')/edit-type]/@energy-demand">
+                        <label>Energy demand</label>
+                        <input type="number" class="widget" min="0" max="100000" step="1">
+                    </fx-control>
+                    <fx-control ref="instance('draft')/catalog/building[@type = instance('ui')/edit-type]/@water-demand">
+                        <label>Water demand</label>
+                        <input type="number" class="widget" min="0" max="100000" step="1">
+                    </fx-control>
+                    <fx-control ref="instance('draft')/catalog/building[@type = instance('ui')/edit-type]/@energy-supply">
+                        <label>Energy supply</label>
+                        <input type="number" class="widget" min="0" max="100000" step="1">
+                    </fx-control>
+                    <fx-control ref="instance('draft')/catalog/building[@type = instance('ui')/edit-type]/@water-supply">
+                        <label>Water supply</label>
+                        <input type="number" class="widget" min="0" max="100000" step="1">
+                    </fx-control>
+                    <fx-control ref="instance('draft')/catalog/building[@type = instance('ui')/edit-type]/@amenity">
+                        <label>Amenity for homes nearby</label>
+                        <input type="number" class="widget" min="0" max="100" step="1">
+                    </fx-control>
+                    <fx-control ref="instance('draft')/catalog/building[@type = instance('ui')/edit-type]/@amenity-radius">
+                        <label>Amenity radius (tiles)</label>
+                        <input type="number" class="widget" min="0" max="24" step="1">
+                    </fx-control>
+                    <fx-control ref="instance('draft')/catalog/building[@type = instance('ui')/edit-type]/@pollution">
+                        <label>Pollution</label>
+                        <input type="number" class="widget" min="0" max="100" step="1">
+                    </fx-control>
+                    <fx-control ref="instance('draft')/catalog/building[@type = instance('ui')/edit-type]/@pollution-radius">
+                        <label>Pollution radius (tiles)</label>
+                        <input type="number" class="widget" min="0" max="24" step="1">
+                    </fx-control>
+                </div>
+            </fieldset>
+            <fieldset>
+                <legend>The whole game</legend>
+                <div class="fields">
+                    <fx-control ref="instance('draft')/catalog/objective/@population">
+                        <label>Goal: residents</label>
+                        <input type="number" class="widget" min="1" max="100000" step="1">
+                    </fx-control>
+                    <fx-control ref="instance('draft')/catalog/objective/@happiness">
+                        <label>Goal: happiness</label>
+                        <input type="number" class="widget" min="0" max="100" step="1">
+                    </fx-control>
+                    <fx-control ref="instance('draft')/catalog/objective/@balance">
+                        <label>Goal: daily balance (€)</label>
+                        <input type="number" class="widget" min="-100000" max="100000" step="1">
+                    </fx-control>
+                    <fx-control ref="instance('draft')/catalog/objective/@days">
+                        <label>Goal: days in a row</label>
+                        <input type="number" class="widget" min="1" max="30" step="1">
+                    </fx-control>
+                    <fx-control ref="instance('draft')/catalog/economy/@workforce-share">
+                        <label>Share of residents who work (0 to 1)</label>
+                        <input type="number" class="widget" min="0" max="1" step="0.05">
+                    </fx-control>
+                    <fx-control ref="instance('draft')/catalog/economy/@income-per-resident">
+                        <label>Income per resident (€)</label>
+                        <input type="number" class="widget" min="0" max="1000" step="1">
+                    </fx-control>
+                    <fx-control ref="instance('draft')/catalog/economy/@income-per-employee">
+                        <label>Income per worker (€)</label>
+                        <input type="number" class="widget" min="0" max="1000" step="1">
+                    </fx-control>
+                    <fx-control ref="instance('draft')/catalog/simulation/@migration-limit">
+                        <label>Residents moving per day</label>
+                        <input type="number" class="widget" min="0" max="1000" step="1">
+                    </fx-control>
+                    <fx-control ref="instance('draft')/catalog/happiness/@base">
+                        <label>Happiness: base</label>
+                        <input type="number" class="widget" min="0" max="100" step="1">
+                    </fx-control>
+                    <fx-control ref="instance('draft')/catalog/happiness/@employment-weight">
+                        <label>Happiness: employment weight</label>
+                        <input type="number" class="widget" min="0" max="100" step="1">
+                    </fx-control>
+                    <fx-control ref="instance('draft')/catalog/happiness/@energy-weight">
+                        <label>Happiness: energy weight</label>
+                        <input type="number" class="widget" min="0" max="100" step="1">
+                    </fx-control>
+                    <fx-control ref="instance('draft')/catalog/happiness/@water-weight">
+                        <label>Happiness: water weight</label>
+                        <input type="number" class="widget" min="0" max="100" step="1">
+                    </fx-control>
+                    <fx-control ref="instance('draft')/catalog/happiness/@amenity-min">
+                        <label>Lowest neighbourhood score</label>
+                        <input type="number" class="widget" min="-100" max="0" step="1">
+                    </fx-control>
+                    <fx-control ref="instance('draft')/catalog/happiness/@amenity-max">
+                        <label>Highest neighbourhood score</label>
+                        <input type="number" class="widget" min="0" max="100" step="1">
+                    </fx-control>
+                    <fx-control ref="instance('draft')/catalog/happiness/@pollution-max">
+                        <label>Highest pollution value</label>
+                        <input type="number" class="widget" min="0" max="100" step="1">
+                    </fx-control>
+                    <fx-control ref="instance('draft')/catalog/guidance/@runway-days">
+                        <label>Danger when money lasts (days)</label>
+                        <input type="number" class="widget" min="0" max="365" step="1">
+                    </fx-control>
+                </div>
+            </fieldset>
+            <p class="rules-error {if (instance('draft')/rules-error = '') then 'is-hidden' else ''}" role="alert">{instance('draft')/rules-error}</p>
+            <div class="dialog-actions start">
+                <fx-trigger class="apply-rules {if (instance('draft')/valid = 1) then '' else 'is-hidden'}">
+                    <button type="button" class="primary">Apply the rules</button>
+                    <fx-call action="apply-rules"></fx-call>
+                </fx-trigger>
+                <fx-trigger class="close-rules">
+                    <button type="button" class="secondary">Discard the changes</button>
+                    <fx-call action="close-rules"></fx-call>
+                </fx-trigger>
+            </div>
+        </fx-group>
     </details>
 
     <main class="layout">

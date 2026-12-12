@@ -26,13 +26,13 @@ import {
 } from './tiny-city-model.js';
 
 describe('Tiny City statistics', () => {
-  it('only calculates derived nodes: the stats instance and the transient import staging area', async () => {
+  it('only calculates derived nodes: statistics and the transient staging areas', async () => {
     const el = await city();
     const refs = Array.from(el.querySelectorAll('fx-bind')).map(b => b.getAttribute('ref'));
-    // 48 statistics (6 of them Phase 7) + 4 judgements of a staged save (Phase 6); never city or history
-    expect(refs).to.have.length(52);
-    expect(refs.filter(r => r.startsWith("instance('stats')/"))).to.have.length(48);
-    refs.forEach(ref => expect(ref, ref).to.match(/^instance\('(stats|import)'\)\//));
+    // 49 statistics, 5 judgements of a staged save and 2 of a rule draft; never city, history or catalogue
+    expect(refs).to.have.length(56);
+    expect(refs.filter(r => r.startsWith("instance('stats')/"))).to.have.length(49);
+    refs.forEach(ref => expect(ref, ref).to.match(/^instance\('(stats|import|draft)'\)\//));
   });
 
   it('gives an empty city zero statistics and full coverage', async () => {
@@ -88,6 +88,8 @@ describe('Tiny City statistics', () => {
       'chart-population-shape': '',
       'chart-treasury-shape': '',
       'chart-debt-shape': '',
+      // Phase 8: the shipped rules
+      'custom-rules': '0',
     });
   });
 

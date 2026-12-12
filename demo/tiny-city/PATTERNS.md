@@ -87,6 +87,8 @@ unit tests by writing a document into the staging node. `fx-upload` appends the 
 it is bound to; for browser storage use `<fx-submission method="get" instance="import" into="file"
 replace="instance">`, which appends the stored root there. Read every input of the rule chain in a `let`
 first (§4), and use nested `if` rather than `and` before a cast.
+Keep editing, judging and applying as separate user actions: inside one action chain the derived
+judgement is not yet recalculated. The same stage serves an editor (a `draft` copy of the rules).
 
 ## 9. A view as one derived string, and bars without elements
 

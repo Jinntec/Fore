@@ -2,7 +2,8 @@
 
 | Phase | Status |
 |---|---|
-| 7 — map views and history chart | **complete, awaiting maintainer review** (uncommitted) |
+| 8 — creative mode and scenarios | **complete, awaiting maintainer review** (uncommitted) |
+| 7 — map views and history chart | approved, committed |
 | 6 — saving and loading (undo not integrated) | approved, committed |
 | 5.5 — contextual guidance | approved, committed |
 | 5 — visual polish and release candidate | approved (provisionally), committed |
@@ -23,9 +24,53 @@ Open items carried forward:
 - Undo stays disabled until instance-level undo exclusion is resolved (FORE-ISSUES #6).
 - Fore defects are tracked in [FORE-ISSUES.md](FORE-ISSUES.md), with file-ready texts in [issues/](issues/README.md). Enhancement ideas (structured reactive values, binding-level profiling) are recorded there too.
 
-## Phase 7 — map views and history chart
+## Phase 8 — creative mode and scenarios
 
 **Status:** complete, awaiting maintainer review. Nothing is committed. No application JavaScript, no Fore core changes, no new mechanics.
+
+### What was built
+
+- **Creative mode** (a closed *Creative mode* card). *Edit the rules* copies the catalogue into the transient `draft` instance; 12 fields per building (the ones it has) and 16 for the whole game, with bounds from the new `data/limits.xml`. The draft is judged by a derived `rules-error`; only *Apply the rules* copies a valid draft into `catalog`. Palette, statistics, guidance, goal and views follow. The treasury and the finished days are not recalculated.
+- **Scenarios.** *Export as scenario* writes a save with `scenario="true"`: the present map, treasury and rules, at day 1 with no residents and no history. It is loaded through the Phase 6 path, so the same preview, validation and *Load this city* button apply. Reset returns to the scenario's start; *Back to the standard game* leaves it. The header shows "Scenario" or "Custom rules".
+- **Saves carry changed rules.** A normal save includes the catalogue only when it differs from the shipped one; loading a save without rules restores the standard rules, so a load is deterministic.
+- **Validation of rules** (drafts and imports): exactly the shipped sections and buildings, each once; no added elements, text or attributes; editable values are numbers within `limits.xml` (whole numbers except the workforce share); **every other value must equal the shipped one**, so a scenario cannot rename things, add markup, change a sprite reference or carry expressions. The first problem is named ("maintenance of building house must be a whole number from 0 to 100000.").
+- **Catalogue text** no longer states numbers in building descriptions ("20 jobs" → "Jobs for your residents"), which would have been wrong under edited rules.
+
+### Decisions for review
+
+1. **No built-in scenarios.** A scenario is a file; shipping one would duplicate the catalogue. An example made by the app is a test fixture (`cypress/fixtures/tiny-city/scenario-cheap-houses.xml`).
+2. **Buildings cannot be added, removed or renamed**, and `persistence` (format and bounds) is not editable.
+3. **The goal is editable**, so a "victory" under custom rules is possible; the header badge says the rules are not the standard ones.
+4. **The validation expression exists twice** (draft and import), identical except for the candidate: a shared `fx-function` would not be dependency-tracked (FORE-ISSUES #2).
+
+### Verification
+
+| Check | Result |
+|---|---|
+| `test/tiny-city-creative.test.js` (new) | 26 tests: draft lifecycle; park radius reaches houses; cost changes future purchases only; 11 rejected edits; repair; scenario export; load and deterministic reset (twice); rules kept with a save and dropped by a plain one; 6 rejected scenarios |
+| `npm test` | 1474 passed, 4 expected fail, 26 skipped, 0 failed |
+| `npm run test:model` | 109 passed |
+| `tiny-city.cy.ts` | 71 passing (7 new Phase 8). The export itself is not asserted in Cypress (FORE-ISSUES #15); it was run in Chromium and its file is the fixture |
+| Replay `--env balance=true` | 1 passing, 16 routes: simulation unchanged |
+
+The Cypress spec now takes about 9 minutes.
+
+### Performance
+
+No change: park placement on a 24-building city, committed Phase 7 page against this one, alternating: 461–465 ms vs 467–470 ms. The new binds sit on staging instances and a single `custom-rules` comparison.
+
+### Found on the way
+
+- A `fx-control` on a `<select>` updates its node on blur by default; the building selector uses `update-event="change"`.
+- Inside one action chain, derived values are not recalculated between steps: an "open, edit, apply" chain sees the old `valid`. In the interface these are three clicks; the tests run them as three actions (PATTERNS.md §8).
+
+### Screenshots
+
+`review/phase-8/`: `01-rule-editor`, `02-rejected-rule`, `03-scenario-loaded`, `04-mobile-390`.
+
+## Phase 7 — map views and history chart
+
+**Status:** approved and committed. No application JavaScript, no Fore core changes, no new mechanics.
 
 ### What was built
 

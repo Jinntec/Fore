@@ -7,4 +7,6 @@
   <feedback/>
   <!-- the map view: none, pollution, amenity, road or utility -->
   <overlay>none</overlay>
+  <!-- creative mode: the building type whose rules are being edited -->
+  <edit-type>house</edit-type>
 </ui>

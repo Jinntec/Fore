@@ -70,4 +70,6 @@
   <chart-population-shape></chart-population-shape>
   <chart-treasury-shape></chart-treasury-shape>
   <chart-debt-shape></chart-debt-shape>
+  <!-- Phase 8: 1 while the rules differ from the shipped catalogue -->
+  <custom-rules>0</custom-rules>
 </statistics>

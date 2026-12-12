@@ -188,7 +188,8 @@ body {
 }
 
 .help,
-.save-panel {
+.save-panel,
+.sandbox-panel {
   margin: 0 0 0.75rem;
   padding: 0.3rem 1rem;
   background: var(--tc-surface);
@@ -196,7 +197,8 @@ body {
   border-radius: 0.5rem;
 }
 .help summary,
-.save-panel summary {
+.save-panel summary,
+.sandbox-panel summary {
   padding: 0.35rem 0;
   font-weight: 600;
   cursor: pointer;
@@ -898,5 +900,48 @@ body {
   max-height: 12rem;
   overflow: auto;
   padding-left: 1.2rem;
+  font-size: 0.85rem;
+}
+
+/* ---- creative mode (Phase 8) ----------------------------------------------------------------------- */
+.dialog-actions.start {
+  justify-content: flex-start;
+  margin-bottom: 0.5rem;
+}
+.rule-editor[nonrelevant] {
+  display: none;
+}
+.rule-editor fieldset {
+  margin: 0 0 0.75rem;
+  border: 1px solid var(--tc-border);
+  border-radius: 0.5rem;
+}
+.rule-editor .fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 0.5rem 1rem;
+  margin-top: 0.5rem;
+}
+.rule-editor label {
+  display: block;
+  font-size: 0.85rem;
+}
+.rule-editor input,
+.rule-editor select {
+  width: 100%;
+  min-height: 2rem;
+  box-sizing: border-box;
+  font: inherit;
+}
+.rules-error {
+  color: #6e2a14;
+  font-weight: 600;
+}
+.rules-badge {
+  margin: 0;
+  padding: 0.15rem 0.7rem;
+  border: 2px dashed var(--tc-accent);
+  border-radius: 1rem;
+  font-weight: 700;
   font-size: 0.85rem;
 }

@@ -91,12 +91,12 @@ Integrate verified UndoManager APIs. Decide and document whether a daily turn is
 
 Acceptance: construction and demolition undo/redo restore map and treasury; new action after undo follows current UndoManager semantics; export/import roundtrip restores persistent state; malformed or unsupported data rejected safely.
 
-## Phase 7 — overlays and charts (done, awaiting review)
+## Phase 7 — overlays and charts (done, committed)
 Add normal, pollution, happiness, road access and utility overlays. Use explicit legends. Utility overlay must reflect global coverage, not imply per-building routing. Add daily history visualization with SVG or native HTML/CSS.
 
 Acceptance: switching overlays changes no persistent state; overlays update after relevant mutations; chart agrees with committed reports; accessible textual equivalents available.
 
-## Phase 8 — creative mode and scenarios
+## Phase 8 — creative mode and scenarios (done, awaiting review)
 Add editable catalogue in sandbox mode, validated numeric fields, and scenario loading. Catalogue changes update palette and derived state without rewriting historical payments. Do not accept executable expressions or markup from imported scenarios.
 
 Acceptance: changing a park radius affects nearby houses; changing house cost affects future purchases only; scenario reset is deterministic; invalid catalogue entries are rejected.

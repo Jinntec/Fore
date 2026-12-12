@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Tiny City: the scenario being played, if any: a copy of the loaded <tiny-city-save scenario="true">, which
+  Reset returns to. Empty in the standard game. Transient.
+-->
+<scenario/>

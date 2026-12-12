@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Tiny City: which rules creative mode may change, and within which bounds. Read-only. The same limits judge the
+  rule editor and imported scenarios; every other attribute of the catalogue must stay as shipped.
+-->
+<limits>
+  <limit element="building" attr="cost" min="0" max="1000000"/>
+  <limit element="building" attr="maintenance" min="0" max="100000"/>
+  <limit element="building" attr="housing" min="0" max="1000"/>
+  <limit element="building" attr="jobs" min="0" max="1000"/>
+  <limit element="building" attr="energy-demand" min="0" max="100000"/>
+  <limit element="building" attr="water-demand" min="0" max="100000"/>
+  <limit element="building" attr="energy-supply" min="0" max="100000"/>
+  <limit element="building" attr="water-supply" min="0" max="100000"/>
+  <limit element="building" attr="amenity" min="0" max="100"/>
+  <limit element="building" attr="amenity-radius" min="0" max="24"/>
+  <limit element="building" attr="pollution" min="0" max="100"/>
+  <limit element="building" attr="pollution-radius" min="0" max="24"/>
+  <limit element="objective" attr="population" min="1" max="100000"/>
+  <limit element="objective" attr="happiness" min="0" max="100"/>
+  <limit element="objective" attr="balance" min="-100000" max="100000"/>
+  <limit element="objective" attr="days" min="1" max="30"/>
+  <limit element="economy" attr="workforce-share" min="0" max="1" decimal="true"/>
+  <limit element="economy" attr="income-per-resident" min="0" max="1000"/>
+  <limit element="economy" attr="income-per-employee" min="0" max="1000"/>
+  <limit element="simulation" attr="migration-limit" min="0" max="1000"/>
+  <limit element="happiness" attr="base" min="0" max="100"/>
+  <limit element="happiness" attr="employment-weight" min="0" max="100"/>
+  <limit element="happiness" attr="energy-weight" min="0" max="100"/>
+  <limit element="happiness" attr="water-weight" min="0" max="100"/>
+  <limit element="happiness" attr="amenity-min" min="-100" max="0"/>
+  <limit element="happiness" attr="amenity-max" min="0" max="100"/>
+  <limit element="happiness" attr="pollution-max" min="0" max="100"/>
+  <limit element="guidance" attr="runway-days" min="0" max="365"/>
+</limits>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Tiny City: the rule editor's working copy of the catalogue (transient). `catalog` is added when the editor
+  is opened; 'rules-error' and 'valid' are calculated; only a valid draft is copied into the live catalogue.
+-->
+<draft>
+  <rules-error/>
+  <valid>0</valid>
+</draft>
