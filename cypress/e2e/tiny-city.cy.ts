@@ -227,8 +227,8 @@ describe('Tiny City - Phase 1: interactive map', () => {
     cy.focused().type('{enter}');
     value('ui', 'tool').should('equal', 'house');
 
-    // house -> shop, factory, road, park, solar, water -> first tile
-    for (let i = 0; i < 7; i++) cy.press(Cypress.Keyboard.Keys.TAB);
+    // house -> shop, factory, road, park, solar, water -> the five map views (Phase 7) -> first tile
+    for (let i = 0; i < 12; i++) cy.press(Cypress.Keyboard.Keys.TAB);
     cy.focused().should('have.attr', 'aria-label', 'Grass, column 1, row 1');
     // the repeat item itself is not a second tab stop
     cy.press(Cypress.Keyboard.Keys.TAB);
@@ -1312,5 +1312,163 @@ describe('Tiny City - Phase 6: saving and loading', () => {
     choose('duplicate-tile.xml');
     cy.get('.import-error').should('be.visible');
     cy.checkA11y(scope, options);
+  });
+});
+
+describe('Tiny City - Phase 7: map views and history chart', () => {
+  const tool = (name: string) => cy.get(`.tiny-city button.tool[data-tool="${name}"]`);
+  const tile = (x: number, y: number) => cy.get('#map button.tile').eq((y - 1) * 12 + (x - 1));
+  const build = (type: string, x: number, y: number) => {
+    tool(type).click();
+    tile(x, y).click();
+  };
+  const view = (name: string) => cy.get(`.views button[data-view="${name}"]`);
+  const nextDay = (expectedDay: number) => {
+    cy.get('.next-day button').click();
+    cy.get('.stat-day').should('have.text', String(expectedDay + 1));
+  };
+  const town = () => {
+    build('road', 1, 6);
+    build('road', 2, 6);
+    build('house', 1, 5);
+    build('factory', 4, 5);
+    build('solar', 1, 12);
+    build('water', 2, 12);
+  };
+
+  let consoleErrors: string[];
+
+  beforeEach(() => {
+    consoleErrors = [];
+    cy.viewport(1280, 900);
+    cy.visit('tiny-city/index.html', {
+      onBeforeLoad(win) {
+        const original = win.console.error.bind(win.console);
+        win.console.error = (...args: unknown[]) => {
+          consoleErrors.push(args.map(String).join(' '));
+          original(...args);
+        };
+      },
+    });
+    cy.get('#map button.tile').should('have.length', 144);
+    tile(12, 12).should('have.attr', 'aria-label', 'Grass, column 12, row 12');
+  });
+
+  afterEach(() => {
+    cy.then(() => expect(consoleErrors, 'console errors').to.deep.equal([]));
+  });
+
+  it('starts in the normal view: no values on the map, no legend, no chart', () => {
+    view('none').should('have.attr', 'aria-pressed', 'true');
+    view('pollution').should('have.attr', 'aria-pressed', 'false');
+    cy.get('.tile .ov:not(:empty)').should('have.length', 0);
+    cy.get('.legend:visible').should('have.length', 0);
+    cy.get('.chart').should('not.be.visible');
+  });
+
+  it('shows one view at a time, in text, legend and accessible names, without touching the city', () => {
+    town();
+    cy.get('.stat-treasury')
+      .invoke('text')
+      .then(treasury => {
+        view('pollution').click();
+        view('pollution').should('have.attr', 'aria-pressed', 'true');
+        view('none').should('have.attr', 'aria-pressed', 'false');
+        cy.get('.legend:visible').should('have.length', 1).and('contain.text', 'Pollution.');
+        tile(4, 5).find('.ov').should('have.text', '20');
+        tile(1, 5).should('have.attr', 'data-overlay', 'low');
+        tile(1, 5).should('have.attr', 'aria-label', 'House, column 1, row 5, pollution 20');
+
+        view('road').click();
+        cy.get('.legend:visible').should('have.length', 1).and('contain.text', 'Road access.');
+        tile(1, 5).find('.ov').should('have.text', 'yes');
+        tile(4, 5).find('.ov').should('have.text', 'no');
+        // the no-road marker of the normal view stays readable
+        tile(4, 5).should(
+          'have.attr',
+          'aria-label',
+          'Factory, column 4, row 5, road access no, no road access',
+        );
+
+        view('amenity').click();
+        tile(1, 5).find('.ov').should('have.text', '-20');
+        tile(4, 5).find('.ov').should('have.text', '');
+
+        view('utility').click();
+        cy.get('.legend:visible').should('contain.text', 'whole city');
+        tile(1, 12).find('.ov').should('have.text', 'S');
+        tile(1, 5).find('.ov').should('have.text', '100%');
+
+        view('none').click();
+        cy.get('.tile .ov:not(:empty)').should('have.length', 0);
+        cy.get('.legend:visible').should('have.length', 0);
+        cy.get('.stat-treasury').should('have.text', treasury);
+      });
+  });
+
+  it('keeps the open view up to date while building and demolishing', () => {
+    view('road').click();
+    build('house', 6, 6);
+    tile(6, 6).find('.ov').should('have.text', 'no');
+    build('road', 5, 6);
+    tile(6, 6).find('.ov').should('have.text', 'yes');
+    tool('demolish').click();
+    tile(6, 6).click();
+    tile(6, 6).find('.ov').should('have.text', '');
+    // the view is interface state: Reset returns to the normal one
+    cy.get('.reset button').click();
+    cy.get('.confirm-reset button').click();
+    view('none').should('have.attr', 'aria-pressed', 'true');
+  });
+
+  it('draws the charts from the committed reports, with the same numbers as text', () => {
+    town();
+    [1, 2, 3].forEach(nextDay);
+    cy.get('.chart').should('be.visible');
+    cy.get('.stat-population')
+      .invoke('text')
+      .then(population => {
+        cy.get('.chart-summary').should('contain.text', `After day 3: ${population} residents`);
+        cy.get('.chart-row').last().should('contain.text', `Day 3: ${population} residents`);
+      });
+    cy.get('.chart-row').should('have.length', 3);
+    // three bars: four polygon points each
+    cy.get('.bar-population').should($bar => {
+      expect($bar[0].style.clipPath.split(',')).to.have.length(12);
+    });
+    // the bars are decoration: nothing in them can take focus
+    cy.get('.bars [tabindex]').should('have.length', 0);
+    cy.get('.chart-data summary').click();
+    cy.get('.chart-row').should('be.visible');
+  });
+
+  it('marks a negative treasury in the chart without relying on colour', () => {
+    build('solar', 12, 12);
+    build('water', 11, 12);
+    for (let x = 1; x <= 11; x++) build('road', x, 6);
+    for (let x = 1; x <= 11; x++) build('house', x, 5);
+    build('shop', 1, 7);
+    build('shop', 2, 7);
+    for (let x = 1; x <= 4; x++) build('road', x, 9);
+    nextDay(1);
+    // the hatched debt shape has a bar with height, the plain one does not
+    cy.get('.bar-debt').should($bar => {
+      expect($bar[0].style.clipPath).to.match(/0% 0%|0% [0-9.]+%, 2\.8%/);
+    });
+    cy.get('.chart-row').should('contain.text', 'treasury −€54');
+    cy.get('.chart-summary').should('contain.text', 'treasury −€54');
+  });
+
+  it('passes axe with a view open and a chart, and fits a narrow screen', () => {
+    town();
+    nextDay(1);
+    view('pollution').click();
+    cy.injectAxe();
+    cy.checkA11y('.tiny-city', { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa'] } });
+    cy.viewport(320, 800);
+    cy.get('.views button').should('be.visible');
+    cy.document().then(doc => {
+      expect(doc.documentElement.scrollWidth - 320).to.be.at.most(0);
+    });
   });
 });

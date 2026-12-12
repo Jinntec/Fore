@@ -765,3 +765,138 @@ body {
 .import-error {
   color: #6e2a14;
 }
+
+/* ---- map views (Phase 7) --------------------------------------------------------------------------- */
+.views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-bottom: 0.5rem;
+}
+.views button {
+  min-height: 2rem;
+  padding: 0.25rem 0.7rem;
+  border: 1px solid var(--tc-border);
+  border-radius: 1rem;
+  background: var(--tc-surface);
+  color: inherit;
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.views button[aria-pressed='true'] {
+  border-color: var(--tc-accent);
+  background: var(--tc-surface-2);
+  font-weight: 700;
+}
+.views button[aria-pressed='true']::before {
+  content: '✓ ';
+}
+.views button:focus-visible {
+  outline: 3px solid var(--tc-focus);
+  outline-offset: 2px;
+}
+.legend p {
+  margin: 0 0 0.25rem;
+  font-size: 0.9rem;
+}
+.legend ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  list-style: none;
+  font-size: 0.85rem;
+}
+.swatch {
+  display: inline-block;
+  min-width: 2.4rem;
+  padding: 0 0.25rem;
+  border-radius: 0.2rem;
+  text-align: center;
+  font-weight: 700;
+}
+/* one colour per level; the value in the tile and in the legend says the same without colour */
+.swatch[data-overlay],
+.tile .ov {
+  color: #14201f;
+}
+[data-overlay='low'] > .ov,
+.swatch[data-overlay='low'] {
+  background: #f7e3a1;
+}
+[data-overlay='mid'] > .ov,
+.swatch[data-overlay='mid'] {
+  background: #f4bf75;
+}
+[data-overlay='high'] > .ov,
+.swatch[data-overlay='high'],
+[data-overlay='bad'] > .ov,
+.swatch[data-overlay='bad'] {
+  background: #f1a18c;
+}
+[data-overlay='neutral'] > .ov,
+.swatch[data-overlay='neutral'] {
+  background: #e6e6e0;
+}
+[data-overlay='good'] > .ov,
+.swatch[data-overlay='good'] {
+  background: #bfe3c2;
+}
+[data-overlay='supply'] > .ov,
+.swatch[data-overlay='supply'] {
+  background: #bcd9f2;
+}
+.tile {
+  position: relative;
+}
+.tile .ov {
+  position: absolute;
+  left: 50%;
+  bottom: 1px;
+  transform: translateX(-50%);
+  padding: 0 0.15rem;
+  border: 1px solid #14201f;
+  border-radius: 0.2rem;
+  font-size: clamp(0.55rem, 1.4vw, 0.75rem);
+  font-weight: 700;
+  line-height: 1.15;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.tile .ov:empty {
+  display: none;
+}
+
+/* ---- history chart --------------------------------------------------------------------------------- */
+.chart {
+  margin: 0.75rem 0 0;
+}
+.chart h3 {
+  margin: 0;
+}
+.chart p {
+  margin: 0.25rem 0;
+  font-size: 0.9rem;
+}
+.bars {
+  position: relative;
+  height: 4.5rem;
+  max-width: 36rem;
+  border-bottom: 1px solid var(--tc-border);
+}
+.bar-shape {
+  position: absolute;
+  inset: 0;
+  background: var(--tc-good);
+}
+.bar-debt {
+  background: repeating-linear-gradient(45deg, var(--tc-accent-strong) 0 3px, #f1a18c 3px 5px);
+}
+.chart-data ul {
+  max-height: 12rem;
+  overflow: auto;
+  padding-left: 1.2rem;
+  font-size: 0.85rem;
+}

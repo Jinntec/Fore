@@ -93,7 +93,15 @@ export const authoritative = el => {
 };
 
 /** derived values that are not numbers: road-access lists ' x,y ' keys */
-const NOT_NUMERIC = ['road-access', 'road-tiles', 'essential-needs'];
+const NOT_NUMERIC = [
+  'road-access',
+  'road-tiles',
+  'essential-needs',
+  'overlay-map',
+  'chart-population-shape',
+  'chart-treasury-shape',
+  'chart-debt-shape',
+];
 
 /** every numeric statistic is a finite number - never empty, NaN or INF */
 export function expectFinite(el) {

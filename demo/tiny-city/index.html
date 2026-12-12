@@ -467,6 +467,115 @@
               then concat('day ', $city/day, ', treasury €', format-number(xs:integer($city/treasury), '#,##0'), ', ',
                           $city/population, ' residents, ', count($city/map/tile[@type != 'grass']), ' buildings')
               else ''"></fx-bind>
+
+        <!--
+          Phase 7 - map views. One string for the view that is switched on, ' x,y:value|level ' per tile
+          that has something to show, '' for the normal view, so normal play costs nothing. Every value
+          comes from the catalogue and from the statistics above; a view never changes the city.
+          pollution: factory effects summed within their radius, capped at pollution-max.
+          amenity: a home's local score, parks minus factories, clamped like city-amenity.
+          road: whether a building that needs a road has one.
+          utility: supply is city-wide, so every consumer shows the same coverage; plants are marked.
+        -->
+        <fx-bind ref="instance('stats')/overlay-map" calculate="
+            let $mode := string(instance('ui')/overlay),
+                $tiles := instance('city')/map/tile,
+                $types := $tiles/@type,
+                $catalog := instance('catalog')/building,
+                $rules := instance('catalog')/happiness,
+                $road-access := string(../road-access),
+                $coverage := number(../utility-coverage),
+                $cap := xs:integer(($rules/@pollution-max[. castable as xs:integer], 0)[1]),
+                $min := xs:integer(($rules/@amenity-min[. castable as xs:integer], 0)[1]),
+                $max := xs:integer(($rules/@amenity-max[. castable as xs:integer], 0)[1])
+            return
+              if ($mode = 'pollution' or $mode = 'amenity') then
+                let $effects :=
+                    for $b in $catalog[@amenity or @pollution],
+                        $s in $tiles[@type = $b/@type]
+                    return [xs:integer($s/@x), xs:integer($s/@y),
+                            xs:integer(($b/@amenity-radius[. castable as xs:integer], -1)[1]),
+                            xs:integer(($b/@amenity[. castable as xs:integer], 0)[1]),
+                            xs:integer(($b/@pollution-radius[. castable as xs:integer], -1)[1]),
+                            xs:integer(($b/@pollution[. castable as xs:integer], 0)[1])]
+                return string-join(
+                  if ($mode = 'pollution') then
+                    for $t in $tiles
+                    return
+                      let $x := xs:integer($t/@x), $y := xs:integer($t/@y),
+                          $v := min(($cap, sum(for $e in $effects return if (abs($e(1) - $x) + abs($e(2) - $y) le $e(5)) then $e(6) else 0)))
+                      return if ($v gt 0) then concat(' ', $x, ',', $y, ':', $v, '|', if ($v le 20) then 'low' else if ($v le 40) then 'mid' else 'high', ' ') else ()
+                  else
+                    for $b in $catalog[xs:integer((@housing[. castable as xs:integer], 0)[1]) gt 0],
+                        $t in $tiles[@type = $b/@type]
+                    return
+                      let $x := xs:integer($t/@x), $y := xs:integer($t/@y),
+                          $v := max(($min, min(($max, sum(
+                              for $e in $effects
+                              return
+                                let $d := abs($e(1) - $x) + abs($e(2) - $y)
+                                return (if ($d le $e(3)) then $e(4) else 0) - (if ($d le $e(5)) then $e(6) else 0))))))
+                      return concat(' ', $x, ',', $y, ':', if ($v gt 0) then '+' else '', $v, '|', if ($v gt 0) then 'good' else if ($v lt 0) then 'bad' else 'neutral', ' '), '')
+              else if ($mode = 'road') then
+                string-join(
+                  for $b in $catalog[@requires-road = 'true'], $t in $tiles[@type = $b/@type]
+                  return
+                    let $key := concat(' ', $t/@x, ',', $t/@y, ' ')
+                    return concat(' ', $t/@x, ',', $t/@y, ':', if (contains($road-access, $key)) then 'yes|good' else 'no|bad', ' '), '')
+              else if ($mode = 'utility') then
+                let $percent := floor($coverage * 100),
+                    $level := if ($coverage ge 1) then 'good' else if ($coverage gt 0) then 'mid' else 'bad'
+                return string-join((
+                  for $b in $catalog[xs:integer((@energy-demand[. castable as xs:integer], 0)[1]) + xs:integer((@water-demand[. castable as xs:integer], 0)[1]) gt 0],
+                      $t in $tiles[@type = $b/@type]
+                  return concat(' ', $t/@x, ',', $t/@y, ':', $percent, '%|', $level, ' '),
+                  for $b in $catalog[xs:integer((@energy-supply[. castable as xs:integer], 0)[1]) + xs:integer((@water-supply[. castable as xs:integer], 0)[1]) gt 0],
+                      $t in $tiles[@type = $b/@type]
+                  return concat(' ', $t/@x, ',', $t/@y, ':S|supply ')), '')
+              else ''"></fx-bind>
+        <!-- chart scales: the tallest bar of each chart -->
+        <fx-bind ref="instance('stats')/chart-population-max" calculate="
+            max((xs:integer((instance('catalog')/objective/@population[. castable as xs:integer], 1)[1]),
+                 for $p in instance('history')/report/@population return xs:integer($p)))"></fx-bind>
+        <fx-bind ref="instance('stats')/chart-treasury-max" calculate="
+            max((1, for $t in instance('history')/report/@treasury return abs(xs:integer($t))))"></fx-bind>
+        <!-- one bar per report of the last 30 days: left to right, a thirtieth of the width each -->
+        <fx-bind ref="instance('stats')/chart-population-shape" calculate="
+            let $reports := instance('history')/report,
+                $shown := subsequence($reports, max((1, count($reports) - 29))),
+                $values := for $a in $shown/@population return xs:integer($a),
+                $top := number(../chart-population-max)
+            return string-join(
+              for $i in 1 to count($values)
+              return
+                let $v := $values[$i], $left := ($i - 1) * 100 div 30, $right := $left + 2.8,
+                    $y := 100 - (if ($v gt 0) then round(abs($v) * 1000 div $top) div 10 else 0)
+                return (concat(round($left * 100) div 100, '% 100%'), concat(round($left * 100) div 100, '% ', $y, '%'),
+                        concat(round($right * 100) div 100, '% ', $y, '%'), concat(round($right * 100) div 100, '% 100%')), ', ')"></fx-bind>
+        <fx-bind ref="instance('stats')/chart-treasury-shape" calculate="
+            let $reports := instance('history')/report,
+                $shown := subsequence($reports, max((1, count($reports) - 29))),
+                $values := for $a in $shown/@treasury return xs:integer($a),
+                $top := number(../chart-treasury-max)
+            return string-join(
+              for $i in 1 to count($values)
+              return
+                let $v := $values[$i], $left := ($i - 1) * 100 div 30, $right := $left + 2.8,
+                    $y := 100 - (if ($v gt 0) then round(abs($v) * 1000 div $top) div 10 else 0)
+                return (concat(round($left * 100) div 100, '% 100%'), concat(round($left * 100) div 100, '% ', $y, '%'),
+                        concat(round($right * 100) div 100, '% ', $y, '%'), concat(round($right * 100) div 100, '% 100%')), ', ')"></fx-bind>
+        <fx-bind ref="instance('stats')/chart-debt-shape" calculate="
+            let $reports := instance('history')/report,
+                $shown := subsequence($reports, max((1, count($reports) - 29))),
+                $values := for $a in $shown/@treasury return xs:integer($a),
+                $top := number(../chart-treasury-max)
+            return string-join(
+              for $i in 1 to count($values)
+              return
+                let $v := $values[$i], $left := ($i - 1) * 100 div 30, $right := $left + 2.8,
+                    $y := 100 - (if ($v lt 0) then round(abs($v) * 1000 div $top) div 10 else 0)
+                return (concat(round($left * 100) div 100, '% 100%'), concat(round($left * 100) div 100, '% ', $y, '%'),
+                        concat(round($right * 100) div 100, '% ', $y, '%'), concat(round($right * 100) div 100, '% 100%')), ', ')"></fx-bind>
     </fx-model>
 
     <!--
@@ -809,15 +918,56 @@
         </section>
 
         <section class="map-panel" aria-labelledby="map-title">
+            <div class="views" role="group" aria-label="Map view">
+                <fx-trigger class="view">
+                    <button type="button" data-view="none" aria-pressed="{if (instance('ui')/overlay = 'none') then 'true' else 'false'}">Normal</button>
+                    <fx-setvalue ref="instance('ui')/overlay" value="'none'"></fx-setvalue>
+                </fx-trigger>
+                <fx-trigger class="view">
+                    <button type="button" data-view="pollution" aria-pressed="{if (instance('ui')/overlay = 'pollution') then 'true' else 'false'}">Pollution</button>
+                    <fx-setvalue ref="instance('ui')/overlay" value="'pollution'"></fx-setvalue>
+                </fx-trigger>
+                <fx-trigger class="view">
+                    <button type="button" data-view="amenity" aria-pressed="{if (instance('ui')/overlay = 'amenity') then 'true' else 'false'}">Neighbourhood</button>
+                    <fx-setvalue ref="instance('ui')/overlay" value="'amenity'"></fx-setvalue>
+                </fx-trigger>
+                <fx-trigger class="view">
+                    <button type="button" data-view="road" aria-pressed="{if (instance('ui')/overlay = 'road') then 'true' else 'false'}">Road access</button>
+                    <fx-setvalue ref="instance('ui')/overlay" value="'road'"></fx-setvalue>
+                </fx-trigger>
+                <fx-trigger class="view">
+                    <button type="button" data-view="utility" aria-pressed="{if (instance('ui')/overlay = 'utility') then 'true' else 'false'}">Utilities</button>
+                    <fx-setvalue ref="instance('ui')/overlay" value="'utility'"></fx-setvalue>
+                </fx-trigger>
+            </div>
+            <div class="legend legend-pollution {if (instance('ui')/overlay = 'pollution') then '' else 'is-hidden'}">
+                <p><strong>Pollution. </strong>Factory pollution on each tile; tiles without a number are clean.</p>
+                <ul><li><span class="swatch" data-overlay="low" aria-hidden="true">10</span> 1 to 20</li><li><span class="swatch" data-overlay="mid" aria-hidden="true">30</span> 21 to 40</li><li><span class="swatch" data-overlay="high" aria-hidden="true">60</span> over 40</li></ul>
+            </div>
+            <div class="legend legend-amenity {if (instance('ui')/overlay = 'amenity') then '' else 'is-hidden'}">
+                <p><strong>Neighbourhood. </strong>What parks and factories around each home add to happiness.</p>
+                <ul><li><span class="swatch" data-overlay="good" aria-hidden="true">+5</span> pleasant</li><li><span class="swatch" data-overlay="neutral" aria-hidden="true">0</span> neutral</li><li><span class="swatch" data-overlay="bad" aria-hidden="true">-5</span> unpleasant</li></ul>
+            </div>
+            <div class="legend legend-road {if (instance('ui')/overlay = 'road') then '' else 'is-hidden'}">
+                <p><strong>Road access. </strong>Buildings that need a road.</p>
+                <ul><li><span class="swatch" data-overlay="good" aria-hidden="true">yes</span> next to a road</li><li><span class="swatch" data-overlay="bad" aria-hidden="true">no</span> no road: does not operate</li></ul>
+            </div>
+            <div class="legend legend-utility {if (instance('ui')/overlay = 'utility') then '' else 'is-hidden'}">
+                <p><strong>Utilities. </strong>Energy and water are supplied to the whole city, not building by building.</p>
+                <ul><li><span class="swatch" data-overlay="good" aria-hidden="true">100%</span> fully supplied</li><li><span class="swatch" data-overlay="mid" aria-hidden="true">50%</span> partly supplied</li><li><span class="swatch" data-overlay="bad" aria-hidden="true">0%</span> no supply</li><li><span class="swatch" data-overlay="supply" aria-hidden="true">S</span> power or water plant</li></ul>
+            </div>
+            <!-- after the view controls, so that the "Skip to map" link leads straight to the tiles -->
             <h2 id="map-title" class="visually-hidden" tabindex="-1">Map</h2>
             <div class="map-frame" data-tool="{instance('ui')/tool}" style="--map-width: {instance('city')/map/@width}">
                 <fx-repeat id="map" class="map" ref="instance('city')/map/tile">
                     <template>
                         <fx-trigger>
                             <button type="button" class="tile" data-type="{@type}"
+                                    data-overlay="{let $t := ., $m := string(instance('stats')/overlay-map), $k := concat(' ', $t/@x, ',', $t/@y, ':'), $e := if (contains($m, $k)) then substring-before(substring-after($m, $k), ' ') else '' return substring-after($e, '|')}"
                                     aria-current="{@x = instance('ui')/x and @y = instance('ui')/y}"
-                                    aria-label="{let $t := . return instance('catalog')/building[@type = $t/@type]/@label}, column {@x}, row {@y}{let $t := . return if (instance('catalog')/building[@type = $t/@type]/@requires-road = 'true' and not(contains(instance('stats')/road-access, concat(' ', $t/@x, ',', $t/@y, ' ')))) then ', no road access' else ''}">
+                                    aria-label="{let $t := . return instance('catalog')/building[@type = $t/@type]/@label}, column {@x}, row {@y}{let $t := ., $m := string(instance('stats')/overlay-map), $k := concat(' ', $t/@x, ',', $t/@y, ':'), $e := if (contains($m, $k)) then substring-before(substring-after($m, $k), ' ') else '', $v := substring-before($e, '|'), $mode := string(instance('ui')/overlay) return if ($e = '') then '' else if ($mode = 'pollution') then concat(', pollution ', $v) else if ($mode = 'amenity') then concat(', neighbourhood ', $v) else if ($mode = 'road') then concat(', road access ', $v) else if ($v = 'S') then ', supplies the city' else concat(', supplied ', $v)}{let $t := . return if (instance('catalog')/building[@type = $t/@type]/@requires-road = 'true' and not(contains(instance('stats')/road-access, concat(' ', $t/@x, ',', $t/@y, ' ')))) then ', no road access' else ''}">
                                 <svg class="sprite" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="assets/tiles.svg#{let $t := ., $b := instance('catalog')/building[@type = $t/@type], $r := string(instance('stats')/road-tiles) return concat($b/@sprite, if ($b/@connects = 'true') then concat('-', (if (contains($r, concat(' ', $t/@x, ',', $t/@y - 1, ' '))) then 1 else 0) + (if (contains($r, concat(' ', $t/@x + 1, ',', $t/@y, ' '))) then 2 else 0) + (if (contains($r, concat(' ', $t/@x, ',', $t/@y + 1, ' '))) then 4 else 0) + (if (contains($r, concat(' ', $t/@x - 1, ',', $t/@y, ' '))) then 8 else 0)) else '')}"></use></svg>
+                                <span class="ov" aria-hidden="true">{let $t := ., $m := string(instance('stats')/overlay-map), $k := concat(' ', $t/@x, ',', $t/@y, ':'), $e := if (contains($m, $k)) then substring-before(substring-after($m, $k), ' ') else '' return substring-before($e, '|')}</span>
                             </button>
                             <fx-action>
                                 <fx-setvalue ref="instance('ui')/x" value="@x"></fx-setvalue>
@@ -923,6 +1073,29 @@
                     <p class="history-row">Day {@day}: balance {if (number(@balance) lt 0) then concat('−€', format-number(-number(@balance), '#,##0')) else concat('€', format-number(number(@balance), '#,##0'))}, {if (number(@migration) gt 0) then concat('+', @migration) else if (number(@migration) lt 0) then concat('−', -number(@migration)) else '0'} residents, {@population} inhabitants, treasury {if (number(@treasury) lt 0) then concat('−€', format-number(-number(@treasury), '#,##0')) else concat('€', format-number(number(@treasury), '#,##0'))}</p>
                 </template>
             </fx-repeat>
+            <figure class="chart {if (exists(instance('history')/report)) then '' else 'is-hidden'}">
+                <figcaption>
+                    <h3>Last 30 days</h3>
+                    <p class="chart-summary">{let $r := instance('history')/report[last()] return if (exists($r)) then concat('After day ', $r/@day, ': ', $r/@population, ' residents, treasury ', if (number($r/@treasury) lt 0) then '−€' else '€', format-number(abs(number($r/@treasury)), '#,##0'), '.') else ''}</p>
+                </figcaption>
+                <p class="chart-title" aria-hidden="true">Residents (scale 0 to {instance('stats')/chart-population-max})</p>
+                <div class="bars" aria-hidden="true">
+                    <div class="bar-shape bar-population" style="clip-path: polygon({instance('stats')/chart-population-shape})"></div>
+                </div>
+                <p class="chart-title" aria-hidden="true">Treasury (scale €{format-number(number(instance('stats')/chart-treasury-max), '#,##0')}; hatched is negative)</p>
+                <div class="bars" aria-hidden="true">
+                    <div class="bar-shape bar-treasury" style="clip-path: polygon({instance('stats')/chart-treasury-shape})"></div>
+                    <div class="bar-shape bar-debt" style="clip-path: polygon({instance('stats')/chart-debt-shape})"></div>
+                </div>
+                <details class="chart-data">
+                    <summary>Show the numbers</summary>
+                    <ul>
+                        <fx-repeat id="chart-numbers" ref="instance('history')/report[position() gt last() - 30]">
+                            <template><li class="chart-row">Day {@day}: {@population} residents, treasury {if (number(@treasury) lt 0) then '−€' else '€'}{format-number(abs(number(@treasury)), '#,##0')}</li></template>
+                        </fx-repeat>
+                    </ul>
+                </details>
+            </figure>
         </section>
         <!-- derived statistics, all from instance('stats'); recalculated, never announced -->
         <section class="statistics" aria-labelledby="statistics-title">

@@ -71,7 +71,7 @@ Outcome: original sprite file drawn through `<use>` and named by the catalogue; 
 ## Phase 5.5 — contextual guidance (done, committed)
 Declarative, actionable guidance (Phase 4.5 decision 5): missing infrastructure, road access, financial danger, recoverable debt and provable dead ends, all derived from `stats` with catalogue numbers. No JavaScript, no core changes, no new mechanics. Reference: PROGRESS.md, Phase 5.5; TINY-CITY.md, Contextual guidance.
 
-## Phase 6 — undo and persistence (persistence done, awaiting review; undo not started)
+## Phase 6 — undo and persistence (persistence done and committed; undo not started)
 Planning clarification (Phase 5 review): **persistence is separate from undo and is not blocked by FORE-ISSUES #6.** Which instance takes part in which:
 
 | Instance | Persistence | Undo |
@@ -91,7 +91,7 @@ Integrate verified UndoManager APIs. Decide and document whether a daily turn is
 
 Acceptance: construction and demolition undo/redo restore map and treasury; new action after undo follows current UndoManager semantics; export/import roundtrip restores persistent state; malformed or unsupported data rejected safely.
 
-## Phase 7 — overlays and charts
+## Phase 7 — overlays and charts (done, awaiting review)
 Add normal, pollution, happiness, road access and utility overlays. Use explicit legends. Utility overlay must reflect global coverage, not imply per-building routing. Add daily history visualization with SVG or native HTML/CSS.
 
 Acceptance: switching overlays changes no persistent state; overlays update after relevant mutations; chart agrees with committed reports; accessible textual equivalents available.
@@ -113,6 +113,8 @@ Carry over the measurements recorded in PROGRESS.md:
 - Phase 3 crowded-city placements, before and after the authoring optimisations;
 - Phase 4 Next Day timings;
 - Phase 5 placement costs: about 300 ms before, 530 ms with a naive connected-road scan, 385 ms with the shared `road-tiles` index. **Investigate below 100 ms for ordinary placement** (a target, not an acceptance criterion), and the local-update use case in FORE-ISSUES.md.
+
+- Phase 7: three per-tile template expressions raised a placement from about 400 ms to 460 ms (PROGRESS.md, Phase 7).
 
 No core optimisation in earlier phases.
 

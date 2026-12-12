@@ -29,9 +29,9 @@ describe('Tiny City statistics', () => {
   it('only calculates derived nodes: the stats instance and the transient import staging area', async () => {
     const el = await city();
     const refs = Array.from(el.querySelectorAll('fx-bind')).map(b => b.getAttribute('ref'));
-    // 42 statistics + 4 judgements of a staged save (Phase 6); never the city or the history
-    expect(refs).to.have.length(46);
-    expect(refs.filter(r => r.startsWith("instance('stats')/"))).to.have.length(42);
+    // 48 statistics (6 of them Phase 7) + 4 judgements of a staged save (Phase 6); never city or history
+    expect(refs).to.have.length(52);
+    expect(refs.filter(r => r.startsWith("instance('stats')/"))).to.have.length(48);
     refs.forEach(ref => expect(ref, ref).to.match(/^instance\('(stats|import)'\)\//));
   });
 
@@ -81,6 +81,13 @@ describe('Tiny City statistics', () => {
       'debt-state': '0',
       'loss-risk': '0',
       issues: '0',
+      // Phase 7: nothing to show in the normal view; chart scales before the first day
+      'overlay-map': '',
+      'chart-population-max': '100',
+      'chart-treasury-max': '1',
+      'chart-population-shape': '',
+      'chart-treasury-shape': '',
+      'chart-debt-shape': '',
     });
   });
 

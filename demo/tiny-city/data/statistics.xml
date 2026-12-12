@@ -62,4 +62,12 @@
   <debt-state>0</debt-state>
   <loss-risk>0</loss-risk>
   <issues>0</issues>
+  <!-- Phase 7: the per-tile values of the map view that is switched on (' x,y:value|level ' …), and chart scales -->
+  <overlay-map></overlay-map>
+  <chart-population-max>0</chart-population-max>
+  <chart-treasury-max>1</chart-treasury-max>
+  <!-- the bars of the charts, as CSS polygon() points: no element per bar, so nothing extra to focus -->
+  <chart-population-shape></chart-population-shape>
+  <chart-treasury-shape></chart-treasury-shape>
+  <chart-debt-shape></chart-debt-shape>
 </statistics>

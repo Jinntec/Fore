@@ -2,7 +2,8 @@
 
 | Phase | Status |
 |---|---|
-| 6 — saving and loading (undo not integrated) | **complete, awaiting maintainer review** (uncommitted) |
+| 7 — map views and history chart | **complete, awaiting maintainer review** (uncommitted) |
+| 6 — saving and loading (undo not integrated) | approved, committed |
 | 5.5 — contextual guidance | approved, committed |
 | 5 — visual polish and release candidate | approved (provisionally), committed |
 | 4.5 — playability and balancing | approved; the three catalogue changes are applied and re-verified |
@@ -22,9 +23,50 @@ Open items carried forward:
 - Undo stays disabled until instance-level undo exclusion is resolved (FORE-ISSUES #6).
 - Fore defects are tracked in [FORE-ISSUES.md](FORE-ISSUES.md), with file-ready texts in [issues/](issues/README.md). Enhancement ideas (structured reactive values, binding-level profiling) are recorded there too.
 
+## Phase 7 — map views and history chart
+
+**Status:** complete, awaiting maintainer review. Nothing is committed. No application JavaScript, no Fore core changes, no new mechanics.
+
+### What was built
+
+- **Views:** *Normal, Pollution, Neighbourhood, Road access, Utilities* above the map (`ui/overlay`, `aria-pressed`, a ✓ on the active one). Switching changes interface state only; Reset and Load return to Normal.
+- **One derived string** (`stats/overlay-map`, `' x,y:value|level '` per tile with something to show) for the active view. The tile shows the value as text, is tinted by level, and adds it to its accessible name ("House, column 1, row 5, pollution 20"). Each view has a legend with sample values.
+  - *Pollution:* factory effects summed within their radius, capped at `pollution-max`; bands 1–20, 21–40, over 40.
+  - *Neighbourhood* (the specification's happiness overlay): each home's local score, parks minus factories, clamped like `city-amenity`. Happiness as a whole is city-wide, so this is the part that differs from tile to tile.
+  - *Road access:* yes or no for every building that needs a road.
+  - *Utilities:* supply is city-wide, so every consumer shows the **same** coverage percentage and plants are marked "S". The legend says so; nothing suggests per-building routing.
+- **History chart:** residents and treasury for the last 30 days, under the recent days. Negative treasury is hatched, not only coloured. The bars are two CSS `clip-path` polygons derived from `history` (`chart-*-shape`), so there is no element per bar and nothing extra to focus. Text equivalents: a summary sentence and *Show the numbers*, one line per day.
+
+### Decisions for review
+
+1. **Views are one string, not per-tile nodes:** one bind for whichever view is on, `''` in the normal view.
+2. **The view controls precede the map heading** in the document, so "Skip to map" still leads straight to the tiles. Tabbing from the tools now passes the five view buttons before the first tile.
+3. **No element per bar.** A first version used `fx-repeat`; axe reported the focusable repeat items inside the `aria-hidden` chart.
+4. The chart shows **residents and treasury**; income, maintenance and happiness are in the reports, not charted.
+
+### Verification
+
+| Check | Result |
+|---|---|
+| `test/tiny-city-overlays.test.js` (new) | 10 tests: empty normal view; pollution bands, sum and cap from the catalogue; amenity per home; road access; city-wide utility coverage and suppliers; views follow building and demolition; no persistent state changes; chart scales; bar heights agree with the reports, debt kept apart |
+| `npm test` | 1448 passed, 4 expected fail, 26 skipped, 0 failed |
+| `npm run test:model` | 109 passed |
+| `tiny-city.cy.ts` | 64 passing (6 new Phase 7; the keyboard test now counts the five view buttons) |
+| Replay `--env balance=true` | 1 passing, 16 routes: simulation unchanged |
+
+### Performance: a regression to note
+
+Park placement on a 24-building city, committed Phase 6 page against this one, same machine, alternating runs: **≈400 ms → ≈460 ms (+60 ms, about 15 %)** in the normal view. A temporary variant without the per-tile template expressions measured ≈417 ms, so most of the cost is **the three new expressions on each of the 144 tiles**, not the view computation; leaving early in the normal view or dropping one expression did not recover it. With a view open a placement costs a further ≈20–40 ms. Switching views takes ≈0.25 s.
+
+This works against the Phase 10 target (below 100 ms). It is not optimised here; it is added to the Phase 10 list as the "local updates from shared derived values" case (FORE-ISSUES, possible enhancements).
+
+### Screenshots
+
+`review/phase-7/`: `01-pollution`, `02-neighbourhood`, `03-road-access`, `04-utilities`, `05-chart`, `06-mobile-390`.
+
 ## Phase 6 — saving and loading
 
-**Status:** complete, awaiting maintainer review. Nothing is committed. **Undo is not integrated** (maintainer decision, Phase 5 review): Fore still snapshots every instance, UI state included (FORE-ISSUES #6), and no application workaround was added. Fore core and the simulation are unchanged.
+**Status:** approved and committed. **Undo is not integrated** (maintainer decision, Phase 5 review): Fore still snapshots every instance, UI state included (FORE-ISSUES #6), and no application workaround was added. Fore core and the simulation are unchanged.
 
 ### What was built
 

@@ -5,4 +5,6 @@
   <x/>
   <y/>
   <feedback/>
+  <!-- the map view: none, pollution, amenity, road or utility -->
+  <overlay>none</overlay>
 </ui>

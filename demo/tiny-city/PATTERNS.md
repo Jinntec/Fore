@@ -87,3 +87,14 @@ unit tests by writing a document into the staging node. `fx-upload` appends the 
 it is bound to; for browser storage use `<fx-submission method="get" instance="import" into="file"
 replace="instance">`, which appends the stored root there. Read every input of the rule chain in a `let`
 first (§4), and use nested `if` rather than `and` before a cast.
+
+## 9. A view as one derived string, and bars without elements
+
+A switchable map view is one `fx-bind` that returns `' x,y:value|level '` entries for the active view and
+`''` otherwise; each tile looks its own key up (as in §2), shows the value as text and sets the level as an
+attribute. The computation runs once; the lookups still cost one template evaluation per tile and
+expression, so keep the number of per-tile expressions small.
+
+A small bar chart needs no element per bar: derive the points of a CSS `clip-path: polygon(…)` from the
+data and set it on one `div` (an invalid, not yet evaluated value is silently ignored, unlike an SVG `d`
+attribute). Nothing becomes focusable; give the numbers as text next to it.
