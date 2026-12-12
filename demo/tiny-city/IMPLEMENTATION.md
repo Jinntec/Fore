@@ -101,12 +101,12 @@ Add editable catalogue in sandbox mode, validated numeric fields, and scenario l
 
 Acceptance: changing a park radius affects nearby houses; changing house cost affects future purchases only; scenario reset is deterministic; invalid catalogue entries are rejected.
 
-## Phase 9 — developer mode (done, awaiting review)
+## Phase 9 — developer mode (done, committed)
 Candidate from Phase 3: binding-level performance profiling (time per calculate) as a Fore DevTools enhancement; record as missing instrumentation, do not change core.
 
 Integrate existing Fore inspection tools through supported mechanisms. Expose live instances and available dependency/event/performance information. Keep debug overhead out of normal play. Document any missing instrumentation instead of changing core.
 
-## Phase 10 — performance
+## Phase 10 — performance (baseline done, awaiting review)
 Carry over the measurements recorded in PROGRESS.md:
 
 - Phase 0 probe timings on `dev` and `model-changesets`;

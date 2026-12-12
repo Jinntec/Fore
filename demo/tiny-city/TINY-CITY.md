@@ -1,6 +1,6 @@
 # Tiny City — product and architecture specification
 
-Status: v0.1 in progress. Phases 0–8 approved; Phase 9 (developer mode) awaiting review. Decisions taken during implementation are recorded under [Accepted decisions](#accepted-decisions) and folded into the sections below.
+Status: v0.1 in progress. Phases 0–9 approved; Phase 10 (performance baseline) awaiting review. Decisions taken during implementation are recorded under [Accepted decisions](#accepted-decisions) and folded into the sections below.
 
 ## Purpose
 Build a charming, playable city-building game that demonstrates Fore as a general-purpose data-driven application framework. The city is the model, not a second state store hidden behind the UI. Target zero application-specific JavaScript; Fore itself and its normal dependencies are permitted. Any exception requires documentation and approval.

@@ -2,7 +2,8 @@
 
 | Phase | Status |
 |---|---|
-| 9 — developer mode | **complete, awaiting maintainer review** (uncommitted) |
+| 10 — performance | **complete, awaiting maintainer review** (uncommitted) |
+| 9 — developer mode | approved, committed |
 | 8 — creative mode and scenarios | approved, committed |
 | 7 — map views and history chart | approved, committed |
 | 6 — saving and loading (undo not integrated) | approved, committed |
@@ -25,9 +26,92 @@ Open items carried forward:
 - Undo stays disabled until instance-level undo exclusion is resolved (FORE-ISSUES #6).
 - Fore defects are tracked in [FORE-ISSUES.md](FORE-ISSUES.md), with file-ready texts in [issues/](issues/README.md). Enhancement ideas (structured reactive values, binding-level profiling) are recorded there too.
 
+## Phase 10 — performance
+
+**Status:** complete, awaiting maintainer review. Nothing is committed. A baseline and proposals only: **no optimisation was applied**, and neither the demo nor Fore changed.
+
+### Method
+
+`scripts/tiny-city-bench.mjs` (test tooling, not part of the demo) drives the real page in Chrome with generated cities: 12×12, 20×20 and 32×32, each empty and developed (a road every third row, about half the tiles built: 72, 190 and 496 buildings). It reads the timings Fore already records, takes a CPU profile, evaluates single expressions with Fore's XPath functions, and serves page variants without some per-tile expressions. 3 warm-up runs, then the median of 10 (page load: of 5). Apple M2, 24 GB, macOS 27.2, headless Chrome 158, 1280×900, Vite dev server (unbundled source). Raw numbers: `bench/results.json`; how to run: `bench/README.md`.
+
+### Baseline (developed cities, median ms)
+
+| | 12×12 | 20×20 | 32×32 |
+|---|---|---|---|
+| Page ready | 1400 | 2900 | 7570 |
+| of which model construction | 670 | 1420 | 4100 |
+| Place a park | 536 | 1491 | 4636 |
+| Place a house | 570 | 1596 | 4858 |
+| Place a road | 564 | 1516 | 4237 |
+| Demolish | 490 | 1310 | 3679 |
+| Select a tile (nothing recalculated) | 187 | 426 | 1011 |
+| Next day | 559 | 1315 | 3556 |
+
+Empty cities place a park in 443, 1123 and 2799 ms: about 3 ms per tile. A developed 32×32 city is worse than proportional, mainly through `city-amenity` (12, 62 and 358 ms for one evaluation). Every action ran one refresh. For map actions the recorded refresh duration contains the recalculation, so the two must not be added.
+
+### Where the time goes
+
+| Share of busy time, placement | 12×12 | 20×20 | 32×32 |
+|---|---|---|---|
+| XPath engine (fontoxpath), own time | 75 % | 79 % | 83 % |
+| Fore, own time | 16 % | 15 % | 11 % |
+| Browser (DOM, other native) | 8 % | 5 % | 4 % |
+| Everything inside XPath calls, incl. dependency tracking | 85 % | 89 % | 91 % |
+
+Layout and style recalculation are about 0 ms. **Rendering is not the cost; evaluating XPath is.**
+
+- **Binds.** All 56 calculates, each evaluated once without dependency tracking: 127, 355 and 1148 ms. A park placement recalculates 43 of them in 272, 849 and 3091 ms.
+- **Selecting a tile** recalculates nothing, yet every tile re-evaluates, because all read the shared selection (`ui/x`, `ui/y`). Two tiles change.
+- **Per-tile expressions**, measured by removing them:
+
+| Saved by removing (ms, park placement) | 12×12 | 20×20 | 32×32 |
+|---|---|---|---|
+| the three overlay expressions | 45 | 133 | 362 |
+| the accessible name | 92 | 262 | 636 |
+| all per-tile expressions | 130 | 353 | 918 |
+
+### The 100 ms target
+
+Not reached. Without any per-tile expression a 12×12 placement still takes about 400 ms, 267 of them recalculation; only tile selection falls below 100 ms (92). Removing template work is therefore not enough, and I have no evidence that page authoring alone can reach the target. In practice 12×12 is usable, 20×20 is sluggish (over 1 s) and 32×32 is not playable (3–5 s).
+
+### Proposals (none applied)
+
+**In the demo (no Fore change).** The effect of each is *not measured* unless a number is given.
+
+1. Skip the overlay work per tile in the normal view. Upper bound: the overlay row above.
+2. Count tiles per type once and let the statistics read the counts; several binds rescan all tiles (8–11 ms each at 12×12).
+3. Restructure `city-amenity` (only matters above 12×12).
+4. Simplify the accessible-name expression **without** dropping information a screen-reader user needs. Upper bound: the accessible-name row above.
+
+**In Fore (your decision; FORE-ISSUES.md, possible enhancements).**
+
+1. Update only the affected items when a shared value changes. This is the largest lever for tile selection and for the template share.
+2. Cheaper dependency tracking. `DependencyNotifyingDomFacade.getAllAttributes` is the hottest Fore function (41, 113 and 279 ms per placement). A lead, not a verified fix: fetch only the named attribute when the engine asks for one.
+3. Look at why recalculation costs 2 to 2.7 times the plain evaluation of all expressions.
+4. The DevTools instrumentation listed in Phase 9.
+
+**Recommendation:** keep the demo at 12×12, try demo proposals 1 and 2 as a small measured step, and treat Fore proposal 1 as separate core work.
+
+### Not done
+
+- No map above 32×32 (optional in the plan).
+- The production bundle was not measured.
+- No new comparison of `dev` with `model-changesets`; this branch contains the latter.
+
+### Verification
+
+| Check | Result |
+|---|---|
+| `npm test` | 1474 passed, 4 expected fail, 26 skipped, 0 failed |
+| `test/tiny-city*.test.js` | 145 passed, 4 expected fail |
+| `npm run test:model` | 109 passed |
+| `tiny-city.cy.ts` | 75 passing |
+| Replay | not run: no change to the demo |
+| ESLint and Prettier on the script | clean, with the rules for sequential measurement loops disabled in the file |
+
 ## Phase 9 — developer mode
 
-**Status:** complete, awaiting maintainer review. Nothing is committed. No application JavaScript, no Fore core changes.
+**Status:** approved and committed. No application JavaScript, no Fore core changes.
 
 ### What was built
 

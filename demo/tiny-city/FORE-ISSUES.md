@@ -326,6 +326,11 @@ Recorded by maintainer decision (Phase 3 review); not implemented.
   - Adding or removing a road should affect the graphics of **at most five tiles** (itself and its four neighbours). The shared index changes as one value, so every expression that reads it is invalidated, not five.
   - The open question for Fore is how to get local updates when many expressions depend on one shared derived value. Candidates: structured reactive values (a calculated map or array whose entries are tracked separately), finer-grained dependency tracking, binding-level profiling, template-expression invalidation analysis, and measuring XPath evaluation separately from dependency tracking and DOM updates.
   - Target to investigate in Phase 10: ordinary building placement below 100 ms. Not a current acceptance criterion; no Fore core change is proposed in this phase.
+- **Performance leads from the Phase 10 benchmark** (`bench/results.json`; details in PROGRESS.md).
+  - XPath evaluation with dependency tracking is 85–91 % of a placement; layout and style are about 0 ms.
+  - Selecting a tile recalculates nothing but costs 187, 426 and 1011 ms on 12×12, 20×20 and 32×32 maps: every tile reads the shared selection, though two change.
+  - `DependencyNotifyingDomFacade.getAllAttributes` is the hottest Fore function (41–279 ms own time per placement). Whether fetching only the named attribute helps is not verified.
+  - Recalculation costs 2–2.7 times a plain evaluation of all calculate expressions.
 - **Refresh instrumentation in Fore DevTools** (Phase 9): time and evaluation count per template expression, a breakdown of UI refresh by control and repeat (cycles that recalculate nothing still spend 150 ms or more there), and the dependency path that caused a node to be recalculated.
 - **Binding-level performance profiling in Fore DevTools.**
   - Phase 3 had to find a 2.8 s recalculation by re-evaluating every bind expression outside Fore, with fontoxpath directly. The two culprits were per-tile road scans inside predicates.

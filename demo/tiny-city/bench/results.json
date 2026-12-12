@@ -1,0 +1,1334 @@
+{
+  "date": "2026-12-12",
+  "machine": "Apple M2, 8 cores, 24 GB, darwin 27.2.0",
+  "browser": "Chrome 158.0.8127.108, headless, 1280×900, Vite dev server (unbundled source)",
+  "method": {
+    "warmup": 3,
+    "repetitions": 10,
+    "initLoads": 5,
+    "quietMs": 300
+  },
+  "cities": {
+    "12×12 empty": {
+      "tiles": 144,
+      "buildings": 0
+    },
+    "12×12 developed": {
+      "tiles": 144,
+      "buildings": 72
+    },
+    "20×20 empty": {
+      "tiles": 400,
+      "buildings": 0
+    },
+    "20×20 developed": {
+      "tiles": 400,
+      "buildings": 190
+    },
+    "32×32 empty": {
+      "tiles": 1024,
+      "buildings": 0
+    },
+    "32×32 developed": {
+      "tiles": 1024,
+      "buildings": 496
+    }
+  },
+  "init": {
+    "12×12 empty": {
+      "total": 1332,
+      "modelConstruct": 612,
+      "elements": 2283,
+      "min": 1316,
+      "max": 1348
+    },
+    "12×12 developed": {
+      "total": 1399,
+      "modelConstruct": 669,
+      "elements": 2283,
+      "min": 1387,
+      "max": 1442
+    },
+    "20×20 empty": {
+      "total": 2655,
+      "modelConstruct": 1178,
+      "elements": 4843,
+      "min": 2639,
+      "max": 2725
+    },
+    "20×20 developed": {
+      "total": 2903,
+      "modelConstruct": 1420,
+      "elements": 4843,
+      "min": 2896,
+      "max": 2908
+    },
+    "32×32 empty": {
+      "total": 6239,
+      "modelConstruct": 2828,
+      "elements": 11083,
+      "min": 6169,
+      "max": 6557
+    },
+    "32×32 developed": {
+      "total": 7574,
+      "modelConstruct": 4100,
+      "elements": 11083,
+      "min": 7531,
+      "max": 7778
+    }
+  },
+  "actions": {
+    "12×12 empty": {
+      "place park": {
+        "total": 443,
+        "rebuild": 0,
+        "recalculate": 188,
+        "revalidate": 0,
+        "refresh": 438,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 36,
+        "min": 425,
+        "max": 452
+      },
+      "demolish": {
+        "total": 435,
+        "rebuild": 0,
+        "recalculate": 187,
+        "revalidate": 0,
+        "refresh": 430,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 35,
+        "min": 412,
+        "max": 446
+      },
+      "place house": {
+        "total": 497,
+        "rebuild": 0,
+        "recalculate": 249,
+        "revalidate": 0,
+        "refresh": 492,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 70,
+        "min": 483,
+        "max": 511
+      },
+      "place road": {
+        "total": 520,
+        "rebuild": 0,
+        "recalculate": 269,
+        "revalidate": 0,
+        "refresh": 516,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 60,
+        "min": 504,
+        "max": 537
+      },
+      "inspect a tile": {
+        "total": 175,
+        "rebuild": 0,
+        "recalculate": 0,
+        "revalidate": 0,
+        "refresh": 171,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 0,
+        "min": 167,
+        "max": 245
+      },
+      "next day": {
+        "total": 534,
+        "rebuild": 130,
+        "recalculate": 37,
+        "revalidate": 0,
+        "refresh": 176,
+        "refreshes": 1,
+        "cycles": 2,
+        "computes": 23,
+        "min": 524,
+        "max": 570
+      }
+    },
+    "12×12 developed": {
+      "place park": {
+        "total": 536,
+        "rebuild": 0,
+        "recalculate": 272,
+        "revalidate": 0,
+        "refresh": 531,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 43,
+        "min": 523,
+        "max": 553
+      },
+      "demolish": {
+        "total": 490,
+        "rebuild": 0,
+        "recalculate": 231,
+        "revalidate": 0,
+        "refresh": 486,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 35,
+        "min": 478,
+        "max": 517
+      },
+      "place house": {
+        "total": 570,
+        "rebuild": 0,
+        "recalculate": 309,
+        "revalidate": 0,
+        "refresh": 565,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 72,
+        "min": 557,
+        "max": 607
+      },
+      "place road": {
+        "total": 564,
+        "rebuild": 0,
+        "recalculate": 303,
+        "revalidate": 0,
+        "refresh": 559,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 60,
+        "min": 559,
+        "max": 570
+      },
+      "inspect a tile": {
+        "total": 187,
+        "rebuild": 0,
+        "recalculate": 0,
+        "revalidate": 0,
+        "refresh": 183,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 0,
+        "min": 179,
+        "max": 266
+      },
+      "next day": {
+        "total": 559,
+        "rebuild": 142,
+        "recalculate": 36,
+        "revalidate": 0,
+        "refresh": 182,
+        "refreshes": 1,
+        "cycles": 2,
+        "computes": 23,
+        "min": 533,
+        "max": 578
+      }
+    },
+    "20×20 empty": {
+      "place park": {
+        "total": 1123,
+        "rebuild": 0,
+        "recalculate": 514,
+        "revalidate": 0,
+        "refresh": 1117,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 36,
+        "min": 1093,
+        "max": 1144
+      },
+      "demolish": {
+        "total": 1114,
+        "rebuild": 0,
+        "recalculate": 514,
+        "revalidate": 0,
+        "refresh": 1108,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 35,
+        "min": 1098,
+        "max": 1139
+      },
+      "place house": {
+        "total": 1264,
+        "rebuild": 0,
+        "recalculate": 665,
+        "revalidate": 0,
+        "refresh": 1257,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 70,
+        "min": 1249,
+        "max": 1303
+      },
+      "place road": {
+        "total": 1319,
+        "rebuild": 0,
+        "recalculate": 720,
+        "revalidate": 0,
+        "refresh": 1312,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 60,
+        "min": 1307,
+        "max": 1364
+      },
+      "inspect a tile": {
+        "total": 416,
+        "rebuild": 0,
+        "recalculate": 0,
+        "revalidate": 0,
+        "refresh": 410,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 0,
+        "min": 403,
+        "max": 600
+      },
+      "next day": {
+        "total": 1231,
+        "rebuild": 349,
+        "recalculate": 72,
+        "revalidate": 0,
+        "refresh": 434,
+        "refreshes": 1,
+        "cycles": 2,
+        "computes": 23,
+        "min": 1217,
+        "max": 1259
+      }
+    },
+    "20×20 developed": {
+      "place park": {
+        "total": 1491,
+        "rebuild": 0,
+        "recalculate": 849,
+        "revalidate": 0,
+        "refresh": 1484,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 43,
+        "min": 1473,
+        "max": 1511
+      },
+      "demolish": {
+        "total": 1310,
+        "rebuild": 0,
+        "recalculate": 679,
+        "revalidate": 0,
+        "refresh": 1303,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 35,
+        "min": 1274,
+        "max": 1338
+      },
+      "place house": {
+        "total": 1596,
+        "rebuild": 0,
+        "recalculate": 962,
+        "revalidate": 0,
+        "refresh": 1588,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 72,
+        "min": 1579,
+        "max": 1641
+      },
+      "place road": {
+        "total": 1516,
+        "rebuild": 0,
+        "recalculate": 888,
+        "revalidate": 0,
+        "refresh": 1509,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 60,
+        "min": 1490,
+        "max": 1565
+      },
+      "inspect a tile": {
+        "total": 426,
+        "rebuild": 0,
+        "recalculate": 0,
+        "revalidate": 0,
+        "refresh": 420,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 0,
+        "min": 400,
+        "max": 659
+      },
+      "next day": {
+        "total": 1315,
+        "rebuild": 419,
+        "recalculate": 71,
+        "revalidate": 0,
+        "refresh": 452,
+        "refreshes": 1,
+        "cycles": 2,
+        "computes": 23,
+        "min": 1303,
+        "max": 1361
+      }
+    },
+    "32×32 empty": {
+      "place park": {
+        "total": 2799,
+        "rebuild": 0,
+        "recalculate": 1322,
+        "revalidate": 1,
+        "refresh": 2785,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 36,
+        "min": 2773,
+        "max": 2812
+      },
+      "demolish": {
+        "total": 2764,
+        "rebuild": 0,
+        "recalculate": 1318,
+        "revalidate": 1,
+        "refresh": 2751,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 35,
+        "min": 2737,
+        "max": 2792
+      },
+      "place house": {
+        "total": 3139,
+        "rebuild": 0,
+        "recalculate": 1701,
+        "revalidate": 1,
+        "refresh": 3127,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 70,
+        "min": 3122,
+        "max": 3159
+      },
+      "place road": {
+        "total": 3281,
+        "rebuild": 0,
+        "recalculate": 1836,
+        "revalidate": 1,
+        "refresh": 3269,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 60,
+        "min": 3251,
+        "max": 3378
+      },
+      "inspect a tile": {
+        "total": 959,
+        "rebuild": 0,
+        "recalculate": 0,
+        "revalidate": 1,
+        "refresh": 949,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 0,
+        "min": 951,
+        "max": 982
+      },
+      "next day": {
+        "total": 3062,
+        "rebuild": 1058,
+        "recalculate": 157,
+        "revalidate": 1,
+        "refresh": 1046,
+        "refreshes": 1,
+        "cycles": 2,
+        "computes": 23,
+        "min": 3041,
+        "max": 3115
+      }
+    },
+    "32×32 developed": {
+      "place park": {
+        "total": 4636,
+        "rebuild": 0,
+        "recalculate": 3091,
+        "revalidate": 1,
+        "refresh": 4624,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 43,
+        "min": 4582,
+        "max": 4704
+      },
+      "demolish": {
+        "total": 3679,
+        "rebuild": 0,
+        "recalculate": 2172,
+        "revalidate": 1,
+        "refresh": 3668,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 35,
+        "min": 3647,
+        "max": 3721
+      },
+      "place house": {
+        "total": 4858,
+        "rebuild": 0,
+        "recalculate": 3341,
+        "revalidate": 1,
+        "refresh": 4844,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 72,
+        "min": 4824,
+        "max": 4894
+      },
+      "place road": {
+        "total": 4237,
+        "rebuild": 0,
+        "recalculate": 2715,
+        "revalidate": 1,
+        "refresh": 4224,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 60,
+        "min": 4172,
+        "max": 4262
+      },
+      "inspect a tile": {
+        "total": 1011,
+        "rebuild": 0,
+        "recalculate": 0,
+        "revalidate": 1,
+        "refresh": 1000,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 0,
+        "min": 1002,
+        "max": 1047
+      },
+      "next day": {
+        "total": 3556,
+        "rebuild": 1471,
+        "recalculate": 158,
+        "revalidate": 1,
+        "refresh": 1116,
+        "refreshes": 1,
+        "cycles": 2,
+        "computes": 23,
+        "min": 3538,
+        "max": 3705
+      }
+    }
+  },
+  "profile": {
+    "12×12 place park": {
+      "perAction": {
+        "busy": 585,
+        "self": {
+          "browser (native DOM, layout, other)": 44,
+          "Fore": 96,
+          "XPath engine": 438,
+          "garbage collection": 7
+        },
+        "insideXPathCalls": 500,
+        "layout": 0,
+        "styleRecalc": 0
+      },
+      "hottest": [
+        {
+          "name": "getAllAttributes DependencyNotifyingDomFacade.js",
+          "ms": 41
+        },
+        {
+          "name": "(program) ",
+          "ms": 20
+        },
+        {
+          "name": "getClosest xpath-util.js",
+          "ms": 9
+        },
+        {
+          "name": "getVariablesInScope xpath-evaluation.js",
+          "ms": 5
+        },
+        {
+          "name": "get nodeName ",
+          "ms": 5
+        },
+        {
+          "name": "matches ",
+          "ms": 5
+        },
+        {
+          "name": "get nodeType ",
+          "ms": 3
+        },
+        {
+          "name": "getOwnerForm ForeElementMixin.js",
+          "ms": 3
+        },
+        {
+          "name": "closest ",
+          "ms": 2
+        },
+        {
+          "name": "getFirstChild DependencyNotifyingDomFacade.js",
+          "ms": 2
+        },
+        {
+          "name": "pageEvaluationContext xpath-evaluation.js",
+          "ms": 2
+        },
+        {
+          "name": "get nextSibling ",
+          "ms": 2
+        }
+      ]
+    },
+    "12×12 next day": {
+      "perAction": {
+        "busy": 642,
+        "self": {
+          "browser (native DOM, layout, other)": 44,
+          "Fore": 90,
+          "XPath engine": 500,
+          "garbage collection": 9
+        },
+        "insideXPathCalls": 563,
+        "layout": 0,
+        "styleRecalc": 0
+      },
+      "hottest": [
+        {
+          "name": "getAllAttributes DependencyNotifyingDomFacade.js",
+          "ms": 36
+        },
+        {
+          "name": "(program) ",
+          "ms": 20
+        },
+        {
+          "name": "getClosest xpath-util.js",
+          "ms": 7
+        },
+        {
+          "name": "get nodeType ",
+          "ms": 6
+        },
+        {
+          "name": "getVariablesInScope xpath-evaluation.js",
+          "ms": 5
+        },
+        {
+          "name": "get nextSibling ",
+          "ms": 4
+        },
+        {
+          "name": "get nodeName ",
+          "ms": 4
+        },
+        {
+          "name": "matches ",
+          "ms": 3
+        },
+        {
+          "name": "getOwnerForm ForeElementMixin.js",
+          "ms": 2
+        },
+        {
+          "name": "get attributes ",
+          "ms": 2
+        },
+        {
+          "name": "DependencyNotifyingDomFacade.touchEmpty references.js",
+          "ms": 2
+        },
+        {
+          "name": "execute abstract-action.js",
+          "ms": 2
+        }
+      ]
+    },
+    "20×20 place park": {
+      "perAction": {
+        "busy": 1640,
+        "self": {
+          "browser (native DOM, layout, other)": 85,
+          "Fore": 238,
+          "XPath engine": 1296,
+          "garbage collection": 21
+        },
+        "insideXPathCalls": 1456,
+        "layout": 1,
+        "styleRecalc": 0
+      },
+      "hottest": [
+        {
+          "name": "getAllAttributes DependencyNotifyingDomFacade.js",
+          "ms": 113
+        },
+        {
+          "name": "(program) ",
+          "ms": 31
+        },
+        {
+          "name": "getClosest xpath-util.js",
+          "ms": 19
+        },
+        {
+          "name": "getVariablesInScope xpath-evaluation.js",
+          "ms": 15
+        },
+        {
+          "name": "get nodeName ",
+          "ms": 13
+        },
+        {
+          "name": "matches ",
+          "ms": 12
+        },
+        {
+          "name": "evaluateXPathToString xpath.js",
+          "ms": 12
+        },
+        {
+          "name": "get nodeType ",
+          "ms": 9
+        },
+        {
+          "name": "getOwnerForm ForeElementMixin.js",
+          "ms": 8
+        },
+        {
+          "name": "closest ",
+          "ms": 5
+        },
+        {
+          "name": "(anonymous) bind-graph.js",
+          "ms": 4
+        },
+        {
+          "name": "evaluateTemplateExpression fx-fore.js",
+          "ms": 4
+        }
+      ]
+    },
+    "20×20 next day": {
+      "perAction": {
+        "busy": 1468,
+        "self": {
+          "browser (native DOM, layout, other)": 84,
+          "Fore": 236,
+          "XPath engine": 1133,
+          "garbage collection": 14
+        },
+        "insideXPathCalls": 1310,
+        "layout": 0,
+        "styleRecalc": 0
+      },
+      "hottest": [
+        {
+          "name": "getAllAttributes DependencyNotifyingDomFacade.js",
+          "ms": 107
+        },
+        {
+          "name": "(program) ",
+          "ms": 34
+        },
+        {
+          "name": "getClosest xpath-util.js",
+          "ms": 14
+        },
+        {
+          "name": "DependencyNotifyingDomFacade.touchEmpty references.js",
+          "ms": 13
+        },
+        {
+          "name": "getChildNodes DependencyNotifyingDomFacade.js",
+          "ms": 11
+        },
+        {
+          "name": "get nodeType ",
+          "ms": 11
+        },
+        {
+          "name": "get nodeName ",
+          "ms": 11
+        },
+        {
+          "name": "getVariablesInScope xpath-evaluation.js",
+          "ms": 10
+        },
+        {
+          "name": "evaluateXPathToString xpath.js",
+          "ms": 9
+        },
+        {
+          "name": "matches ",
+          "ms": 7
+        },
+        {
+          "name": "get nextSibling ",
+          "ms": 7
+        },
+        {
+          "name": "addDependency dep_graph.js",
+          "ms": 7
+        }
+      ]
+    },
+    "32×32 place park": {
+      "perAction": {
+        "busy": 5083,
+        "self": {
+          "browser (native DOM, layout, other)": 192,
+          "Fore": 575,
+          "XPath engine": 4244,
+          "garbage collection": 73
+        },
+        "insideXPathCalls": 4645,
+        "layout": 1,
+        "styleRecalc": 0
+      },
+      "hottest": [
+        {
+          "name": "getAllAttributes DependencyNotifyingDomFacade.js",
+          "ms": 279
+        },
+        {
+          "name": "(program) ",
+          "ms": 60
+        },
+        {
+          "name": "getClosest xpath-util.js",
+          "ms": 50
+        },
+        {
+          "name": "evaluateXPathToString xpath.js",
+          "ms": 33
+        },
+        {
+          "name": "getVariablesInScope xpath-evaluation.js",
+          "ms": 32
+        },
+        {
+          "name": "get nodeName ",
+          "ms": 30
+        },
+        {
+          "name": "matches ",
+          "ms": 28
+        },
+        {
+          "name": "get nodeType ",
+          "ms": 22
+        },
+        {
+          "name": "getOwnerForm ForeElementMixin.js",
+          "ms": 20
+        },
+        {
+          "name": "(anonymous) fx-fore.js",
+          "ms": 11
+        },
+        {
+          "name": "get attributes ",
+          "ms": 10
+        },
+        {
+          "name": "(anonymous) bind-graph.js",
+          "ms": 10
+        }
+      ]
+    },
+    "32×32 next day": {
+      "perAction": {
+        "busy": 4041,
+        "self": {
+          "browser (native DOM, layout, other)": 210,
+          "Fore": 756,
+          "XPath engine": 3009,
+          "garbage collection": 66
+        },
+        "insideXPathCalls": 3612,
+        "layout": 0,
+        "styleRecalc": 0
+      },
+      "hottest": [
+        {
+          "name": "getAllAttributes DependencyNotifyingDomFacade.js",
+          "ms": 269
+        },
+        {
+          "name": "getChildNodes DependencyNotifyingDomFacade.js",
+          "ms": 101
+        },
+        {
+          "name": "DependencyNotifyingDomFacade.touchEmpty references.js",
+          "ms": 100
+        },
+        {
+          "name": "(program) ",
+          "ms": 72
+        },
+        {
+          "name": "addDependency dep_graph.js",
+          "ms": 39
+        },
+        {
+          "name": "getClosest xpath-util.js",
+          "ms": 35
+        },
+        {
+          "name": "get nodeName ",
+          "ms": 28
+        },
+        {
+          "name": "get nodeType ",
+          "ms": 25
+        },
+        {
+          "name": "get nextSibling ",
+          "ms": 24
+        },
+        {
+          "name": "evaluateXPathToString xpath.js",
+          "ms": 21
+        },
+        {
+          "name": "segmentKey xpath-path.js",
+          "ms": 21
+        },
+        {
+          "name": "matches ",
+          "ms": 21
+        }
+      ]
+    }
+  },
+  "expressions": {
+    "12×12": {
+      "bindCount": 56,
+      "allBindsMs": 127,
+      "slowestBinds": [
+        {
+          "ref": "instance('stats')/city-amenity",
+          "ms": 12.2
+        },
+        {
+          "ref": "instance('stats')/installed-housing",
+          "ms": 11.1
+        },
+        {
+          "ref": "instance('stats')/road-housing",
+          "ms": 9.2
+        },
+        {
+          "ref": "instance('stats')/road-jobs",
+          "ms": 8.9
+        },
+        {
+          "ref": "instance('stats')/installed-jobs",
+          "ms": 8.4
+        },
+        {
+          "ref": "instance('stats')/energy-demand",
+          "ms": 7.9
+        },
+        {
+          "ref": "instance('stats')/water-demand",
+          "ms": 7.7
+        },
+        {
+          "ref": "instance('stats')/energy-supply",
+          "ms": 7.7
+        },
+        {
+          "ref": "instance('stats')/water-supply",
+          "ms": 7.7
+        },
+        {
+          "ref": "instance('stats')/expenses",
+          "ms": 7.7
+        }
+      ],
+      "tileTemplates": [
+        {
+          "name": "data-type",
+          "ms": 1
+        },
+        {
+          "name": "data-overlay",
+          "ms": 5
+        },
+        {
+          "name": "aria-current",
+          "ms": 2
+        },
+        {
+          "name": "aria-label",
+          "ms": 29
+        },
+        {
+          "name": "sprite",
+          "ms": 14
+        },
+        {
+          "name": "overlay value",
+          "ms": 4
+        }
+      ]
+    },
+    "20×20": {
+      "bindCount": 56,
+      "allBindsMs": 355,
+      "slowestBinds": [
+        {
+          "ref": "instance('stats')/city-amenity",
+          "ms": 61.8
+        },
+        {
+          "ref": "instance('stats')/road-housing",
+          "ms": 24.8
+        },
+        {
+          "ref": "instance('stats')/road-jobs",
+          "ms": 24.7
+        },
+        {
+          "ref": "instance('stats')/installed-housing",
+          "ms": 22.8
+        },
+        {
+          "ref": "instance('stats')/installed-jobs",
+          "ms": 21.3
+        },
+        {
+          "ref": "instance('stats')/energy-supply",
+          "ms": 21.1
+        },
+        {
+          "ref": "instance('stats')/water-supply",
+          "ms": 21.1
+        },
+        {
+          "ref": "instance('stats')/energy-demand",
+          "ms": 21
+        },
+        {
+          "ref": "instance('stats')/water-demand",
+          "ms": 21
+        },
+        {
+          "ref": "instance('stats')/expenses",
+          "ms": 21
+        }
+      ],
+      "tileTemplates": [
+        {
+          "name": "data-type",
+          "ms": 2
+        },
+        {
+          "name": "data-overlay",
+          "ms": 13
+        },
+        {
+          "name": "aria-current",
+          "ms": 5
+        },
+        {
+          "name": "aria-label",
+          "ms": 79
+        },
+        {
+          "name": "sprite",
+          "ms": 38
+        },
+        {
+          "name": "overlay value",
+          "ms": 12
+        }
+      ]
+    },
+    "32×32": {
+      "bindCount": 56,
+      "allBindsMs": 1148,
+      "slowestBinds": [
+        {
+          "ref": "instance('stats')/city-amenity",
+          "ms": 358
+        },
+        {
+          "ref": "instance('stats')/overlay-map",
+          "ms": 74
+        },
+        {
+          "ref": "instance('stats')/road-housing",
+          "ms": 62.8
+        },
+        {
+          "ref": "instance('stats')/road-jobs",
+          "ms": 62.6
+        },
+        {
+          "ref": "instance('stats')/installed-housing",
+          "ms": 54.1
+        },
+        {
+          "ref": "instance('stats')/expenses",
+          "ms": 53
+        },
+        {
+          "ref": "instance('stats')/installed-jobs",
+          "ms": 52.9
+        },
+        {
+          "ref": "instance('stats')/energy-demand",
+          "ms": 52.8
+        },
+        {
+          "ref": "instance('stats')/water-demand",
+          "ms": 52.7
+        },
+        {
+          "ref": "instance('stats')/energy-supply",
+          "ms": 52.4
+        }
+      ],
+      "tileTemplates": [
+        {
+          "name": "data-type",
+          "ms": 6
+        },
+        {
+          "name": "data-overlay",
+          "ms": 30
+        },
+        {
+          "name": "aria-current",
+          "ms": 12
+        },
+        {
+          "name": "aria-label",
+          "ms": 195
+        },
+        {
+          "name": "sprite",
+          "ms": 98
+        },
+        {
+          "name": "overlay value",
+          "ms": 29
+        }
+      ]
+    }
+  },
+  "variants": {
+    "12×12": {
+      "as shipped": {
+        "total": 532,
+        "rebuild": 0,
+        "recalculate": 266,
+        "revalidate": 0,
+        "refresh": 527,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 43,
+        "min": 513,
+        "max": 544,
+        "inspect": 183
+      },
+      "no overlay expressions": {
+        "total": 487,
+        "rebuild": 0,
+        "recalculate": 268,
+        "revalidate": 0,
+        "refresh": 482,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 43,
+        "min": 462,
+        "max": 498,
+        "inspect": 152
+      },
+      "no sprite expression": {
+        "total": 529,
+        "rebuild": 0,
+        "recalculate": 265,
+        "revalidate": 0,
+        "refresh": 525,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 43,
+        "min": 528,
+        "max": 542,
+        "inspect": 186
+      },
+      "no accessible-name expression": {
+        "total": 440,
+        "rebuild": 0,
+        "recalculate": 266,
+        "revalidate": 0,
+        "refresh": 435,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 43,
+        "min": 415,
+        "max": 447,
+        "inspect": 121
+      },
+      "no per-tile expressions": {
+        "total": 402,
+        "rebuild": 0,
+        "recalculate": 267,
+        "revalidate": 0,
+        "refresh": 397,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 43,
+        "min": 374,
+        "max": 410,
+        "inspect": 92
+      }
+    },
+    "20×20": {
+      "as shipped": {
+        "total": 1495,
+        "rebuild": 0,
+        "recalculate": 851,
+        "revalidate": 0,
+        "refresh": 1487,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 43,
+        "min": 1466,
+        "max": 1517,
+        "inspect": 429
+      },
+      "no overlay expressions": {
+        "total": 1362,
+        "rebuild": 0,
+        "recalculate": 855,
+        "revalidate": 0,
+        "refresh": 1356,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 43,
+        "min": 1335,
+        "max": 1373,
+        "inspect": 336
+      },
+      "no sprite expression": {
+        "total": 1493,
+        "rebuild": 0,
+        "recalculate": 855,
+        "revalidate": 0,
+        "refresh": 1485,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 43,
+        "min": 1462,
+        "max": 1509,
+        "inspect": 423
+      },
+      "no accessible-name expression": {
+        "total": 1233,
+        "rebuild": 0,
+        "recalculate": 850,
+        "revalidate": 0,
+        "refresh": 1226,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 43,
+        "min": 1193,
+        "max": 1259,
+        "inspect": 257
+      },
+      "no per-tile expressions": {
+        "total": 1142,
+        "rebuild": 0,
+        "recalculate": 854,
+        "revalidate": 0,
+        "refresh": 1135,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 43,
+        "min": 1117,
+        "max": 1150,
+        "inspect": 182
+      }
+    },
+    "32×32": {
+      "as shipped": {
+        "total": 4653,
+        "rebuild": 0,
+        "recalculate": 3108,
+        "revalidate": 1,
+        "refresh": 4640,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 43,
+        "min": 4596,
+        "max": 4731,
+        "inspect": 1009
+      },
+      "no overlay expressions": {
+        "total": 4291,
+        "rebuild": 0,
+        "recalculate": 3098,
+        "revalidate": 1,
+        "refresh": 4278,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 43,
+        "min": 4249,
+        "max": 4395,
+        "inspect": 783
+      },
+      "no sprite expression": {
+        "total": 4655,
+        "rebuild": 0,
+        "recalculate": 3108,
+        "revalidate": 1,
+        "refresh": 4641,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 43,
+        "min": 4583,
+        "max": 4722,
+        "inspect": 1010
+      },
+      "no accessible-name expression": {
+        "total": 4017,
+        "rebuild": 0,
+        "recalculate": 3119,
+        "revalidate": 1,
+        "refresh": 4005,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 43,
+        "min": 3955,
+        "max": 4108,
+        "inspect": 585
+      },
+      "no per-tile expressions": {
+        "total": 3735,
+        "rebuild": 0,
+        "recalculate": 3091,
+        "revalidate": 1,
+        "refresh": 3721,
+        "refreshes": 1,
+        "cycles": 1,
+        "computes": 43,
+        "min": 3663,
+        "max": 3800,
+        "inspect": 401
+      }
+    }
+  }
+}
