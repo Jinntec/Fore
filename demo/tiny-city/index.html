@@ -271,6 +271,121 @@
                        and number(../happiness) ge number(($goal/@happiness[. castable as xs:double], 0)[1])
                        and number(../balance) ge number(($goal/@balance[. castable as xs:double], 0)[1]))
                    then 1 else 0"></fx-bind>
+
+        <!--
+          Phase 5.5 - contextual guidance. Derived only; nothing here changes the city or the rules.
+
+          The cheapest way to buy each essential thing, from the catalogue (0 when nothing sells it):
+          a home, a road, energy and water supply.
+        -->
+        <fx-bind ref="instance('stats')/home-cost" calculate="
+            (min(for $b in instance('catalog')/building[@purchasable = 'true'][xs:integer((@housing[. castable as xs:integer], 0)[1]) gt 0]
+                 return xs:integer(($b/@cost[. castable as xs:integer], 0)[1])), 0)[1]"></fx-bind>
+        <fx-bind ref="instance('stats')/road-cost" calculate="
+            (min(for $b in instance('catalog')/building[@purchasable = 'true'][@connects = 'true']
+                 return xs:integer(($b/@cost[. castable as xs:integer], 0)[1])), 0)[1]"></fx-bind>
+        <fx-bind ref="instance('stats')/energy-source-cost" calculate="
+            (min(for $b in instance('catalog')/building[@purchasable = 'true'][xs:integer((@energy-supply[. castable as xs:integer], 0)[1]) gt 0]
+                 return xs:integer(($b/@cost[. castable as xs:integer], 0)[1])), 0)[1]"></fx-bind>
+        <fx-bind ref="instance('stats')/water-source-cost" calculate="
+            (min(for $b in instance('catalog')/building[@purchasable = 'true'][xs:integer((@water-supply[. castable as xs:integer], 0)[1]) gt 0]
+                 return xs:integer(($b/@cost[. castable as xs:integer], 0)[1])), 0)[1]"></fx-bind>
+
+        <!--
+          essential cost: a LOWER BOUND of what it takes to get the first residents: a home if there is
+          none, otherwise the missing road access and the missing energy and water supply, each at its
+          cheapest price. It is deliberately a bound, so that "you cannot afford it" is never claimed
+          wrongly. All inputs are read first; the decisions are arithmetic on those values (FORE-ISSUES #5b).
+        -->
+        <fx-bind ref="instance('stats')/essential-cost" calculate="
+            let $housing := number(../installed-housing), $road-housing := number(../road-housing),
+                $e-demand := number(../energy-demand), $e-supply := number(../energy-supply),
+                $w-demand := number(../water-demand), $w-supply := number(../water-supply),
+                $home := number(../home-cost), $road := number(../road-cost),
+                $energy := number(../energy-source-cost), $water := number(../water-source-cost)
+            return (if ($housing = 0) then $home else 0)
+                 + (if ($housing gt 0 and $road-housing = 0) then $road else 0)
+                 + (if ($housing gt 0 and $e-demand gt 0 and $e-supply = 0) then $energy else 0)
+                 + (if ($housing gt 0 and $w-demand gt 0 and $w-supply = 0) then $water else 0)"></fx-bind>
+        <!-- the same decision as words, for the messages: 'House (€500), Road (€50)' -->
+        <fx-bind ref="instance('stats')/essential-needs" calculate="
+            let $housing := number(../installed-housing), $road-housing := number(../road-housing),
+                $e-demand := number(../energy-demand), $e-supply := number(../energy-supply),
+                $w-demand := number(../water-demand), $w-supply := number(../water-supply),
+                $catalog := instance('catalog')/building[@purchasable = 'true'],
+                $home := number(../home-cost), $road := number(../road-cost),
+                $energy := number(../energy-source-cost), $water := number(../water-source-cost),
+                $home-label := string(($catalog[xs:integer((@housing[. castable as xs:integer], 0)[1]) gt 0][xs:integer(@cost) = $home]/@label)[1]),
+                $road-label := string(($catalog[@connects = 'true'][xs:integer(@cost) = $road]/@label)[1]),
+                $energy-label := string(($catalog[xs:integer((@energy-supply[. castable as xs:integer], 0)[1]) gt 0][xs:integer(@cost) = $energy]/@label)[1]),
+                $water-label := string(($catalog[xs:integer((@water-supply[. castable as xs:integer], 0)[1]) gt 0][xs:integer(@cost) = $water]/@label)[1])
+            return string-join((
+                if ($housing = 0) then concat($home-label, ' (€', $home, ')') else (),
+                if ($housing gt 0 and $road-housing = 0) then concat($road-label, ' (€', $road, ')') else (),
+                if ($housing gt 0 and $e-demand gt 0 and $e-supply = 0) then concat($energy-label, ' (€', $energy, ')') else (),
+                if ($housing gt 0 and $w-demand gt 0 and $w-supply = 0) then concat($water-label, ' (€', $water, ')') else ()), ', ')"></fx-bind>
+
+        <!--
+          target balance: the daily balance if the population stood at its target, with the same economy
+          rules as income. It tells a temporary loss (residents are on their way) from a lasting one.
+        -->
+        <fx-bind ref="instance('stats')/target-balance" calculate="
+            let $target := number(../target-population), $jobs := number(../effective-jobs),
+                $expenses := number(../expenses), $economy := instance('catalog')/economy,
+                $share := xs:decimal(($economy/@workforce-share[. castable as xs:decimal], 0)[1]),
+                $per-resident := xs:decimal(($economy/@income-per-resident[. castable as xs:decimal], 0)[1]),
+                $per-employee := xs:decimal(($economy/@income-per-employee[. castable as xs:decimal], 0)[1])
+            return $per-resident * $target + $per-employee * min((floor($target * $share), $jobs)) - $expenses"></fx-bind>
+
+        <!--
+          runway: whole days the treasury lasts at today's daily loss, -1 without a loss. With nobody living
+          in the city the money needed to get started (essential cost) is not available for upkeep.
+        -->
+        <fx-bind ref="instance('stats')/runway" calculate="
+            let $balance := number(../balance), $essential := number(../essential-cost),
+                $population := xs:integer((instance('city')/population[. castable as xs:integer], 0)[1]),
+                $treasury := xs:decimal((instance('city')/treasury[. castable as xs:decimal], 0)[1]),
+                $loss := max((0, -$balance)),
+                $reserve := $treasury - (if ($population = 0) then $essential else 0)
+            return if ($loss = 0) then -1 else if ($reserve lt 0) then 0 else floor($reserve div $loss)"></fx-bind>
+
+        <!--
+          dead end: nobody lives here, so nothing earns money (income is made of residents and their jobs),
+          nothing is refunded, and the treasury is below even the lower bound of what it costs to get the
+          first residents. No legal move can raise the treasury or bring residents. Only then; a negative
+          treasury or an unaffordable building elsewhere is never a dead end.
+        -->
+        <fx-bind ref="instance('stats')/dead-end" calculate="
+            let $population := xs:integer((instance('city')/population[. castable as xs:integer], 0)[1]),
+                $treasury := xs:decimal((instance('city')/treasury[. castable as xs:decimal], 0)[1]),
+                $essential := number(../essential-cost)
+            return if ($population = 0 and $essential gt 0 and $treasury lt $essential) then 1 else 0"></fx-bind>
+        <!-- the way to a dead end: still affordable, but the upkeep eats the start-up money within the guidance window -->
+        <fx-bind ref="instance('stats')/start-risk" calculate="
+            let $population := xs:integer((instance('city')/population[. castable as xs:integer], 0)[1]),
+                $essential := number(../essential-cost), $dead := number(../dead-end), $runway := number(../runway),
+                $limit := xs:integer((instance('catalog')/guidance/@runway-days[. castable as xs:integer], 0)[1])
+            return if ($population = 0 and $essential gt 0 and $dead = 0 and $runway ge 0 and $runway le $limit) then 1 else 0"></fx-bind>
+        <!-- debt: 0 none, 1 negative treasury and a balance that is not negative (recovering), 2 negative and still losing -->
+        <fx-bind ref="instance('stats')/debt-state" calculate="
+            let $treasury := xs:decimal((instance('city')/treasury[. castable as xs:decimal], 0)[1]),
+                $dead := number(../dead-end), $balance := number(../balance)
+            return if ($treasury lt 0 and $dead = 0) then (if ($balance ge 0) then 1 else 2) else 0"></fx-bind>
+        <!-- a lasting loss that the treasury cannot carry for long: the city loses money even at its target population -->
+        <fx-bind ref="instance('stats')/loss-risk" calculate="
+            let $treasury := xs:decimal((instance('city')/treasury[. castable as xs:decimal], 0)[1]),
+                $population := xs:integer((instance('city')/population[. castable as xs:integer], 0)[1]),
+                $housing := number(../effective-housing), $target-balance := number(../target-balance),
+                $runway := number(../runway), $debt := number(../debt-state), $dead := number(../dead-end),
+                $limit := xs:integer((instance('catalog')/guidance/@runway-days[. castable as xs:integer], 0)[1])
+            return if ($treasury ge 0 and $debt = 0 and $dead = 0 and ($population gt 0 or $housing gt 0)
+                       and $target-balance lt 0 and $runway ge 0 and $runway le $limit) then 1 else 0"></fx-bind>
+        <!-- how many things need attention; 0 means "No problems" -->
+        <fx-bind ref="instance('stats')/issues" calculate="
+            number(../dead-end) + number(../start-risk) + (if (number(../debt-state) gt 0) then 1 else 0)
+            + number(../loss-risk) + (if (number(../unconnected-buildings) gt 0) then 1 else 0)
+            + (if (number(../energy-coverage) lt 1) then 1 else 0) + (if (number(../water-coverage) lt 1) then 1 else 0)
+            + (if (number(../unemployment) gt 0) then 1 else 0) + (if (number(../overcrowding) gt 0) then 1 else 0)"></fx-bind>
     </fx-model>
 
     <!--
@@ -514,6 +629,27 @@
                 </template>
             </fx-repeat>
         </section>
+        <!--
+          Contextual guidance (Phase 5.5): derived from the stats instance, never announced as a whole.
+          Only a confirmed dead end is a role="alert" (on a span inside its list item: a list item with another role is invalid), because it appears once and the player must act.
+        -->
+        <section class="guidance" aria-labelledby="guidance-title">
+            <h2 id="guidance-title">Guidance</h2>
+            <ul class="warnings">
+            <li class="warning-dead-end sev-danger {if (number(instance('stats')/dead-end) = 1) then '' else 'is-hidden'}"><span role="alert"><strong class="sev">Dead end. </strong> Nobody lives here, so nothing earns money, and the treasury (€{format-number(number(instance('city')/treasury), '#,##0')}) is below the €{format-number(number(instance('stats')/essential-cost), '#,##0')} that the cheapest way to get residents costs: {instance('stats')/essential-needs}. No move can fix this. Reset the city to start again.</span></li>
+            <li class="warning-start-risk sev-danger {if (number(instance('stats')/start-risk) = 1) then '' else 'is-hidden'}"><strong class="sev">Danger. </strong> Upkeep costs €{format-number(-number(instance('stats')/balance), '#,##0')} a day and you still need {instance('stats')/essential-needs} before residents can move in. The treasury covers that for about {instance('stats')/runway} more {if (number(instance('stats')/runway) = 1) then 'day' else 'days'}. Build them soon; below €{format-number(number(instance('stats')/essential-cost), '#,##0')} the city cannot be started any more.</li>
+            <li class="warning-debt-growing sev-danger {if (number(instance('stats')/debt-state) = 2) then '' else 'is-hidden'}"><strong class="sev">Danger. </strong> The treasury is negative (−€{format-number(abs(number(instance('city')/treasury)), '#,##0')}) and the balance is still −€{format-number(abs(number(instance('stats')/balance)), '#,##0')} a day. Building is paused; Next day and demolishing still work. {if (number(instance('stats')/target-balance) ge 0) then concat('It improves as residents move in: at the target population the balance is +€', format-number(number(instance('stats')/target-balance), '#,##0'), ' a day.') else concat('Even at the target population the city would lose €', format-number(abs(number(instance('stats')/target-balance)), '#,##0'), ' a day: demolish buildings you do not need to cut upkeep (no refund), or add homes and jobs.')}</li>
+            <li class="warning-debt-recovering sev-warning {if (number(instance('stats')/debt-state) = 1) then '' else 'is-hidden'}"><strong class="sev">Warning. </strong> The treasury is negative (−€{format-number(abs(number(instance('city')/treasury)), '#,##0')}), {if (number(instance('stats')/balance) gt 0) then concat('but the balance is +€', format-number(number(instance('stats')/balance), '#,##0'), ' a day, so it is positive again in about ', ceiling(abs(number(instance('city')/treasury)) div number(instance('stats')/balance)), if (ceiling(abs(number(instance('city')/treasury)) div number(instance('stats')/balance)) = 1) then ' day.' else ' days.') else 'and the balance is €0, so the debt does not shrink: add homes or jobs to earn more.'} Building is paused until then; Next day and demolishing still work.</li>
+            <li class="warning-loss sev-danger {if (number(instance('stats')/loss-risk) = 1) then '' else 'is-hidden'}"><strong class="sev">Danger. </strong> The city loses €{format-number(-number(instance('stats')/balance), '#,##0')} a day and, even at its target population, it would lose €{format-number(abs(number(instance('stats')/target-balance)), '#,##0')} a day. The treasury lasts about {instance('stats')/runway} {if (number(instance('stats')/runway) = 1) then 'day' else 'days'}. Add homes and jobs, or demolish buildings you do not need to cut upkeep (no refund).</li>
+            <li class="warning-road sev-warning {if (number(instance('stats')/unconnected-buildings) gt 0 and number(instance('stats')/dead-end) = 0) then '' else 'is-hidden'}"><strong class="sev">Warning. </strong> {instance('stats')/unconnected-buildings} {if (number(instance('stats')/unconnected-buildings) = 1) then 'building has no road next to it and does' else 'buildings have no road next to them and do'} not operate. Build a {lower-case(string((instance('catalog')/building[@purchasable = 'true'][@connects = 'true'][xs:integer(@cost) = xs:integer(instance('stats')/road-cost)]/@label)[1]))} (€{instance('stats')/road-cost}) next to {if (number(instance('stats')/unconnected-buildings) = 1) then 'it' else 'them'}; roads connect to roads.</li>
+            <li class="warning-energy {if (number(instance('stats')/energy-coverage) lt 1 and number(instance('stats')/dead-end) = 0) then '' else 'is-hidden'} {if (number(instance('city')/population) = 0) then 'sev-hint' else 'sev-warning'}"><strong class="sev">{if (number(instance('city')/population) = 0) then 'Next step. ' else 'Warning. '} </strong> {if (number(instance('stats')/energy-supply) = 0) then 'Homes need energy: build a ' else concat('Energy shortage: ', instance('stats')/energy-supply, ' of ', instance('stats')/energy-demand, ' units supplied. Build another ')}{lower-case(string((instance('catalog')/building[@purchasable = 'true'][xs:integer(@energy-supply) gt 0][xs:integer(@cost) = xs:integer(instance('stats')/energy-source-cost)]/@label)[1]))} (€{instance('stats')/energy-source-cost}).{if (number(instance('city')/treasury) lt number(instance('stats')/energy-source-cost)) then concat(' You cannot afford it yet: the treasury holds €', format-number(number(instance('city')/treasury), '#,##0'), '.') else ''}</li>
+            <li class="warning-water {if (number(instance('stats')/water-coverage) lt 1 and number(instance('stats')/dead-end) = 0) then '' else 'is-hidden'} {if (number(instance('city')/population) = 0) then 'sev-hint' else 'sev-warning'}"><strong class="sev">{if (number(instance('city')/population) = 0) then 'Next step. ' else 'Warning. '} </strong> {if (number(instance('stats')/water-supply) = 0) then 'Homes need water: build a ' else concat('Water shortage: ', instance('stats')/water-supply, ' of ', instance('stats')/water-demand, ' units supplied. Build another ')}{lower-case(string((instance('catalog')/building[@purchasable = 'true'][xs:integer(@water-supply) gt 0][xs:integer(@cost) = xs:integer(instance('stats')/water-source-cost)]/@label)[1]))} (€{instance('stats')/water-source-cost}).{if (number(instance('city')/treasury) lt number(instance('stats')/water-source-cost)) then concat(' You cannot afford it yet: the treasury holds €', format-number(number(instance('city')/treasury), '#,##0'), '.') else ''}</li>
+            <li class="warning-jobs sev-warning {if (number(instance('stats')/unemployment) gt 0) then '' else 'is-hidden'}"><strong class="sev">Warning. </strong> Not enough jobs: {instance('stats')/unemployment} of {instance('stats')/workforce} workers have no job. Build {string-join(for $b in instance('catalog')/building[@purchasable = 'true'][xs:integer(@jobs) gt 0] return concat($b/@label, ' (€', $b/@cost, ')'), ' or ')}.</li>
+            <li class="warning-overcrowding sev-warning {if (number(instance('stats')/overcrowding) gt 0) then '' else 'is-hidden'}"><strong class="sev">Warning. </strong> Overcrowded: {instance('stats')/overcrowding} more {if (number(instance('stats')/overcrowding) = 1) then 'resident' else 'residents'} than usable homes. Build a {lower-case(string((instance('catalog')/building[@purchasable = 'true'][xs:integer(@housing) gt 0][xs:integer(@cost) = xs:integer(instance('stats')/home-cost)]/@label)[1]))} (€{instance('stats')/home-cost}); until then they move out, at most {instance('catalog')/simulation/@migration-limit} a day.</li>
+            <li class="warning-none {if (number(instance('stats')/issues) = 0) then '' else 'is-hidden'}">No problems.</li>
+            </ul>
+        </section>
+
         <section class="map-panel" aria-labelledby="map-title">
             <h2 id="map-title" class="visually-hidden" tabindex="-1">Map</h2>
             <div class="map-frame" data-tool="{instance('ui')/tool}" style="--map-width: {instance('city')/map/@width}">
@@ -633,15 +769,6 @@
         <!-- derived statistics, all from instance('stats'); recalculated, never announced -->
         <section class="statistics" aria-labelledby="statistics-title">
             <h2 id="statistics-title">City statistics</h2>
-            <h3>Warnings</h3>
-            <ul class="warnings">
-                <li class="warning-road {if (number(instance('stats')/unconnected-buildings) gt 0) then '' else 'is-hidden'}">{instance('stats')/unconnected-buildings} {if (number(instance('stats')/unconnected-buildings) = 1) then 'building has no road next to it and does' else 'buildings have no road next to them and do'} not operate.</li>
-                <li class="warning-energy {if (number(instance('stats')/energy-coverage) lt 1) then '' else 'is-hidden'}">Energy shortage: {instance('stats')/energy-supply} of {instance('stats')/energy-demand} units supplied.</li>
-                <li class="warning-water {if (number(instance('stats')/water-coverage) lt 1) then '' else 'is-hidden'}">Water shortage: {instance('stats')/water-supply} of {instance('stats')/water-demand} units supplied.</li>
-                <li class="warning-jobs {if (number(instance('stats')/unemployment) gt 0) then '' else 'is-hidden'}">Not enough jobs: {instance('stats')/unemployment} of {instance('stats')/workforce} workers have no job.</li>
-                <li class="warning-overcrowding {if (number(instance('stats')/overcrowding) gt 0) then '' else 'is-hidden'}">Overcrowded: {instance('stats')/overcrowding} more {if (number(instance('stats')/overcrowding) = 1) then 'resident' else 'residents'} than usable homes.</li>
-                <li class="warning-none {if (number(instance('stats')/unconnected-buildings) = 0 and number(instance('stats')/energy-coverage) ge 1 and number(instance('stats')/water-coverage) ge 1 and number(instance('stats')/overcrowding) = 0 and number(instance('stats')/unemployment) = 0) then '' else 'is-hidden'}">No problems.</li>
-            </ul>
             <h3>Happiness</h3>
             <dl class="stat-list">
                 <div><dt>Happiness</dt><dd class="stat-happiness-detail">{instance('stats')/happiness} / 100</dd></div>

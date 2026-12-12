@@ -419,7 +419,7 @@ describe('Tiny City - Phase 3: neighbourhoods and happiness', () => {
     tool('inspect').click();
     tile(x, y).click();
   };
-  const warning = (name: string) => cy.get(`.statistics .warning-${name}`);
+  const warning = (name: string) => cy.get(`.guidance .warning-${name}`);
   const shown = (name: string) => warning(name).should('be.visible');
   const hidden = (name: string) => warning(name).should('not.be.visible');
 
@@ -456,9 +456,13 @@ describe('Tiny City - Phase 3: neighbourhoods and happiness', () => {
       'have.text',
       'Built a house at column 6, row 6 for €500. It needs a road next to it before it can operate.',
     );
-    shown('road').and('have.text', '1 building has no road next to it and does not operate.');
-    shown('energy').and('have.text', 'Energy shortage: 0 of 2 units supplied.');
-    shown('water').and('have.text', 'Water shortage: 0 of 3 units supplied.');
+    // Phase 5.5: each message says what to do; before anybody lives here the supply notes are next steps
+    shown('road').and(
+      'have.text',
+      'Warning. 1 building has no road next to it and does not operate. Build a road (€50) next to it; roads connect to roads.',
+    );
+    shown('energy').and('have.text', 'Next step. Homes need energy: build a solar farm (€1200).');
+    shown('water').and('have.text', 'Next step. Homes need water: build a water tower (€900).');
     hidden('none');
 
     build('road', 5, 6);
@@ -597,7 +601,10 @@ describe('Tiny City - Phase 4: time and economy', () => {
     cy.get('.stat-population').should('have.text', '10');
     cy.get('.warning-jobs')
       .should('be.visible')
-      .and('have.text', 'Not enough jobs: 6 of 6 workers have no job.');
+      .and(
+        'have.text',
+        'Warning. Not enough jobs: 6 of 6 workers have no job. Build Shop (€800) or Factory (€1500).',
+      );
     nextDay(2);
     cy.get('.report-migration').should('have.text', '−3');
     cy.get('#history .history-row').should('have.length', 2);
@@ -922,5 +929,218 @@ describe('Tiny City - Phase 5: visual design, accessibility, responsive layout',
     cy.get('.report-day').should('have.text', '1');
     cy.injectAxe();
     run();
+  });
+});
+
+describe('Tiny City - Phase 5.5: contextual guidance', () => {
+  const tool = (name: string) => cy.get(`.tiny-city button.tool[data-tool="${name}"]`);
+  const tile = (x: number, y: number) => cy.get('#map button.tile').eq((y - 1) * 12 + (x - 1));
+  const build = (type: string, x: number, y: number) => {
+    tool(type).click();
+    tile(x, y).click();
+  };
+  const nextDay = (expectedDay: number) => {
+    cy.get('.next-day button').click();
+    cy.get('.stat-day').should('have.text', String(expectedDay + 1));
+  };
+  const item = (name: string) => cy.get(`.guidance .warning-${name}`);
+  /** the visible guidance messages, by their class name */
+  const visible = () =>
+    cy.get('.guidance li').then($li =>
+      $li
+        .toArray()
+        .filter(li => li.offsetParent !== null)
+        .map(li => li.className.split(' ')[0].replace('warning-', '')),
+    );
+
+  let consoleErrors: string[];
+
+  beforeEach(() => {
+    consoleErrors = [];
+    cy.viewport(1280, 900);
+    cy.visit('tiny-city/index.html', {
+      onBeforeLoad(win) {
+        const original = win.console.error.bind(win.console);
+        win.console.error = (...args: unknown[]) => {
+          consoleErrors.push(args.map(String).join(' '));
+          original(...args);
+        };
+      },
+    });
+    cy.get('#map button.tile').should('have.length', 144);
+    tile(12, 12).should('have.attr', 'aria-label', 'Grass, column 12, row 12');
+  });
+
+  afterEach(() => {
+    cy.then(() => expect(consoleErrors, 'console errors').to.deep.equal([]));
+  });
+
+  it('is quiet in an empty city', () => {
+    visible().should('deep.equal', ['none']);
+    item('none').should('have.text', 'No problems.');
+    cy.get('.guidance .sev-danger:visible').should('have.length', 0);
+    cy.get('.guidance [role="alert"]').should('not.be.visible');
+  });
+
+  it('gives next steps, not alarms, during normal initial construction', () => {
+    build('road', 5, 6);
+    build('house', 6, 6);
+    visible().should('deep.equal', ['energy', 'water']);
+    item('energy').should('have.class', 'sev-hint').and('contain.text', 'Next step.');
+    cy.get('.guidance .sev-danger:visible').should('have.length', 0);
+    build('solar', 1, 12);
+    build('water', 2, 12);
+    // everything is in place: the guidance goes away without a click
+    visible().should('deep.equal', ['none']);
+  });
+
+  it('says when an essential building cannot be afforded yet', () => {
+    // 11 houses and their roads cost €6,050; €3,950 are left, a solar farm costs €1,200: affordable.
+    // A factory, a park and a shop first, then the city is too poor for the plants.
+    build('road', 1, 6);
+    build('house', 1, 5);
+    build('factory', 8, 8);
+    build('factory', 8, 10);
+    build('factory', 10, 8);
+    build('factory', 10, 10);
+    build('factory', 12, 8);
+    cy.get('.stat-treasury').should('have.text', '€1,950');
+    // €1,950: a solar farm (€1,200) is affordable, a water tower (€900) after it is not
+    build('solar', 1, 12);
+    item('water').should('contain.text', 'Homes need water: build a water tower (€900).');
+    cy.get('.stat-treasury').should('have.text', '€750');
+    item('water').should('contain.text', 'You cannot afford it yet: the treasury holds €750.');
+  });
+
+  it('confirms a dead end only when nothing can start the city, and Reset is the way out', () => {
+    // 12 roads and 16 houses: €8,600; no plants, so nobody can move in, and the plants cost €2,100
+    for (let x = 1; x <= 12; x++) build('road', x, 6);
+    for (let x = 1; x <= 12; x++) build('house', x, 5);
+    for (let x = 1; x <= 4; x++) build('house', x, 7);
+    cy.get('.stat-treasury').should('have.text', '€1,400');
+    item('dead-end').should('be.visible').find('[role="alert"]').should('be.visible');
+    item('dead-end')
+      .and('contain.text', 'Dead end.')
+      .and('contain.text', 'below the €2,100')
+      .and('contain.text', 'Solar farm (€1200), Water tower (€900)')
+      .and('contain.text', 'Reset the city');
+    // the next steps are hidden: they would suggest a way out that does not exist
+    visible().should('deep.equal', ['dead-end']);
+    // time still passes and nothing changes the verdict
+    nextDay(1);
+    item('dead-end').should('be.visible');
+    cy.get('.stat-population').should('have.text', '0');
+    // Reset leaves the dead end
+    cy.get('.reset button').click();
+    cy.get('.confirm-reset button').click();
+    visible().should('deep.equal', ['none']);
+    cy.get('.stat-treasury').should('have.text', '€10,000');
+  });
+
+  it('warns before the dead end while the start-up money is still there', () => {
+    // 14 houses without plants: upkeep drains the money the plants need
+    for (let x = 1; x <= 12; x++) build('road', x, 6);
+    for (let x = 1; x <= 12; x++) build('house', x, 5);
+    build('house', 1, 7);
+    build('house', 2, 7);
+    // €1,400 + ... : 14 houses (€7,000) + 12 roads (€600) leave €2,400; the plants need €2,100
+    cy.get('.stat-treasury').should('have.text', '€2,400');
+    item('start-risk')
+      .should('be.visible')
+      .and('contain.text', 'Danger.')
+      .and('contain.text', 'Solar farm (€1200), Water tower (€900)');
+    item('dead-end').should('not.be.visible');
+    // fix it in time: the warning disappears
+    build('solar', 12, 1);
+    build('water', 11, 1);
+    item('start-risk').should('not.be.visible');
+    cy.get('.guidance .sev-danger:visible').should('have.length', 0);
+  });
+
+  it('treats a negative treasury as recoverable when the city is earning, and clears the notes as it recovers', () => {
+    // the commercial route (11 houses, 2 shops) plus four spare road tiles: €50 left
+    build('solar', 12, 12);
+    build('water', 11, 12);
+    for (let x = 1; x <= 11; x++) build('road', x, 6);
+    for (let x = 1; x <= 11; x++) build('house', x, 5);
+    build('shop', 1, 7);
+    build('shop', 2, 7);
+    for (let x = 1; x <= 4; x++) build('road', x, 9);
+    cy.get('.stat-treasury').should('have.text', '€50');
+    visible().should('not.include', 'debt-growing');
+    nextDay(1);
+    cy.get('.stat-treasury').should('have.text', '−€54');
+    // still losing today, but the target population pays for the upkeep
+    item('debt-growing')
+      .should('be.visible')
+      .and('contain.text', 'The treasury is negative (−€54)')
+      .and('contain.text', 'It improves as residents move in');
+    item('dead-end').should('not.be.visible');
+    // building is paused, time and demolition are not
+    tool('park').click();
+    tile(8, 8).click();
+    cy.get('.feedback')
+      .invoke('text')
+      .should('match', /^Not enough money/);
+    nextDay(2);
+    nextDay(3);
+    // balance is positive from day 3 on: the debt is recovering, not growing
+    item('debt-recovering')
+      .should('be.visible')
+      .and('contain.text', 'but the balance is +€')
+      .and('contain.text', 'positive again in about');
+    item('debt-growing').should('not.be.visible');
+    nextDay(4);
+    nextDay(5);
+    cy.get('.stat-treasury').should('have.text', '€70');
+    visible().should('not.include', 'debt-recovering').and('not.include', 'debt-growing');
+    visible().should('not.include', 'dead-end').and('not.include', 'loss');
+  });
+
+  it('never raises a danger on the playable route (false-positive prevention)', () => {
+    build('solar', 12, 12);
+    build('water', 11, 12);
+    for (let x = 1; x <= 11; x++) build('road', x, 6);
+    for (let x = 1; x <= 11; x++) build('house', x, 5);
+    build('shop', 1, 7);
+    build('shop', 2, 7);
+    cy.get('.stat-treasury').should('have.text', '€250');
+    for (let d = 1; d <= 14; d++) {
+      cy.get('.guidance .sev-danger:visible').should('have.length', 0);
+      nextDay(d);
+    }
+    cy.get('.guidance .sev-danger:visible').should('have.length', 0);
+    cy.get('.goal-reached').should('be.visible');
+  });
+
+  it('keeps the guidance panel next to the map on every layout and passes axe in its states', () => {
+    const order = (sel: string) => cy.get(sel).then($e => $e[0].getBoundingClientRect().top);
+    // the panel sits above the map, below the tools, whatever the width
+    [1280, 820, 390].forEach(w => {
+      cy.viewport(w, 900);
+      cy.get('.guidance').then($g => {
+        const g = $g[0].getBoundingClientRect();
+        cy.get('.map-panel').then($m => {
+          expect(g.bottom, `guidance above the map at ${w}`).to.be.at.most(
+            $m[0].getBoundingClientRect().top + 1,
+          );
+        });
+        expect(g.left).to.be.at.least(-0.5);
+        expect(g.right).to.be.at.most(w + 0.5);
+      });
+    });
+    cy.viewport(1280, 900);
+    const run = () =>
+      cy.checkA11y('.tiny-city', { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa'] } });
+    cy.injectAxe();
+    run();
+    // dead end
+    for (let x = 1; x <= 12; x++) build('road', x, 6);
+    for (let x = 1; x <= 12; x++) build('house', x, 5);
+    for (let x = 1; x <= 4; x++) build('house', x, 7);
+    item('dead-end').should('be.visible');
+    cy.injectAxe();
+    run();
+    void order;
   });
 });

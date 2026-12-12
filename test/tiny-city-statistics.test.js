@@ -29,7 +29,7 @@ describe('Tiny City statistics', () => {
   it('only calculates nodes of the stats instance', async () => {
     const el = await city();
     const refs = Array.from(el.querySelectorAll('fx-bind')).map(b => b.getAttribute('ref'));
-    expect(refs).to.have.length(29);
+    expect(refs).to.have.length(42);
     refs.forEach(ref => expect(ref, ref).to.match(/^instance\('stats'\)\//));
   });
 
@@ -65,6 +65,20 @@ describe('Tiny City statistics', () => {
       'projected-migration': '0',
       unemployment: '0',
       'objective-met': '0',
+      // Phase 5.5: contextual guidance
+      'home-cost': '500',
+      'road-cost': '50',
+      'energy-source-cost': '1200',
+      'water-source-cost': '900',
+      'essential-cost': '500',
+      'essential-needs': 'House (€500)',
+      'target-balance': '0',
+      runway: '-1',
+      'dead-end': '0',
+      'start-risk': '0',
+      'debt-state': '0',
+      'loss-risk': '0',
+      issues: '0',
     });
   });
 

@@ -48,4 +48,18 @@
   <projected-migration>0</projected-migration>
   <unemployment>0</unemployment>
   <objective-met>0</objective-met>
+  <!-- contextual guidance (Phase 5.5): what it costs to get started, and how the money is doing -->
+  <home-cost>0</home-cost>
+  <road-cost>0</road-cost>
+  <energy-source-cost>0</energy-source-cost>
+  <water-source-cost>0</water-source-cost>
+  <essential-cost>0</essential-cost>
+  <essential-needs> </essential-needs>
+  <target-balance>0</target-balance>
+  <runway>-1</runway>
+  <dead-end>0</dead-end>
+  <start-risk>0</start-risk>
+  <debt-state>0</debt-state>
+  <loss-risk>0</loss-risk>
+  <issues>0</issues>
 </statistics>

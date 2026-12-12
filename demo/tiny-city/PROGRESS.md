@@ -2,7 +2,8 @@
 
 | Phase | Status |
 |---|---|
-| 5 — visual polish and release candidate | **complete, awaiting maintainer review** |
+| 5.5 — contextual guidance | **complete, awaiting maintainer review** (uncommitted) |
+| 5 — visual polish and release candidate | approved (provisionally), committed |
 | 4.5 — playability and balancing | approved; the three catalogue changes are applied and re-verified |
 | 4 — time and economy | approved |
 | 3 — neighbourhoods and happiness | approved |
@@ -18,8 +19,70 @@ Open items carried forward:
 
 - The questions at the end of Phase 4.
 - Undo stays disabled until instance-level undo exclusion is resolved (FORE-ISSUES #6).
-- Contextual warnings (missing infrastructure, financial danger, unrecoverable situations) are planned after Phase 5 (Phase 4.5 decision 5).
 - Fore defects are tracked in [FORE-ISSUES.md](FORE-ISSUES.md), with file-ready texts in [issues/](issues/README.md). Enhancement ideas (structured reactive values, binding-level profiling) are recorded there too.
+
+## Phase 5.5 — contextual guidance
+
+**Status:** complete, awaiting maintainer review. Nothing is committed. The simulation, the catalogue rules and Fore core are unchanged.
+
+### What was built
+
+A *Guidance* panel between the tools and the map replaces the old "Warnings" block of the statistics panel. It is entirely derived: 13 new nodes in the `stats` instance, 13 new `fx-bind` calculates (bind count 29 → 42) and template expressions in the panel. No application JavaScript, no new mechanics, one new catalogue element (`<guidance runway-days="5"/>`).
+
+| Message | Shown when | Says |
+|---|---|---|
+| **Next step** (energy, water) | homes exist, nobody lives here yet, supply missing | what to build, with the cheapest catalogue price, and "You cannot afford it yet: the treasury holds €X" when it is below that price |
+| **Warning** (road, energy, water, jobs, overcrowding) | a resident-facing problem exists | the problem and the corrective action, with labels and costs from the catalogue |
+| **Danger – start-up money running out** (`start-risk`) | nobody lives here, essentials are still missing, and the daily loss would eat the start-up money within `runway-days` | the upkeep, what is still needed, how many days the money lasts |
+| **Warning – negative treasury, recovering** (`debt-recovering`) | treasury < 0 and balance ≥ 0 | when it turns positive again; that building is paused, Next day and demolition are not |
+| **Danger – negative treasury, still losing** (`debt-growing`) | treasury < 0 and balance < 0 | the target-population balance: "improves as residents move in" or "demolish what you do not need" |
+| **Danger – lasting loss** (`loss-risk`) | treasury ≥ 0, a city exists, loses money even at its *target population*, runway ≤ `runway-days` | add homes and jobs, or demolish to cut upkeep |
+| **Dead end** (`dead-end`, `role="alert"`) | nobody lives here **and** the treasury is below the cheapest possible start | "No move can fix this. Reset the city." |
+| *No problems.* | nothing above is active | – |
+
+The severity is the first word of each message ("Next step.", "Warning.", "Danger.", "Dead end."), so it never depends on colour alone.
+
+### How a dead end is established (and why it has no false positives)
+
+`essential-cost` is a **lower bound** of what it takes to get the first residents: the cheapest home when there is none; otherwise the cheapest road when no housing is road-connected, the cheapest energy source when energy is demanded but nothing supplies it, and the same for water, each priced from the catalogue. `dead-end` is `population = 0 ∧ essential-cost > 0 ∧ treasury < essential-cost`.
+
+This is a proof, not a heuristic: with no residents nothing earns income (income is residents × rate + employees × rate), demolition refunds nothing, and every day only costs upkeep, so the treasury can only fall; and no set of purchases below the lower bound can make a house operate, so population can never become positive. Because the bound is a minimum over the catalogue, the message never fires while a start is still possible. Where this cannot be established (a negative treasury *with* residents, an unaffordable building elsewhere, a loss that new residents would pay for) the guidance says **financial danger**, never "dead end". A city that is merely losing money is told how long its money lasts and what to change.
+
+`target-balance` evaluates the catalogue's own economy at the target population, so a loss that residents on their way will pay for (the typical first days) is not reported as `loss-risk`; and `runway` reserves the start-up money while nobody lives here.
+
+### Verification
+
+| Check | Result |
+|---|---|
+| `test/tiny-city-guidance.test.js` (new) | 10 tests: empty city quiet; prices read from the catalogue; essential cost and needs text by step; dead end (boundary at 2099/2100, with residents, negative treasury, no money for a home); start risk and its removal; recoverable vs growing debt and recovery; temporary vs lasting loss; issue counter; read-only recalculation and Next day in a dead end |
+| `npx vitest run test/tiny-city` | 71 passed, 4 expected fail (the pre-existing documented ones) |
+| `tiny-city.cy.ts` | 48 passing (8 new Phase 5.5 tests: quiet empty city, next steps not alarms, "cannot afford it yet", dead end + Reset, start risk, recoverable debt over 5 days, no danger on the 14-day winning route, layout at 1280/820/390 and axe in the quiet and dead-end states) |
+| Replay `--env balance=true` (16 routes, day by day vs simulator) | 1 passing, 8 min: the guidance did not change the simulation |
+| Console | no errors in any test (asserted) |
+
+During the work an axe finding showed `role="alert"` on an `<li>` is invalid in a list; it now sits on a `<span>` inside the item (PATTERNS.md §7 updated).
+
+### Performance
+
+Measured in Chromium through Playwright (wall time of a click until the feedback or day changes, which includes the whole Fore cycle):
+
+| Action | Phase 5 | Phase 5.5 |
+|---|---|---|
+| Park placement, sixth in a row | ≈385 ms | 381–402 ms |
+| Next day on the winning route | ≈385 ms | 379–404 ms |
+
+The cost of the guidance is within measurement noise (≤ 15 ms). Fore skips bindings whose inputs did not change, and the guidance reads only already-derived statistics plus the two scalars `treasury` and `population`.
+
+### Screenshots
+
+`review/phase-5.5/`: `01-next-steps-desktop`, `02-dead-end-desktop`, `03-start-risk-guidance`, `04-debt-growing-desktop`, `05-debt-recovering-guidance`, `06-mobile-390`.
+
+### Decisions for review
+
+1. `runway-days` is 5, matching the objective's 5-day streak. It is one catalogue attribute.
+2. The messages recommend a *building label and price* taken from the catalogue. If a catalogue has no building for a need, the text degrades to an empty label rather than failing (the bind falls back to 0).
+3. While nobody lives in the city, missing energy and water are **Next steps** (calm), not warnings; in a dead end they are hidden, because they would offer a way out that does not exist.
+4. `warning-none` is replaced by `issues = 0`; the stat counts every active message, so the Phase 3/4 helper class names stay valid (`.guidance .warning-*` instead of `.statistics .warning-*`).
 
 ## Phase 5 — visual polish and release candidate
 

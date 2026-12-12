@@ -13,6 +13,8 @@
     a house's local amenity is clamped to amenity-min..amenity-max, tile pollution to 0..pollution-max.
   <simulation>: daily rules of Next Day. The population moves toward
     floor(effective housing x happiness / 100) by at most migration-limit residents per day.
+  <guidance runway-days>: financial danger is reported when the treasury would last at most this many days
+    at the current daily loss (TINY-CITY.md, Contextual guidance).
   <objective>: the goal. Met after a day when population >= population, happiness >= happiness and
     the projected daily balance >= balance, on `days` consecutive days.
 -->
@@ -22,6 +24,7 @@
              amenity-min="-40" amenity-max="20" pollution-max="100"/>
   <simulation migration-limit="10"/>
   <objective population="100" happiness="80" balance="0" days="5"/>
+  <guidance runway-days="5"/>
   <building type="grass" sprite="grass" label="Grass" purchasable="false"
             description="Empty land, ready to build on."
             cost="0" maintenance="0" housing="0" jobs="0"

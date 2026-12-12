@@ -1,6 +1,6 @@
 # Tiny City — product and architecture specification
 
-Status: v0.1 in progress. Phases 0–4.5 approved; Phase 5 (visual polish) awaiting review. Decisions taken during implementation are recorded under [Accepted decisions](#accepted-decisions) and folded into the sections below.
+Status: v0.1 in progress. Phases 0–5 approved; Phase 5.5 (contextual guidance) awaiting review. Decisions taken during implementation are recorded under [Accepted decisions](#accepted-decisions) and folded into the sections below.
 
 ## Purpose
 Build a charming, playable city-building game that demonstrates Fore as a general-purpose data-driven application framework. The city is the model, not a second state store hidden behind the UI. Target zero application-specific JavaScript; Fore itself and its normal dependencies are permitted. Any exception requires documentation and approval.
@@ -96,6 +96,16 @@ Negative treasury is allowed through maintenance but prevents further paid const
 
 ## Visual direction
 A miniature illustrated town, top-down with subtle depth. Muted greens, cream, terracotta and slate. Consistent square SVG tile assets, shared scale and light direction. Roads can initially use a generic paved tile; connected variants are optional. Use CSS Grid, with actual repeat wrappers accounted for. Avoid canvas and WebGL initially. Do not make external asset requests at runtime. Use original or appropriately licensed assets; record provenance. Placeholder graphics are acceptable for early phases.
+
+## Contextual guidance
+
+A Guidance panel lists, in plain language, what is wrong and what to do about it. It is derived from the model (`stats`) only: it never changes the city and disappears by itself when the problem is resolved. Numbers come from the catalogue (`<guidance runway-days>`, building costs, economy rates).
+
+- Before anybody lives in the city missing energy and water are calm **next steps**; an empty city shows "No problems."
+- Missing road access, energy or water supply, jobs and overcrowding are **warnings** with the corrective action and the cheapest price.
+- A negative treasury is **recoverable** (balance ≥ 0, shown with the days to recovery) or **growing** (still losing). Building is paused while negative; Next day and demolition are not.
+- **Financial danger** appears when the money lasts only `runway-days` more days at the current loss, either while the start-up money is being eaten by upkeep, or when the city would lose money even at its target population.
+- A **dead end** is only declared when it is provable: nobody lives here and the treasury is below the cheapest possible start (a lower bound), so no legal move can change anything. Reset is the way out. Everything else is communicated as danger, never as a dead end.
 
 ## Later features
 Pollution, happiness, road access and utility overlays; daily history chart; undo/redo; XML export/import with validation; scenarios; editable catalogue in a separate sandbox mode; optional timer; Fore DevTools integration; larger map benchmarks. Editing rules must not retroactively alter paid construction costs. Imported data must not be interpreted as executable markup or expressions.

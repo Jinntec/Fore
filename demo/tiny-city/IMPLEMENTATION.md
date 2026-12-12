@@ -61,12 +61,15 @@ Acceptance: the findings and recommendations in PROGRESS.md are backed by reprod
 
 Outcome (approved): objective happiness 80, factory cost 1500 and shop jobs 20 are applied to `data/catalog.xml`; the specification, the affected tests and the reference routes are updated and re-verified. The simulator and the opt-in replay suite stay. Raw results are not tracked. No mechanics are added against soft locks; instead *declarative contextual warnings* (missing infrastructure, financial danger, reliably detectable unrecoverable situations) are planned as derived statistics after Phase 5.
 
-## Phase 5 — visual polish and release candidate (done, awaiting review)
+## Phase 5 — visual polish and release candidate (done, approved provisionally)
 Replace placeholders with coherent original/licensed SVG assets. Polish responsive layout, focus, selected states, feedback, accessible names and contrast. Test narrow and wide layouts. Add concise help and a visible source/inspect entry point. Integrate with demo navigation/build using verified conventions.
 
 Acceptance: playable v0.1 as defined in specification; no broken assets, external runtime asset dependencies, console errors or inaccessible essential controls. Run relevant unit/browser tests and authoring checks; record exact commands and results. Do not claim zero application JS unless verified.
 
 Outcome: original sprite file drawn through `<use>` and named by the catalogue; connected road tiles; responsive layout from 320 px; skip links, focus rings, contrast, axe clean; a `<dialog>` for reset; help, source link and a `doc/demos.html` entry. Reference: PROGRESS.md, Phase 5. Contextual warnings (Phase 4.5 decision 5) are not part of Phase 5.
+
+## Phase 5.5 — contextual guidance (done, awaiting review)
+Declarative, actionable guidance (Phase 4.5 decision 5): missing infrastructure, road access, financial danger, recoverable debt and provable dead ends, all derived from `stats` with catalogue numbers. No JavaScript, no core changes, no new mechanics. Reference: PROGRESS.md, Phase 5.5; TINY-CITY.md, Contextual guidance.
 
 ## Phase 6 — undo and persistence
 Planning clarification (Phase 5 review): **persistence is separate from undo and is not blocked by FORE-ISSUES #6.** Which instance takes part in which:

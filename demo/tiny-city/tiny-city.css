@@ -213,16 +213,17 @@ body {
   display: grid;
   grid-template-columns: 13rem minmax(0, 1fr) 17rem;
   grid-template-areas:
+    'tools guidance inspector'
     'tools map inspector'
-    'goal map inspector'
-    'goal report statistics'
-    '. report statistics';
+    'goal map statistics'
+    'goal report statistics';
   gap: 1rem;
   align-items: start;
 }
 .palette-panel { grid-area: tools; }
 .map-panel { grid-area: map; }
 .inspector { grid-area: inspector; }
+.guidance { grid-area: guidance; }
 .goal { grid-area: goal; }
 .day-report { grid-area: report; }
 .statistics { grid-area: statistics; }
@@ -233,6 +234,7 @@ body {
     grid-template-columns: minmax(0, 1fr) 17rem;
     grid-template-areas:
       'tools tools'
+      'guidance guidance'
       'map inspector'
       'map goal'
       'report statistics';
@@ -260,6 +262,7 @@ body {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
       'tools'
+      'guidance'
       'map'
       'inspector'
       'goal'
@@ -282,6 +285,7 @@ body {
 }
 
 .palette-panel,
+.guidance,
 .map-panel,
 .inspector,
 .goal,
@@ -589,19 +593,46 @@ body {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-.warnings {
-  margin: 0;
-  padding-left: 1.3rem;
+/* ---- guidance --------------------------------------------------------------------------------- */
+.guidance h2 {
+  margin-bottom: 0.35rem;
 }
-.warnings li:not(.warning-none) {
+.warnings {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.warnings li {
+  padding: 0.4rem 0.7rem;
+  border-left: 5px solid var(--tc-border);
+  border-radius: 0.35rem;
+  background: var(--tc-surface-2);
+  font-size: 0.92rem;
+}
+/* the severity is the first word of every message; colour and the border only reinforce it */
+.warnings .sev {
+  margin-right: 0.15rem;
+}
+.warnings .sev-hint {
+  border-left-color: var(--tc-focus);
+}
+.warnings .sev-warning {
+  border-left-color: var(--tc-accent);
   color: var(--tc-accent-strong);
+}
+.warnings .sev-danger {
+  border-left-color: var(--tc-accent-strong);
+  background: #fbe9e3;
+  color: #6e2a14;
   font-weight: 600;
 }
-.warnings li:not(.warning-none)::marker {
-  content: '\26A0\FE0E  ';
-}
 .warnings .warning-none {
+  border-left-color: var(--tc-good);
   color: var(--tc-good);
+  background: transparent;
+  padding-left: 0.7rem;
 }
 
 /* ---- goal and day report ------------------------------------------------------------------------ */
