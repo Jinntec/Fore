@@ -53,31 +53,32 @@
             written by a recalculation.
         -->
 
+        <!-- Skip missing, invalid and zero contributions before scanning tiles for each building type. -->
         <!-- installed: every placed building, connected or not -->
         <fx-bind ref="instance('stats')/installed-housing" calculate="
-            sum(for $b in instance('catalog')/building
-                return count(instance('city')/map/tile[@type = $b/@type])
-                     * xs:integer(($b/@housing[. castable as xs:integer], 0)[1]))"></fx-bind>
+            sum(for $b in instance('catalog')/building[@housing[. castable as xs:integer][xs:integer(.) != 0]]
+                return let $kind := $b/@type
+                       return count(instance('city')/map/tile[@type = $kind]) * xs:integer($b/@housing))"></fx-bind>
         <fx-bind ref="instance('stats')/installed-jobs" calculate="
-            sum(for $b in instance('catalog')/building
-                return count(instance('city')/map/tile[@type = $b/@type])
-                     * xs:integer(($b/@jobs[. castable as xs:integer], 0)[1]))"></fx-bind>
+            sum(for $b in instance('catalog')/building[@jobs[. castable as xs:integer][xs:integer(.) != 0]]
+                return let $kind := $b/@type
+                       return count(instance('city')/map/tile[@type = $kind]) * xs:integer($b/@jobs))"></fx-bind>
         <fx-bind ref="instance('stats')/energy-demand" calculate="
-            sum(for $b in instance('catalog')/building
-                return count(instance('city')/map/tile[@type = $b/@type])
-                     * xs:integer(($b/@energy-demand[. castable as xs:integer], 0)[1]))"></fx-bind>
+            sum(for $b in instance('catalog')/building[@energy-demand[. castable as xs:integer][xs:integer(.) != 0]]
+                return let $kind := $b/@type
+                       return count(instance('city')/map/tile[@type = $kind]) * xs:integer($b/@energy-demand))"></fx-bind>
         <fx-bind ref="instance('stats')/water-demand" calculate="
-            sum(for $b in instance('catalog')/building
-                return count(instance('city')/map/tile[@type = $b/@type])
-                     * xs:integer(($b/@water-demand[. castable as xs:integer], 0)[1]))"></fx-bind>
+            sum(for $b in instance('catalog')/building[@water-demand[. castable as xs:integer][xs:integer(.) != 0]]
+                return let $kind := $b/@type
+                       return count(instance('city')/map/tile[@type = $kind]) * xs:integer($b/@water-demand))"></fx-bind>
         <fx-bind ref="instance('stats')/energy-supply" calculate="
-            sum(for $b in instance('catalog')/building
-                return count(instance('city')/map/tile[@type = $b/@type])
-                     * xs:integer(($b/@energy-supply[. castable as xs:integer], 0)[1]))"></fx-bind>
+            sum(for $b in instance('catalog')/building[@energy-supply[. castable as xs:integer][xs:integer(.) != 0]]
+                return let $kind := $b/@type
+                       return count(instance('city')/map/tile[@type = $kind]) * xs:integer($b/@energy-supply))"></fx-bind>
         <fx-bind ref="instance('stats')/water-supply" calculate="
-            sum(for $b in instance('catalog')/building
-                return count(instance('city')/map/tile[@type = $b/@type])
-                     * xs:integer(($b/@water-supply[. castable as xs:integer], 0)[1]))"></fx-bind>
+            sum(for $b in instance('catalog')/building[@water-supply[. castable as xs:integer][xs:integer(.) != 0]]
+                return let $kind := $b/@type
+                       return count(instance('city')/map/tile[@type = $kind]) * xs:integer($b/@water-supply))"></fx-bind>
 
         <!--
           road access: the tiles orthogonally next to a tile of a connecting type (connects="true":
@@ -174,9 +175,9 @@
             + xs:decimal((instance('catalog')/economy/@income-per-employee[. castable as xs:decimal], 0)[1])
                 * number(../employment)"></fx-bind>
         <fx-bind ref="instance('stats')/expenses" calculate="
-            sum(for $b in instance('catalog')/building
-                return count(instance('city')/map/tile[@type = $b/@type])
-                     * xs:integer(($b/@maintenance[. castable as xs:integer], 0)[1]))"></fx-bind>
+            sum(for $b in instance('catalog')/building[@maintenance[. castable as xs:integer][xs:integer(.) != 0]]
+                return let $kind := $b/@type
+                       return count(instance('city')/map/tile[@type = $kind]) * xs:integer($b/@maintenance))"></fx-bind>
         <fx-bind ref="instance('stats')/balance" calculate="
             number(../income) - number(../expenses)"></fx-bind>
 
