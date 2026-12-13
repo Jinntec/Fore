@@ -18,6 +18,9 @@ import { getPath } from '../xpath-path.js';
  * `fx-insert`
  * inserts nodes into data instances
  *
+ * @attr {"after"|"before"|"first"|"last"} [position=after] - `after`/`before` the node at `at` (default:
+ * the last node of `ref`); `first`/`last` put the new node before the first / after the last node of `ref`.
+ *
  * @customElement
  */
 export class FxInsert extends AbstractAction {
@@ -616,11 +619,17 @@ export class FxInsert extends AbstractAction {
         index = 1;
       }
     } else {
-      // like the model: an index out of range is the first or the last node
-      const at = this.hasAttribute('at')
-        ? evaluateXPathToNumber(this.getAttribute('at'), inscope, this)
-        : undefined;
-      index = clampedIndex(at, targetSequence.length);
+      // like the model: `first` and `last` are the ends of the target sequence and `at` does not
+      // apply to them, else an index out of range is the first or the last node
+      const atEnd = this.position === 'first' || this.position === 'last';
+      if (atEnd) {
+        index = this.position === 'first' ? 1 : targetSequence.length;
+      } else {
+        const at = this.hasAttribute('at')
+          ? evaluateXPathToNumber(this.getAttribute('at'), inscope, this)
+          : undefined;
+        index = clampedIndex(at, targetSequence.length);
+      }
       insertLocationNode = targetSequence[index - 1];
 
       if (insertLocationNode.nodeType === Node.ATTRIBUTE_NODE) {
@@ -630,7 +639,7 @@ export class FxInsert extends AbstractAction {
       const into = insertLocationNode.parentNode;
       if (this._refuseReadonly(into, 'inserted into')) return [];
 
-      const before = this.position === 'before';
+      const before = this.position === 'before' || this.position === 'first';
       into.insertBefore(originSequenceClone, before ? insertLocationNode : insertLocationNode.nextSibling);
       if (!before) index += 1;
     }

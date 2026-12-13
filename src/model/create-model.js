@@ -410,7 +410,11 @@ class HeadlessModel extends withModelState(Object) {
       );
     }
     const nodes = evaluateXPathToNodes(ref, root, scope);
-    const reference = nodes[clampedIndex(atNumber, nodes.length) - 1] ?? null;
+    // `first` and `last` are the ends of what `ref` selects, `at` does not apply to them
+    let index = clampedIndex(atNumber, nodes.length);
+    if (position === 'first') index = 1;
+    else if (position === 'last') index = nodes.length;
+    const reference = nodes[index - 1] ?? null;
     return this._insertIntoXml(
       { ...spec, position, keepValues },
       { scope, root, nodes, reference },
@@ -517,7 +521,10 @@ class HeadlessModel extends withModelState(Object) {
     const copy = parent.ownerDocument.importNode(source, true);
     if (origin === undefined && !keepValues) emptied(copy);
     if (!reference) parent.appendChild(copy);
-    else parent.insertBefore(copy, position === 'before' ? reference : reference.nextSibling);
+    else {
+      const before = position === 'before' || position === 'first';
+      parent.insertBefore(copy, before ? reference : reference.nextSibling);
+    }
     this.structureChanged([parent], [copy]);
     return true;
   }

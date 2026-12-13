@@ -55,6 +55,9 @@ export default class FxCall extends AbstractAction {
 
   /**
    * find action and execute it
+   *
+   * execute(), not perform(): the called action's own `if`, `while`, `iterate` and `delay` apply,
+   * and it runs the update cycle afterwards when no outer action is going to.
    */
   async _callAction() {
     /**
@@ -62,7 +65,7 @@ export default class FxCall extends AbstractAction {
      */
     const action = resolveId(this.action, this);
     if (action) {
-      await action.perform();
+      await action.execute();
     } else {
       Fore.dispatch(this, 'error', {
         origin: this,

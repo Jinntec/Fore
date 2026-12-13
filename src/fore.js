@@ -396,10 +396,9 @@ export class Fore {
   static async refreshChildren(startElement, force) {
     const children = startElement?.children ? Array.from(startElement.children) : [];
     for (const element of children) {
-      // Do not cross into nested fore roots
-      if (element.nodeName.toUpperCase() === 'FX-FORE') {
-        break;
-      }
+      // Do not cross into nested fore roots - but do go on with the siblings after them
+      // eslint-disable-next-line no-continue
+      if (element.nodeName.toUpperCase() === 'FX-FORE') continue;
       // the form, or this part of it, may have been removed while an earlier element was refreshing
       // eslint-disable-next-line no-continue
       if (!element.isConnected) continue;

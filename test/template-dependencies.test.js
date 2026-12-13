@@ -2,6 +2,7 @@
 import { html, fixtureSync, expect, oneEvent } from '@open-wc/testing';
 
 import '../index.js';
+import { usesOnlyOwnVariables } from '../src/xpath-local-variables.js';
 
 /**
  * Template expressions are only evaluated again when something they read has changed
@@ -191,5 +192,95 @@ describe('template expression dependencies', () => {
     // volatile: never goes through the tracked path, so it is never skipped either
     expect(fore.evaluations).to.equal(before);
     expect(fore.querySelector('#out').textContent).to.equal('one');
+  });
+
+  describe('expressions that bind their own variables', () => {
+    const markup = template => html`
+      <fx-fore>
+        <fx-model>
+          <fx-instance type="html"
+            ><data><a>one</a><b>x</b></data></fx-instance
+          >
+        </fx-model>
+        <fx-trigger id="other"
+          ><button>other</button><fx-setvalue ref="b" value="'y'"></fx-setvalue
+        ></fx-trigger>
+        <fx-trigger id="read"
+          ><button>read</button><fx-setvalue ref="a" value="'two'"></fx-setvalue
+        ></fx-trigger>
+        <p id="out" title="${template}"></p>
+      </fx-fore>
+    `;
+
+    [
+      ['let', '{let $v := a return string($v)}', 'one', 'two'],
+      ['chained let', '{let $v := a, $w := concat($v, $v) return $w}', 'oneone', 'twotwo'],
+      ['for', '{for $v in a return string($v)}', 'one', 'two'],
+      ['quantified', '{some $v in a satisfies $v = "two"}', 'false', 'true'],
+      ['function reference', '{let $f := string#1 return $f(a)}', 'one', 'two'],
+    ].forEach(([name, template, first, second]) => {
+      it(`skips them until what they read changes (${name})`, async () => {
+        const fore = await setup(markup(template));
+        const out = fore.querySelector('#out');
+        expect(out.getAttribute('title')).to.equal(first);
+
+        await click(fore, '#other button');
+        expect(fore.evaluations).to.equal(0);
+
+        await click(fore, '#read button');
+        expect(fore.evaluations).to.equal(1);
+        expect(out.getAttribute('title')).to.equal(second);
+      });
+    });
+
+    it('also skips an fx-output value that binds its own variable', async () => {
+      const fore = await setup(html`
+        <fx-fore>
+          <fx-model>
+            <fx-instance type="html"
+              ><data><a>one</a><b>x</b></data></fx-instance
+            >
+          </fx-model>
+          <fx-trigger id="other"
+            ><button>other</button><fx-setvalue ref="b" value="'y'"></fx-setvalue
+          ></fx-trigger>
+          <fx-output value="let $v := a return string($v)"></fx-output>
+        </fx-fore>
+      `);
+      await click(fore, '#other button');
+      expect(fore.evaluations).to.equal(0);
+    });
+  });
+
+  describe('usesOnlyOwnVariables', () => {
+    [
+      'a/b',
+      'let $v := 1 return $v',
+      'let $v := 1, $w := $v return $w',
+      'for $x at $i in (1, 2) return $x + $i',
+      'every $x in (1), $y in ($x) satisfies $y = $x',
+      'function($p) { $p }(1)',
+      "let $f := concat#2 return 'a' => $f('b')",
+      "'costs $price'",
+    ].forEach(expr => {
+      it(`accepts ${expr}`, () => expect(usesOnlyOwnVariables(expr)).to.be.true);
+    });
+
+    [
+      '$default/a',
+      'let $v := $outside return $v',
+      'let $v := $v return $v',
+      '(for $x in (1) return $x) + $x',
+      '(let $x := 1 return $x, $x)',
+      'some $x in $x satisfies true()',
+      'function($p) { $p + $q }(1)',
+      'for $x in (1) return $y',
+      '1 => $f()',
+      'a[$p]',
+      'let $v := return',
+      "map{'a': $z}",
+    ].forEach(expr => {
+      it(`rejects ${expr}`, () => expect(usesOnlyOwnVariables(expr)).to.be.false);
+    });
   });
 });

@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, minimum-scale=1, initial-scale=1, user-scalable=yes" name="viewport"/>
+
+    <title>Neon Turf</title>
+
+    <link href="../resources/vars.css" rel="stylesheet">
+    <link href="../resources/fore.css" rel="stylesheet">
+    <link href="../resources/demo.css" rel="stylesheet">
+
+    <style>
+        .turf {
+            --cyan: #19f0ff;
+            --amber: #ff9a1f;
+            --bg: #05070d;
+            --line: #0f2a3a;
+            --reveal: 0.5; /* how strongly the picture shows through the turf */
+            display: block;
+            background: var(--bg);
+            color: #cfe9f3;
+            border-radius: 10px;
+            padding: 1rem 1.25rem 1.25rem;
+            box-shadow: 0 0 3rem rgba(25, 240, 255, 0.12), inset 0 0 0 1px #12303f;
+            font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+        }
+        .turf .panel {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            align-items: center;
+            margin-bottom: 0.75rem;
+        }
+        .turf .panel button {
+            font: inherit;
+            font-size: 0.95rem;
+            padding: 0.35rem 0.9rem;
+            cursor: pointer;
+            background: transparent;
+            color: var(--cyan);
+            border: 1px solid var(--cyan);
+            border-radius: 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            box-shadow: 0 0 8px rgba(25, 240, 255, 0.35);
+        }
+        .turf .panel button:hover {
+            background: rgba(25, 240, 255, 0.12);
+        }
+        .turf .clock {
+            margin-left: auto;
+            letter-spacing: 0.1em;
+        }
+
+        .turf .scores {
+            display: flex;
+            justify-content: space-between;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            font-size: 0.9rem;
+        }
+        .turf .scores .a { color: var(--cyan); text-shadow: 0 0 8px var(--cyan); }
+        .turf .scores .b { color: var(--amber); text-shadow: 0 0 8px var(--amber); }
+        .turf .scores b {
+            display: inline-block;
+            min-width: 4ch;
+        }
+        .turf .share {
+            display: block;
+            width: 100%;
+            height: 8px;
+            margin: 0.35rem 0 0.75rem;
+        }
+
+        .turf .arena {
+            display: block;
+            width: 100%;
+            height: auto;
+            border-radius: 4px;
+        }
+        .turf .land {
+            transition: d 0s;
+        }
+        /* screen only ever lightens: dark parts of the picture vanish, bright parts glow through the tint */
+        .turf .reveal {
+            opacity: var(--reveal);
+            mix-blend-mode: screen;
+            /* push the picture's grey background towards black, so only its bright parts add light */
+            filter: grayscale(1) contrast(2.2) brightness(0.75);
+        }
+        .turf .land.a { fill: var(--cyan); color: var(--cyan); fill-opacity: 0.22; }
+        .turf .land.b { fill: var(--amber); color: var(--amber); fill-opacity: 0.22; }
+
+        /* game over: the winner's turf flashes, then stays lit; the loser's fades */
+        .turf[data-winner='a'] .land.a,
+        .turf[data-winner='b'] .land.b,
+        .turf[data-winner='draw'] .land {
+            animation: win-flash 0.35s ease-in-out 8 alternate, win-glow 0.6s ease-out 2.8s forwards;
+        }
+        .turf[data-winner='a'] .land.b,
+        .turf[data-winner='b'] .land.a {
+            transition: fill-opacity 1s ease-out;
+            fill-opacity: 0.08;
+        }
+        .turf[data-winner='a'] .comet.b, .turf[data-winner='a'] .head.b,
+        .turf[data-winner='b'] .comet.a, .turf[data-winner='b'] .head.a {
+            transition: opacity 1s ease-out;
+            opacity: 0.3;
+        }
+        @keyframes win-flash {
+            from { fill-opacity: 0.22; filter: none; }
+            to { fill-opacity: 0.9; filter: drop-shadow(0 0 0.5px currentColor); }
+        }
+        @keyframes win-glow {
+            from { fill-opacity: 0.22; }
+            to { fill-opacity: 0.5; filter: drop-shadow(0 0 0.3px currentColor); }
+        }
+        /* the comet tail: the same trail drawn seven times, shorter strokes wider and brighter */
+        .turf .comet.a { stroke: var(--cyan); }
+        .turf .comet.b { stroke: var(--amber); }
+        .turf .tail {
+            fill: none;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        .turf .tail.t1 { stroke-width: 0.05; stroke-opacity: 0.18; }
+        .turf .tail.t2 { stroke-width: 0.09; stroke-opacity: 0.28; }
+        .turf .tail.t3 { stroke-width: 0.14; stroke-opacity: 0.4; }
+        .turf .tail.t4 { stroke-width: 0.2; stroke-opacity: 0.55; }
+        .turf .tail.t5 { stroke-width: 0.27; stroke-opacity: 0.72; }
+        .turf .tail.t6 { stroke-width: 0.34; stroke-opacity: 0.88; }
+        .turf .tail.t7 { stroke-width: 0.3; stroke-opacity: 0.9; stroke: #fff; }
+        .turf .head {
+            transition: transform 30ms linear;
+        }
+        .turf .head .core { fill: #fff; }
+
+        .turf .verdict {
+            min-height: 1.4rem;
+            margin: 0.6rem 0 0;
+            font-style: italic;
+            opacity: 0.85;
+        }
+        .turf[data-running='true'] .run-btn,
+        .turf[data-running='false'] .pause-btn {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+<fore-corner href="../doc/demos.html" title="Back to Demos"></fore-corner>
+<div class="wrapper">
+
+    <h1>Neon Turf</h1>
+    <p>Two comets race across a dark grid. Each paints a lane three cells wide, and every cell in it
+        becomes its turf, taken from the other player if needed. Neither of them is steered: each tick, both
+        pick a direction by chance, with a preference for going straight and for cells they don't own yet.
+        Under the grid a picture is hidden, and the turf slowly uncovers it. The player with more turf when
+        the clock runs out wins, and their turf lights up.</p>
+    <p>No JavaScript, and nothing drawn by hand. The grid is an XML instance with one <code>&lt;c&gt;</code>
+        per cell. One XPath expression scores the possible moves, and the picture is a single SVG whose
+        attributes are template expressions. Each player's turf is one <code>&lt;path&gt;</code>, joined
+        from a piece per row. A <code>calculate</code> bind keeps each piece up to date, and the
+        dependency graph only recalculates the few rows a move touches. The same turf, as a clip path,
+        cuts out the hidden picture. A comet is its last 20 positions drawn as seven strokes that get
+        wider and brighter towards the head.</p>
+
+    <fx-fore class="turf" data-running="{instance('state')/running}" data-winner="{instance('state')/winner}">
+        <fx-model>
+            <!-- the grid: rows of cells holding '0' (free), 'a' or 'b'; built when the page is ready -->
+            <fx-instance type="html">
+                <grid></grid>
+            </fx-instance>
+
+            <!--
+            A row with one free cell; it grows to full width before the grid is built from it.
+            @a and @b hold the row's share of each player's turf as SVG path data, @na and @nb count it.
+            -->
+            <fx-instance id="tpl" type="html">
+                <tpl>
+                    <r y="0" a="" b="" na="0" nb="0"><c x="0">0</c></r>
+                </tpl>
+            </fx-instance>
+
+            <!-- d is the heading: 0 right, 1 down, 2 left, 3 up -->
+            <fx-instance id="state" type="html">
+                <state>
+                    <w>48</w>
+                    <h>30</h>
+                    <ticks>500</ticks>
+                    <tick>0</tick>
+                    <running>false</running>
+                    <!-- set when the clock runs out: 'a', 'b' or 'draw' -->
+                    <winner></winner>
+                    <p id="a" name="Cyan"><x>6</x><y>15</y><d>0</d><trail></trail></p>
+                    <p id="b" name="Amber"><x>41</x><y>14</y><d>2</d><trail></trail></p>
+                </state>
+            </fx-instance>
+
+            <!--
+            Each row keeps its own piece of the picture and its own counts. The dependency graph
+            recalculates only the rows whose cells changed, a handful per tick, and the page joins
+            30 row strings instead of looking at 1440 cells. A score is the sum of 30 row counts.
+            -->
+            <fx-bind ref="r/@a" calculate="string-join(for $c in ../c[. = 'a'] return concat('M', $c/@x, ' ', ../@y, 'h1v1h-1z'), '')"></fx-bind>
+            <fx-bind ref="r/@b" calculate="string-join(for $c in ../c[. = 'b'] return concat('M', $c/@x, ' ', ../@y, 'h1v1h-1z'), '')"></fx-bind>
+            <fx-bind ref="r/@na" calculate="count(../c[. = 'a'])"></fx-bind>
+            <fx-bind ref="r/@nb" calculate="count(../c[. = 'b'])"></fx-bind>
+        </fx-model>
+
+        <!-- build the grid, then put the cycles on their marks -->
+        <fx-action event="ready">
+            <fx-insert iterate="2 to instance('state')/w"
+                       ref="instance('tpl')/r/c" origin="instance('tpl')/r/c[1]" position="last"></fx-insert>
+            <fx-setvalue iterate="instance('tpl')/r/c" ref="@x" value="count(preceding-sibling::c)"></fx-setvalue>
+            <fx-insert context="instance()" origin="instance('tpl')/r"></fx-insert>
+            <fx-insert iterate="2 to instance('state')/h"
+                       ref="instance()/r" origin="instance('tpl')/r" position="last"></fx-insert>
+            <fx-setvalue iterate="instance()/r" ref="@y" value="count(preceding-sibling::r)"></fx-setvalue>
+            <!-- rebuild, so the calculate binds reach the new rows -->
+            <fx-update></fx-update>
+            <fx-call action="reset"></fx-call>
+        </fx-action>
+
+        <fx-action id="reset">
+            <fx-setvalue ref="instance('state')/running" value="'false'"></fx-setvalue>
+            <fx-setvalue ref="instance('state')/tick" value="0"></fx-setvalue>
+            <fx-setvalue ref="instance('state')/winner" value="''"></fx-setvalue>
+            <fx-setvalue iterate="instance()/r/c[. != '0']" ref="." value="'0'"></fx-setvalue>
+
+            <fx-setvalue ref="instance('state')/p[@id = 'a']/x" value="6"></fx-setvalue>
+            <fx-setvalue ref="instance('state')/p[@id = 'a']/y" value="instance('state')/h idiv 2"></fx-setvalue>
+            <fx-setvalue ref="instance('state')/p[@id = 'a']/d" value="0"></fx-setvalue>
+            <fx-setvalue ref="instance('state')/p[@id = 'b']/x" value="instance('state')/w - 7"></fx-setvalue>
+            <fx-setvalue ref="instance('state')/p[@id = 'b']/y" value="instance('state')/h idiv 2 - 1"></fx-setvalue>
+            <fx-setvalue ref="instance('state')/p[@id = 'b']/d" value="2"></fx-setvalue>
+
+            <fx-action iterate="instance('state')/p">
+                <fx-setvalue ref="trail" value="concat(x + 0.5, ',', y + 0.5)"></fx-setvalue>
+            </fx-action>
+            <fx-call action="claim"></fx-call>
+        </fx-action>
+
+        <!--
+        Each cycle paints a lane three cells wide: the cell it is on and its neighbours to the left and
+        right of its heading. Where both lanes meet, the later player wins the cell.
+        -->
+        <fx-action id="claim">
+            <fx-setvalue iterate="
+                for $p in instance('state')/p return
+                    let $x := number($p/x), $y := number($p/y)
+                    return if (number($p/d) mod 2 = 0)
+                           then instance()/r[abs(@y - $y) le 1]/c[@x = $x]
+                           else instance()/r[@y = $y]/c[abs(@x - $x) le 1]"
+                         ref="." value="
+                let $cx := number(@x), $cy := number(../@y)
+                return string(instance('state')/p[
+                    if (number(d) mod 2 = 0) then number(x) = $cx and abs(number(y) - $cy) le 1
+                    else number(y) = $cy and abs(number(x) - $cx) le 1][last()]/@id)"></fx-setvalue>
+        </fx-action>
+
+        <!-- one tick: both players choose a heading, move one cell and claim their lane -->
+        <fx-action id="step">
+            <fx-setvalue ref="instance('state')/tick" value=". + 1"></fx-setvalue>
+            <fx-action iterate="instance('state')/p">
+                <!--
+                Score the three headings that don't turn back: a random number, plus a bonus for going
+                straight and one if the cell two steps ahead isn't ours yet (one step ahead is still inside
+                our own lane after a turn). A heading off the grid scores -1.
+                Inside an iterate, the context of value is the player, not the ref'd node.
+                Both players can get the same seed in one tick, so b reads further along the random
+                sequence; otherwise the two would mirror each other forever.
+                -->
+                <fx-setvalue ref="d" value="
+                    let $x := number(x),
+                        $y := number(y),
+                        $d := number(d),
+                        $me := string(@id),
+                        $headings := ($d, ($d + 1) mod 4, ($d + 3) mod 4),
+                        $seed := random-number-generator(),
+                        $rng := if ($me = 'a') then $seed else $seed?next()?next()?next(),
+                        $rnd := ($rng?number, $rng?next()?number, $rng?next()?next()?number),
+                        $scores := for $i in 1 to 3 return
+                            let $k := $headings[$i],
+                                $nx := $x + (1, 0, -1, 0)[$k + 1],
+                                $ny := $y + (0, 1, 0, -1)[$k + 1]
+                            return
+                                if ($nx ge 0 and $nx lt number(instance('state')/w)
+                                    and $ny ge 0 and $ny lt number(instance('state')/h))
+                                then $rnd[$i]
+                                     + (if ($i = 1) then 0.5 else 0)
+                                     + (if (instance()/r[@y = $ny + $ny - $y]/c[@x = $nx + $nx - $x] != $me) then 0.7 else 0)
+                                else -1
+                    return $headings[index-of($scores, max($scores))[1]]"></fx-setvalue>
+                <fx-setvalue ref="x" value="let $d := number(d) return x + (1, 0, -1, 0)[$d + 1]"></fx-setvalue>
+                <fx-setvalue ref="y" value="let $d := number(d) return y + (0, 1, 0, -1)[$d + 1]"></fx-setvalue>
+                <!-- the comet tail keeps the last 20 positions -->
+                <fx-setvalue ref="trail" value="
+                    string-join((tokenize(trail, ' ')[position() gt last() - 19],
+                                 concat(x + 0.5, ',', y + 0.5)), ' ')"></fx-setvalue>
+            </fx-action>
+            <fx-call action="claim"></fx-call>
+
+            <fx-action if="number(instance('state')/tick) ge number(instance('state')/ticks)">
+                <fx-setvalue ref="instance('state')/running" value="'false'"></fx-setvalue>
+                <!-- the stylesheet makes the winner's turf flash -->
+                <fx-setvalue ref="instance('state')/winner" value="
+                    let $a := count(instance()/r/c[. = 'a']),
+                        $b := count(instance()/r/c[. = 'b'])
+                    return if ($a gt $b) then 'a' else if ($b gt $a) then 'b' else 'draw'"></fx-setvalue>
+                <!-- value, not a {…} body: a body is a template the page re-evaluates on every refresh -->
+                <fx-message value="
+                    let $a := count(instance()/r/c[. = 'a']),
+                        $b := count(instance()/r/c[. = 'b'])
+                    return
+                        if ($a = $b) then 'A draw. The grid is shared, nobody is happy.'
+                        else concat(if ($a gt $b) then 'Cyan' else 'Amber', ' takes the grid, ',
+                                    max(($a, $b)), ' cells to ', min(($a, $b)), '.')"></fx-message>
+            </fx-action>
+        </fx-action>
+
+        <div class="panel">
+            <fx-trigger class="run-btn">
+                <button>▶ Run</button>
+                <fx-action if="instance('state')/running = 'false'">
+                    <fx-call action="reset" if="number(instance('state')/tick) ge number(instance('state')/ticks)"></fx-call>
+                    <fx-setvalue ref="instance('state')/running" value="'true'"></fx-setvalue>
+                    <fx-call action="step" while="instance('state')/running = 'true'" delay="10"></fx-call>
+                </fx-action>
+            </fx-trigger>
+            <fx-trigger class="pause-btn">
+                <button>⏸ Pause</button>
+                <fx-setvalue ref="instance('state')/running" value="'false'"></fx-setvalue>
+            </fx-trigger>
+            <fx-trigger>
+                <button>Step</button>
+                <fx-call action="step" if="number(instance('state')/tick) lt number(instance('state')/ticks)"></fx-call>
+            </fx-trigger>
+            <fx-trigger>
+                <button>Reset</button>
+                <fx-call action="reset"></fx-call>
+            </fx-trigger>
+            <span class="clock">{format-number(instance('state')/ticks - instance('state')/tick, '000')} ticks left</span>
+        </div>
+
+        <div class="scores">
+            <span class="a">Cyan <b>{sum(instance()/r/@na)}</b></span>
+            <span class="b"><b>{sum(instance()/r/@nb)}</b> Amber</span>
+        </div>
+        <svg class="share" viewBox="0 0 100 2" preserveAspectRatio="none">
+            <rect width="100" height="2" fill="#0c1a24"></rect>
+            <!-- geometry goes into style: a raw {…} in a geometry attribute makes the browser complain before Fore fills it in -->
+            <rect class="share-a" height="2" fill="#19f0ff"
+                  style="width: {100 * sum(instance()/r/@na) div (instance('state')/w * instance('state')/h)}px"></rect>
+            <rect class="share-b" height="2" fill="#ff9a1f"
+                  style="{let $b := 100 * sum(instance()/r/@nb) div (instance('state')/w * instance('state')/h)
+                          return concat('x: ', 100 - $b, 'px; width: ', $b, 'px')}"></rect>
+        </svg>
+
+        <svg class="arena" viewBox="0 0 48 30" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <pattern id="gridlines" width="1" height="1" patternUnits="userSpaceOnUse">
+                    <path d="M1 0H0V1" fill="none" stroke="#0f2a3a" stroke-width="0.05"></path>
+                </pattern>
+                <radialGradient id="halo-a">
+                    <stop offset="0" stop-color="#ffffff"></stop>
+                    <stop offset="0.3" stop-color="#19f0ff"></stop>
+                    <stop offset="1" stop-color="#19f0ff" stop-opacity="0"></stop>
+                </radialGradient>
+                <radialGradient id="halo-b">
+                    <stop offset="0" stop-color="#ffffff"></stop>
+                    <stop offset="0.3" stop-color="#ff9a1f"></stop>
+                    <stop offset="1" stop-color="#ff9a1f" stop-opacity="0"></stop>
+                </radialGradient>
+                <!-- the turf of both players as one shape, to cut the picture to it -->
+                <clipPath id="turf-clip">
+                    <path style="d: path('{string-join((instance()/r/@a, instance()/r/@b), '')}')"></path>
+                </clipPath>
+                <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+                    <feGaussianBlur stdDeviation="0.35" result="blur"></feGaussianBlur>
+                    <feMerge>
+                        <feMergeNode in="blur"></feMergeNode>
+                        <feMergeNode in="SourceGraphic"></feMergeNode>
+                    </feMerge>
+                </filter>
+            </defs>
+            <rect width="48" height="30" fill="#05070d"></rect>
+            <rect width="48" height="30" fill="url(#gridlines)"></rect>
+
+            <!-- all turf of a player in one path; its d is set through CSS, so it can be a template expression -->
+            <path class="land a"
+                  style="d: path('{string-join(instance()/r/@a, '')}')"></path>
+            <path class="land b"
+                  style="d: path('{string-join(instance()/r/@b, '')}')"></path>
+
+            <!-- a picture hidden under the grid: only the cells someone owns reveal it -->
+            <image class="reveal" href="../resources/images/dark.png" width="48" height="30"
+                   preserveAspectRatio="xMidYMid slice" clip-path="url(#turf-clip)"></image>
+
+            <!--
+            Each cycle is a comet: its last 20 positions drawn as seven strokes of decreasing length,
+            each wider and brighter than the last, so the tail tapers and fades. The head is a white
+            core in a coloured halo.
+            -->
+            <g class="comet a" filter="url(#glow)">
+                <path class="tail t1"
+                      style="d: path('M{string-join(tokenize(instance('state')/p[@id = 'a']/trail, ' ')[position() gt last() - 20], ' L')}')"></path>
+                <path class="tail t2"
+                      style="d: path('M{string-join(tokenize(instance('state')/p[@id = 'a']/trail, ' ')[position() gt last() - 16], ' L')}')"></path>
+                <path class="tail t3"
+                      style="d: path('M{string-join(tokenize(instance('state')/p[@id = 'a']/trail, ' ')[position() gt last() - 12], ' L')}')"></path>
+                <path class="tail t4"
+                      style="d: path('M{string-join(tokenize(instance('state')/p[@id = 'a']/trail, ' ')[position() gt last() - 9], ' L')}')"></path>
+                <path class="tail t5"
+                      style="d: path('M{string-join(tokenize(instance('state')/p[@id = 'a']/trail, ' ')[position() gt last() - 6], ' L')}')"></path>
+                <path class="tail t6"
+                      style="d: path('M{string-join(tokenize(instance('state')/p[@id = 'a']/trail, ' ')[position() gt last() - 4], ' L')}')"></path>
+                <path class="tail t7"
+                      style="d: path('M{string-join(tokenize(instance('state')/p[@id = 'a']/trail, ' ')[position() gt last() - 2], ' L')}')"></path>
+            </g>
+            <g class="head a"
+               style="{let $p := instance('state')/p[@id = 'a']
+                       return concat('transform: translate(', $p/x + 0.5, 'px,', $p/y + 0.5, 'px)')}">
+                <circle r="1.1" fill="url(#halo-a)"></circle>
+                <circle class="core" r="0.2"></circle>
+            </g>
+            <g class="comet b" filter="url(#glow)">
+                <path class="tail t1"
+                      style="d: path('M{string-join(tokenize(instance('state')/p[@id = 'b']/trail, ' ')[position() gt last() - 20], ' L')}')"></path>
+                <path class="tail t2"
+                      style="d: path('M{string-join(tokenize(instance('state')/p[@id = 'b']/trail, ' ')[position() gt last() - 16], ' L')}')"></path>
+                <path class="tail t3"
+                      style="d: path('M{string-join(tokenize(instance('state')/p[@id = 'b']/trail, ' ')[position() gt last() - 12], ' L')}')"></path>
+                <path class="tail t4"
+                      style="d: path('M{string-join(tokenize(instance('state')/p[@id = 'b']/trail, ' ')[position() gt last() - 9], ' L')}')"></path>
+                <path class="tail t5"
+                      style="d: path('M{string-join(tokenize(instance('state')/p[@id = 'b']/trail, ' ')[position() gt last() - 6], ' L')}')"></path>
+                <path class="tail t6"
+                      style="d: path('M{string-join(tokenize(instance('state')/p[@id = 'b']/trail, ' ')[position() gt last() - 4], ' L')}')"></path>
+                <path class="tail t7"
+                      style="d: path('M{string-join(tokenize(instance('state')/p[@id = 'b']/trail, ' ')[position() gt last() - 2], ' L')}')"></path>
+            </g>
+            <g class="head b"
+               style="{let $p := instance('state')/p[@id = 'b']
+                       return concat('transform: translate(', $p/x + 0.5, 'px,', $p/y + 0.5, 'px)')}">
+                <circle r="1.1" fill="url(#halo-b)"></circle>
+                <circle class="core" r="0.2"></circle>
+            </g>
+        </svg>
+
+        <p class="verdict">{
+            let $a := sum(instance()/r/@na),
+                $b := sum(instance()/r/@nb),
+                $t := number(instance('state')/tick),
+                $free := instance('state')/w * instance('state')/h - $a - $b
+            return
+                if ($t = 0) then 'Two cycles, one grid. Press Run.'
+                else if ($t ge number(instance('state')/ticks)) then 'Game over. Press Run for a rematch.'
+                else if ($free = 0) then 'No free cells left. Now they steal.'
+                else if ($free lt 150) then 'The grid is filling up.'
+                else if (abs($a - $b) lt 5) then 'Neck and neck.'
+                else concat(if ($a gt $b) then 'Cyan' else 'Amber', ' is ahead by ', abs($a - $b), '.')
+        }</p>
+    </fx-fore>
+
+</div>
+<script type="module" src="./demo.js"></script>
+</body>
+</html>

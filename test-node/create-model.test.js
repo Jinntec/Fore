@@ -308,6 +308,17 @@ describe('inserting and deleting nodes', () => {
     ]);
   });
 
+  it.each([
+    [{ position: 'first' }, ['', '1', '5']],
+    [{ position: 'first', at: 2 }, ['', '1', '5']],
+    [{ position: 'last' }, ['1', '5', '']],
+    [{ position: 'last', at: 1 }, ['1', '5', '']],
+  ])('inserts at an end of what ref selects with %o', (where, expected) => {
+    const model = list();
+    model.insert({ ref: 'i', ...where });
+    expect(model.select('i/v').map(v => v.textContent)).toEqual(expected);
+  });
+
   it('deletes nodes and recalculates', () => {
     const model = list();
     const changes = model.delete('i[2]');

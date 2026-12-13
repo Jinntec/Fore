@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, minimum-scale=1, initial-scale=1, user-scalable=yes" name="viewport"/>
+
+    <title>The Missing Closing Tag</title>
+
+    <link href="../resources/vars.css" rel="stylesheet">
+    <link href="../resources/fore.css" rel="stylesheet">
+    <link href="../resources/demo.css" rel="stylesheet">
+
+    <style>
+        .adventure {
+            display: block;
+            max-width: 40rem;
+            margin-top: 1.5rem;
+            padding: 1.5rem 2rem;
+            background: #0f1a10;
+            color: #9dff9d;
+            font-family: 'Courier New', monospace;
+            border-radius: 8px;
+            box-shadow: 0 0 1.5rem rgba(0, 0, 0, 0.3);
+        }
+        .adventure fx-repeatitem {
+            display: block;
+            background: none;
+            outline: none;
+        }
+        .adventure h2 {
+            color: #d4ffd4;
+            margin: 0 0 0.5rem 0;
+            font-size: 1.3rem;
+        }
+        .adventure .text {
+            line-height: 1.5;
+        }
+        .adventure .choices {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin: 1rem 0;
+        }
+        .adventure .choices fx-repeatitem {
+            display: inline-block;
+        }
+        .adventure button {
+            font-family: inherit;
+            font-size: 0.95rem;
+            color: #0f1a10;
+            background: #9dff9d;
+            border: none;
+            border-radius: 4px;
+            padding: 0.35rem 0.8rem;
+            cursor: pointer;
+        }
+        .adventure button:hover {
+            background: #d4ffd4;
+        }
+        .adventure .take button {
+            background: #ffd166;
+        }
+        .adventure .status {
+            border-top: 1px dashed #4a7a4a;
+            margin-top: 1rem;
+            padding-top: 0.75rem;
+            font-size: 0.9rem;
+            display: flex;
+            justify-content: space-between;
+            gap: 1rem;
+        }
+        .adventure .the-end {
+            color: #ffd166;
+            font-size: 1.2rem;
+        }
+    </style>
+</head>
+<body>
+<fore-corner href="../doc/demos.html" title="Back to Demos"></fore-corner>
+<div class="wrapper">
+
+    <h1>The Missing Closing Tag</h1>
+    <p>A tiny text adventure. You are a <code>&lt;p&gt;</code> element, and you have lost your closing tag.
+        Find it somewhere in the document and take it. Some doors only open if you carry the right thing;
+        stuck? Press <em>Hint</em>.</p>
+    <p>No JavaScript, and no game engine: the whole world is an XML instance of rooms, items and exits. A
+        repeat shows the current room, taking an item is an <code>fx-insert</code> into your inventory, and
+        an exit that needs an item checks the inventory with XPath.</p>
+
+    <fx-fore class="adventure">
+        <fx-model>
+            <!-- where you are and what you carry -->
+            <fx-instance type="html">
+                <game>
+                    <room>root</room>
+                    <moves>0</moves>
+                    <inv></inv>
+                </game>
+            </fx-instance>
+
+            <!-- the world -->
+            <fx-instance id="world" type="html">
+                <world>
+                    <room id="root" title="The Document Root">
+                        <text>You stand at the root of a vast document. Everything branches out from here, and
+                            somewhere down there is the closing tag you lost.</text>
+                        <exit to="head">Climb into the &lt;head&gt;</exit>
+                        <exit to="body">Go down into the &lt;body&gt;</exit>
+                    </room>
+                    <room id="head" title="The &lt;head&gt;">
+                        <text>Nobody ever looks in here. Meta tags hum quietly. In a corner, under a pile of
+                            forgotten script tags, something old glows.</text>
+                        <item>DOCTYPE</item>
+                        <exit to="root">Back to the root</exit>
+                    </room>
+                    <room id="body" title="The &lt;body&gt;">
+                        <text>Busy. Elements everywhere, rendering as if there were no tomorrow. A sign points
+                            south: "Validator. Appointments only."</text>
+                        <exit to="root">Back up to the root</exit>
+                        <exit to="divs">East, into the divs</exit>
+                        <exit to="validator" needs="DOCTYPE"
+                              locked="The validator's door does not even open for documents without a DOCTYPE. A proper document keeps one up in its &lt;head&gt;.">
+                            South, to the validator</exit>
+                    </room>
+                    <room id="divs" title="A Maze of Twisty Little Divs">
+                        <text>You are in a maze of twisty little divs, all alike. Someone has nested them
+                            fourteen levels deep for a button. Wedged between two of them is a
+                            small, very loud declaration.</text>
+                        <item>!important</item>
+                        <exit to="divs">Go deeper</exit>
+                        <exit to="body">Find your way back to the &lt;body&gt;</exit>
+                    </room>
+                    <room id="validator" title="The Validator's Office">
+                        <text>A stern validator looks at you over its glasses. "Unclosed element on line 1,"
+                            it says, without looking up. "Lost and Found is to the west. If you can get the
+                            door open."</text>
+                        <exit to="body">North, back to the &lt;body&gt;</exit>
+                        <exit to="lost" needs="!important"
+                              locked="The door to Lost and Found is styled display: none. Something more !important could override that. Loud declarations like that tend to hide in the divs.">
+                            West, to Lost and Found</exit>
+                    </room>
+                    <room id="lost" title="Lost and Found">
+                        <text>Shelves full of orphaned closing tags: a &lt;/div&gt; nobody misses, three
+                            &lt;/li&gt;s, a &lt;/table&gt; from 1998. On the bottom shelf, a little
+                            &lt;/p&gt; waves at you.</text>
+                        <item>&lt;/p&gt;</item>
+                        <exit to="validator">Back to the validator</exit>
+                    </room>
+                </world>
+            </fx-instance>
+        </fx-model>
+
+        <fx-repeat ref="instance('world')/room[@id = instance()/room]">
+            <template>
+                <h2>{@title}</h2>
+                <p class="text">{normalize-space(text)}</p>
+
+                <div class="choices">
+                    <!-- items you have not taken yet -->
+                    <fx-repeat ref="item[not(. = instance()/inv/item)]" class="choices">
+                        <template>
+                            <fx-trigger class="take">
+                                <button>Take {.}</button>
+                                <!-- first, as the insert removes this item, and this trigger with it -->
+                                <fx-message if=". = '&lt;/p&gt;'">You close yourself properly at last.
+                                    The validator, somewhere, nods once.</fx-message>
+                                <fx-insert context="instance()/inv" ref="instance()/inv/item"
+                                           origin="." position="last"></fx-insert>
+                            </fx-trigger>
+                        </template>
+                    </fx-repeat>
+
+                    <fx-repeat ref="exit" class="choices">
+                        <template>
+                            <fx-trigger>
+                                <button>{normalize-space(.)}</button>
+                                <fx-var name="to" value="string(@to)"></fx-var>
+                                <fx-action if="not(@needs) or @needs = instance()/inv/item">
+                                    <fx-setvalue ref="instance()/moves" value="instance()/moves + 1"></fx-setvalue>
+                                    <fx-setvalue ref="instance()/room" value="$to"></fx-setvalue>
+                                </fx-action>
+                                <fx-message if="@needs and not(@needs = instance()/inv/item)">{@locked}</fx-message>
+                            </fx-trigger>
+                        </template>
+                    </fx-repeat>
+                </div>
+            </template>
+        </fx-repeat>
+
+        <p class="the-end">{
+            if (instance()/inv/item = '&lt;/p&gt;') then '&lt;p&gt;You did it.&lt;/p&gt; THE END. Restart to lose it again.'
+            else ''
+        }</p>
+
+        <div class="status">
+            <span>Carrying: {if (exists(instance()/inv/item)) then string-join(instance()/inv/item, ', ') else 'nothing'}</span>
+            <span>{
+                let $moves := number(instance()/moves)
+                return
+                    if ($moves gt 20) then concat($moves, ' moves. The divs got you, didn''t they?')
+                    else concat($moves, ' moves')
+            }</span>
+            <fx-trigger>
+                <button>Hint</button>
+                <fx-message>{
+                    if (instance()/inv/item = '&lt;/p&gt;') then 'You already have it. There is nothing left to do but enjoy being well-formed.'
+                    else if (not(instance()/inv/item = 'DOCTYPE')) then 'The validator will not see you without a DOCTYPE. Climb from the root into the &lt;head&gt; and take it.'
+                    else if (not(instance()/inv/item = '!important')) then 'Lost and Found is hidden with display: none. Something !important overrides that: look in the divs, east of the &lt;body&gt;.'
+                    else 'You have all you need. Go to the validator, south of the &lt;body&gt;, then west to Lost and Found.'
+                }</fx-message>
+            </fx-trigger>
+            <fx-trigger>
+                <button>Restart</button>
+                <fx-setvalue ref="instance()/room" value="'root'"></fx-setvalue>
+                <fx-setvalue ref="instance()/moves" value="0"></fx-setvalue>
+                <fx-delete ref="instance()/inv/item"></fx-delete>
+            </fx-trigger>
+        </div>
+    </fx-fore>
+
+</div>
+<script type="module" src="./demo.js"></script>
+</body>
+</html>

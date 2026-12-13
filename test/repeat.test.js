@@ -1581,3 +1581,50 @@ describe('repeat true windowed virtualization (size + virtual)', () => {
     expect(repeat.querySelectorAll('.fx-repeat-sentinel').length).to.equal(0);
   });
 });
+
+describe('nested repeat and insert', () => {
+  it('a nested repeat ignores the insert of a sibling row', async () => {
+    // rows inserted by one iterating action: the nested repeat of row 1 is live, but not yet
+    // refreshed, when row 2 is inserted, and must not take that row for one of its own items
+    const el = await fixtureSync(html`
+      <fx-fore>
+        <fx-model>
+          <fx-instance type="html">
+            <grid></grid>
+          </fx-instance>
+          <fx-instance id="tpl" type="html">
+            <tpl
+              ><r><c>a</c><c>b</c></r></tpl
+            >
+          </fx-instance>
+        </fx-model>
+        <fx-action event="ready">
+          <fx-insert context="instance()" origin="instance('tpl')/r"></fx-insert>
+          <fx-insert iterate="2 to 3" ref="instance()/r" origin="instance('tpl')/r"></fx-insert>
+        </fx-action>
+        <fx-repeat id="rows" ref="r">
+          <template>
+            <fx-repeat ref="c">
+              <template>
+                <fx-output ref="."></fx-output>
+              </template>
+            </fx-repeat>
+          </template>
+        </fx-repeat>
+      </fx-fore>
+    `);
+    const errors = [];
+    const onError = e => {
+      errors.push(e.message);
+      e.preventDefault();
+    };
+    window.addEventListener('error', onError);
+    await oneEvent(el, 'refresh-done');
+    await new Promise(r => setTimeout(r, 200));
+    window.removeEventListener('error', onError);
+
+    expect(errors).to.deep.equal([]);
+    const rows = el.querySelectorAll('#rows > fx-repeatitem');
+    expect([...rows].map(r => r.querySelectorAll('fx-output').length)).to.deep.equal([2, 2, 2]);
+  });
+});

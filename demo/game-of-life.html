@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, minimum-scale=1, initial-scale=1, user-scalable=yes" name="viewport"/>
+
+    <title>Game of Life</title>
+
+    <link href="../resources/vars.css" rel="stylesheet">
+    <link href="../resources/fore.css" rel="stylesheet">
+    <link href="../resources/demo.css" rel="stylesheet">
+
+    <style>
+        .life {
+            --cell: 14px;
+            --alive: #39ff88;
+            --dead: #10151c;
+            --grid: #1b232d;
+        }
+        .life .panel {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            align-items: center;
+            margin: 1rem 0;
+        }
+        .life .panel button,
+        .life .panel select {
+            font-size: 1rem;
+            padding: 0.35rem 0.8rem;
+            cursor: pointer;
+        }
+        .life .panel fx-control {
+            width: auto;
+        }
+        .life .stats {
+            font-family: monospace;
+            font-size: 1rem;
+            margin-left: auto;
+        }
+        .life .stats b {
+            display: inline-block;
+            min-width: 3ch;
+            text-align: right;
+        }
+        .life .verdict {
+            font-style: italic;
+            min-height: 1.5rem;
+            margin: 0 0 0.5rem 0;
+        }
+
+        .life .board {
+            display: inline-block;
+            background: var(--grid);
+            padding: 2px;
+            border-radius: 6px;
+            box-shadow: 0 0 2rem rgba(57, 255, 136, 0.15);
+        }
+        .life .board fx-repeatitem {
+            display: block;
+            background: none;
+            outline: none;
+        }
+        .life .row {
+            display: flex;
+        }
+        .life .cell {
+            width: var(--cell);
+            height: var(--cell);
+            margin: 1px;
+            border-radius: 3px;
+            background: var(--dead);
+            cursor: pointer;
+            transition: background 0.25s ease-out, box-shadow 0.25s ease-out;
+        }
+        .life .cell[data-alive='1'] {
+            background: var(--alive);
+            box-shadow: 0 0 6px var(--alive);
+            transition: none;
+        }
+        .life .cell:hover {
+            outline: 1px solid var(--alive);
+        }
+        .life[data-running='true'] .run-btn,
+        .life[data-running='false'] .pause-btn {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+<fore-corner href="../doc/demos.html" title="Back to Demos"></fore-corner>
+<div class="wrapper">
+
+    <h1>Conway's Game of Life</h1>
+    <p>A "game" with no players, invented by the mathematician John Conway in 1970. Each cell on a grid is
+        alive or dead. In every generation, a live cell with two or three live neighbours survives, a dead
+        cell with exactly three comes to life, and every other cell dies or stays dead. These few rules are
+        enough for patterns that move, grow and even compute.</p>
+    <p>No JavaScript, only a model and XPath. The board is an XML instance with one <code>&lt;c&gt;</code>
+        element per cell. Each cell's next state is held in its <code>@n</code> attribute, which a
+        <code>calculate</code> bind computes from its eight neighbours. A step copies <code>@n</code> into
+        each cell whose state changes. The update cycle does the rest.</p>
+    <p>Click cells to toggle them, pick a pattern, and press Run.</p>
+
+    <fx-fore class="life" data-running="{instance('state')/running}">
+        <fx-model>
+            <!-- the board: rows and cells are built when the page is ready -->
+            <fx-instance type="html">
+                <grid></grid>
+            </fx-instance>
+
+            <!-- a row with one dead cell; it grows to full width before the board is built from it -->
+            <fx-instance id="tpl" type="html">
+                <tpl>
+                    <r><c n="0">0</c></r>
+                </tpl>
+            </fx-instance>
+
+            <fx-instance id="state" type="html">
+                <state>
+                    <width>32</width>
+                    <height>20</height>
+                    <running>false</running>
+                    <gen>0</gen>
+                    <pattern>FORE</pattern>
+                </state>
+            </fx-instance>
+
+            <!-- patterns as ASCII art: '#' is alive -->
+            <fx-instance id="patterns" type="html">
+                <patterns>
+                    <p name="FORE">
+                        <l>####..##..###..####</l>
+                        <l>#....#..#.#..#.#...</l>
+                        <l>###..#..#.###..###.</l>
+                        <l>#....#..#.#.#..#...</l>
+                        <l>#.....##..#..#.####</l>
+                    </p>
+                    <p name="Glider">
+                        <l>.#.</l>
+                        <l>..#</l>
+                        <l>###</l>
+                    </p>
+                    <p name="Lightweight spaceship">
+                        <l>.#..#</l>
+                        <l>#....</l>
+                        <l>#...#</l>
+                        <l>####.</l>
+                    </p>
+                    <p name="Pulsar">
+                        <l>..###...###..</l>
+                        <l>.............</l>
+                        <l>#....#.#....#</l>
+                        <l>#....#.#....#</l>
+                        <l>#....#.#....#</l>
+                        <l>..###...###..</l>
+                        <l>.............</l>
+                        <l>..###...###..</l>
+                        <l>#....#.#....#</l>
+                        <l>#....#.#....#</l>
+                        <l>#....#.#....#</l>
+                        <l>.............</l>
+                        <l>..###...###..</l>
+                    </p>
+                    <p name="R-pentomino">
+                        <l>.##</l>
+                        <l>##.</l>
+                        <l>.#.</l>
+                    </p>
+                    <p name="Acorn">
+                        <l>.#.....</l>
+                        <l>...#...</l>
+                        <l>##..###</l>
+                    </p>
+                    <p name="Random soup"></p>
+                </patterns>
+            </fx-instance>
+
+            <!--
+            The rules of Life as one calculate. Cells outside the board count as dead.
+            '..' is the cell, as the context of the calculate is its @n attribute.
+            -->
+            <fx-bind ref="r/c/@n" calculate="
+                let $c := ..,
+                    $x := count($c/preceding-sibling::c) + 1,
+                    $row := $c/..,
+                    $rows := ($row/preceding-sibling::r[1], $row, $row/following-sibling::r[1]),
+                    $alive := sum($rows/c[position() = ($x - 1, $x, $x + 1)]) - number($c)
+                return if ($alive = 3 or ($alive = 2 and $c = '1')) then '1' else '0'"></fx-bind>
+        </fx-model>
+
+        <!-- build the board, then load the starting pattern -->
+        <fx-action event="ready">
+            <fx-insert iterate="2 to instance('state')/width"
+                       ref="instance('tpl')/r/c" origin="instance('tpl')/r/c[1]" position="last"></fx-insert>
+            <fx-insert context="instance()" origin="instance('tpl')/r"></fx-insert>
+            <fx-insert iterate="2 to instance('state')/height"
+                       ref="instance()/r" origin="instance('tpl')/r" position="last"></fx-insert>
+            <!-- rebuild, so the calculate bind reaches the new cells -->
+            <fx-update></fx-update>
+            <fx-call action="load"></fx-call>
+        </fx-action>
+
+        <!-- one generation: copy the next state into every cell that changes -->
+        <fx-action id="step">
+            <fx-message if="instance('state')/running = 'true' and empty(instance()/r/c[. != @n])">
+                {if (empty(instance()/r/c[. = '1']))
+                 then 'Everybody died. Press Clear and try again.'
+                 else 'Life has settled down. Nothing more happens here.'}
+            </fx-message>
+            <fx-setvalue ref="instance('state')/running" value="'false'"
+                         if="empty(instance()/r/c[. != @n])"></fx-setvalue>
+            <fx-setvalue ref="instance('state')/gen" value=". + 1"
+                         if="exists(instance()/r/c[. != @n])"></fx-setvalue>
+            <fx-setvalue iterate="instance()/r/c[. != @n]" ref="." value="string(@n)"></fx-setvalue>
+        </fx-action>
+
+        <!-- put the chosen pattern in the middle of the board -->
+        <fx-action id="load">
+            <fx-setvalue ref="instance('state')/running" value="'false'"></fx-setvalue>
+            <fx-setvalue ref="instance('state')/gen" value="0"></fx-setvalue>
+            <fx-setvalue iterate="instance()/r/c" ref="." value="
+                let $p := instance('patterns')/p[@name = instance('state')/pattern],
+                    $y := count(../preceding-sibling::r) + 1,
+                    $x := count(preceding-sibling::c) + 1,
+                    $oy := (count(instance()/r) - count($p/l)) idiv 2,
+                    $ox := (count(../c) - string-length($p/l[1])) idiv 2
+                return
+                    if (empty($p/l)) then (if (random-number-generator()?number lt 0.3) then '1' else '0')
+                    else if ($x gt $ox and substring($p/l[$y - $oy], $x - $ox, 1) = '#') then '1' else '0'"></fx-setvalue>
+        </fx-action>
+
+        <div class="panel">
+            <fx-trigger class="run-btn">
+                <button>▶ Run</button>
+                <fx-action if="instance('state')/running = 'false'">
+                    <fx-setvalue ref="instance('state')/running" value="'true'"></fx-setvalue>
+                    <fx-call action="step" while="instance('state')/running = 'true'" delay="60"></fx-call>
+                </fx-action>
+            </fx-trigger>
+            <fx-trigger class="pause-btn">
+                <button>⏸ Pause</button>
+                <fx-setvalue ref="instance('state')/running" value="'false'"></fx-setvalue>
+            </fx-trigger>
+            <fx-trigger>
+                <button>Step</button>
+                <fx-call action="step"></fx-call>
+            </fx-trigger>
+            <fx-trigger>
+                <button>Clear</button>
+                <fx-setvalue ref="instance('state')/running" value="'false'"></fx-setvalue>
+                <fx-setvalue ref="instance('state')/gen" value="0"></fx-setvalue>
+                <fx-setvalue iterate="instance()/r/c[. = '1']" ref="." value="'0'"></fx-setvalue>
+            </fx-trigger>
+
+            <fx-control ref="instance('state')/pattern" update-event="change">
+                <select class="widget">
+                    <option>FORE</option>
+                    <option>Glider</option>
+                    <option>Lightweight spaceship</option>
+                    <option>Pulsar</option>
+                    <option>R-pentomino</option>
+                    <option>Acorn</option>
+                    <option>Random soup</option>
+                </select>
+                <fx-call event="value-changed" action="load"></fx-call>
+            </fx-control>
+
+            <span class="stats">
+                generation <b>{instance('state')/gen}</b> ·
+                alive <b>{count(instance()/r/c[. = '1'])}</b>
+            </span>
+        </div>
+
+        <p class="verdict">{
+            let $alive := count(instance()/r/c[. = '1']),
+                $gen := number(instance('state')/gen)
+            return
+                if ($alive = 0) then 'A quiet, empty universe. Click some cells.'
+                else if ($gen = 0) then 'In the beginning there was markup.'
+                else if ($alive lt 6) then 'Lonely out here.'
+                else if ($alive gt 300) then 'It is getting crowded.'
+                else if ($gen gt 500) then 'Still going. Life finds a way.'
+                else ''
+        }</p>
+
+        <fx-repeat ref="r" class="board">
+            <template>
+                <fx-repeat ref="c" class="row">
+                    <template>
+                        <div class="cell" data-alive="{.}">
+                            <fx-setvalue event="click" ref="." value="if (. = '1') then '0' else '1'"></fx-setvalue>
+                        </div>
+                    </template>
+                </fx-repeat>
+            </template>
+        </fx-repeat>
+    </fx-fore>
+
+</div>
+<script type="module" src="./demo.js"></script>
+</body>
+</html>

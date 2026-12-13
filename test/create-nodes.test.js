@@ -33,6 +33,41 @@ describe('create-nodes', () => {
     );
   });
 
+  it('does not create nodes for elements with no-create', async () => {
+    const el = await fixtureSync(html`
+      <fx-fore create-nodes>
+        <fx-model id="model1">
+          <fx-instance type="html">
+            <data>
+              <greeting>Hello!</greeting>
+            </data>
+          </fx-instance>
+        </fx-model>
+        <fx-group ref=".">
+          <fx-control ref="greeting"></fx-control>
+          <fx-control ref="skipped" no-create></fx-control>
+          <fx-repeat ref="items/item" no-create>
+            <template><fx-control ref="."></fx-control></template>
+          </fx-repeat>
+          <fx-group ref="optional" no-create>
+            <fx-control ref="child"></fx-control>
+          </fx-group>
+          <fx-control ref="created"></fx-control>
+        </fx-group>
+      </fx-fore>
+    `);
+
+    await oneEvent(el, 'ready');
+
+    const inst = document.querySelector('fx-instance');
+    expect(inst.instanceData.documentElement.outerHTML.replace(/\s/g, '')).to.equal(
+      `<data xmlns="http://www.w3.org/1999/xhtml">
+        <greeting>Hello!</greeting>
+        <created></created>
+      </data>`.replace(/\s/g, ''),
+    );
+  });
+
   it('ignores "." expressions since they are not steps in our case', async () => {
     const el = await fixtureSync(html`
       <fx-fore create-nodes>

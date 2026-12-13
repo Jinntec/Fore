@@ -319,4 +319,39 @@ describe('refresh Tests', () => {
     expect(page3.classList.contains('selected-case')).to.be.true;
 */
   });
+
+  it('refreshes the controls after a nested fx-fore', async () => {
+    const el = await fixtureSync(html`
+      <fx-fore>
+        <fx-model>
+          <fx-instance type="html">
+            <data><item>a</item><item>b</item><item>c</item></data>
+          </fx-instance>
+        </fx-model>
+        <fx-output id="before" ref="item[1]"></fx-output>
+        <fx-fore id="inner">
+          <fx-model>
+            <fx-instance type="html"
+              ><inner><value>inner</value></inner></fx-instance
+            >
+          </fx-model>
+          <fx-output id="nested" ref="value"></fx-output>
+        </fx-fore>
+        <fx-output id="after" ref="item[2]"></fx-output>
+        <fx-repeat id="list" ref="item">
+          <template><span class="item">{.}</span></template>
+        </fx-repeat>
+      </fx-fore>
+    `);
+
+    // the refresh-done of the nested fore bubbles up as well: wait for the outer one's
+    await new Promise(resolve => {
+      el.addEventListener('refresh-done', e => e.target === el && resolve());
+    });
+
+    expect(el.querySelector('#before').value).to.equal('a');
+    expect(el.querySelector('#after').value).to.equal('b');
+    const items = Array.from(el.querySelectorAll('#list .item')).map(i => i.textContent);
+    expect(items).to.deep.equal(['a', 'b', 'c']);
+  });
 });

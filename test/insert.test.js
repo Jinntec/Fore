@@ -893,4 +893,71 @@ describe('insert Tests', () => {
     const inner = el.querySelector('#r-cit-source');
     expect(Number(inner.index)).to.equal(1);
   });
+
+  describe('position on XML instances', () => {
+    [
+      ['position="first"', ['new', 'a', 'b', 'c']],
+      ['position="last"', ['a', 'b', 'c', 'new']],
+      ['position="last" at="1"', ['a', 'b', 'c', 'new']],
+      ['position="first" at="3"', ['new', 'a', 'b', 'c']],
+      ['', ['a', 'b', 'c', 'new']],
+      ['at="1"', ['a', 'new', 'b', 'c']],
+      ['position="before" at="2"', ['a', 'new', 'b', 'c']],
+    ].forEach(([attributes, expected]) => {
+      it(`inserts at the right place for ${attributes || 'no position'}`, async () => {
+        const el = await fixtureSync(
+          new DOMParser()
+            .parseFromString(
+              `<template><fx-fore>
+              <fx-model>
+                <fx-instance type="html"><data><item>a</item><item>b</item><item>c</item></data></fx-instance>
+                <fx-instance id="new" type="html"><data><item>new</item></data></fx-instance>
+              </fx-model>
+              <fx-repeat id="items" ref="item">
+                <template><fx-output ref="."></fx-output></template>
+              </fx-repeat>
+              <fx-trigger><button>insert</button>
+                <fx-insert ref="item" origin="instance('new')/item" ${attributes}></fx-insert>
+              </fx-trigger>
+            </fx-fore></template>`,
+              'text/html',
+            )
+            .querySelector('template').content.firstElementChild,
+        );
+        await oneEvent(el, 'refresh-done');
+
+        await el.querySelector('fx-trigger').performActions();
+
+        const items = [...el.getModel().getDefaultContext().querySelectorAll('item')];
+        expect(items.map(i => i.textContent)).to.deep.equal(expected);
+        const outputs = [...el.querySelectorAll('#items fx-output')].map(o => o.value);
+        expect(outputs).to.deep.equal(expected);
+        expect(el.querySelector('#items').index).to.equal(expected.indexOf('new') + 1);
+      });
+    });
+
+    it('appends after the last node of ref, not into the context, with context and position="last"', async () => {
+      const el = await fixtureSync(html`
+        <fx-fore>
+          <fx-model>
+            <fx-instance type="html">
+              <data
+                ><list><item>a</item><item>b</item></list></data
+              >
+            </fx-instance>
+          </fx-model>
+          <fx-trigger>
+            <button>insert</button>
+            <fx-insert context="list" ref="item" position="last"></fx-insert>
+          </fx-trigger>
+        </fx-fore>
+      `);
+      await oneEvent(el, 'refresh-done');
+
+      await el.querySelector('fx-trigger').performActions();
+
+      const list = el.getModel().getDefaultContext().querySelector('list');
+      expect([...list.children].map(i => i.textContent)).to.deep.equal(['a', 'b', '']);
+    });
+  });
 });
