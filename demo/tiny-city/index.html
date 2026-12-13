@@ -87,8 +87,9 @@
           Phase 3). Keys beyond the map edge match no tile, so nothing wraps.
         -->
         <fx-bind ref="instance('stats')/road-access" calculate="
-            concat(' ', string-join(
-                for $r in instance('city')/map/tile[@type = instance('catalog')/building[@connects = 'true']/@type]
+            let $roads := instance('catalog')/building[@connects = 'true']/@type
+            return concat(' ', string-join(
+                for $r in instance('city')/map/tile[@type = $roads]
                 return
                     let $x := xs:integer($r/@x), $y := xs:integer($r/@y)
                     return (concat($x + 1, ',', $y), concat($x - 1, ',', $y),
@@ -101,8 +102,9 @@
           shared key list keeps each tile's graphic a few string lookups instead of a map scan.
         -->
         <fx-bind ref="instance('stats')/road-tiles" calculate="
-            concat(' ', string-join(
-                for $r in instance('city')/map/tile[@type = instance('catalog')/building[@connects = 'true']/@type]
+            let $roads := instance('catalog')/building[@connects = 'true']/@type
+            return concat(' ', string-join(
+                for $r in instance('city')/map/tile[@type = $roads]
                 return concat($r/@x, ',', $r/@y),
                 ' '), ' ')"></fx-bind>
 
@@ -112,16 +114,18 @@
         -->
         <fx-bind ref="instance('stats')/road-housing" calculate="
             let $access := string(../road-access)
-            return sum(for $b in instance('catalog')/building
-                return xs:integer(($b/@housing[. castable as xs:integer], 0)[1])
-                     * count(instance('city')/map/tile[@type = $b/@type]
-                         [not($b/@requires-road = 'true') or contains($access, concat(' ', @x, ',', @y, ' '))]))"></fx-bind>
+            return sum(for $b in instance('catalog')/building[@housing[. castable as xs:integer][xs:integer(.) != 0]]
+                return let $kind := $b/@type, $needsRoad := $b/@requires-road = 'true'
+                       return xs:integer($b/@housing)
+                            * count(instance('city')/map/tile[@type = $kind]
+                                [not($needsRoad) or contains($access, concat(' ', @x, ',', @y, ' '))]))"></fx-bind>
         <fx-bind ref="instance('stats')/road-jobs" calculate="
             let $access := string(../road-access)
-            return sum(for $b in instance('catalog')/building
-                return xs:integer(($b/@jobs[. castable as xs:integer], 0)[1])
-                     * count(instance('city')/map/tile[@type = $b/@type]
-                         [not($b/@requires-road = 'true') or contains($access, concat(' ', @x, ',', @y, ' '))]))"></fx-bind>
+            return sum(for $b in instance('catalog')/building[@jobs[. castable as xs:integer][xs:integer(.) != 0]]
+                return let $kind := $b/@type, $needsRoad := $b/@requires-road = 'true'
+                       return xs:integer($b/@jobs)
+                            * count(instance('city')/map/tile[@type = $kind]
+                                [not($needsRoad) or contains($access, concat(' ', @x, ',', @y, ' '))]))"></fx-bind>
 
         <!--
           coverage = min(1, supply / demand), 1 without demand. Written as
