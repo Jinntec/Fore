@@ -908,7 +908,7 @@ export function evaluateXPath(
 ) {
   const context = contextOf(scope);
   // `onError` is ours, the engine gets the rest
-  const { onError, ...engineOptions } = options;
+  const { onError, debug = context.xpathDebug ?? false, ...engineOptions } = options;
   const expr0 = String(xpath ?? '').trim();
 
   try {
@@ -933,7 +933,7 @@ export function evaluateXPath(
         { ...variablesInScope, ...variables },
         fxEvaluateXPath.ALL_RESULTS_TYPE,
         {
-          debug: true,
+          debug,
           currentContext: { context, formElement: context.element, variables, jsonMode: 'raw' },
           moduleImports: { xf: XFORMS_NAMESPACE_URI },
           functionNameResolver,
@@ -986,7 +986,7 @@ export function evaluateXPath(
           { ...context.variables(), ...variables },
           fxEvaluateXPath.ALL_RESULTS_TYPE,
           {
-            debug: true,
+            debug,
             currentContext: { context, formElement: context.element, variables, jsonMode: 'raw' },
             moduleImports: { xf: XFORMS_NAMESPACE_URI },
             functionNameResolver,
@@ -1011,7 +1011,7 @@ export function evaluateXPath(
       { ...variablesInScope, ...variables },
       fxEvaluateXPath.ALL_RESULTS_TYPE,
       {
-        debug: true,
+        debug,
         currentContext: { context, formElement: context.element, variables },
         moduleImports: { xf: XFORMS_NAMESPACE_URI },
         functionNameResolver,

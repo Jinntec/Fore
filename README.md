@@ -184,6 +184,14 @@ If you intend to hack it yourself ...
 1. `npm run start` starts the testserver with 'doc/index.html' as entry page. This will send you to 'doc/demos.html' as an
 entry point. This lists out running examples to learn and copy from.
 
+### XPath diagnostics
+
+Fore reports XPath errors by default. To include detailed FontoXPath traces from
+`evaluateXPath`, add `xpath-debug` to the owning form, as in `<fx-fore xpath-debug>`.
+Remove the attribute to disable tracing. For a standalone evaluation context, use
+`createEvaluationContext({ xpathDebug: true })`. The `debug` option in the fifth
+argument to `evaluateXPath` overrides either setting for a single call.
+
 ## Running test suite
 
 The unit tests run with [Vitest](https://vitest.dev) in a headless Chrome, which has to be installed.

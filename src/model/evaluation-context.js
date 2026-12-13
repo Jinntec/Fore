@@ -14,6 +14,7 @@
  * @property {(repeatId: string) => number|null} repeatIndex for expressions that are just `index('id')`
  * @property {(repeatId: string) => number} indexOfRepeat for `index('id')` within an expression
  * @property {(id?: string) => *} contextItem what `context()` returns
+ * @property {boolean} [xpathDebug] Enable detailed FontoXPath traces in evaluateXPath.
  * @property {(expr: string, message: string) => void} reportError
  * @property {Object} [xmlSerializer] for `serialize()`
  * @property {(source: string) => Document} parseXml
@@ -138,6 +139,7 @@ export function instanceRecord(id, definition) {
  *   expressions naming instances
  * @param {string} [options.location] the address `uri()` and friends read
  * @param {() => Date} [options.now]
+ * @param {boolean} [options.xpathDebug] Enable detailed XPath error traces.
  * @param {(error: {expr: string, message: string}) => void} [options.onError]
  * @returns {EvaluationContext & {errors: {expr: string, message: string}[]}}
  */
@@ -152,6 +154,7 @@ export function createEvaluationContext({
   xmlDom = {},
   location = null,
   now = () => new Date(),
+  xpathDebug = false,
   onError,
 } = {}) {
   const records = new Map(
@@ -179,6 +182,7 @@ export function createEvaluationContext({
   const context = {
     isEvaluationContext: true,
     element: undefined,
+    xpathDebug,
     errors: [],
     instance,
     instanceForFunction: instance,

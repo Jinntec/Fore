@@ -3,6 +3,7 @@ import { html, fixtureSync, expect, oneEvent } from '@open-wc/testing';
 
 import '../index.js';
 import {
+  evaluateXPath,
   evaluateXPathToBoolean,
   evaluateXPathToFirstNode,
   evaluateXPathToNodes,
@@ -29,6 +30,26 @@ describe('Fore XPath functions', () => {
 
   const context = () => el.getModel().getDefaultContext();
   const string = xpath => evaluateXPathToString(xpath, context(), el);
+
+  it('opts into XPath error traces on the owning form', () => {
+    const group = el.querySelector('fx-group');
+    const messages = [];
+    const capture = event => {
+      event.stopPropagation();
+      messages.push(event.detail.message);
+    };
+    group.addEventListener('error', capture);
+    try {
+      evaluateXPath('1 idiv 0', context(), group);
+      el.setAttribute('xpath-debug', '');
+      evaluateXPath('1 idiv 0', context(), group);
+      expect(messages[0]).to.include('FOAR0001').and.not.include('at <idivOp>');
+      expect(messages[1]).to.include('at <idivOp>');
+    } finally {
+      el.removeAttribute('xpath-debug');
+      group.removeEventListener('error', capture);
+    }
+  });
 
   it('base64encode()', () => {
     expect(string("base64encode('fore')")).to.equal(btoa('fore'));

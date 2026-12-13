@@ -823,6 +823,9 @@ function pageEvaluationContext(formElement) {
   return {
     isEvaluationContext: true,
     element: formElement,
+    get xpathDebug() {
+      return _getOwningFore(formElement)?.hasAttribute?.('xpath-debug') ?? false;
+    },
     instance: id => _getInstanceFromFormElement(formElement, id),
     instanceForFunction: id => pageInstance(formElement, id),
     instanceIdOf: expr => XPathUtil.getInstanceId(expr, formElement),

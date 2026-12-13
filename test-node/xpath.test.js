@@ -106,6 +106,18 @@ describe('XPath without a page', () => {
     expect(context.errors).toEqual([]);
   });
 
+  it('keeps error reporting active and lets each call override the context trace setting', () => {
+    for (const xpathDebug of [false, true]) {
+      const { context, root } = setup({ xpathDebug });
+      for (const options of [{}, { debug: !xpathDebug }]) {
+        expect(evaluateXPath('1 idiv 0', root, context, {}, options)).toEqual([]);
+        const { message } = context.errors.pop();
+        expect(message).toContain('FOAR0001');
+        expect(message.includes('at <idivOp>')).toBe(options.debug ?? xpathDebug);
+      }
+    }
+  });
+
   it('collects errors instead of dispatching events', () => {
     const reported = [];
     const { context, root } = setup({ onError: error => reported.push(error.expr) });
