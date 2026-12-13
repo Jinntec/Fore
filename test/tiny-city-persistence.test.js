@@ -45,7 +45,8 @@ async function savedCity() {
   return el;
 }
 
-describe('Tiny City saving and loading (Phase 6)', () => {
+// these play a whole city: some take 10 s under coverage on a fast machine, more on a CI runner
+describe('Tiny City saving and loading (Phase 6)', { timeout: 40_000 }, () => {
   it('builds a save from the persistent state only', async () => {
     const el = await savedCity();
     const save = doc(el, 'package').documentElement;

@@ -438,7 +438,10 @@ body {
   .map-frame {
     max-width: none;
   }
-  /* every pixel counts at 320 px: 12 tiles of at least 24 px still fit */
+  /* every pixel counts at 320 px, less beside a scrollbar: 12 tiles of at least 24 px still fit */
+  body {
+    margin: 0;
+  }
   .tiny-city {
     padding: 0.25rem;
   }

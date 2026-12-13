@@ -4,6 +4,24 @@ import { getBucketsForNode } from 'fontoxpath';
 const ATTRIBUTE_NODE = 2;
 
 /**
+ * The attributes of an element with a local name, whatever their prefix or namespace: the bucket of
+ * the XPath engine does not say which one is meant, it tells them apart itself.
+ */
+function attributesNamed(element, localName) {
+  // a DOM without getAttributeNames(), eg. slimdom under a model without a page
+  if (!element.getAttributeNames) {
+    return Array.from(element.attributes).filter(attribute => attribute.localName === localName);
+  }
+  const suffix = `:${localName}`;
+  const names = element
+    .getAttributeNames()
+    .filter(name => name === localName || name.endsWith(suffix));
+  // two namespaces can share a qualified name, by which only the first of them is found
+  if (new Set(names).size !== names.length) return Array.from(element.attributes);
+  return names.map(name => element.getAttributeNode(name));
+}
+
+/**
  * A DomFacade that will intercept any and all accesses to _nodes_ from an XPath. Basically the same
  * as the `depends` function, but less explicit and will automatically be called for any node that
  * will be touched in the XPath.
@@ -68,11 +86,16 @@ export class DependencyNotifyingDomFacade {
    * Get all attributes of this element.
    * The bucket can be used to narrow down which attributes should be retrieved.
    *
+   * The XPath engine asks for an attribute step by name with the bucket `name-<local name>`. Handing
+   * out only those spares copying all attributes, which is slow on the browser's DOM.
+   *
    * @param  node -
+   * @param  {string} [bucket]
    */
-  getAllAttributes(node) {
+  getAllAttributes(node, bucket) {
     this._onChildrenRead?.(node);
     this._onNodeTouched(node); // <== Important!
+    if (bucket?.startsWith('name-')) return attributesNamed(node, bucket.slice('name-'.length));
     return Array.from(node.attributes);
   }
 

@@ -888,6 +888,8 @@ describe('Tiny City - Phase 5: visual design, accessibility, responsive layout',
   });
 
   [
+    // a 320 px screen less a scrollbar, as headless Chrome on Linux has one
+    { name: 'phone with a scrollbar, 305 px', width: 305, height: 700 },
     { name: 'phone, 320 px', width: 320, height: 700 },
     { name: 'phone, 390 px', width: 390, height: 844 },
     { name: 'tablet, 820 px', width: 820, height: 1000 },
