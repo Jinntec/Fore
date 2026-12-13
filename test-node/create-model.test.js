@@ -1,4 +1,5 @@
 // A whole model in plain Node: definition and data in, operation, expected changeset out.
+import { registerCustomXPathFunction } from 'fontoxpath';
 import * as slimdom from 'slimdom';
 
 import { createModel } from '../src/model/create-model.js';
@@ -308,6 +309,17 @@ describe('inserting and deleting nodes', () => {
     ]);
   });
 
+  it.each([
+    [{ position: 'first' }, ['', '1', '5']],
+    [{ position: 'first', at: 2 }, ['', '1', '5']],
+    [{ position: 'last' }, ['1', '5', '']],
+    [{ position: 'last', at: 1 }, ['1', '5', '']],
+  ])('inserts at an end of what ref selects with %o', (where, expected) => {
+    const model = list();
+    model.insert({ ref: 'i', ...where });
+    expect(model.select('i/v').map(v => v.textContent)).toEqual(expected);
+  });
+
   it('deletes nodes and recalculates', () => {
     const model = list();
     const changes = model.delete('i[2]');
@@ -392,5 +404,57 @@ describe('validity and relevance', () => {
     ]);
     model.setValue('on', 'no');
     expect(model.validate().valid).toBe(true);
+  });
+});
+
+describe('facets whose reads depend on values', () => {
+  let calls = 0;
+  registerCustomXPathFunction(
+    { namespaceURI: 'urn:fore-test', localName: 'counted' },
+    ['item()*'],
+    'item()*',
+    (_context, items) => {
+      calls += 1;
+      return items;
+    },
+  );
+  const counted = expr => `Q{urn:fore-test}counted(${expr})`;
+  const model = (data, binds) =>
+    createModel({ instances: { default: { xml: xml(data) } }, binds }, { xmlDom });
+
+  it.each([
+    ['calculate', counted('if (../a > 0) then number(../a) else number(../b)'), 1],
+    ['relevant', counted('../a > 0 and ../b > 0'), 1],
+    // validation asks for `required` once more
+    ['required', counted('../a > 0 or ../b > 0'), 2],
+    ['readonly', counted('../a[. > 5]'), 1],
+  ])('evaluates %s without reading it a second time', (facet, expr, times) => {
+    const m = model('<d><a>1</a><b>2</b><c/></d>', [{ ref: 'c', [facet]: expr }]);
+    calls = 0;
+    m.setValue('a', '3');
+    expect(calls).toBe(times);
+  });
+
+  it('follow what they read from one computation to the next', () => {
+    const m = model('<d><a>1</a><b>2</b><c/></d>', [
+      { ref: 'c', calculate: 'if (../a > 0) then number(../a) else number(../b)' },
+    ]);
+    m.setValue('a', '0');
+    expect(m.item('c').value).toBe('2');
+    m.setValue('b', '7');
+    expect(m.item('c').value).toBe('7');
+  });
+
+  it('follow the descendants of an element a calculation selects', () => {
+    const m = model('<d><mode>x</mode><one><v>1</v></one><two><v>5</v></two><c/></d>', [
+      { ref: 'c', calculate: "if (../mode = 'x') then ../one else ../two" },
+    ]);
+    m.setValue('one/v', '2');
+    m.setValue('one/v', '3');
+    expect(m.item('c').value).toBe('3');
+    m.setValue('mode', 'y');
+    m.setValue('two/v', '6');
+    m.setValue('two/v', '8');
+    expect(m.item('c').value).toBe('8');
   });
 });

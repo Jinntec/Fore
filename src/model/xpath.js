@@ -907,6 +907,8 @@ export function evaluateXPath(
   domFacade = null,
 ) {
   const context = contextOf(scope);
+  // `onError` is ours, the engine gets the rest
+  const { onError, ...engineOptions } = options;
   const expr0 = String(xpath ?? '').trim();
 
   try {
@@ -938,7 +940,7 @@ export function evaluateXPath(
           namespaceResolver: null,
           language: Language.XPATH_3_1_LANGUAGE,
           xmlSerializer: context.xmlSerializer,
-          ...options,
+          ...engineOptions,
         },
       );
     }
@@ -991,7 +993,7 @@ export function evaluateXPath(
             namespaceResolver: null,
             language: Language.XPATH_3_1_LANGUAGE,
             xmlSerializer: context.xmlSerializer,
-            ...options,
+            ...engineOptions,
           },
         );
       }
@@ -1016,10 +1018,11 @@ export function evaluateXPath(
         namespaceResolver,
         language: Language.XPATH_3_1_LANGUAGE,
         xmlSerializer: context.xmlSerializer,
-        ...options,
+        ...engineOptions,
       },
     );
   } catch (e) {
+    onError?.();
     context.reportError(xpath, `Expression '${xpath}' failed: ${e}`);
     return [];
   }
@@ -1160,7 +1163,12 @@ export function evaluateXPathToNodes(xpath, contextNode, scope) {
   }
 }
 
-export function evaluateXPathToBoolean(xpath, contextNode, scope) {
+export function evaluateXPathToBoolean(
+  xpath,
+  contextNode,
+  scope,
+  { domFacade = null, onError } = {},
+) {
   const context = contextOf(scope);
   const expr0 = String(xpath ?? '').trim();
 
@@ -1247,7 +1255,7 @@ export function evaluateXPathToBoolean(xpath, contextNode, scope) {
 
     const evalContext = _isJsonNode(contextNode) ? _rawJsonContext(contextNode) : contextNode;
 
-    return fxEvaluateXPathToBoolean(expr0, evalContext, null, variablesInScope, {
+    return fxEvaluateXPathToBoolean(expr0, evalContext, domFacade, variablesInScope, {
       currentContext: { context, formElement: context.element },
       functionNameResolver,
       moduleImports: { xf: XFORMS_NAMESPACE_URI },
@@ -1256,6 +1264,7 @@ export function evaluateXPathToBoolean(xpath, contextNode, scope) {
       xmlSerializer: context.xmlSerializer,
     });
   } catch (e) {
+    onError?.();
     context.reportError(xpath, `Expression '${xpath}' failed: ${e}`);
     return false;
   }

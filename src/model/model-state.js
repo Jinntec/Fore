@@ -26,6 +26,7 @@ import {
   DOCUMENT_NODE,
   ELEMENT_NODE,
 } from './node-types.js';
+import { xmlReferences } from './references.js';
 import { evaluateXPath, evaluateXPathToBoolean, evaluateXPathToString } from './xpath.js';
 
 /** whether a node or JSON lens still is part of its instance */
@@ -72,6 +73,13 @@ export function sameNodes(first, second) {
 /** the states of a model item a bind computes */
 const STATES = ['_readonly', '_relevant', 'required', 'constraint', 'type', 'valid', 'enabled'];
 
+/**
+ * Whether evaluating a calculation has read all its value is made of. Of a node it selects, the
+ * value is only read afterwards, eg. the text of the descendants of an element.
+ */
+const readInFull = result =>
+  [].concat(result).every(value => ['string', 'number', 'boolean'].includes(typeof value));
+
 export const withModelState = Base =>
   class extends Base {
     constructor(...args) {
@@ -95,6 +103,8 @@ export const withModelState = Base =>
       /** what facets read, by node and expression, see cachedReferences() */
       this._refsNow = new Map();
       this._refsBefore = new Map();
+      /** what the facet being computed read, by expression, see _evaluateFacet() */
+      this._readsOfFacet = { node: null, byExpression: new Map() };
       this._keepReferences = false;
       /** the contexts below which nodes came or went in a rebuild; null: select everything anew */
       this._reusableSelections = null;
@@ -463,7 +473,9 @@ export const withModelState = Base =>
      * @returns {*[]}
      */
     cachedReferences(expr, node, compute) {
-      const known = this._refsBefore.get(node)?.get(expr);
+      const read = this._readsOfFacet;
+      const recorded = read.node === node ? read.byExpression.get(expr) : undefined;
+      const known = recorded ?? this._refsBefore.get(node)?.get(expr);
       const refs = known ?? compute();
       // JSON is not read through a facade, a failing expression reads more once it works
       if (refs.listed && !refs.incomplete && !readsDependOnValues(expr) && !expr.includes('$')) {
@@ -1101,6 +1113,9 @@ export const withModelState = Base =>
         return;
       }
 
+      this._readsOfFacet.byExpression.clear();
+      this._readsOfFacet.node = modelItem.node;
+
       if (modelItem && typeof path === 'string') {
         // calculate (and initial) belong to one bind; take the first bind declaring it
         const expr =
@@ -1111,7 +1126,13 @@ export const withModelState = Base =>
 
         if (property === 'calculate') {
           const scope = this.evaluationScope(modelItem);
-          let compute = evaluateXPath(expr, context, scope);
+          let compute = this._evaluateFacet(
+            modelItem,
+            { property, facetPath: path, expr },
+            (domFacade, onError) =>
+              evaluateXPath(expr, context, scope, {}, { onError }, domFacade),
+            readInFull,
+          );
           // a calculated value is the string value of what the expression selects
           if (!modelItem.lens && Array.isArray(compute) && compute.some(v => v?.nodeType)) {
             const [first] = compute;
@@ -1132,7 +1153,13 @@ export const withModelState = Base =>
           const exprs = modelItem.getFacetExpressions(property);
           if (exprs.length !== 0) {
             const scope = this.evaluationScope(modelItem);
-            const test = e => evaluateXPathToBoolean(e, context, scope);
+            const test = e =>
+              this._evaluateFacet(
+                modelItem,
+                { property, facetPath: path, expr: e },
+                (domFacade, onError) =>
+                  evaluateXPathToBoolean(e, context, scope, { domFacade, onError }),
+              );
             let compute;
             if (property === 'relevant') {
               compute = exprs.every(test);
@@ -1146,8 +1173,49 @@ export const withModelState = Base =>
           }
         }
         this._rewire(modelItem, property, path);
+        this._readsOfFacet.byExpression.clear();
         this.computes += 1;
       }
+    }
+
+    /**
+     * The binds whose declarations say what a computed facet reads now, `null` if what the graph was
+     * built with still holds.
+     */
+    _bindsToRewire(modelItem, property, facetPath) {
+      if (!modelItem.node || !this.mainGraph.hasNode(facetPath)) return null;
+      // `constraint` is checked for every item by revalidate(), a calculated node is always readonly
+      if (property === 'constraint' || property === 'type') return null;
+      if (property === 'readonly' && modelItem.binds.some(b => b.calculate)) return null;
+      const binds = modelItem.binds.filter(b => b[property] && b.bindType === 'xml');
+      const complete = !incompleteFacets(this.mainGraph).has(facetPath);
+      if (complete && !binds.some(b => readsDependOnValues(b[property]))) return null;
+      return binds;
+    }
+
+    /**
+     * Evaluates one expression of a facet. If what the facet reads has to be collected afterwards,
+     * see _rewire(), the reads are noted in the same pass, so that the expression is not evaluated
+     * twice. Where that pass cannot have seen everything, nothing is noted and _rewire() evaluates
+     * again.
+     *
+     * @param {ModelItem} modelItem
+     * @param {{property: string, facetPath: string, expr: string}} facet
+     * @param {(domFacade: object|null, onError?: () => void) => *} evaluate
+     * @param {(result: *) => boolean} [seenAll] whether a result says that all of it was read
+     */
+    _evaluateFacet(modelItem, { property, facetPath, expr }, evaluate, seenAll = () => true) {
+      if (!this._bindsToRewire(modelItem, property, facetPath)) return evaluate(null);
+      let failed = false;
+      let result;
+      const refs = xmlReferences(facade => {
+        result = evaluate(facade, () => {
+          failed = true;
+        });
+      });
+      // a failing expression reads more once it works: how much is not known
+      if (!failed && seenAll(result)) this._readsOfFacet.byExpression.set(expr, refs);
+      return result;
     }
 
     /**
@@ -1156,13 +1224,8 @@ export const withModelState = Base =>
      * A facet that gained a dependency is noted: it may have been computed too early.
      */
     _rewire(modelItem, property, facetPath) {
-      if (!modelItem.node || !this.mainGraph.hasNode(facetPath)) return;
-      // `constraint` is checked for every item by revalidate(), a calculated node is always readonly
-      if (property === 'constraint' || property === 'type') return;
-      if (property === 'readonly' && modelItem.binds.some(b => b.calculate)) return;
-      const binds = modelItem.binds.filter(b => b[property] && b.bindType === 'xml');
-      const complete = !incompleteFacets(this.mainGraph).has(facetPath);
-      if (complete && !binds.some(b => readsDependOnValues(b[property]))) return;
+      const binds = this._bindsToRewire(modelItem, property, facetPath);
+      if (!binds) return;
       const declarations = binds.map(bind => ({ definition: bind, context: bind.graphContext() }));
       // the paths of what is read are asked for many nodes at once: positions are looked up once
       const gained = withCachedPositions(() =>

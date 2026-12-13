@@ -1823,3 +1823,19 @@ Load Fore like the other game demos (`demo/minesweeper.html:9-11,225`): `vars.cs
 ## 8. Next recommended phase
 
 **Phase 1 — GO**, using the patterns in §3 and the corrections in §4. Phase 1 should also turn the probe scenarios into permanent tests in a Tiny City test file: cross-instance aggregate, guarded build atomicity, reset, and repeat class update. Question §5.1 must be answered before Phase 6. Questions §5.3 and §5.6 would ideally be answered before Phase 1.
+
+## Merge of `model-changesets` `19a3afc5`
+
+**What came in:** `dev` up to `9b19fdc3` and the single evaluation of facets whose reads depend on values. `src/` is identical to `model-changesets`; the one conflict, `fx-insert` position `first`/`last` (fixed independently here in `7e5e1dc8`), was resolved with the branch's version.
+
+**Effect**, developed cities, median ms (`dev` / before / after):
+
+| | 12×12 | 20×20 | 32×32 |
+|---|---|---|---|
+| Place a house | 238 / 435 / 291 | 587 / 1223 / 764 | 1721 / 4012 / 2418 |
+| Demolish | 237 / 350 / 244 | 582 / 933 / 609 | 1716 / 2772 / 1761 |
+| Next day | 452 / 451 / 434 | 1102 / 1016 / 967 | 3647 / 2862 / 2717 |
+
+After placing a house and then a factory, `dev` at `9b19fdc3` showed a `runway` computed from the earlier expenses; with `model-changesets` it matches the new ones.
+
+**Checks:** `npm test` 1500 passed, 4 expected fail; `npm run test:model` 119 passed; Cypress 283 passed, 2 skipped; `npm run build` succeeded.

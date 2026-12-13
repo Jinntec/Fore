@@ -618,28 +618,18 @@ export class FxInsert extends AbstractAction {
         insertLocationNode.appendChild(originSequenceClone);
         index = 1;
       }
-    } else if (this.position === 'first' || this.position === 'last') {
-      // before the first / after the last node of the target sequence, as for JSON - `at` does not apply
-      const first = this.position === 'first';
-      insertLocationNode = first ? targetSequence[0] : targetSequence[targetSequence.length - 1];
-      if (insertLocationNode.nodeType === Node.ATTRIBUTE_NODE) {
-        this._fail(NEXT_TO_ATTRIBUTE);
-        return [];
-      }
-      const into = insertLocationNode.parentNode;
-      if (this._refuseReadonly(into, 'inserted into')) return [];
-      into.insertBefore(
-        originSequenceClone,
-        first ? insertLocationNode : insertLocationNode.nextSibling,
-      );
-      index = first ? 1 : targetSequence.length + 1;
-      // the change is reported by structureChanged() below, as for the other positions
     } else {
-      // like the model: an index out of range is the first or the last node
-      const at = this.hasAttribute('at')
-        ? evaluateXPathToNumber(this.getAttribute('at'), inscope, this)
-        : undefined;
-      index = clampedIndex(at, targetSequence.length);
+      // like the model: `first` and `last` are the ends of the target sequence and `at` does not
+      // apply to them, else an index out of range is the first or the last node
+      const atEnd = this.position === 'first' || this.position === 'last';
+      if (atEnd) {
+        index = this.position === 'first' ? 1 : targetSequence.length;
+      } else {
+        const at = this.hasAttribute('at')
+          ? evaluateXPathToNumber(this.getAttribute('at'), inscope, this)
+          : undefined;
+        index = clampedIndex(at, targetSequence.length);
+      }
       insertLocationNode = targetSequence[index - 1];
 
       if (insertLocationNode.nodeType === Node.ATTRIBUTE_NODE) {
@@ -649,7 +639,7 @@ export class FxInsert extends AbstractAction {
       const into = insertLocationNode.parentNode;
       if (this._refuseReadonly(into, 'inserted into')) return [];
 
-      const before = this.position === 'before';
+      const before = this.position === 'before' || this.position === 'first';
       into.insertBefore(originSequenceClone, before ? insertLocationNode : insertLocationNode.nextSibling);
       if (!before) index += 1;
     }
