@@ -299,6 +299,15 @@ function istanbulLines(src, data) {
 }
 
 /**
+ * What a failed run says about its failures: vitest's list of them, which names the tests. The end
+ * of the log, where there is none.
+ */
+function failuresIn(log) {
+  const list = log.search(/Failed (Tests|Suites) \d+/);
+  return list < 0 ? log.slice(-4000) : log.slice(list, list + 20000);
+}
+
+/**
  * One Vitest run with coverage. Returns the per line result of every file something ran in and the
  * summary line of the run.
  */
@@ -628,7 +637,7 @@ try {
     if (r.summary) console.log(`\n[${r.label}] ${r.summary}`);
     if (!r.ok) {
       ok = false;
-      console.error(r.log.slice(-4000));
+      console.error(failuresIn(r.log));
       console.error(`${r.label} tests failed; coverage below is incomplete.`);
     }
     out[r.label] = report(`${r.label} coverage`, r.lines);
