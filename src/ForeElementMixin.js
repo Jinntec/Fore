@@ -8,7 +8,6 @@ import {
 import getInScopeContext from './getInScopeContext.js';
 import { Fore } from './fore.js';
 import DependentXPathQueries from './DependentXPathQueries.js';
-import { getPath } from './xpath-path.js';
 import { DependencyNotifyingDomFacade } from './DependencyNotifyingDomFacade.js';
 
 /**
@@ -104,7 +103,11 @@ export default class ForeElementMixin extends HTMLElement {
 
   connectedCallback() {
     if (this.parentElement) {
-      this.dependencies.setParentDependencies(this.parentElement?.closest('[ref]')?.dependencies);
+      const parent = this.parentElement?.closest('[ref]');
+      this.dependencies.setParentDependencies(
+        parent?.dependencies,
+        parent?.nodeName === 'FX-REPEAT',
+      );
     }
 
     // The fx-model linked to here won't ever change
@@ -183,17 +186,14 @@ export default class ForeElementMixin extends HTMLElement {
     let targetNode = touchedNode;
     if (targetNode?.nodeType === Node.TEXT_NODE) targetNode = targetNode.parentNode;
     if (!targetNode) return null;
-    return (
-      model.getModelItem(targetNode) ??
-      // the touched node may live in a different instance than the ref's primary one —
-      // resolve its instance per node, not from the expression
-      FxModel.lazyCreateModelItem(
-        model,
-        this.ref,
-        targetNode,
-        this,
-        model.getInstanceIdForNode(targetNode),
-      )
+    // the touched node may live in a different instance than the ref's primary one —
+    // resolve its instance per node, not from the expression
+    return FxModel.lazyCreateModelItem(
+      model,
+      this.ref,
+      targetNode,
+      this,
+      model.getInstanceIdForNode(targetNode),
     );
   }
 
@@ -387,7 +387,7 @@ export default class ForeElementMixin extends HTMLElement {
       return existed;
     }
 
-    // 2) Try lookup by canonical path (XML + JSON)
+    // 2) Try lookup by canonical path (XML + JSON): the item follows the node it now is
     const instanceId = XPathUtil.resolveInstance(this, this.ref);
 
     // Normalize XML text node -> parent. Only when the text is all the parent holds: both then have the same value.
@@ -398,44 +398,10 @@ export default class ForeElementMixin extends HTMLElement {
       targetNode = targetNode.parentNode;
     }
 
-    let path = null;
-
-    // XML node path
-    if (targetNode?.nodeType) {
-      path = getPath(targetNode, instanceId);
-    }
-    // JSON lens node path (preferred)
-    else if (targetNode?.__jsonlens__ && typeof targetNode.getPath === 'function') {
-      // JSONNode.getPath() already returns the canonical path you want
-      path = targetNode.getPath();
-    }
-    // As a last resort: try getPath() util for JSON lens nodes if it supports them
-    else if (targetNode?.__jsonlens__) {
-      try {
-        path = getPath(targetNode, instanceId);
-      } catch (_e) {
-        // ignore
-      }
-    }
-
-    if (path) {
-      existed = model._modelItemsByPath.get(path) || null;
-      if (existed) {
-        // CRITICAL: retarget existing ModelItem to the current backing object
-        const isLensObject =
-          targetNode &&
-          typeof targetNode === 'object' &&
-          typeof targetNode.get === 'function' &&
-          typeof targetNode.set === 'function';
-
-        model._setModelItemTarget(
-          existed,
-          isLensObject ? { lens: targetNode } : { node: targetNode },
-        );
-
-        this.modelItem = existed;
-        return existed;
-      }
+    existed = model.itemAtPathOf(targetNode, instanceId);
+    if (existed) {
+      this.modelItem = existed;
+      return existed;
     }
 
     // 3) Not found: lazily create (lazyCreateModelItem now dedupes/retargets by path)

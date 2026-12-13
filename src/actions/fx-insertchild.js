@@ -7,7 +7,7 @@ import {
   evaluateXPathToString,
 } from '../xpath-evaluation.js';
 import { XPathUtil } from '../xpath-util';
-import { Fore } from '../fore.js';
+import { INTO_TEMPLATE, invalidElementName, parentNotAnElement } from '../model/messages.js';
 
 /**
  * `fx-insertchild`
@@ -100,19 +100,14 @@ export class FxInsertchild extends AbstractAction {
     const inscope = getInScopeContext(this, this.parent);
     const parentNode = evaluateXPathToFirstNode(this.parent, inscope, this);
     if (!parentNode || parentNode.nodeType !== Node.ELEMENT_NODE) {
-      await Fore.dispatch(this, 'error', {
-        message: `fx-insertchild: parent '${this.parent}' does not select an element`,
-      });
+      this._fail(parentNotAnElement(this.parent));
       return;
     }
 
     // An HTMLTemplateElement keeps its children in .content, which XPath cannot address, and XML serialization
     // writes only .content - a child appended to the element itself would be lost on save.
     if (typeof HTMLTemplateElement !== 'undefined' && parentNode instanceof HTMLTemplateElement) {
-      await Fore.dispatch(this, 'error', {
-        message:
-          "fx-insertchild: cannot insert into a <template> element; its content is not addressable by XPath",
-      });
+      this._fail(INTO_TEMPLATE);
       return;
     }
 
@@ -120,11 +115,11 @@ export class FxInsertchild extends AbstractAction {
       .replace(/\{([^}]*)\}/g, (_, expr) => evaluateXPathToString(expr, inscope, this))
       .trim();
     if (!/^[A-Za-z_][\w.-]*$/.test(name)) {
-      await Fore.dispatch(this, 'error', {
-        message: `fx-insertchild: '${name}' is not a valid element name`,
-      });
+      this._fail(invalidElementName(name));
       return;
     }
+
+    if (this._refuseReadonly(parentNode, 'inserted into', this.parent)) return;
 
     const element = parentNode.ownerDocument.createElementNS(parentNode.namespaceURI, name);
     if (this.position === 'first') {
@@ -132,10 +127,7 @@ export class FxInsertchild extends AbstractAction {
     } else {
       parentNode.append(element);
     }
-
-    const fore = this.getOwnerForm();
-    fore.signalChangeToElement(parentNode.localName);
-    fore.signalChangeToElement(element.localName);
+    this.getModel().structureChanged([parentNode], [element]);
     this.needsUpdate = true;
   }
 }

@@ -127,10 +127,10 @@ describe('multi-step refs', () => {
     button.click();
     await oneEvent(el, 'refresh-done');
     expect(el.getModel().modelItems.length).to.equal(7);
-    expect(el.getModel().getModelItem('$default/AllowanceCharge[2]_1')).to.exist;
-    expect(el.getModel().getModelItem('$default/AllowanceCharge[2]_1/TaxCategory[1]/ID[1]')).to
+    expect(el.getModel().getModelItem('$default/AllowanceCharge[2]')).to.exist;
+    expect(el.getModel().getModelItem('$default/AllowanceCharge[2]/TaxCategory[1]/ID[1]')).to
       .exist;
-    expect(el.getModel().getModelItem('$default/AllowanceCharge[2]_1/TaxCategory[1]/Percent[1]')).to
+    expect(el.getModel().getModelItem('$default/AllowanceCharge[2]/TaxCategory[1]/Percent[1]')).to
       .exist;
   });
 
@@ -267,18 +267,18 @@ describe('multi-step refs', () => {
       true,
       'The model item should have the repeat item as an observer',
     );
-    expect(mi4.path).to.equal('$default/AllowanceCharge[2]_1');
+    expect(mi4.path).to.equal('$default/AllowanceCharge[2]');
 
     const mi5 = modelItems[5];
     let control = repeatitems[1].querySelector('#BT-95');
     expect(control).to.exist;
     expect(mi5.observers.has(control)).to.be.true;
-    expect(mi5.path).to.equal('$default/AllowanceCharge[2]_1/TaxCategory[1]/ID[1]');
+    expect(mi5.path).to.equal('$default/AllowanceCharge[2]/TaxCategory[1]/ID[1]');
 
     const mi6 = modelItems[6];
     control = repeatitems[1].querySelector('#BT-96');
     expect(control).to.exist;
     expect(mi6.observers.has(control)).to.be.true;
-    expect(mi6.path).to.equal('$default/AllowanceCharge[2]_1/TaxCategory[1]/Percent[1]');
+    expect(mi6.path).to.equal('$default/AllowanceCharge[2]/TaxCategory[1]/Percent[1]');
   });
 });

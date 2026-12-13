@@ -1,3 +1,4 @@
+import { readonlyMessage } from '../model/messages.js';
 import ForeElementMixin from '../ForeElementMixin.js';
 import { evaluateXPathToBoolean, resolveId, evaluateXPath } from '../xpath-evaluation.js';
 import getInScopeContext from '../getInScopeContext.js';
@@ -230,12 +231,12 @@ export class AbstractAction extends ForeElementMixin {
     try {
       const target = this.isConnected ? this : (this.getOwnerFormSafe() ?? this);
       target.dispatchEvent(
-          new CustomEvent(type, {
-            composed: true,
-            bubbles: true,
-            cancelable: false,
-            detail: this.getActionDebugDetail(extra),
-          }),
+        new CustomEvent(type, {
+          composed: true,
+          bubbles: true,
+          cancelable: false,
+          detail: this.getActionDebugDetail(extra),
+        }),
       );
     } catch (error) {
       // Debug events must never affect action execution.
@@ -559,7 +560,7 @@ export class AbstractAction extends ForeElementMixin {
       this.evalInContext();
     }
 
-/*
+    /*
     await Fore.dispatch(this, 'execute-action', this.getActionDebugDetail({
       phase: 'before',
     }));
@@ -578,6 +579,35 @@ export class AbstractAction extends ForeElementMixin {
     if (miNode) return Array.isArray(miNode) ? miNode[0] : miNode;
     if (this.nodeset) return Array.isArray(this.nodeset) ? this.nodeset[0] : this.nodeset;
     return this.getAttribute('ref');
+  }
+
+  /**
+   * XForms: actions have no effect on readonly data. Only `calculate` writes to it.
+   *
+   * @param {Node|object} target the node or JSON lens to be changed or inserted into
+   * @param {string} [change] what was about to happen, as the model says it
+   * @returns {boolean} true if `target` is readonly: nothing must be changed then
+   */
+  _refuseReadonly(target, change = 'written to', expr = this.ref) {
+    if (!target || !this.getModel()?.isReadonly(target)) return false;
+    this._warnReadonly(change, expr);
+    return true;
+  }
+
+  /** @param {string} [change] what was about to happen to the readonly data that was left alone */
+  _warnReadonly(change = 'written to', expr = this.ref) {
+    this._fail(readonlyMessage(expr ?? '', change));
+  }
+
+  /**
+   * Nothing is changed: tells why, with the words the model uses for the same case. An `error`
+   * event carries the message; the model without a page lists it in its `errors`.
+   *
+   * @param {string} message
+   */
+  _fail(message) {
+    console.warn(`${this.localName}: ${message}`, this);
+    Fore.dispatch(this, 'error', { origin: this, message, expr: this.ref, level: 'Warning' });
   }
 
   /**
@@ -603,19 +633,6 @@ export class AbstractAction extends ForeElementMixin {
     // console.log('actionPerformed action parentNode ', this.parentNode);
     if (this.needsUpdate && (FxFore.outermostHandler === this || !FxFore.outermostHandler)) {
       // console.log('running update cycle for outermostHandler', this);
-      if (model.refPredicateNeedsRebuild()) {
-        // An fx-bind's `ref` predicate depends on a node this action just changed
-        // (issue #125) — its nodeset can only be re-evaluated by rebuild(), which this
-        // fast action path otherwise skips.
-        model.rebuild();
-        // rebuild() can materialize new ModelItems (eg. `greeting` newly matching
-        // `greeting[../b]`) whose own facets (calculate/readonly/...) have never been
-        // computed. recalculate()'s narrow "changed" subgraph only walks dependents of
-        // the node(s) in `model.changed` (`b` here), which wouldn't reach them unless
-        // their facet expressions happen to reference `b` too. Force the full-graph
-        // pass instead — same coarse-invalidation idiom _refreshModelVariables() uses.
-        model.changed = [];
-      }
       model.recalculate();
       model.revalidate();
       const ownerForm = this.getOwnerFormSafe();
@@ -637,9 +654,13 @@ export class AbstractAction extends ForeElementMixin {
    * @event action-performed - whenever an action has been run
    */
   dispatchActionPerformed() {
-    Fore.dispatch(this, 'action-performed', this.getActionDebugDetail({
-      phase: 'after',
-    }));
+    Fore.dispatch(
+      this,
+      'action-performed',
+      this.getActionDebugDetail({
+        phase: 'after',
+      }),
+    );
   }
 }
 

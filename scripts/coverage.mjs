@@ -298,26 +298,30 @@ function istanbulLines(src, data) {
   return toLineCoverage(src, executed);
 }
 
-async function runUnit(tmp) {
+/**
+ * One Vitest run with coverage. Returns the per line result of every file something ran in and the
+ * summary line of the run.
+ */
+async function vitestRun(tmp, extraArgs, what) {
   const run = start('npx', [
     'vitest',
     'run',
+    ...extraArgs,
     '--coverage.enabled',
     `--coverage.reportsDirectory=${tmp}`,
-    ...(grep ? [grep] : []),
   ]);
   const code = await exited(run.proc, UNIT_TIMEOUT_MS);
   children.delete(run.proc);
   const log = run.log.text.replace(/\x1b\[[0-9;]*m/g, '');
   if (code === 'timeout') {
     throw new Error(
-      `Unit tests did not finish within ${UNIT_TIMEOUT_MS / 1000}s.\n${log.slice(-4000)}`,
+      `${what} did not finish within ${UNIT_TIMEOUT_MS / 1000}s.\n${log.slice(-4000)}`,
     );
   }
   const report = path.join(tmp, 'coverage-final.json');
   const summary = log.match(/^\s*Tests\s+.*$/m)?.[0].trim();
   if (!summary?.includes('passed') || !fs.existsSync(report)) {
-    throw new Error(`No unit tests passed or no coverage was written.\n${log.slice(-4000)}`);
+    throw new Error(`No ${what} passed or no coverage was written.\n${log.slice(-4000)}`);
   }
 
   const lines = new Map();
@@ -326,7 +330,32 @@ async function runUnit(tmp) {
     if (![...Object.values(data.s), ...Object.values(data.f)].some(count => count > 0)) continue;
     lines.set(path.relative(ROOT, file), istanbulLines(fs.readFileSync(file, 'utf8'), data));
   }
-  return { label: 'unit', lines, summary, ok: code === 0, log };
+  return { lines, summary, ok: code === 0, log };
+}
+
+async function runUnit(tmp) {
+  const unit = await vitestRun(tmp, grep ? [grep] : [], 'unit tests');
+  if (grep) return { label: 'unit', ...unit };
+
+  // The model runs on its own in Node (src/model, `npm run test:model`): its tests count too
+  const model = await vitestRun(
+    path.join(tmp, 'model'),
+    [
+      '-c',
+      'vitest.model.config.js',
+      '--coverage.provider=v8',
+      '--coverage.include=src/**/*.js',
+      '--coverage.reporter=json',
+    ],
+    'model tests',
+  );
+  return {
+    label: 'unit',
+    lines: mergeLines(unit.lines, model.lines),
+    summary: `${unit.summary}; model: ${model.summary}`,
+    ok: unit.ok && model.ok,
+    log: unit.log + model.log,
+  };
 }
 
 /**

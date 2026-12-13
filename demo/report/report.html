@@ -58,7 +58,8 @@
         <fx-model>
 
             <fx-instance id="default"></fx-instance>
-            <fx-bind ref="instance('default')" readonly="true()"></fx-bind>
+            <!-- view mode. Not on the root element itself: fx-replace could not swap in another document -->
+            <fx-bind ref="instance('default')/* | instance('default')/@*" readonly="true()"></fx-bind>
 <!--
             <fx-instance id="target">
                 <data></data>

@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, minimum-scale=1, initial-scale=1, user-scalable=yes" name="viewport"/>
+    <title>The model without markup</title>
+    <link href="../resources/fore.css" rel="stylesheet">
+    <link href="../resources/demo.css" rel="stylesheet">
+    <style>
+        html, body { overflow-x: hidden; }
+        .wrapper { box-sizing: border-box; max-width: 760px; }
+        pre { box-sizing: border-box; max-width: 100%; background: #f6f6f6; padding: .75rem; margin: .5rem 0;
+              overflow: auto; font-size: .8rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+        .row { display: grid; grid-template-columns: 9rem 1fr; gap: .5rem; align-items: center; margin: .35rem 0; }
+        .row input { min-width: 0; padding: .3rem; }
+        .bad { color: #b00020; white-space: pre-wrap; }
+        button { margin: .3rem .4rem .3rem 0; }
+        ol.steps li { margin: .4rem 0; }
+        #overlay { position: fixed; top: .75rem; right: .75rem; width: 22rem; max-width: calc(100vw - 1.5rem);
+                   max-height: calc(100vh - 1.5rem); overflow: auto; box-sizing: border-box; z-index: 10;
+                   background: #fff; border: 1px solid #bbb; border-radius: 6px; box-shadow: 0 4px 16px rgba(0,0,0,.2);
+                   padding: .5rem .75rem; }
+        #overlay h3 { margin: 0 0 .25rem; font-size: .9rem; }
+        #overlay pre { margin: 0; max-height: 60vh; }
+        @media (max-width: 1200px) { #overlay { width: 16rem; } }
+    </style>
+</head>
+<body>
+<fore-corner href="../doc/demos.html" title="Back to Demos"></fore-corner>
+<div class="wrapper">
+    <h1>The model without markup</h1>
+    <p>Fore's model (data, <code>bind</code> rules, calculations, validation) also runs <em>without markup</em>, as plain JavaScript.
+        You give <code>createModel()</code> the data and the rules as plain objects; each operation on it
+        returns a <em>changeset</em> saying what changed. The form below is plain JavaScript on top of that
+        model &ndash; no <code>fx-fore</code> element is involved.</p>
+    <ol class="steps">
+        <li>Type into a field: the model recalculates and the changeset appears in the box at the top right.</li>
+        <li>Add a line, then press <b>Validate</b>: the model lists what is wrong and why.</li>
+    </ol>
+
+    <h2>An order</h2>
+    <div class="row"><label for="customer">Customer</label><input id="customer"></div>
+    <div class="row"><label for="qty">Quantity</label><input id="qty"></div>
+    <div class="row"><label for="price">Price</label><input id="price"></div>
+    <div class="row"><label for="sum">Sum (calculated)</label><input id="sum" readonly></div>
+    <button id="add">Add a line</button><button id="remove">Remove last line</button><button id="validate">Validate</button>
+    <p id="problems" class="bad"></p>
+    <h3>The data, as the model holds it</h3>
+    <pre id="data"></pre>
+
+    <aside id="overlay"><h3>Changeset of the last operation</h3><pre id="changes">(nothing yet)</pre></aside>
+
+    <h2>The code</h2>
+<pre>import { createModel } from '@jinntec/fore/model';
+
+const parse = text => new DOMParser().parseFromString(text, 'application/xml');
+
+const model = createModel(
+  {
+    instances: {
+      default: { xml: parse('&lt;order&gt;&lt;line&gt;&lt;qty&gt;2&lt;/qty&gt;&lt;price&gt;10&lt;/price&gt;&lt;sum/&gt;&lt;/line&gt;&lt;/order&gt;') },
+    },
+    binds: [
+      { ref: 'line/qty', constraint: '. castable as xs:integer and . &gt; 0', alert: 'Quantity must be a positive number' },
+      { ref: 'line/sum', calculate: '../qty * ../price' },
+    ],
+  },
+  { xmlDom: { createDocument: () =&gt; parse('&lt;xml/&gt;') } },
+);
+
+const changes = model.setValue('/order/line/qty', '3');
+console.log(changes.values);     // the values that changed, with old and new
+console.log(changes.states);     // relevant, readonly, required, valid per node
+console.log(model.validate());   // { valid, invalid: [{ path, alerts }] }</pre>
+
+    <p>The same code runs in Node, which is how a server can check the data a client sent:
+        see <a href="headless-model-node.html">The model in Node: validating data</a>.</p>
+    <p>Read "The model" in the architecture section of the Fore docs for how it works and <code>doc/model-semantics.md</code> for what
+        is guaranteed.</p>
+</div>
+<script type="module">
+    import { createModel } from '../src/model/index.js';
+
+    const parse = text => new DOMParser().parseFromString(text, 'application/xml');
+    const xml = parse(
+        '<order><customer/><line><qty>2</qty><price>10</price><sum/></line></order>',
+    );
+    const model = createModel(
+        {
+            instances: { default: { xml } },
+            binds: [
+                { ref: 'customer', required: 'true()', alert: 'A customer is required' },
+                {
+                    ref: 'line',
+                    binds: [
+                        { ref: 'qty', constraint: '. castable as xs:integer and . > 0', alert: 'Quantity must be a positive number' },
+                        { ref: 'price', constraint: '. castable as xs:decimal and . >= 0', alert: 'Price must be a number' },
+                        { ref: 'sum', calculate: '../qty * ../price' },
+                    ],
+                },
+            ],
+        },
+        { xmlDom: { createDocument: () => parse('<xml/>') } },
+    );
+
+    const $ = id => document.getElementById(id);
+    const show = changes => {
+        const { items, removed, effects, errors, ...rest } = changes;
+        $('changes').textContent = JSON.stringify(rest, null, 2);
+        $('data').textContent = new XMLSerializer().serializeToString(xml);
+        $('sum').value = model.item('/order/line[1]/sum')?.value ?? '';
+    };
+    const fields = { customer: '/order/customer', qty: '/order/line[1]/qty', price: '/order/line[1]/price' };
+    Object.entries(fields).forEach(([id, ref]) => {
+        $(id).value = model.item(ref)?.value ?? '';
+        $(id).addEventListener('input', () => show(model.setValue(ref, $(id).value)));
+    });
+    $('add').addEventListener('click', () =>
+        show(model.insert({ ref: '/order/line', position: 'after', context: '/order' })));
+    $('remove').addEventListener('click', () => {
+        const last = xml.querySelectorAll('line').length;
+        if (last > 1) show(model.delete(`/order/line[${last}]`));
+    });
+    $('validate').addEventListener('click', () => {
+        const { valid, invalid } = model.validate();
+        $('problems').textContent = valid
+            ? ''
+            : invalid.map(i => `${i.path}: ${(i.alerts.length ? i.alerts : [i.reason]).join(', ')}`).join('\n');
+    });
+    show(model.initialChanges);
+</script>
+</body>
+</html>

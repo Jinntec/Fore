@@ -285,10 +285,7 @@ export default class FxControl extends XfAbstractControl {
       this.setAttribute('class', 'visited');
     }
 
-    if (modelitem?.readonly) {
-      console.warn('attempt to change readonly node', modelitem);
-      return; // do nothing when modelItem is readonly
-    }
+    if (this._refuseReadonlyInput()) return;
 
     // direct widget edits bypass the action pipeline (no execute()), so undo capture
     // happens here - unless an action chain is already running and capturing, or the

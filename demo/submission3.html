@@ -46,9 +46,11 @@
                     <fx-instance type="html">
                         <data>
                             <running></running>
+                            <button></button>
                         </data>
                     </fx-instance>
-                    <fx-bind ref="running" readonly=".='running'"></fx-bind>
+                    <!-- `running` is written by actions, so it must not be readonly itself -->
+                    <fx-bind ref="button" readonly="../running='running'"></fx-bind>
                     <fx-instance id="other" type="html">
                         <data>
                         </data>
@@ -85,7 +87,7 @@
                         Submissions can be chained by using their event-hooks. In the example below
                         the second submission will fire after the first has successfully returned.
                     </p>
-                    <fx-trigger ref="running">
+                    <fx-trigger ref="button">
                         <button class="{running}">fire chain</button>
 <!--                        <fx-setvalue ref="running">running</fx-setvalue>-->
                         <fx-send submission="sub1"></fx-send>

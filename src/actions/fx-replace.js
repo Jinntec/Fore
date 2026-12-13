@@ -2,7 +2,6 @@
 import '../fx-model.js';
 import { AbstractAction } from './abstract-action.js';
 import { evaluateXPathToFirstNode } from '../xpath-evaluation.js';
-import { FxBind } from '../fx-bind.js';
 
 /**
  * `fx-replace` - replaces the node referred to with 'ref' with node referred to with 'with' attribute.
@@ -57,6 +56,8 @@ export default class FxReplace extends AbstractAction {
       return;
     }
 
+    if (this._refuseReadonly(toReplace)) return;
+
     if (toReplace.nodeType === Node.ATTRIBUTE_NODE) {
       const { ownerElement } = toReplace;
       ownerElement.setAttribute(replaceWith.nodeName, replaceWith.textContent);
@@ -65,21 +66,6 @@ export default class FxReplace extends AbstractAction {
       const cloned = replaceWith.cloneNode(true);
       toReplace.replaceWith(cloned);
     }
-    // todo: add selective update and create and notify modelItem for toReplace and replaceWith
-    /*
-    let replaceWithModelItem = this.getModel().getModelItem(replaceWith);
-    if (!replaceWithModelItem) {
-      const replaceWithModelItem = FxBind.createModelItem(
-        this.getAttribute('with'),
-        replaceWith,
-        this,
-        null,
-      );
-      this.getModel().registerModelItem(replaceWithModelItem);
-      this.getOwnerForm().addToBatchedNotifications(replaceWithModelItem);
-    }
-*/
-    // this.getModel().changed.push(modelitem);
     this.needsUpdate = true;
   }
 }

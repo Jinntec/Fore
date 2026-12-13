@@ -99,3 +99,28 @@ describe('fx-submission validate scope', () => {
     expect(() => model.revalidate(scope)).to.not.throw();
   });
 });
+
+describe('fx-submission validate and relevance', () => {
+  it('ignores required and constraints of nodes which are not relevant', async () => {
+    const fore = fixtureSync(html`
+      <fx-fore>
+        <fx-model>
+          <fx-instance type="html">
+            <data><on>no</on><part><name></name></part></data>
+          </fx-instance>
+          <fx-bind ref="part" relevant="../on = 'yes'">
+            <fx-bind ref="name" required="true()"></fx-bind>
+          </fx-bind>
+          <fx-submission id="noref" url="#echo" method="post" replace="none"></fx-submission>
+        </fx-model>
+      </fx-fore>
+    `);
+    await oneEvent(fore, 'refresh-done');
+    // `name` is required and empty, but its parent is not relevant
+    expect(await submit(fore, 'noref')).to.deep.equal(['done']);
+    const model = fore.getModel();
+    model.getDefaultInstance().getDefaultContext().querySelector('on').textContent = 'yes';
+    model.updateModel();
+    expect(await submit(fore, 'noref')).to.deep.equal(['error']);
+  });
+});

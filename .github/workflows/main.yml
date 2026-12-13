@@ -24,6 +24,8 @@ jobs:
               run: npm run build
             - name: Run tests
               run: npm test
+            - name: Run the model tests in Node
+              run: npm run test:model
     coverage:
         name: Unit coverage does not drop
         runs-on: ubuntu-latest

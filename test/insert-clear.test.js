@@ -2,6 +2,7 @@
 import { html, fixtureSync, expect, oneEvent } from '@open-wc/testing';
 
 import '../index.js';
+import { emptied } from '../src/model/emptied.js';
 
 describe('fx-insert without keep-values on XML', () => {
   it('empties the clone but keeps its elements and attributes', async () => {
@@ -45,7 +46,7 @@ describe('fx-insert without keep-values on XML', () => {
       'application/xml',
     );
     const clone = doc.documentElement.cloneNode(true);
-    document.createElement('fx-insert')._clear(clone);
+    emptied(clone);
     expect(new XMLSerializer().serializeToString(clone)).to.equal(
       '<item xmlns:p="urn:p" p:a=""><p:name/></item>',
     );

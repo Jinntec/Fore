@@ -6,7 +6,7 @@
 // It used to freeze stale (only a full/forced refresh recomputed it) and the demo carried
 // a plain-JS workaround that force-refreshed it from 'action-performed'/'value-changed'
 // listeners. That workaround is deleted — the count must now update through the framework
-// itself: node observation for value changes, signalChangeToElement() consumption for
+// itself: node observation for value changes, the structure names of the changeset for
 // structural changes (fx-delete, first-time fx-setattribute).
 
 const DEMO_URL = 'codelists/codelist-editor.html';

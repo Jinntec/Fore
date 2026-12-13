@@ -10,7 +10,6 @@ import { withDraggability } from '../withDraggability.js';
 import { UIElement } from './UIElement.js';
 import { getPath } from '../xpath-path.js';
 import { FxModel } from '../fx-model.js';
-import { FxBind } from '../fx-bind.js';
 import { DependencyNotifyingDomFacade } from '../DependencyNotifyingDomFacade.js';
 
 /**
@@ -62,7 +61,6 @@ export class FxRepeat extends withDraggability(UIElement, false) {
     this.inited = false;
     this.index = 1;
     this.attachShadow({ mode: 'open', delegatesFocus: true });
-    this.opNum = 0; // global number of operations
 
     // Progressive rendering (size cap + IntersectionObserver sentinel).
     // `_sentinel !== null` is the single source of truth for "a cap is active and there
@@ -319,11 +317,12 @@ export class FxRepeat extends withDraggability(UIElement, false) {
         }
         this._syncSentinels();
 
-        this.opNum++;
-        let parentModelItem = FxBind.createModelItem(this.ref, inserted, newRepeatItem, this.opNum);
-        // IMPORTANT: registerModelItem may return an existing canonical ModelItem for the same path.
-        // Always keep using the returned instance to avoid "ghost" ModelItems that still notify.
-        parentModelItem = this.getModel().registerModelItem(parentModelItem);
+        const parentModelItem = FxModel.lazyCreateModelItem(
+          this.getModel(),
+          this.ref,
+          inserted,
+          newRepeatItem,
+        );
         newRepeatItem.modelItem = parentModelItem;
 
         this._createModelItemsRecursively(newRepeatItem, parentModelItem);
@@ -704,35 +703,6 @@ export class FxRepeat extends withDraggability(UIElement, false) {
   }
 
   _createModelItemsRecursively(parentNode, parentModelItem) {
-    const parentWithDewey = parentModelItem?.path || null;
-
-    const __applyDeweyRewrite = mi => {
-      if (!mi || typeof mi.path !== 'string' || !parentModelItem?.path) return;
-
-      const pWith = parentModelItem.path;
-      const opMatch = pWith.match(/_(\d+)$/);
-      if (!opMatch) return;
-      const op = opMatch[1];
-
-      const toDollar = s => s.replace(/^instance\('([^']+)'\)\//, (_m, g1) => `$${g1}/`);
-      const parentBaseNorm = toDollar(pWith).replace(/_\d+$/, '');
-      const childNorm = toDollar(mi.path);
-
-      if (!childNorm.startsWith(parentBaseNorm)) return;
-
-      const childUsesInstanceFn = /^instance\('/.test(mi.path);
-      const parentBaseInChildStyle = childUsesInstanceFn
-        ? parentBaseNorm.replace(/^\$([A-Za-z0-9_-]+)\//, `instance('$1')/`)
-        : parentBaseNorm;
-
-      if (mi.path.startsWith(`${parentBaseInChildStyle}_`)) return;
-
-      this.getModel()._setModelItemPath(
-        mi,
-        `${parentBaseInChildStyle}_${op}${mi.path.slice(parentBaseInChildStyle.length)}`,
-      );
-    };
-
     Array.from(parentNode.children).forEach(child => {
       const nextParentMI = parentModelItem;
 
@@ -757,16 +727,7 @@ export class FxRepeat extends withDraggability(UIElement, false) {
           if (Array.isArray(node)) node = node[0];
 
           if (node) {
-            let modelItem = this.getModel().getModelItem(node);
-            if (!modelItem) {
-              modelItem = FxBind.createModelItem(ref, node, child, null);
-              modelItem.parentModelItem = parentModelItem;
-              // IMPORTANT: keep using the canonical instance returned by registerModelItem.
-              // Otherwise a throwaway ModelItem can leak into observer graphs and be notified.
-              modelItem = this.getModel().registerModelItem(modelItem);
-            }
-
-            __applyDeweyRewrite(modelItem);
+            FxModel.lazyCreateModelItem(this.getModel(), ref, node, child);
 
             child.nodeset = node;
             if (child.attachObserver) child.attachObserver();
@@ -1869,6 +1830,28 @@ export class FxRepeat extends withDraggability(UIElement, false) {
       return;
     }
     this.nodeset = rawNodeset;
+  }
+
+  /**
+   * Whether `ref` selects other nodes now than this repeat shows rows for. Evaluates without any
+   * side effect; asked after the model reported changes of structure, see FxFore.refresh().
+   *
+   * @returns {boolean}
+   */
+  followsStructureChange() {
+    if (!this.inited) return false;
+    const inscope = getInScopeContext(this.getAttributeNode('ref') || this, this.ref);
+    const shown = Array.isArray(this.nodeset) ? this.nodeset : [];
+    if (!inscope) return shown.length !== 0;
+    let selected;
+    try {
+      selected = evaluateXPath(this.ref, inscope, this);
+    } catch (_e) {
+      // the refresh of the repeat reports what is wrong with its ref
+      return true;
+    }
+    if (selected.length === 1 && Array.isArray(selected[0])) [selected] = selected;
+    return selected.length !== shown.length || selected.some((node, i) => node !== shown[i]);
   }
 
   /**

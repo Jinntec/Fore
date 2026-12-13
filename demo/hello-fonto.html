@@ -52,11 +52,13 @@
                     <fx-instance type="html">
                         <data>
                             <greeting>Hello World!</greeting>
+                            <comment></comment>
                         </data>
                     </fx-instance>
-                    <fx-bind id="b-greeting" ref="greeting" required="string-length(.) < 6"
-                             readonly="string-length(.) < 6">
+                    <fx-bind id="b-greeting" ref="greeting" required="string-length(.) < 6">
                     </fx-bind>
+                    <!-- not on `greeting`: readonly data cannot be changed, by the buttons either -->
+                    <fx-bind ref="comment" readonly="string-length(../greeting) < 6"></fx-bind>
 
                     <fx-instance id="second" type="html">
                         <data>
@@ -75,8 +77,11 @@
                         <fx-message event="required">required should fire on input 'Greeting'</fx-message>
                         <fx-message event="optional">optional should fire on input</fx-message>
                         <fx-message event="valid">valid should fire on input</fx-message>
-                        <fx-message event="readwrite">readwrite should fire on input</fx-message>
-                        <fx-message event="readonly">readonly should fire on input</fx-message>
+                    </fx-control>
+                    <fx-control ref="comment">
+                        <label>Comment (readonly while the greeting is short)</label>
+                        <fx-message event="readwrite">readwrite should fire on 'Comment'</fx-message>
+                        <fx-message event="readonly">readonly should fire on 'Comment'</fx-message>
                     </fx-control>
 
                     <fx-trigger>

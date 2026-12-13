@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta content="width=device-width, minimum-scale=1, initial-scale=1, user-scalable=yes" name="viewport"/>
+    <title>The model in Node: validating data</title>
+    <link href="../resources/fore.css" rel="stylesheet">
+    <link href="../resources/demo.css" rel="stylesheet">
+    <style>
+        html, body { overflow-x: hidden; }
+        .wrapper { box-sizing: border-box; max-width: 760px; }
+        pre { box-sizing: border-box; max-width: 100%; background: #f6f6f6; padding: .75rem; margin: .5rem 0;
+              overflow: auto; font-size: .8rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+    </style>
+</head>
+<body>
+<fore-corner href="../doc/demos.html" title="Back to Demos"></fore-corner>
+<div class="wrapper">
+    <h1>The model in Node: validating data</h1>
+    <p>A form declares its rules once, with <code>fx-bind</code>. The same rules, as plain objects, can be run
+        by Node on the data a client sent &ndash; the second check a server does not leave to the browser.
+        See <a href="headless-model.html">The model without markup</a> for the model on its own.</p>
+
+    <h2>1. The rules and the check</h2>
+    <p>Node has no DOM, so an XML library such as <code>slimdom</code> provides one
+        (<code>npm install slimdom</code>). Everything else is the same as in the browser.</p>
+<pre>import * as slimdom from 'slimdom';
+import { createModel } from '@jinntec/fore/model';
+
+const xmlDom = { createDocument: () =&gt; slimdom.parseXmlDocument('&lt;xml/&gt;') };
+
+const binds = [
+  { ref: 'customer', required: 'true()', alert: 'A customer is required' },
+  { ref: 'line', binds: [
+    { ref: 'qty', constraint: '. castable as xs:integer and . &gt; 0', alert: 'Quantity must be a positive number' },
+    { ref: 'price', constraint: '. castable as xs:decimal and . &gt;= 0', alert: 'Price must be a number' },
+    { ref: 'sum', calculate: '../qty * ../price' },
+  ] },
+  { ref: 'total', calculate: 'sum(../line/sum)' },
+];
+
+export function validateOrder(xml) {
+  const document = slimdom.parseXmlDocument(xml);
+  const model = createModel({ instances: { default: { xml: document } }, binds }, { xmlDom });
+  const { valid, invalid } = model.validate();
+  return { valid, invalid, total: model.item('total')?.value };
+}</pre>
+
+    <h2>2. Answer a request</h2>
+<pre>createServer((request, response) =&gt; {
+  let body = '';
+  request.on('data', chunk =&gt; (body += chunk));
+  request.on('end', () =&gt; {
+    const result = validateOrder(body);
+    response.writeHead(result.valid ? 200 : 422, { 'content-type': 'application/json' })
+            .end(JSON.stringify(result));
+  });
+});</pre>
+
+    <h2>3. Try it</h2>
+<pre>node examples/node-validation/server.js
+curl -X POST localhost:8099/orders \
+  -d '&lt;order&gt;&lt;customer/&gt;&lt;line&gt;&lt;qty&gt;0&lt;/qty&gt;&lt;price&gt;3&lt;/price&gt;&lt;/line&gt;&lt;/order&gt;'</pre>
+    <p>The answer is status 422 with the paths and alerts of every invalid node. A complete, runnable version is in
+        <code>examples/node-validation/</code>. Validation by <code>fore-server</code> will use the same model.</p>
+</div>
+</body>
+</html>
