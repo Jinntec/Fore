@@ -28019,7 +28019,8 @@ var fore_tree_default = {
       attrs: {
         id: null,
         undo: null,
-        "undo-depth": null
+        "undo-depth": null,
+        "undo-instances": null
       },
       children: [
         "fx-bind",
@@ -28032,7 +28033,7 @@ var fore_tree_default = {
         "fx-construct-done",
         "ACTION-ELEMENTS"
       ],
-      note: "undo (boolean opt-in, enables the UndoManager) and undo-depth (max history size) - src/fx-model.js:334-336. Companion fx-undo/fx-redo/fx-commit-history actions read getEffectiveUndoManager() but define no attrs of their own."
+      note: "undo (boolean opt-in, enables the UndoManager), undo-depth (max history size) and undo-instances (ids of the instances covered, all if absent) - src/fx-model.js:334-336. Companion fx-undo/fx-redo/fx-commit-history actions read getEffectiveUndoManager() but define no attrs of their own."
     },
     "fx-bind": {
       attrs: {
@@ -29096,7 +29097,9 @@ var fore_tree_default = {
       ]
     },
     "fx-commit-history": {
-      attrs: {},
+      attrs: {
+        clear: null
+      },
       children: [
         "ACTION-ELEMENTS",
         "fx-var"
@@ -29255,7 +29258,8 @@ var fore_tree_default = {
         attrs: {
           id: "Optional identifier",
           undo: "Opt-in \u2014 enables the UndoManager for this model (src/fx-model.js:334-336)",
-          "undo-depth": "Max history size for the undo manager. Companion fx-undo/fx-redo/fx-commit-history actions read getEffectiveUndoManager() but define no attributes of their own"
+          "undo-depth": "Max history size for the undo manager. Companion fx-undo/fx-redo/fx-commit-history actions read getEffectiveUndoManager() but define no attributes of their own",
+          "undo-instances": "Space-separated ids of the instances undo applies to (default: all). Only takes effect combined with undo"
         }
       },
       "fx-bind": {

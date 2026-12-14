@@ -1092,4 +1092,125 @@ describe('undo/redo', () => {
       expect(instanceValue(el, 'value')).to.equal('A');
     });
   });
+
+  describe('undo-instances', () => {
+    const form = undoInstances => html`
+      <fx-fore>
+        <fx-model undo undo-instances="${undoInstances}">
+          <fx-instance type="html">
+            <data><value>A</value></data>
+          </fx-instance>
+          <fx-instance id="ui" type="html">
+            <data><tab>1</tab></data>
+          </fx-instance>
+          <fx-instance id="json" type="json">{"name": "Ann"}</fx-instance>
+        </fx-model>
+        <fx-control id="tab" ref="instance('ui')/tab"></fx-control>
+        <fx-trigger id="set-value"
+          ><button></button><fx-setvalue ref="value">B</fx-setvalue></fx-trigger
+        >
+        <fx-trigger id="set-tab"
+          ><button></button><fx-setvalue ref="instance('ui')/tab">2</fx-setvalue></fx-trigger
+        >
+        <fx-trigger id="set-name"
+          ><button></button><fx-setvalue ref="instance('json')?name">Bob</fx-setvalue></fx-trigger
+        >
+        <fx-trigger id="set-both"
+          ><button></button>
+          <fx-action>
+            <fx-setvalue ref="value">C</fx-setvalue>
+            <fx-setvalue ref="instance('ui')/tab">3</fx-setvalue>
+          </fx-action>
+        </fx-trigger>
+        <fx-trigger id="set-and-clear"
+          ><button></button>
+          <fx-action>
+            <fx-setvalue ref="value">D</fx-setvalue>
+            <fx-commit-history clear></fx-commit-history>
+          </fx-action>
+        </fx-trigger>
+        <fx-trigger id="undo"><button></button><fx-undo></fx-undo></fx-trigger>
+      </fx-fore>
+    `;
+
+    const create = async undoInstances => {
+      const el = await fixtureSync(form(undoInstances));
+      await oneEvent(el, 'refresh-done');
+      return el;
+    };
+    const click = (el, id) => el.querySelector(`#${id}`).performActions();
+    const name = el => el.querySelector('fx-model').getInstance('json').instanceData.name;
+
+    it('restores the listed instances and leaves the others alone', async () => {
+      const el = await create('default');
+
+      await click(el, 'set-both');
+      await click(el, 'undo');
+
+      expect(instanceValue(el, 'value')).to.equal('A');
+      expect(instanceValue(el, 'tab', 'ui')).to.equal('3');
+    });
+
+    it('records no step for a change to an instance which is not listed', async () => {
+      const el = await create('default');
+      const um = undoManagerOf(el);
+
+      await click(el, 'set-tab');
+      expect(um.canUndo()).to.be.false;
+
+      el.querySelector('#tab').setValue('4');
+      expect(um.canUndo()).to.be.false;
+    });
+
+    it('keeps the redo stack on a change to an instance which is not listed', async () => {
+      const el = await create('default');
+      const um = undoManagerOf(el);
+
+      await click(el, 'set-value');
+      await click(el, 'undo');
+      await click(el, 'set-tab');
+
+      expect(um.canRedo()).to.be.true;
+    });
+
+    it('takes several ids, of XML and JSON instances', async () => {
+      const el = await create('ui  json');
+      const um = undoManagerOf(el);
+
+      await click(el, 'set-value');
+      expect(um.canUndo()).to.be.false;
+      await click(el, 'set-tab');
+      await click(el, 'set-name');
+      expect(um.undoStack.length).to.equal(2);
+
+      await click(el, 'undo');
+      expect(name(el)).to.equal('Ann');
+      await click(el, 'undo');
+      expect(instanceValue(el, 'tab', 'ui')).to.equal('1');
+      expect(instanceValue(el, 'value')).to.equal('B');
+    });
+
+    it('forgets the history with fx-commit-history clear, its own chain included', async () => {
+      const el = await create('default');
+      const um = undoManagerOf(el);
+      await click(el, 'set-value');
+      await click(el, 'undo');
+      await click(el, 'set-value');
+
+      await click(el, 'set-and-clear');
+
+      expect(instanceValue(el, 'value')).to.equal('D');
+      expect(um.canUndo()).to.be.false;
+      expect(um.canRedo()).to.be.false;
+    });
+
+    it('covers all instances if the list is empty', async () => {
+      const el = await create(' ');
+
+      await click(el, 'set-tab');
+      await click(el, 'undo');
+
+      expect(instanceValue(el, 'tab', 'ui')).to.equal('1');
+    });
+  });
 });
