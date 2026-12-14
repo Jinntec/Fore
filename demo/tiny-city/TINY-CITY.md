@@ -124,7 +124,7 @@ Persistence is separate from undo (FORE-ISSUES #6 does not block it). What takes
 - Validation: one root of the right format and **version** (from the catalogue), exactly one city with one map and one history; required whole numbers (day, treasury, population, success streak) and their **bounds** (day ≥ 1, limits from `persistence/@max-day` and `@max-amount`, streak ≤ the objective's days); the map size equal to the game's, one tile for each field, coordinates in range and **unique**, every tile type **known** to the catalogue; one complete report for every finished day, in order, with all numeric figures the report template names.
 - The document is only ever read as text and numbers. Markup or `{…}` in it is data and is never evaluated.
 - Loading replaces `city` and `history` with copies from the staged document, resets the interface state, and the statistics are recalculated, never trusted.
-- **Undo.** Not integrated. Fore's undo still snapshots every instance, including interface state (FORE-ISSUES #6), and no application workaround is added. When Fore can exclude instances, `city` and `history` are the ones to include, and Next Day must be one transaction.
+- **Undo.** `<fx-model undo undo-instances="city history catalog scenario">`: what a save and the rules hold. Interface state, statistics and staging areas are not covered, so choosing a tool or a rejected move adds no step. A construction, a Next Day, a reset, a load and new rules are one step each. Opening or closing the demo game clears the history (`<fx-commit-history clear>`), as the demo's moves are not the player's.
 
 ## Map views and history
 
@@ -168,7 +168,7 @@ Decisions by the maintainer, by phase. They are reflected in the sections above.
 - Inline XPath 3.1 with chained calculated nodes; no custom functions for reactive rules while the related Fore defects are open.
 - One tab stop per tile; native skip navigation around the map (implemented in Phase 5); roving focus deferred.
 - Fore defects recorded separately with reproductions (FORE-ISSUES.md).
-- Undo stays disabled until UI state can be excluded per instance.
+- UI state is excluded from undo per instance (`undo-instances`).
 - Graphics mapped to building types in CSS in Phases 1–4. **Phase 5: catalogue-driven.** Each building names its graphic (`sprite="house"`) and the page draws it from the symbols of the one sprite file `assets/tiles.svg` with `<use href>`; a connecting building (`connects="true"`, the road) has 16 graphics chosen by its road neighbours.
 
 **Phase 2:**
@@ -201,7 +201,7 @@ Decisions by the maintainer, by phase. They are reflected in the sections above.
 - The additional report attributes (pre-turn happiness, effective housing, target, population before, objective met, streak).
 - The first-success announcement stays a one-time achievement.
 - The interface shows the 7 most recent reports; the complete history is kept.
-- Next Day must eventually be undoable as **one transaction**: the history insertion, population, treasury, day, streak and victory state together. Derived statistics and transient UI state must not take part in undo. Undo stays disabled until the corresponding Fore issue is resolved (FORE-ISSUES #6).
+- Next Day must eventually be undoable as **one transaction**: the history insertion, population, treasury, day, streak and victory state together. Derived statistics and transient UI state must not take part in undo. Both hold with `undo-instances` (FORE-ISSUES #6, resolved).
 - The timing-dependent model test finding stays in FORE-ISSUES.md.
 
 **Phase 4.5 review (approved).**

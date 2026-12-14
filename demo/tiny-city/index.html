@@ -22,7 +22,8 @@
   see 'apply-tool' below for construction, demolition and inspection.
 -->
 <fx-fore class="tiny-city">
-    <fx-model>
+    <!-- undo covers what a save and the rules hold; interface state and statistics stay as they are -->
+    <fx-model undo undo-instances="city history catalog scenario">
         <!-- first instance = default; the explicit id keeps instance('city') valid everywhere -->
         <fx-instance id="city" src="data/new-city.xml"></fx-instance>
         <fx-instance id="catalog" src="data/catalog.xml"></fx-instance>
@@ -748,7 +749,7 @@
       Everything the outcome depends on is read into variables first, before any mutation, so each
       branch below is decided on the same pre-action state and exactly one of them runs. A
       construction deducts the cost and sets the tile type in one outermost action: one update,
-      and (once undo is enabled) one undo step. Invalid operations change neither treasury nor map.
+      and one undo step. Invalid operations change neither treasury nor map.
     -->
     <fx-action id="apply-tool">
         <fx-var name="tool" value="string(instance('ui')/tool)"></fx-var>
@@ -911,6 +912,8 @@
         <fx-reset instance="replay"></fx-reset>
         <fx-setvalue ref="instance('replay')/@active" value="'true'"></fx-setvalue>
         <fx-setvalue ref="instance('replay')/@playing" value="'true'"></fx-setvalue>
+        <!-- the demo's moves are not the player's: undo must not lead back to them -->
+        <fx-commit-history clear></fx-commit-history>
     </fx-action>
     <fx-action id="replay-close" if="instance('replay')/@active = 'true'">
         <fx-action if="instance('backup')/tiny-city-save/catalog">
@@ -921,7 +924,13 @@
         <fx-reset instance="ui"></fx-reset>
         <fx-reset instance="replay"></fx-reset>
         <fx-setvalue ref="instance('ui')/feedback" value="'Your city is back.'"></fx-setvalue>
+        <!-- the demo's moves are not the player's: undo must not lead back to them -->
+        <fx-commit-history clear></fx-commit-history>
     </fx-action>
+
+    <!-- the message of the undone move would be wrong now -->
+    <fx-setvalue event="undo-done" ref="instance('ui')/feedback" value="'Undone.'"></fx-setvalue>
+    <fx-setvalue event="redo-done" ref="instance('ui')/feedback" value="'Redone.'"></fx-setvalue>
 
     <nav class="skip-links" aria-label="Skip links">
         <a href="#map-title">Skip to the map</a>
@@ -950,6 +959,14 @@
         <!-- action outcomes are announced here; recalculated statistics are not -->
         <p class="feedback {if (instance('ui')/feedback = '') then 'is-empty' else ''}" role="status" aria-live="polite">{instance('ui')/feedback}</p>
         <div class="controls {if (instance('replay')/@active = 'true') then 'is-hidden' else ''}">
+            <fx-trigger class="undo">
+                <button type="button" class="secondary">Undo</button>
+                <fx-undo></fx-undo>
+            </fx-trigger>
+            <fx-trigger class="redo">
+                <button type="button" class="secondary">Redo</button>
+                <fx-redo></fx-redo>
+            </fx-trigger>
             <fx-trigger class="next-day">
                 <button type="button" class="primary">Next day</button>
                 <fx-call action="next-day"></fx-call>

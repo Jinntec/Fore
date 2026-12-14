@@ -22,7 +22,7 @@ Executable reproductions are in [`test/tiny-city-fore-issues.test.js`](../../tes
 | 3 | `current()` is not implemented | defect | low | `it.fails` | **still present** | `let $t := . return …` |
 | 4 | Inline `type="html"` instance vs. XML instance in a predicate matches nothing | defect | **high (silent)** | `it.fails` + passing contrast | **still present** | all instances are XML files |
 | 5 | Dependencies are collected only at rebuild: a, b, c below | **correctness defect** (maintainer, Phase 2) | **high (silent staleness)** | 3 × `it.fails` on `dev`; regression tests on `tiny-city` | **fixed** (all three variants) | expressions read every input unconditionally |
-| 6 | Undo snapshots every instance, UI state included | behaviour | medium (Phase 6) | pinned `it` | unchanged (undo is outside that goal) | undo not enabled yet |
+| 6 | Undo snapshots every instance, UI state included | behaviour | medium (Phase 6) | pinned `it` | unchanged (undo is outside that goal) | resolved: `undo-instances` on `<fx-model>` |
 | 7 | `fx-setvalue/@value` context differs inside and outside repeats | behaviour | medium | pinned `it` | unchanged | absolute `instance()` paths |
 | 8 | Rebuild cost grows superlinearly with map size | performance | medium | timings below | rebuild ~1.7–4× faster; **recalculation ~2–2.5× slower** | 12×12 target, aggregate binds |
 | 9 | Clicking a repeat item runs a full refresh | performance | low | source | unchanged (`fx-repeatitem.js:92`) | — |
@@ -150,6 +150,8 @@ These workarounds are harmless on `model-changesets`. Once it is merged, the ari
 **Remaining gap on `model-changesets`:** dependencies are collected again only for expressions that look value-dependent (`readsDependOnValues` in `src/model/bind-graph.js`, per its plan file). An evaluation that stops with an error before reading everything is not covered by that heuristic. Variant c passes on the branch, but the plan names this as the case for its property tests to watch.
 
 ## 6. Undo snapshots every instance, UI state included
+
+**Resolved** with `<fx-model undo undo-instances="…">`, which lists the instances undo covers. Tiny City uses it. The text below describes the state before.
 
 **Observed:** `UndoManager._snapshot` clones all instances of the model (`src/UndoManager.js:243-256`), so selecting a tool is its own undo step. Build → select tool → Undo reverts the tool selection, not the build.
 

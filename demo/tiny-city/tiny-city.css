@@ -156,6 +156,7 @@ body {
 }
 .controls {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
   margin-left: auto;
 }
@@ -401,7 +402,8 @@ body {
     margin-left: 0;
   }
   .controls fx-trigger {
-    flex: 1;
+    /* two per row */
+    flex: 1 1 40%;
   }
   .controls button {
     width: 100%;

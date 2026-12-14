@@ -6,7 +6,7 @@
 | 9 — developer mode | approved, committed |
 | 8 — creative mode and scenarios | approved, committed |
 | 7 — map views and history chart | approved, committed |
-| 6 — saving and loading (undo not integrated) | approved, committed |
+| 6 — saving and loading; undo and redo | approved, committed; undo added with `undo-instances` |
 | 5.5 — contextual guidance | approved, committed |
 | 5 — visual polish and release candidate | approved (provisionally), committed |
 | 4.5 — playability and balancing | approved; the three catalogue changes are applied and re-verified |
@@ -23,7 +23,6 @@
 Open items carried forward:
 
 - The questions at the end of Phase 4.
-- Undo stays disabled until instance-level undo exclusion is resolved (FORE-ISSUES #6).
 - Fore defects are tracked in [FORE-ISSUES.md](FORE-ISSUES.md), with file-ready texts in [issues/](issues/README.md). Enhancement ideas (structured reactive values, binding-level profiling) are recorded there too.
 
 ## Phase 10 follow-up — Fore changes tried, and `dev` against `model-changesets`

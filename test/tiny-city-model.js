@@ -36,6 +36,8 @@ function step(s) {
   if (Array.isArray(s)) return `<fx-setvalue ref="${s[0]}" value="${s[1]}"></fx-setvalue>`;
   if (s.call) return `<fx-call action="${s.call}"></fx-call>`;
   if (s.reset) return `<fx-reset instance="${s.reset}"></fx-reset>`;
+  if (s.undo) return '<fx-undo></fx-undo>';
+  if (s.redo) return '<fx-redo></fx-redo>';
   if (s.send) return `<fx-send submission="${s.send}"></fx-send>`;
   throw new Error(`unknown step ${JSON.stringify(s)}`);
 }
