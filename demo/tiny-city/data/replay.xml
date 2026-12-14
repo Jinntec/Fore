@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Tiny City: state of the replay panel. Transient, never saved.
+  active: a recorded game is on the map; playing: it advances by itself; cursor: moves already played.
+-->
+<replay active="false" playing="false" cursor="0"/>

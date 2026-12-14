@@ -1839,3 +1839,31 @@ Load Fore like the other game demos (`demo/minesweeper.html:9-11,225`): `vars.cs
 After placing a house and then a factory, `dev` at `9b19fdc3` showed a `runway` computed from the earlier expenses; with `model-changesets` it matches the new ones.
 
 **Checks:** `npm test` 1500 passed, 4 expected fail; `npm run test:model` 119 passed; Cypress 283 passed, 2 skipped; `npm run build` succeeded.
+
+## Replay, step 1 — demo game (2026-12-14, awaiting review)
+
+A "Demo game" panel plays a recorded game move by move through `apply-tool` and `next-day`: Watch, Pause, Play, Step, Back to my city. The demo is the balancing route "mixed: shop + park" (`data/demo-route.xml`, 37 moves, objective reached on day 14). The player's city is set aside in `instance('backup')` and restored afterwards; tools, Next Day, Reset, Save and load and Creative mode are hidden while the demo is on the map. No application JavaScript, no Fore core changes.
+
+- Clock: one `fx-action` with `while` and `delay="500"` per demo session; Play and Pause flip `replay/@playing`. A delayed loop cannot be cancelled, and `delay` is read once, so there is one speed.
+- Known edge: leaving and reopening the demo within one tick should leave two clocks running (double speed, moves still in order); inferred from the code, not reproduced.
+- Verified: `cypress/e2e/tiny-city-replay.cy.ts`; `tiny-city*.cy.ts` and the Tiny City unit tests pass (Chrome only).
+- Not started: recording the player's own games (needs a move list in the save format), a live virtual player.
+
+## "Under the hood" dialog (2026-12-14)
+
+A dialog, opened from the header, explains the technique: live figures of the current city, counts of the model (15 instances, 56 calculated values) and the dependency graph after the demo game (836 nodes, 5,068 dependencies, read from `model.mainGraph`). The static figures are a snapshot; only the instance and calculation counts are checked by a test. It will probably be worked on more. Response times are kept here only, not in the demo.
+
+### Response times (2026-12-14)
+
+`node scripts/tiny-city-bench.mjs --sizes=12 --only=actions`, 12×12, from click to updated screen, median of 10. Apple M2, 24 GB, headless Chrome 158, Vite dev server (unbundled source).
+
+| Action | Empty, ms | Developed (72 buildings), ms | Calculations run, developed |
+|---|---|---|---|
+| Select a tile | 69 | 67 | 0 |
+| Demolish | 94 | 142 | 35 |
+| Place a road | 119 | 154 | 60 |
+| Place a house | 120 | 160 | 58 |
+| Place a park | 101 | 165 | 43 |
+| Next day | 342 | 363 | 23 |
+
+The Phase 10 baseline had 570 ms for placing a house in the developed city.

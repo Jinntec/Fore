@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Tiny City: the demo game of the replay panel, one <move> per player action in order: a tool used on a
+  tile, or next-day. Taken from the route "mixed: shop + park" of tools/balance (detail.mjs), which wins
+  on day 14 with the shipped catalogue. Read-only.
+-->
+<route label="Shops and parks">
+  <move type="road" x="1" y="4"/>
+  <move type="house" x="1" y="3"/>
+  <move type="solar" x="8" y="1"/>
+  <move type="water" x="4" y="1"/>
+  <move type="house" x="1" y="5"/>
+  <move type="road" x="2" y="4"/>
+  <move type="house" x="2" y="3"/>
+  <move type="house" x="2" y="5"/>
+  <move type="road" x="3" y="4"/>
+  <move type="house" x="3" y="3"/>
+  <move type="house" x="3" y="5"/>
+  <move type="road" x="1" y="8"/>
+  <move type="shop" x="1" y="7"/>
+  <move type="park" x="2" y="2"/>
+  <move type="road" x="4" y="4"/>
+  <move type="house" x="4" y="3"/>
+  <move type="house" x="4" y="5"/>
+  <move type="road" x="5" y="4"/>
+  <move type="house" x="5" y="3"/>
+  <move type="house" x="5" y="5"/>
+  <move type="road" x="6" y="4"/>
+  <move type="house" x="6" y="3"/>
+  <move type="house" x="6" y="5"/>
+  <move type="next-day"/>
+  <move type="next-day"/>
+  <move type="next-day"/>
+  <move type="next-day"/>
+  <move type="next-day"/>
+  <move type="next-day"/>
+  <move type="next-day"/>
+  <move type="next-day"/>
+  <move type="next-day"/>
+  <move type="next-day"/>
+  <move type="next-day"/>
+  <move type="next-day"/>
+  <move type="next-day"/>
+  <move type="next-day"/>
+</route>

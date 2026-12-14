@@ -30,7 +30,11 @@
   margin: 0 auto;
   padding: 0.75rem;
   color: var(--tc-ink);
-  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
   line-height: 1.4;
 }
 .tiny-city *,
@@ -91,6 +95,7 @@ body {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem 1.5rem;
+  margin-bottom: 0.75rem;
   padding: 0.6rem 1rem;
   background: var(--tc-surface);
   border: 1px solid var(--tc-border);
@@ -112,6 +117,19 @@ body {
   margin: 0;
   font-size: 1.5rem;
   letter-spacing: -0.01em;
+}
+/* a link-like button under the title: it takes no width of its own in the header */
+.tiny-city .tech-open button {
+  display: block;
+  padding: 0.15rem 0;
+  border: 0;
+  background: none;
+  color: var(--tc-muted);
+  font-size: 0.8rem;
+  text-decoration: underline;
+}
+.tiny-city .tech-open button:hover {
+  color: inherit;
 }
 .stats {
   display: flex;
@@ -172,11 +190,15 @@ body {
   border-color: var(--tc-muted);
 }
 
+/* sits in the header's free space, so it needs no row of its own on wide screens */
 .feedback {
+  flex: 1 1 14rem;
+  min-width: 0;
   min-height: 2.5rem;
-  margin: 0.75rem 0;
-  padding: 0.55rem 1rem;
-  background: var(--tc-surface);
+  margin: 0;
+  padding: 0.35rem 0.75rem;
+  font-size: 0.9rem;
+  background: var(--tc-surface-2);
   border: 1px solid var(--tc-border);
   border-left: 6px solid var(--tc-accent);
   border-radius: 0.5rem;
@@ -187,6 +209,62 @@ body {
   border-color: transparent;
 }
 
+.replay-panel {
+  margin: 0 0 0.75rem;
+  padding: 0.5rem 1rem;
+  background: var(--tc-surface);
+  border: 1px solid var(--tc-border);
+  border-radius: 0.75rem;
+}
+.replay-panel h2 {
+  margin: 0 0 0.35rem;
+  font-size: 1rem;
+}
+.replay-closed,
+.replay-open-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.tiny-city .tech-dialog {
+  width: min(46rem, calc(100vw - 2rem));
+  max-width: none;
+  max-height: calc(100vh - 2rem);
+  overflow: auto;
+}
+.tech-dialog h3 {
+  margin: 1.25rem 0 0.4rem;
+  font-size: 1rem;
+}
+.tech-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.5rem;
+  margin: 0;
+}
+.tech-figures div {
+  display: flex;
+  flex-direction: column-reverse;
+  /* column-reverse: the end is the top, so that the numbers of a row line up */
+  justify-content: flex-end;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--tc-border);
+  border-radius: 0.6rem;
+}
+.tech-figures dt {
+  color: var(--tc-muted);
+  font-size: 0.85rem;
+}
+.tech-figures dd {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+.tech-figures + p {
+  margin-top: 0.75rem;
+}
 .help,
 .save-panel,
 .sandbox-panel {
@@ -215,25 +293,45 @@ body {
 /* ---- layout: tools | map | inspector in three columns; one column on narrow screens ----------- */
 .layout {
   display: grid;
-  grid-template-columns: 13rem minmax(0, 1fr) 17rem;
-  grid-template-areas:
-    'tools guidance inspector'
-    'tools map inspector'
-    'goal map statistics'
-    'goal report statistics';
+  grid-template-columns: 14rem minmax(0, 1fr) 17rem;
   gap: 1rem;
   align-items: start;
 }
-.palette-panel { grid-area: tools; }
-.map-panel { grid-area: map; }
-.inspector { grid-area: inspector; }
-.guidance { grid-area: guidance; }
-.goal { grid-area: goal; }
-.day-report { grid-area: report; }
-.statistics { grid-area: statistics; }
+/* wide: each column stacks on its own, so a tall panel never pushes its neighbours down.
+   Below 64rem the columns dissolve and the grid areas place the panels. */
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
+}
+.palette-panel {
+  grid-area: tools;
+}
+.map-panel {
+  grid-area: map;
+}
+.inspector {
+  grid-area: inspector;
+}
+.guidance {
+  grid-area: guidance;
+}
+.goal {
+  grid-area: goal;
+}
+.day-report {
+  grid-area: report;
+}
+.statistics {
+  grid-area: statistics;
+}
 
 /* medium: two columns, the map on the left */
 @media (max-width: 64rem) {
+  .column {
+    display: contents;
+  }
   .layout {
     grid-template-columns: minmax(0, 1fr) 17rem;
     grid-template-areas:
@@ -483,7 +581,9 @@ body {
 }
 /* the selected tile: a doubled inner ring, thick enough not to depend on its colour */
 .tile[aria-current='true'] {
-  box-shadow: inset 0 0 0 3px #fff, inset 0 0 0 6px var(--tc-accent);
+  box-shadow:
+    inset 0 0 0 3px #fff,
+    inset 0 0 0 6px var(--tc-accent);
 }
 .tile:focus-visible {
   z-index: 1;
@@ -492,7 +592,9 @@ body {
   box-shadow: inset 0 0 0 6px #fff;
 }
 .tile[aria-current='true']:focus-visible {
-  box-shadow: inset 0 0 0 6px #fff, inset 0 0 0 9px var(--tc-accent);
+  box-shadow:
+    inset 0 0 0 6px #fff,
+    inset 0 0 0 9px var(--tc-accent);
 }
 /* tool feedback on hover: demolish marks what it would clear */
 .tile:hover {
@@ -720,7 +822,10 @@ body {
 .tile,
 .tool,
 .tiny-city button {
-  transition: filter 0.12s ease, border-color 0.12s ease, background-color 0.12s ease;
+  transition:
+    filter 0.12s ease,
+    border-color 0.12s ease,
+    background-color 0.12s ease;
 }
 @media (prefers-reduced-motion: reduce) {
   .tile,

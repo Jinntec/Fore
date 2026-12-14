@@ -400,6 +400,10 @@
         <fx-instance id="limits" src="data/limits.xml"></fx-instance>
         <fx-instance id="draft" src="data/draft.xml"></fx-instance>
         <fx-instance id="scenario" src="data/scenario.xml"></fx-instance>
+        <!-- replay: its state, the recorded demo game, and the player's city while the demo is on the map -->
+        <fx-instance id="replay" src="data/replay.xml"></fx-instance>
+        <fx-instance id="route" src="data/demo-route.xml"></fx-instance>
+        <fx-instance id="backup" src="data/backup.xml"></fx-instance>
 
         <!-- save in this browser (localStorage), export as a file, and read the saved game back into staging -->
         <fx-submission id="save-local" ref="instance('package')" url="localStore:tiny-city/save" method="post" replace="none">
@@ -868,6 +872,57 @@
         </fx-action>
     </fx-action>
 
+    <!--
+      Replay: a recorded game is played move by move through the same actions a player uses
+      (apply-tool, next-day). The rules have no randomness, so the same moves give the same game.
+    -->
+    <!-- one move: the one after the cursor. The last move stops the player. -->
+    <fx-action id="replay-step" if="instance('replay')/@active = 'true' and xs:integer(instance('replay')/@cursor) lt count(instance('route')/move)">
+        <fx-var name="next" value="xs:integer(instance('replay')/@cursor) + 1"></fx-var>
+        <fx-var name="type" value="string(instance('route')/move[$next]/@type)"></fx-var>
+        <fx-action if="$type = 'next-day'">
+            <fx-call action="next-day"></fx-call>
+        </fx-action>
+        <fx-action if="$type != 'next-day'">
+            <fx-setvalue ref="instance('ui')/tool" value="$type"></fx-setvalue>
+            <fx-setvalue ref="instance('ui')/x" value="string(instance('route')/move[$next]/@x)"></fx-setvalue>
+            <fx-setvalue ref="instance('ui')/y" value="string(instance('route')/move[$next]/@y)"></fx-setvalue>
+            <fx-call action="apply-tool"></fx-call>
+        </fx-action>
+        <fx-setvalue ref="instance('replay')/@cursor" value="$next"></fx-setvalue>
+        <fx-setvalue if="$next = count(instance('route')/move)" ref="instance('replay')/@playing" value="'false'"></fx-setvalue>
+    </fx-action>
+    <!--
+      The clock. One loop runs as long as the demo is on the map, and Play and Pause only flip a flag:
+      a delayed loop cannot be cancelled, so starting one per Play would let two of them run at once.
+    -->
+    <fx-action id="replay-clock" while="instance('replay')/@active = 'true'" delay="500">
+        <fx-call if="instance('replay')/@playing = 'true'" action="replay-step"></fx-call>
+    </fx-action>
+    <!-- sets the player's city aside and starts the demo from an empty map under the shipped rules -->
+    <fx-action id="replay-open" if="instance('replay')/@active != 'true'">
+        <fx-call action="build-package"></fx-call>
+        <fx-delete ref="instance('backup')/*"></fx-delete>
+        <fx-insert context="instance('backup')" origin="instance('package')"></fx-insert>
+        <fx-reset instance="catalog"></fx-reset>
+        <fx-reset instance="city"></fx-reset>
+        <fx-reset instance="history"></fx-reset>
+        <fx-reset instance="ui"></fx-reset>
+        <fx-reset instance="replay"></fx-reset>
+        <fx-setvalue ref="instance('replay')/@active" value="'true'"></fx-setvalue>
+        <fx-setvalue ref="instance('replay')/@playing" value="'true'"></fx-setvalue>
+    </fx-action>
+    <fx-action id="replay-close" if="instance('replay')/@active = 'true'">
+        <fx-action if="instance('backup')/tiny-city-save/catalog">
+            <fx-replace ref="instance('catalog')" with="instance('backup')/tiny-city-save/catalog"></fx-replace>
+        </fx-action>
+        <fx-replace ref="instance('city')" with="instance('backup')/tiny-city-save/city"></fx-replace>
+        <fx-replace ref="instance('history')" with="instance('backup')/tiny-city-save/history"></fx-replace>
+        <fx-reset instance="ui"></fx-reset>
+        <fx-reset instance="replay"></fx-reset>
+        <fx-setvalue ref="instance('ui')/feedback" value="'Your city is back.'"></fx-setvalue>
+    </fx-action>
+
     <nav class="skip-links" aria-label="Skip links">
         <a href="#map-title">Skip to the map</a>
         <a href="#inspector-title">Skip past the map</a>
@@ -876,7 +931,13 @@
     <header class="city-header">
         <div class="brand">
             <svg class="sprite logo" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="assets/tiles.svg#house"></use></svg>
-            <h1>Tiny City</h1>
+            <div>
+                <h1>Tiny City</h1>
+                <fx-trigger class="tech-open">
+                    <button type="button">Under the hood</button>
+                    <fx-show dialog="tech-dialog"></fx-show>
+                </fx-trigger>
+            </div>
         </div>
         <dl class="stats" aria-label="City statistics">
             <div><dt>Day</dt><dd class="stat-day">{instance('city')/day}</dd></div>
@@ -886,7 +947,9 @@
             <div><dt>Daily balance</dt><dd class="stat-balance" data-sign="{if (number(instance('stats')/balance) lt 0) then 'negative' else 'positive'}">{if (number(instance('stats')/balance) lt 0) then '−' else ''}€{format-number(abs(number(instance('stats')/balance)), '#,##0')}</dd></div>
         </dl>
         <p class="rules-badge {if (instance('stats')/custom-rules = 1 or instance('scenario')/tiny-city-save) then '' else 'is-hidden'}">{if (instance('scenario')/tiny-city-save) then 'Scenario' else 'Custom rules'}</p>
-        <div class="controls">
+        <!-- action outcomes are announced here; recalculated statistics are not -->
+        <p class="feedback {if (instance('ui')/feedback = '') then 'is-empty' else ''}" role="status" aria-live="polite">{instance('ui')/feedback}</p>
+        <div class="controls {if (instance('replay')/@active = 'true') then 'is-hidden' else ''}">
             <fx-trigger class="next-day">
                 <button type="button" class="primary">Next day</button>
                 <fx-call action="next-day"></fx-call>
@@ -918,8 +981,82 @@
         </div>
     </dialog>
 
-    <!-- action outcomes are announced here; recalculated statistics are not -->
-    <p class="feedback {if (instance('ui')/feedback = '') then 'is-empty' else ''}" role="status" aria-live="polite">{instance('ui')/feedback}</p>
+    <section class="replay-panel" aria-labelledby="replay-title">
+        <h2 id="replay-title">Demo game</h2>
+        <div class="replay-closed {if (instance('replay')/@active = 'true') then 'is-hidden' else ''}">
+            <fx-trigger class="replay-open">
+                <button type="button" class="secondary">Watch a demo</button>
+                <fx-action>
+                    <fx-call action="replay-open"></fx-call>
+                    <fx-call action="replay-clock"></fx-call>
+                </fx-action>
+            </fx-trigger>
+            <span>A recorded game plays on the map. Your own city is set aside and comes back afterwards.</span>
+        </div>
+        <div class="replay-open-controls {if (instance('replay')/@active = 'true') then '' else 'is-hidden'}">
+            <fx-trigger class="replay-play {if (instance('replay')/@playing = 'true' or xs:integer(instance('replay')/@cursor) = count(instance('route')/move)) then 'is-hidden' else ''}">
+                <button type="button" class="primary">Play</button>
+                <fx-setvalue ref="instance('replay')/@playing" value="'true'"></fx-setvalue>
+            </fx-trigger>
+            <fx-trigger class="replay-pause {if (instance('replay')/@playing = 'true') then '' else 'is-hidden'}">
+                <button type="button" class="primary">Pause</button>
+                <fx-setvalue ref="instance('replay')/@playing" value="'false'"></fx-setvalue>
+            </fx-trigger>
+            <fx-trigger class="replay-step {if (instance('replay')/@playing = 'true' or xs:integer(instance('replay')/@cursor) = count(instance('route')/move)) then 'is-hidden' else ''}">
+                <button type="button" class="secondary">Step</button>
+                <fx-call action="replay-step"></fx-call>
+            </fx-trigger>
+            <fx-trigger class="replay-close">
+                <button type="button" class="secondary">Back to my city</button>
+                <fx-call action="replay-close"></fx-call>
+            </fx-trigger>
+            <span class="replay-progress">{instance('route')/@label}: move {instance('replay')/@cursor} of {count(instance('route')/move)}{if (xs:integer(instance('replay')/@cursor) = count(instance('route')/move)) then ', finished' else ''}</span>
+        </div>
+    </section>
+
+    <!--
+      Technical facts. The "this city" figures are live; the others were counted or measured on
+      2026-12-14 and have to be updated by hand (tiny-city-replay.cy.ts checks the two counts of the model).
+    -->
+    <dialog id="tech-dialog" class="dialog tech-dialog" aria-labelledby="tech-title">
+        <h2 id="tech-title">Under the hood</h2>
+        <p>Tiny City is a simulation game without a line of application JavaScript. The page loads <a href="https://jinntec.github.io/Fore/doc/index.html" rel="noopener">Fore</a>; everything else is XML data, XPath 3.1 expressions and HTML elements. The city is the model: the map you see is drawn from the same data the rules read.</p>
+
+        <h3>This city, right now</h3>
+        <dl class="tech-figures">
+            <div><dt>Map tiles</dt><dd>{count(instance('city')/map/tile)}</dd></div>
+            <div><dt>Buildings</dt><dd>{count(instance('city')/map/tile[@type != 'grass'])}</dd></div>
+            <div><dt>Numbers in the rules</dt><dd>{count(instance('catalog')/*/@*[. castable as xs:decimal])}</dd></div>
+            <div><dt>Days played</dt><dd>{count(instance('history')/report)}</dd></div>
+        </dl>
+
+        <h3>The model</h3>
+        <dl class="tech-figures">
+            <div><dt>Data instances</dt><dd class="tech-instances">15</dd></div>
+            <div><dt>Calculated values</dt><dd class="tech-binds">56</dd></div>
+            <div><dt>Dependency graph nodes</dt><dd>836</dd></div>
+            <div><dt>Tracked dependencies</dt><dd>5,068</dd></div>
+        </dl>
+        <p>Nothing is updated by hand. Fore records which data each expression reads, and after a change recalculates what depends on it, in order, then refreshes what shows it. The graph figures are those of the demo game after its last move.</p>
+
+        <h3>One click, a chain of effects</h3>
+        <p>Build a factory and the calculations follow on from each other:</p>
+        <ol class="tech-chain">
+            <li>road access, jobs, utility demand and maintenance</li>
+            <li>energy and water coverage, then the jobs and homes that can be used</li>
+            <li>employment, income and pollution around each home</li>
+            <li>happiness, the target population and tomorrow's migration</li>
+            <li>warnings, guidance, map views and charts</li>
+        </ol>
+
+        <p>To watch the graph at work, open the page with the <a href="index.html?debug">Fore debugger</a> (this starts a new city).</p>
+        <div class="dialog-actions">
+            <fx-trigger class="tech-close">
+                <button type="button" class="primary">Close</button>
+                <fx-hide dialog="tech-dialog"></fx-hide>
+            </fx-trigger>
+        </div>
+    </dialog>
 
     <details class="help">
         <summary>How to play</summary>
@@ -932,7 +1069,7 @@
         </ul>
     </details>
 
-    <details class="save-panel">
+    <details class="save-panel {if (instance('replay')/@active = 'true') then 'is-hidden' else ''}">
         <summary>Save and load</summary>
         <div class="save-grid">
             <div class="save-group">
@@ -984,7 +1121,7 @@
         </div>
     </details>
 
-    <details class="sandbox-panel">
+    <details class="sandbox-panel {if (instance('replay')/@active = 'true') then 'is-hidden' else ''}">
         <summary>Creative mode: rules and scenarios</summary>
         <p>Change the rules of the game, then build whatever you like. Money already spent and finished days are never recalculated. <strong>Reset city</strong> returns to the start of the scenario, or of the standard game.</p>
         <div class="dialog-actions start">
@@ -1160,292 +1297,298 @@
     </details>
 
     <main class="layout">
-        <section class="palette-panel" aria-labelledby="palette-title">
-            <h2 id="palette-title">Tools</h2>
-            <div class="tools">
-                <fx-trigger>
-                    <button type="button" class="tool" data-tool="inspect"
-                            aria-pressed="{instance('ui')/tool = 'inspect'}">
-                        <svg class="icon sprite" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="assets/tiles.svg#inspect"></use></svg>
-                        <span class="name">Inspect</span>
-                    </button>
-                    <fx-action>
-                        <fx-setvalue ref="instance('ui')/tool" value="'inspect'"></fx-setvalue>
-                        <fx-setvalue ref="instance('ui')/feedback" value="'Inspect: select any tile to see its details.'"></fx-setvalue>
-                    </fx-action>
-                </fx-trigger>
-                <fx-trigger>
-                    <button type="button" class="tool" data-tool="demolish"
-                            aria-pressed="{instance('ui')/tool = 'demolish'}">
-                        <svg class="icon sprite" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="assets/tiles.svg#demolish"></use></svg>
-                        <span class="name">Demolish</span>
-                    </button>
-                    <fx-action>
-                        <fx-setvalue ref="instance('ui')/tool" value="'demolish'"></fx-setvalue>
-                        <fx-setvalue ref="instance('ui')/feedback" value="'Demolish: select a building to clear its tile. There is no refund.'"></fx-setvalue>
-                    </fx-action>
-                </fx-trigger>
-            </div>
-            <!-- the palette is generated from the catalogue -->
-            <fx-repeat id="palette" class="palette" ref="instance('catalog')/building[@purchasable = 'true']">
-                <template>
+        <div class="column column-tools">
+            <section class="palette-panel {if (instance('replay')/@active = 'true') then 'is-hidden' else ''}" aria-labelledby="palette-title">
+                <h2 id="palette-title">Tools</h2>
+                <div class="tools">
                     <fx-trigger>
-                        <button type="button" class="tool" data-tool="{@type}"
-                                aria-pressed="{@type = instance('ui')/tool}" title="{@description}">
-                            <svg class="icon sprite" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="assets/tiles.svg#{@sprite}{if (@connects = 'true') then '-10' else ''}"></use></svg>
-                            <span class="name">{@label}</span>
-                            <span class="cost">€{@cost}</span>
+                        <button type="button" class="tool" data-tool="inspect"
+                                aria-pressed="{instance('ui')/tool = 'inspect'}">
+                            <svg class="icon sprite" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="assets/tiles.svg#inspect"></use></svg>
+                            <span class="name">Inspect</span>
                         </button>
                         <fx-action>
-                            <fx-setvalue ref="instance('ui')/tool" value="@type"></fx-setvalue>
-                            <fx-setvalue ref="instance('ui')/feedback"
-                                         value="concat(@label, ' selected: choose an empty tile to build (€', @cost, ').')"></fx-setvalue>
+                            <fx-setvalue ref="instance('ui')/tool" value="'inspect'"></fx-setvalue>
+                            <fx-setvalue ref="instance('ui')/feedback" value="'Inspect: select any tile to see its details.'"></fx-setvalue>
                         </fx-action>
                     </fx-trigger>
-                </template>
-            </fx-repeat>
-        </section>
-        <!--
-          Contextual guidance (Phase 5.5): derived from the stats instance, never announced as a whole.
-          Only a confirmed dead end is a role="alert" (on a span inside its list item: a list item with another role is invalid), because it appears once and the player must act.
-        -->
-        <section class="guidance" aria-labelledby="guidance-title">
-            <h2 id="guidance-title">Guidance</h2>
-            <ul class="warnings">
-            <li class="warning-dead-end sev-danger {if (number(instance('stats')/dead-end) = 1) then '' else 'is-hidden'}"><span role="alert"><strong class="sev">Dead end. </strong> Nobody lives here, so nothing earns money, and the treasury (€{format-number(number(instance('city')/treasury), '#,##0')}) is below the €{format-number(number(instance('stats')/essential-cost), '#,##0')} that the cheapest way to get residents costs: {instance('stats')/essential-needs}. No move can fix this. Reset the city to start again.</span></li>
-            <li class="warning-start-risk sev-danger {if (number(instance('stats')/start-risk) = 1) then '' else 'is-hidden'}"><strong class="sev">Danger. </strong> Upkeep costs €{format-number(-number(instance('stats')/balance), '#,##0')} a day and you still need {instance('stats')/essential-needs} before residents can move in. The treasury covers that for about {instance('stats')/runway} more {if (number(instance('stats')/runway) = 1) then 'day' else 'days'}. Build them soon; below €{format-number(number(instance('stats')/essential-cost), '#,##0')} the city cannot be started any more.</li>
-            <li class="warning-debt-growing sev-danger {if (number(instance('stats')/debt-state) = 2) then '' else 'is-hidden'}"><strong class="sev">Danger. </strong> The treasury is negative (−€{format-number(abs(number(instance('city')/treasury)), '#,##0')}) and the balance is still −€{format-number(abs(number(instance('stats')/balance)), '#,##0')} a day. Building is paused; Next day and demolishing still work. {if (number(instance('stats')/target-balance) ge 0) then concat('It improves as residents move in: at the target population the balance is +€', format-number(number(instance('stats')/target-balance), '#,##0'), ' a day.') else concat('Even at the target population the city would lose €', format-number(abs(number(instance('stats')/target-balance)), '#,##0'), ' a day: demolish buildings you do not need to cut upkeep (no refund), or add homes and jobs.')}</li>
-            <li class="warning-debt-recovering sev-warning {if (number(instance('stats')/debt-state) = 1) then '' else 'is-hidden'}"><strong class="sev">Warning. </strong> The treasury is negative (−€{format-number(abs(number(instance('city')/treasury)), '#,##0')}), {if (number(instance('stats')/balance) gt 0) then concat('but the balance is +€', format-number(number(instance('stats')/balance), '#,##0'), ' a day, so it is positive again in about ', ceiling(abs(number(instance('city')/treasury)) div number(instance('stats')/balance)), if (ceiling(abs(number(instance('city')/treasury)) div number(instance('stats')/balance)) = 1) then ' day.' else ' days.') else 'and the balance is €0, so the debt does not shrink: add homes or jobs to earn more.'} Building is paused until then; Next day and demolishing still work.</li>
-            <li class="warning-loss sev-danger {if (number(instance('stats')/loss-risk) = 1) then '' else 'is-hidden'}"><strong class="sev">Danger. </strong> The city loses €{format-number(-number(instance('stats')/balance), '#,##0')} a day and, even at its target population, it would lose €{format-number(abs(number(instance('stats')/target-balance)), '#,##0')} a day. The treasury lasts about {instance('stats')/runway} {if (number(instance('stats')/runway) = 1) then 'day' else 'days'}. Add homes and jobs, or demolish buildings you do not need to cut upkeep (no refund).</li>
-            <li class="warning-road sev-warning {if (number(instance('stats')/unconnected-buildings) gt 0 and number(instance('stats')/dead-end) = 0) then '' else 'is-hidden'}"><strong class="sev">Warning. </strong> {instance('stats')/unconnected-buildings} {if (number(instance('stats')/unconnected-buildings) = 1) then 'building has no road next to it and does' else 'buildings have no road next to them and do'} not operate. Build a {lower-case(string((instance('catalog')/building[@purchasable = 'true'][@connects = 'true'][xs:integer(@cost) = xs:integer(instance('stats')/road-cost)]/@label)[1]))} (€{instance('stats')/road-cost}) next to {if (number(instance('stats')/unconnected-buildings) = 1) then 'it' else 'them'}; roads connect to roads.</li>
-            <li class="warning-energy {if (number(instance('stats')/energy-coverage) lt 1 and number(instance('stats')/dead-end) = 0) then '' else 'is-hidden'} {if (number(instance('city')/population) = 0) then 'sev-hint' else 'sev-warning'}"><strong class="sev">{if (number(instance('city')/population) = 0) then 'Next step. ' else 'Warning. '} </strong> {if (number(instance('stats')/energy-supply) = 0) then 'Homes need energy: build a ' else concat('Energy shortage: ', instance('stats')/energy-supply, ' of ', instance('stats')/energy-demand, ' units supplied. Build another ')}{lower-case(string((instance('catalog')/building[@purchasable = 'true'][xs:integer(@energy-supply) gt 0][xs:integer(@cost) = xs:integer(instance('stats')/energy-source-cost)]/@label)[1]))} (€{instance('stats')/energy-source-cost}).{if (number(instance('city')/treasury) lt number(instance('stats')/energy-source-cost)) then concat(' You cannot afford it yet: the treasury holds €', format-number(number(instance('city')/treasury), '#,##0'), '.') else ''}</li>
-            <li class="warning-water {if (number(instance('stats')/water-coverage) lt 1 and number(instance('stats')/dead-end) = 0) then '' else 'is-hidden'} {if (number(instance('city')/population) = 0) then 'sev-hint' else 'sev-warning'}"><strong class="sev">{if (number(instance('city')/population) = 0) then 'Next step. ' else 'Warning. '} </strong> {if (number(instance('stats')/water-supply) = 0) then 'Homes need water: build a ' else concat('Water shortage: ', instance('stats')/water-supply, ' of ', instance('stats')/water-demand, ' units supplied. Build another ')}{lower-case(string((instance('catalog')/building[@purchasable = 'true'][xs:integer(@water-supply) gt 0][xs:integer(@cost) = xs:integer(instance('stats')/water-source-cost)]/@label)[1]))} (€{instance('stats')/water-source-cost}).{if (number(instance('city')/treasury) lt number(instance('stats')/water-source-cost)) then concat(' You cannot afford it yet: the treasury holds €', format-number(number(instance('city')/treasury), '#,##0'), '.') else ''}</li>
-            <li class="warning-jobs sev-warning {if (number(instance('stats')/unemployment) gt 0) then '' else 'is-hidden'}"><strong class="sev">Warning. </strong> Not enough jobs: {instance('stats')/unemployment} of {instance('stats')/workforce} workers have no job. Build {string-join(for $b in instance('catalog')/building[@purchasable = 'true'][xs:integer(@jobs) gt 0] return concat($b/@label, ' (€', $b/@cost, ')'), ' or ')}.</li>
-            <li class="warning-overcrowding sev-warning {if (number(instance('stats')/overcrowding) gt 0) then '' else 'is-hidden'}"><strong class="sev">Warning. </strong> Overcrowded: {instance('stats')/overcrowding} more {if (number(instance('stats')/overcrowding) = 1) then 'resident' else 'residents'} than usable homes. Build a {lower-case(string((instance('catalog')/building[@purchasable = 'true'][xs:integer(@housing) gt 0][xs:integer(@cost) = xs:integer(instance('stats')/home-cost)]/@label)[1]))} (€{instance('stats')/home-cost}); until then they move out, at most {instance('catalog')/simulation/@migration-limit} a day.</li>
-            <li class="warning-none {if (number(instance('stats')/issues) = 0) then '' else 'is-hidden'}">No problems.</li>
-            </ul>
-        </section>
-
-        <section class="map-panel" aria-labelledby="map-title">
-            <div class="views" role="group" aria-label="Map view">
-                <fx-trigger class="view">
-                    <button type="button" data-view="none" aria-pressed="{if (instance('ui')/overlay = 'none') then 'true' else 'false'}">Normal</button>
-                    <fx-setvalue ref="instance('ui')/overlay" value="'none'"></fx-setvalue>
-                </fx-trigger>
-                <fx-trigger class="view">
-                    <button type="button" data-view="pollution" aria-pressed="{if (instance('ui')/overlay = 'pollution') then 'true' else 'false'}">Pollution</button>
-                    <fx-setvalue ref="instance('ui')/overlay" value="'pollution'"></fx-setvalue>
-                </fx-trigger>
-                <fx-trigger class="view">
-                    <button type="button" data-view="amenity" aria-pressed="{if (instance('ui')/overlay = 'amenity') then 'true' else 'false'}">Neighbourhood</button>
-                    <fx-setvalue ref="instance('ui')/overlay" value="'amenity'"></fx-setvalue>
-                </fx-trigger>
-                <fx-trigger class="view">
-                    <button type="button" data-view="road" aria-pressed="{if (instance('ui')/overlay = 'road') then 'true' else 'false'}">Road access</button>
-                    <fx-setvalue ref="instance('ui')/overlay" value="'road'"></fx-setvalue>
-                </fx-trigger>
-                <fx-trigger class="view">
-                    <button type="button" data-view="utility" aria-pressed="{if (instance('ui')/overlay = 'utility') then 'true' else 'false'}">Utilities</button>
-                    <fx-setvalue ref="instance('ui')/overlay" value="'utility'"></fx-setvalue>
-                </fx-trigger>
-            </div>
-            <div class="legend legend-pollution {if (instance('ui')/overlay = 'pollution') then '' else 'is-hidden'}">
-                <p><strong>Pollution. </strong>Factory pollution on each tile; tiles without a number are clean.</p>
-                <ul><li><span class="swatch" data-overlay="low" aria-hidden="true">10</span> 1 to 20</li><li><span class="swatch" data-overlay="mid" aria-hidden="true">30</span> 21 to 40</li><li><span class="swatch" data-overlay="high" aria-hidden="true">60</span> over 40</li></ul>
-            </div>
-            <div class="legend legend-amenity {if (instance('ui')/overlay = 'amenity') then '' else 'is-hidden'}">
-                <p><strong>Neighbourhood. </strong>What parks and factories around each home add to happiness.</p>
-                <ul><li><span class="swatch" data-overlay="good" aria-hidden="true">+5</span> pleasant</li><li><span class="swatch" data-overlay="neutral" aria-hidden="true">0</span> neutral</li><li><span class="swatch" data-overlay="bad" aria-hidden="true">-5</span> unpleasant</li></ul>
-            </div>
-            <div class="legend legend-road {if (instance('ui')/overlay = 'road') then '' else 'is-hidden'}">
-                <p><strong>Road access. </strong>Buildings that need a road.</p>
-                <ul><li><span class="swatch" data-overlay="good" aria-hidden="true">yes</span> next to a road</li><li><span class="swatch" data-overlay="bad" aria-hidden="true">no</span> no road: does not operate</li></ul>
-            </div>
-            <div class="legend legend-utility {if (instance('ui')/overlay = 'utility') then '' else 'is-hidden'}">
-                <p><strong>Utilities. </strong>Energy and water are supplied to the whole city, not building by building.</p>
-                <ul><li><span class="swatch" data-overlay="good" aria-hidden="true">100%</span> fully supplied</li><li><span class="swatch" data-overlay="mid" aria-hidden="true">50%</span> partly supplied</li><li><span class="swatch" data-overlay="bad" aria-hidden="true">0%</span> no supply</li><li><span class="swatch" data-overlay="supply" aria-hidden="true">S</span> power or water plant</li></ul>
-            </div>
-            <!-- after the view controls, so that the "Skip to map" link leads straight to the tiles -->
-            <h2 id="map-title" class="visually-hidden" tabindex="-1">Map</h2>
-            <div class="map-frame" data-tool="{instance('ui')/tool}" style="--map-width: {instance('city')/map/@width}">
-                <fx-repeat id="map" class="map" ref="instance('city')/map/tile">
+                    <fx-trigger>
+                        <button type="button" class="tool" data-tool="demolish"
+                                aria-pressed="{instance('ui')/tool = 'demolish'}">
+                            <svg class="icon sprite" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="assets/tiles.svg#demolish"></use></svg>
+                            <span class="name">Demolish</span>
+                        </button>
+                        <fx-action>
+                            <fx-setvalue ref="instance('ui')/tool" value="'demolish'"></fx-setvalue>
+                            <fx-setvalue ref="instance('ui')/feedback" value="'Demolish: select a building to clear its tile. There is no refund.'"></fx-setvalue>
+                        </fx-action>
+                    </fx-trigger>
+                </div>
+                <!-- the palette is generated from the catalogue -->
+                <fx-repeat id="palette" class="palette" ref="instance('catalog')/building[@purchasable = 'true']">
                     <template>
                         <fx-trigger>
-                            <button type="button" class="tile" data-type="{@type}"
-                                    data-overlay="{let $t := ., $m := string(instance('stats')/overlay-map), $k := concat(' ', $t/@x, ',', $t/@y, ':'), $e := if (contains($m, $k)) then substring-before(substring-after($m, $k), ' ') else '' return substring-after($e, '|')}"
-                                    aria-current="{@x = instance('ui')/x and @y = instance('ui')/y}"
-                                    aria-label="{let $t := . return instance('catalog')/building[@type = $t/@type]/@label}, column {@x}, row {@y}{let $t := ., $m := string(instance('stats')/overlay-map), $k := concat(' ', $t/@x, ',', $t/@y, ':'), $e := if (contains($m, $k)) then substring-before(substring-after($m, $k), ' ') else '', $v := substring-before($e, '|'), $mode := string(instance('ui')/overlay) return if ($e = '') then '' else if ($mode = 'pollution') then concat(', pollution ', $v) else if ($mode = 'amenity') then concat(', neighbourhood ', $v) else if ($mode = 'road') then concat(', road access ', $v) else if ($v = 'S') then ', supplies the city' else concat(', supplied ', $v)}{let $t := . return if (instance('catalog')/building[@type = $t/@type]/@requires-road = 'true' and not(contains(instance('stats')/road-access, concat(' ', $t/@x, ',', $t/@y, ' ')))) then ', no road access' else ''}">
-                                <svg class="sprite" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="assets/tiles.svg#{let $t := ., $b := instance('catalog')/building[@type = $t/@type], $r := string(instance('stats')/road-tiles) return concat($b/@sprite, if ($b/@connects = 'true') then concat('-', (if (contains($r, concat(' ', $t/@x, ',', $t/@y - 1, ' '))) then 1 else 0) + (if (contains($r, concat(' ', $t/@x + 1, ',', $t/@y, ' '))) then 2 else 0) + (if (contains($r, concat(' ', $t/@x, ',', $t/@y + 1, ' '))) then 4 else 0) + (if (contains($r, concat(' ', $t/@x - 1, ',', $t/@y, ' '))) then 8 else 0)) else '')}"></use></svg>
-                                <span class="ov" aria-hidden="true">{let $t := ., $m := string(instance('stats')/overlay-map), $k := concat(' ', $t/@x, ',', $t/@y, ':'), $e := if (contains($m, $k)) then substring-before(substring-after($m, $k), ' ') else '' return substring-before($e, '|')}</span>
+                            <button type="button" class="tool" data-tool="{@type}"
+                                    aria-pressed="{@type = instance('ui')/tool}" title="{@description}">
+                                <svg class="icon sprite" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="assets/tiles.svg#{@sprite}{if (@connects = 'true') then '-10' else ''}"></use></svg>
+                                <span class="name">{@label}</span>
+                                <span class="cost">€{@cost}</span>
                             </button>
                             <fx-action>
-                                <fx-setvalue ref="instance('ui')/x" value="@x"></fx-setvalue>
-                                <fx-setvalue ref="instance('ui')/y" value="@y"></fx-setvalue>
-                                <fx-call action="apply-tool"></fx-call>
+                                <fx-setvalue ref="instance('ui')/tool" value="@type"></fx-setvalue>
+                                <fx-setvalue ref="instance('ui')/feedback"
+                                             value="concat(@label, ' selected: choose an empty tile to build (€', @cost, ').')"></fx-setvalue>
                             </fx-action>
                         </fx-trigger>
                     </template>
                 </fx-repeat>
-            </div>
-        </section>
-        <section class="inspector" aria-labelledby="inspector-title">
-            <h2 id="inspector-title" tabindex="-1">Selected tile</h2>
-            <p class="inspector-empty {if (instance('ui')/x = '') then '' else 'is-hidden'}">Select a tile to inspect it.</p>
-            <fx-group ref="instance('city')/map/tile[@x = instance('ui')/x][@y = instance('ui')/y]">
-                <div class="inspector-head">
-                    <svg class="tile-preview sprite" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="assets/tiles.svg#{let $t := ., $b := instance('catalog')/building[@type = $t/@type] return concat($b/@sprite, if ($b/@connects = 'true') then '-10' else '')}"></use></svg>
-                    <div>
-                        <p class="inspector-label">{let $t := . return instance('catalog')/building[@type = $t/@type]/@label}</p>
-                        <p class="inspector-where">Column {@x}, row {@y}</p>
-                    </div>
-                </div>
-                <p class="inspector-description">{let $t := . return instance('catalog')/building[@type = $t/@type]/@description}</p>
-                <dl class="inspector-facts">
-                    <div><dt>Building cost</dt><dd class="fact-cost">€{let $t := . return instance('catalog')/building[@type = $t/@type]/@cost}</dd></div>
-                    <div><dt>Daily maintenance</dt><dd class="fact-maintenance">€{let $t := . return instance('catalog')/building[@type = $t/@type]/@maintenance}</dd></div>
-                    <div><dt>Housing</dt><dd class="fact-housing">{let $t := . return instance('catalog')/building[@type = $t/@type]/@housing}</dd></div>
-                    <div><dt>Jobs</dt><dd class="fact-jobs">{let $t := . return instance('catalog')/building[@type = $t/@type]/@jobs}</dd></div>
-                    <div><dt>Energy demand / supply</dt><dd>{let $t := . return instance('catalog')/building[@type = $t/@type]/@energy-demand} / {let $t := . return instance('catalog')/building[@type = $t/@type]/@energy-supply}</dd></div>
-                    <div><dt>Water demand / supply</dt><dd>{let $t := . return instance('catalog')/building[@type = $t/@type]/@water-demand} / {let $t := . return instance('catalog')/building[@type = $t/@type]/@water-supply}</dd></div>
-                    <div><dt>Needs road access</dt><dd>{let $t := . return if (instance('catalog')/building[@type = $t/@type]/@requires-road = 'true') then 'yes' else 'no'}</dd></div>
+            </section>
+            <!-- the goal (catalogue <objective>), judged after every day on the post-turn values -->
+            <section class="goal" aria-labelledby="goal-title">
+                <h2 id="goal-title">Goal</h2>
+                <p class="goal-text">Reach {instance('catalog')/objective/@population} inhabitants, happiness of at least {instance('catalog')/objective/@happiness} and a daily balance of at least €{instance('catalog')/objective/@balance}, for {instance('catalog')/objective/@days} days in a row.</p>
+                <dl class="stat-list goal-progress">
+                    <div><dt>Inhabitants</dt><dd class="goal-population">{instance('city')/population} / {instance('catalog')/objective/@population} <span class="goal-mark">{if (number(instance('city')/population) ge number(instance('catalog')/objective/@population)) then 'met' else 'not yet'}</span></dd></div>
+                    <div><dt>Happiness</dt><dd class="goal-happiness">{instance('stats')/happiness} / {instance('catalog')/objective/@happiness} <span class="goal-mark">{if (number(instance('stats')/happiness) ge number(instance('catalog')/objective/@happiness)) then 'met' else 'not yet'}</span></dd></div>
+                    <div><dt>Daily balance</dt><dd class="goal-balance">{if (number(instance('stats')/balance) lt 0) then concat('−€', format-number(-number(instance('stats')/balance), '#,##0')) else concat('€', format-number(number(instance('stats')/balance), '#,##0'))} <span class="goal-mark">{if (number(instance('stats')/balance) ge number(instance('catalog')/objective/@balance)) then 'met' else 'not yet'}</span></dd></div>
+                    <div><dt>Days in a row</dt><dd class="goal-streak">{instance('city')/success-streak} / {instance('catalog')/objective/@days}</dd></div>
                 </dl>
-                <h3 class="inspector-subtitle">Local conditions</h3>
-                <dl class="inspector-facts local-conditions">
-                    <div class="{let $t := . return if (instance('catalog')/building[@type = $t/@type]/@requires-road = 'true') then '' else 'is-hidden'}">
-                        <dt>Road access</dt>
-                        <dd class="local-road">{if (contains(instance('stats')/road-access, concat(' ', @x, ',', @y, ' ')))
-                            then 'connected' else 'none: not operating'}</dd>
-                    </div>
-                    <div>
-                        <dt>Parks nearby</dt>
-                        <dd class="local-parks">{let $t := ., $sum := 
-                            sum(for $b in instance('catalog')/building[@amenity castable as xs:integer][@amenity-radius castable as xs:integer],
-                                    $s in instance('city')/map/tile[@type = $b/@type][abs(@x - $t/@x) + abs(@y - $t/@y) le xs:integer($b/@amenity-radius)]
-                                return xs:integer($b/@amenity))
-                            return if ($sum gt 0) then concat('+', $sum) else '0'}</dd>
-                    </div>
-                    <div>
-                        <dt>Pollution</dt>
-                        <dd class="local-pollution">{let $t := . return
-                            min((xs:integer((instance('catalog')/happiness/@pollution-max[. castable as xs:integer], 0)[1]),
-                                sum(for $b in instance('catalog')/building[@pollution castable as xs:integer][@pollution-radius castable as xs:integer],
-                                        $s in instance('city')/map/tile[@type = $b/@type][abs(@x - $t/@x) + abs(@y - $t/@y) le xs:integer($b/@pollution-radius)]
-                                    return xs:integer($b/@pollution))))}</dd>
-                    </div>
-                    <div class="{let $t := . return if (number(instance('catalog')/building[@type = $t/@type]/@housing) gt 0) then '' else 'is-hidden'}">
-                        <dt>Amenity score</dt>
-                        <dd class="local-amenity">{let $t := ., $rules := instance('catalog')/happiness,
-                            $score := max((xs:integer(($rules/@amenity-min[. castable as xs:integer], 0)[1]),
-                                 min((xs:integer(($rules/@amenity-max[. castable as xs:integer], 0)[1]),
-                                      sum(for $b in instance('catalog')/building[@amenity castable as xs:integer][@amenity-radius castable as xs:integer],
-                                              $s in instance('city')/map/tile[@type = $b/@type][abs(@x - $t/@x) + abs(@y - $t/@y) le xs:integer($b/@amenity-radius)]
-                                          return xs:integer($b/@amenity))
-                                    - sum(for $b in instance('catalog')/building[@pollution castable as xs:integer][@pollution-radius castable as xs:integer],
-                                              $s in instance('city')/map/tile[@type = $b/@type][abs(@x - $t/@x) + abs(@y - $t/@y) le xs:integer($b/@pollution-radius)]
-                                          return xs:integer($b/@pollution))))))
-                            return if ($score = 0) then '0' else format-number($score, '+0;−0')}</dd>
-                    </div>
-                </dl>
-            </fx-group>
-        </section>
-        <!-- the goal (catalogue <objective>), judged after every day on the post-turn values -->
-        <section class="goal" aria-labelledby="goal-title">
-            <h2 id="goal-title">Goal</h2>
-            <p class="goal-text">Reach {instance('catalog')/objective/@population} inhabitants, happiness of at least {instance('catalog')/objective/@happiness} and a daily balance of at least €{instance('catalog')/objective/@balance}, for {instance('catalog')/objective/@days} days in a row.</p>
-            <dl class="stat-list goal-progress">
-                <div><dt>Inhabitants</dt><dd class="goal-population">{instance('city')/population} / {instance('catalog')/objective/@population} <span class="goal-mark">{if (number(instance('city')/population) ge number(instance('catalog')/objective/@population)) then 'met' else 'not yet'}</span></dd></div>
-                <div><dt>Happiness</dt><dd class="goal-happiness">{instance('stats')/happiness} / {instance('catalog')/objective/@happiness} <span class="goal-mark">{if (number(instance('stats')/happiness) ge number(instance('catalog')/objective/@happiness)) then 'met' else 'not yet'}</span></dd></div>
-                <div><dt>Daily balance</dt><dd class="goal-balance">{if (number(instance('stats')/balance) lt 0) then concat('−€', format-number(-number(instance('stats')/balance), '#,##0')) else concat('€', format-number(number(instance('stats')/balance), '#,##0'))} <span class="goal-mark">{if (number(instance('stats')/balance) ge number(instance('catalog')/objective/@balance)) then 'met' else 'not yet'}</span></dd></div>
-                <div><dt>Days in a row</dt><dd class="goal-streak">{instance('city')/success-streak} / {instance('catalog')/objective/@days}</dd></div>
-            </dl>
-            <p class="goal-reached {if (instance('city')/objective-reached-day = '') then 'is-hidden' else ''}">Goal reached on day {instance('city')/objective-reached-day}. Keep building as long as you like.</p>
-        </section>
-        <!-- the completed day: committed history, separate from the projected next day -->
-        <section class="day-report" aria-labelledby="day-report-title">
-            <h2 id="day-report-title">Last completed day</h2>
-            <p class="report-empty {if (exists(instance('history')/report)) then 'is-hidden' else ''}">No day completed yet. Build, then press Next day.</p>
-            <fx-group ref="instance('history')/report[last()]">
-                <dl class="stat-list report">
-                    <div><dt>Day</dt><dd class="report-day">{@day}</dd></div>
-                    <div><dt>Income</dt><dd class="report-income">€{format-number(number(@income), '#,##0')}</dd></div>
-                    <div><dt>Maintenance</dt><dd class="report-expenses">€{format-number(number(@expenses), '#,##0')}</dd></div>
-                    <div><dt>Balance</dt><dd class="report-balance">{if (number(@balance) lt 0) then concat('−€', format-number(-number(@balance), '#,##0')) else concat('€', format-number(number(@balance), '#,##0'))}</dd></div>
-                    <div><dt>Happiness</dt><dd class="report-happiness">{@happiness}</dd></div>
-                    <div><dt>Migration (target {@target})</dt><dd class="report-migration">{if (number(@migration) gt 0) then concat('+', @migration) else if (number(@migration) lt 0) then concat('−', -number(@migration)) else '0'}</dd></div>
-                    <div><dt>Inhabitants</dt><dd class="report-population">{@population}</dd></div>
-                    <div><dt>Treasury</dt><dd class="report-treasury">{if (number(@treasury) lt 0) then concat('−€', format-number(-number(@treasury), '#,##0')) else concat('€', format-number(number(@treasury), '#,##0'))}</dd></div>
-                </dl>
-            </fx-group>
-            <h3 class="{if (exists(instance('history')/report)) then '' else 'is-hidden'}">Recent days</h3>
-            <fx-repeat id="history" class="history" ref="instance('history')/report[position() gt last() - 7]">
-                <template>
-                    <p class="history-row">Day {@day}: balance {if (number(@balance) lt 0) then concat('−€', format-number(-number(@balance), '#,##0')) else concat('€', format-number(number(@balance), '#,##0'))}, {if (number(@migration) gt 0) then concat('+', @migration) else if (number(@migration) lt 0) then concat('−', -number(@migration)) else '0'} residents, {@population} inhabitants, treasury {if (number(@treasury) lt 0) then concat('−€', format-number(-number(@treasury), '#,##0')) else concat('€', format-number(number(@treasury), '#,##0'))}</p>
-                </template>
-            </fx-repeat>
-            <figure class="chart {if (exists(instance('history')/report)) then '' else 'is-hidden'}">
-                <figcaption>
-                    <h3>Last 30 days</h3>
-                    <p class="chart-summary">{let $r := instance('history')/report[last()] return if (exists($r)) then concat('After day ', $r/@day, ': ', $r/@population, ' residents, treasury ', if (number($r/@treasury) lt 0) then '−€' else '€', format-number(abs(number($r/@treasury)), '#,##0'), '.') else ''}</p>
-                </figcaption>
-                <p class="chart-title" aria-hidden="true">Residents (scale 0 to {instance('stats')/chart-population-max})</p>
-                <div class="bars" aria-hidden="true">
-                    <div class="bar-shape bar-population" style="clip-path: polygon({instance('stats')/chart-population-shape})"></div>
+                <p class="goal-reached {if (instance('city')/objective-reached-day = '') then 'is-hidden' else ''}">Goal reached on day {instance('city')/objective-reached-day}. Keep building as long as you like.</p>
+            </section>
+        </div>
+        <div class="column column-map">
+            <!--
+              Contextual guidance (Phase 5.5): derived from the stats instance, never announced as a whole.
+              Only a confirmed dead end is a role="alert" (on a span inside its list item: a list item with another role is invalid), because it appears once and the player must act.
+            -->
+            <section class="guidance" aria-labelledby="guidance-title">
+                <h2 id="guidance-title">Guidance</h2>
+                <ul class="warnings">
+                <li class="warning-dead-end sev-danger {if (number(instance('stats')/dead-end) = 1) then '' else 'is-hidden'}"><span role="alert"><strong class="sev">Dead end. </strong> Nobody lives here, so nothing earns money, and the treasury (€{format-number(number(instance('city')/treasury), '#,##0')}) is below the €{format-number(number(instance('stats')/essential-cost), '#,##0')} that the cheapest way to get residents costs: {instance('stats')/essential-needs}. No move can fix this. Reset the city to start again.</span></li>
+                <li class="warning-start-risk sev-danger {if (number(instance('stats')/start-risk) = 1) then '' else 'is-hidden'}"><strong class="sev">Danger. </strong> Upkeep costs €{format-number(-number(instance('stats')/balance), '#,##0')} a day and you still need {instance('stats')/essential-needs} before residents can move in. The treasury covers that for about {instance('stats')/runway} more {if (number(instance('stats')/runway) = 1) then 'day' else 'days'}. Build them soon; below €{format-number(number(instance('stats')/essential-cost), '#,##0')} the city cannot be started any more.</li>
+                <li class="warning-debt-growing sev-danger {if (number(instance('stats')/debt-state) = 2) then '' else 'is-hidden'}"><strong class="sev">Danger. </strong> The treasury is negative (−€{format-number(abs(number(instance('city')/treasury)), '#,##0')}) and the balance is still −€{format-number(abs(number(instance('stats')/balance)), '#,##0')} a day. Building is paused; Next day and demolishing still work. {if (number(instance('stats')/target-balance) ge 0) then concat('It improves as residents move in: at the target population the balance is +€', format-number(number(instance('stats')/target-balance), '#,##0'), ' a day.') else concat('Even at the target population the city would lose €', format-number(abs(number(instance('stats')/target-balance)), '#,##0'), ' a day: demolish buildings you do not need to cut upkeep (no refund), or add homes and jobs.')}</li>
+                <li class="warning-debt-recovering sev-warning {if (number(instance('stats')/debt-state) = 1) then '' else 'is-hidden'}"><strong class="sev">Warning. </strong> The treasury is negative (−€{format-number(abs(number(instance('city')/treasury)), '#,##0')}), {if (number(instance('stats')/balance) gt 0) then concat('but the balance is +€', format-number(number(instance('stats')/balance), '#,##0'), ' a day, so it is positive again in about ', ceiling(abs(number(instance('city')/treasury)) div number(instance('stats')/balance)), if (ceiling(abs(number(instance('city')/treasury)) div number(instance('stats')/balance)) = 1) then ' day.' else ' days.') else 'and the balance is €0, so the debt does not shrink: add homes or jobs to earn more.'} Building is paused until then; Next day and demolishing still work.</li>
+                <li class="warning-loss sev-danger {if (number(instance('stats')/loss-risk) = 1) then '' else 'is-hidden'}"><strong class="sev">Danger. </strong> The city loses €{format-number(-number(instance('stats')/balance), '#,##0')} a day and, even at its target population, it would lose €{format-number(abs(number(instance('stats')/target-balance)), '#,##0')} a day. The treasury lasts about {instance('stats')/runway} {if (number(instance('stats')/runway) = 1) then 'day' else 'days'}. Add homes and jobs, or demolish buildings you do not need to cut upkeep (no refund).</li>
+                <li class="warning-road sev-warning {if (number(instance('stats')/unconnected-buildings) gt 0 and number(instance('stats')/dead-end) = 0) then '' else 'is-hidden'}"><strong class="sev">Warning. </strong> {instance('stats')/unconnected-buildings} {if (number(instance('stats')/unconnected-buildings) = 1) then 'building has no road next to it and does' else 'buildings have no road next to them and do'} not operate. Build a {lower-case(string((instance('catalog')/building[@purchasable = 'true'][@connects = 'true'][xs:integer(@cost) = xs:integer(instance('stats')/road-cost)]/@label)[1]))} (€{instance('stats')/road-cost}) next to {if (number(instance('stats')/unconnected-buildings) = 1) then 'it' else 'them'}; roads connect to roads.</li>
+                <li class="warning-energy {if (number(instance('stats')/energy-coverage) lt 1 and number(instance('stats')/dead-end) = 0) then '' else 'is-hidden'} {if (number(instance('city')/population) = 0) then 'sev-hint' else 'sev-warning'}"><strong class="sev">{if (number(instance('city')/population) = 0) then 'Next step. ' else 'Warning. '} </strong> {if (number(instance('stats')/energy-supply) = 0) then 'Homes need energy: build a ' else concat('Energy shortage: ', instance('stats')/energy-supply, ' of ', instance('stats')/energy-demand, ' units supplied. Build another ')}{lower-case(string((instance('catalog')/building[@purchasable = 'true'][xs:integer(@energy-supply) gt 0][xs:integer(@cost) = xs:integer(instance('stats')/energy-source-cost)]/@label)[1]))} (€{instance('stats')/energy-source-cost}).{if (number(instance('city')/treasury) lt number(instance('stats')/energy-source-cost)) then concat(' You cannot afford it yet: the treasury holds €', format-number(number(instance('city')/treasury), '#,##0'), '.') else ''}</li>
+                <li class="warning-water {if (number(instance('stats')/water-coverage) lt 1 and number(instance('stats')/dead-end) = 0) then '' else 'is-hidden'} {if (number(instance('city')/population) = 0) then 'sev-hint' else 'sev-warning'}"><strong class="sev">{if (number(instance('city')/population) = 0) then 'Next step. ' else 'Warning. '} </strong> {if (number(instance('stats')/water-supply) = 0) then 'Homes need water: build a ' else concat('Water shortage: ', instance('stats')/water-supply, ' of ', instance('stats')/water-demand, ' units supplied. Build another ')}{lower-case(string((instance('catalog')/building[@purchasable = 'true'][xs:integer(@water-supply) gt 0][xs:integer(@cost) = xs:integer(instance('stats')/water-source-cost)]/@label)[1]))} (€{instance('stats')/water-source-cost}).{if (number(instance('city')/treasury) lt number(instance('stats')/water-source-cost)) then concat(' You cannot afford it yet: the treasury holds €', format-number(number(instance('city')/treasury), '#,##0'), '.') else ''}</li>
+                <li class="warning-jobs sev-warning {if (number(instance('stats')/unemployment) gt 0) then '' else 'is-hidden'}"><strong class="sev">Warning. </strong> Not enough jobs: {instance('stats')/unemployment} of {instance('stats')/workforce} workers have no job. Build {string-join(for $b in instance('catalog')/building[@purchasable = 'true'][xs:integer(@jobs) gt 0] return concat($b/@label, ' (€', $b/@cost, ')'), ' or ')}.</li>
+                <li class="warning-overcrowding sev-warning {if (number(instance('stats')/overcrowding) gt 0) then '' else 'is-hidden'}"><strong class="sev">Warning. </strong> Overcrowded: {instance('stats')/overcrowding} more {if (number(instance('stats')/overcrowding) = 1) then 'resident' else 'residents'} than usable homes. Build a {lower-case(string((instance('catalog')/building[@purchasable = 'true'][xs:integer(@housing) gt 0][xs:integer(@cost) = xs:integer(instance('stats')/home-cost)]/@label)[1]))} (€{instance('stats')/home-cost}); until then they move out, at most {instance('catalog')/simulation/@migration-limit} a day.</li>
+                <li class="warning-none {if (number(instance('stats')/issues) = 0) then '' else 'is-hidden'}">No problems.</li>
+                </ul>
+            </section>
+            <section class="map-panel" aria-labelledby="map-title">
+                <div class="views" role="group" aria-label="Map view">
+                    <fx-trigger class="view">
+                        <button type="button" data-view="none" aria-pressed="{if (instance('ui')/overlay = 'none') then 'true' else 'false'}">Normal</button>
+                        <fx-setvalue ref="instance('ui')/overlay" value="'none'"></fx-setvalue>
+                    </fx-trigger>
+                    <fx-trigger class="view">
+                        <button type="button" data-view="pollution" aria-pressed="{if (instance('ui')/overlay = 'pollution') then 'true' else 'false'}">Pollution</button>
+                        <fx-setvalue ref="instance('ui')/overlay" value="'pollution'"></fx-setvalue>
+                    </fx-trigger>
+                    <fx-trigger class="view">
+                        <button type="button" data-view="amenity" aria-pressed="{if (instance('ui')/overlay = 'amenity') then 'true' else 'false'}">Neighbourhood</button>
+                        <fx-setvalue ref="instance('ui')/overlay" value="'amenity'"></fx-setvalue>
+                    </fx-trigger>
+                    <fx-trigger class="view">
+                        <button type="button" data-view="road" aria-pressed="{if (instance('ui')/overlay = 'road') then 'true' else 'false'}">Road access</button>
+                        <fx-setvalue ref="instance('ui')/overlay" value="'road'"></fx-setvalue>
+                    </fx-trigger>
+                    <fx-trigger class="view">
+                        <button type="button" data-view="utility" aria-pressed="{if (instance('ui')/overlay = 'utility') then 'true' else 'false'}">Utilities</button>
+                        <fx-setvalue ref="instance('ui')/overlay" value="'utility'"></fx-setvalue>
+                    </fx-trigger>
                 </div>
-                <p class="chart-title" aria-hidden="true">Treasury (scale €{format-number(number(instance('stats')/chart-treasury-max), '#,##0')}; hatched is negative)</p>
-                <div class="bars" aria-hidden="true">
-                    <div class="bar-shape bar-treasury" style="clip-path: polygon({instance('stats')/chart-treasury-shape})"></div>
-                    <div class="bar-shape bar-debt" style="clip-path: polygon({instance('stats')/chart-debt-shape})"></div>
+                <div class="legend legend-pollution {if (instance('ui')/overlay = 'pollution') then '' else 'is-hidden'}">
+                    <p><strong>Pollution. </strong>Factory pollution on each tile; tiles without a number are clean.</p>
+                    <ul><li><span class="swatch" data-overlay="low" aria-hidden="true">10</span> 1 to 20</li><li><span class="swatch" data-overlay="mid" aria-hidden="true">30</span> 21 to 40</li><li><span class="swatch" data-overlay="high" aria-hidden="true">60</span> over 40</li></ul>
                 </div>
-                <details class="chart-data">
-                    <summary>Show the numbers</summary>
-                    <ul>
-                        <fx-repeat id="chart-numbers" ref="instance('history')/report[position() gt last() - 30]">
-                            <template><li class="chart-row">Day {@day}: {@population} residents, treasury {if (number(@treasury) lt 0) then '−€' else '€'}{format-number(abs(number(@treasury)), '#,##0')}</li></template>
-                        </fx-repeat>
-                    </ul>
-                </details>
-            </figure>
-        </section>
-        <!-- derived statistics, all from instance('stats'); recalculated, never announced -->
-        <section class="statistics" aria-labelledby="statistics-title">
-            <h2 id="statistics-title">City statistics</h2>
-            <h3>Happiness</h3>
-            <dl class="stat-list">
-                <div><dt>Happiness</dt><dd class="stat-happiness-detail">{instance('stats')/happiness} / 100</dd></div>
-                <div><dt>Employment coverage</dt><dd class="stat-employment-coverage">{round(number(instance('stats')/employment-coverage) * 100)}%</dd></div>
-                <div><dt>Amenity (mean per house)</dt><dd class="stat-city-amenity">{let $a := number(instance('stats')/city-amenity) return if ($a = 0) then '0' else format-number($a, '+0.#;−0.#')}</dd></div>
-            </dl>
-            <h3>Homes</h3>
-            <dl class="stat-list">
-                <div><dt>Inhabitants</dt><dd class="stat-inhabitants">{instance('city')/population}</dd></div>
-                <div><dt>Usable homes</dt><dd class="stat-effective-housing">{instance('stats')/effective-housing}</dd></div>
-                <div><dt>With road access</dt><dd class="stat-road-housing">{instance('stats')/road-housing}</dd></div>
-                <div><dt>Built</dt><dd class="stat-installed-housing">{instance('stats')/installed-housing}</dd></div>
-            </dl>
-            <h3>Jobs</h3>
-            <dl class="stat-list">
-                <div><dt>Workforce</dt><dd class="stat-workforce">{instance('stats')/workforce}</dd></div>
-                <div><dt>Employed</dt><dd class="stat-employment">{instance('stats')/employment}</dd></div>
-                <div><dt>Usable jobs</dt><dd class="stat-effective-jobs">{instance('stats')/effective-jobs}</dd></div>
-                <div><dt>With road access</dt><dd class="stat-road-jobs">{instance('stats')/road-jobs}</dd></div>
-                <div><dt>Built</dt><dd class="stat-installed-jobs">{instance('stats')/installed-jobs}</dd></div>
-            </dl>
-            <h3>Utilities</h3>
-            <dl class="stat-list">
-                <div><dt>Energy supply / demand</dt><dd class="stat-energy">{instance('stats')/energy-supply} / {instance('stats')/energy-demand}</dd></div>
-                <div><dt>Energy coverage</dt><dd class="stat-energy-coverage">{round(number(instance('stats')/energy-coverage) * 100)}%</dd></div>
-                <div><dt>Water supply / demand</dt><dd class="stat-water">{instance('stats')/water-supply} / {instance('stats')/water-demand}</dd></div>
-                <div><dt>Water coverage</dt><dd class="stat-water-coverage">{round(number(instance('stats')/water-coverage) * 100)}%</dd></div>
-            </dl>
-            <h3>Projected next day</h3>
-            <dl class="stat-list">
-                <div><dt>Income</dt><dd class="stat-income">€{format-number(number(instance('stats')/income), '#,##0')}</dd></div>
-                <div><dt>Expenses (maintenance)</dt><dd class="stat-expenses">€{format-number(number(instance('stats')/expenses), '#,##0')}</dd></div>
-                <div><dt>Target population</dt><dd class="stat-target-population">{instance('stats')/target-population}</dd></div>
-                <div><dt>Expected migration</dt><dd class="stat-projected-migration">{let $m := number(instance('stats')/projected-migration) return if ($m gt 0) then concat('+', $m) else if ($m lt 0) then concat('−', -$m) else '0'}</dd></div>
-                <div><dt>Balance</dt><dd class="stat-projected-balance">{if (number(instance('stats')/balance) lt 0) then '−' else ''}€{format-number(abs(number(instance('stats')/balance)), '#,##0')}</dd></div>
-            </dl>
-        </section>
+                <div class="legend legend-amenity {if (instance('ui')/overlay = 'amenity') then '' else 'is-hidden'}">
+                    <p><strong>Neighbourhood. </strong>What parks and factories around each home add to happiness.</p>
+                    <ul><li><span class="swatch" data-overlay="good" aria-hidden="true">+5</span> pleasant</li><li><span class="swatch" data-overlay="neutral" aria-hidden="true">0</span> neutral</li><li><span class="swatch" data-overlay="bad" aria-hidden="true">-5</span> unpleasant</li></ul>
+                </div>
+                <div class="legend legend-road {if (instance('ui')/overlay = 'road') then '' else 'is-hidden'}">
+                    <p><strong>Road access. </strong>Buildings that need a road.</p>
+                    <ul><li><span class="swatch" data-overlay="good" aria-hidden="true">yes</span> next to a road</li><li><span class="swatch" data-overlay="bad" aria-hidden="true">no</span> no road: does not operate</li></ul>
+                </div>
+                <div class="legend legend-utility {if (instance('ui')/overlay = 'utility') then '' else 'is-hidden'}">
+                    <p><strong>Utilities. </strong>Energy and water are supplied to the whole city, not building by building.</p>
+                    <ul><li><span class="swatch" data-overlay="good" aria-hidden="true">100%</span> fully supplied</li><li><span class="swatch" data-overlay="mid" aria-hidden="true">50%</span> partly supplied</li><li><span class="swatch" data-overlay="bad" aria-hidden="true">0%</span> no supply</li><li><span class="swatch" data-overlay="supply" aria-hidden="true">S</span> power or water plant</li></ul>
+                </div>
+                <!-- after the view controls, so that the "Skip to map" link leads straight to the tiles -->
+                <h2 id="map-title" class="visually-hidden" tabindex="-1">Map</h2>
+                <div class="map-frame" data-tool="{instance('ui')/tool}" style="--map-width: {instance('city')/map/@width}">
+                    <fx-repeat id="map" class="map" ref="instance('city')/map/tile">
+                        <template>
+                            <fx-trigger>
+                                <button type="button" class="tile" data-type="{@type}"
+                                        data-overlay="{let $t := ., $m := string(instance('stats')/overlay-map), $k := concat(' ', $t/@x, ',', $t/@y, ':'), $e := if (contains($m, $k)) then substring-before(substring-after($m, $k), ' ') else '' return substring-after($e, '|')}"
+                                        aria-current="{@x = instance('ui')/x and @y = instance('ui')/y}"
+                                        aria-label="{let $t := . return instance('catalog')/building[@type = $t/@type]/@label}, column {@x}, row {@y}{let $t := ., $m := string(instance('stats')/overlay-map), $k := concat(' ', $t/@x, ',', $t/@y, ':'), $e := if (contains($m, $k)) then substring-before(substring-after($m, $k), ' ') else '', $v := substring-before($e, '|'), $mode := string(instance('ui')/overlay) return if ($e = '') then '' else if ($mode = 'pollution') then concat(', pollution ', $v) else if ($mode = 'amenity') then concat(', neighbourhood ', $v) else if ($mode = 'road') then concat(', road access ', $v) else if ($v = 'S') then ', supplies the city' else concat(', supplied ', $v)}{let $t := . return if (instance('catalog')/building[@type = $t/@type]/@requires-road = 'true' and not(contains(instance('stats')/road-access, concat(' ', $t/@x, ',', $t/@y, ' ')))) then ', no road access' else ''}">
+                                    <svg class="sprite" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="assets/tiles.svg#{let $t := ., $b := instance('catalog')/building[@type = $t/@type], $r := string(instance('stats')/road-tiles) return concat($b/@sprite, if ($b/@connects = 'true') then concat('-', (if (contains($r, concat(' ', $t/@x, ',', $t/@y - 1, ' '))) then 1 else 0) + (if (contains($r, concat(' ', $t/@x + 1, ',', $t/@y, ' '))) then 2 else 0) + (if (contains($r, concat(' ', $t/@x, ',', $t/@y + 1, ' '))) then 4 else 0) + (if (contains($r, concat(' ', $t/@x - 1, ',', $t/@y, ' '))) then 8 else 0)) else '')}"></use></svg>
+                                    <span class="ov" aria-hidden="true">{let $t := ., $m := string(instance('stats')/overlay-map), $k := concat(' ', $t/@x, ',', $t/@y, ':'), $e := if (contains($m, $k)) then substring-before(substring-after($m, $k), ' ') else '' return substring-before($e, '|')}</span>
+                                </button>
+                                <fx-action>
+                                    <fx-setvalue ref="instance('ui')/x" value="@x"></fx-setvalue>
+                                    <fx-setvalue ref="instance('ui')/y" value="@y"></fx-setvalue>
+                                    <!-- during a demo a tile can be inspected, not changed -->
+                                    <fx-call if="instance('replay')/@active != 'true'" action="apply-tool"></fx-call>
+                                </fx-action>
+                            </fx-trigger>
+                        </template>
+                    </fx-repeat>
+                </div>
+            </section>
+            <!-- the completed day: committed history, separate from the projected next day -->
+            <section class="day-report" aria-labelledby="day-report-title">
+                <h2 id="day-report-title">Last completed day</h2>
+                <p class="report-empty {if (exists(instance('history')/report)) then 'is-hidden' else ''}">No day completed yet. Build, then press Next day.</p>
+                <fx-group ref="instance('history')/report[last()]">
+                    <dl class="stat-list report">
+                        <div><dt>Day</dt><dd class="report-day">{@day}</dd></div>
+                        <div><dt>Income</dt><dd class="report-income">€{format-number(number(@income), '#,##0')}</dd></div>
+                        <div><dt>Maintenance</dt><dd class="report-expenses">€{format-number(number(@expenses), '#,##0')}</dd></div>
+                        <div><dt>Balance</dt><dd class="report-balance">{if (number(@balance) lt 0) then concat('−€', format-number(-number(@balance), '#,##0')) else concat('€', format-number(number(@balance), '#,##0'))}</dd></div>
+                        <div><dt>Happiness</dt><dd class="report-happiness">{@happiness}</dd></div>
+                        <div><dt>Migration (target {@target})</dt><dd class="report-migration">{if (number(@migration) gt 0) then concat('+', @migration) else if (number(@migration) lt 0) then concat('−', -number(@migration)) else '0'}</dd></div>
+                        <div><dt>Inhabitants</dt><dd class="report-population">{@population}</dd></div>
+                        <div><dt>Treasury</dt><dd class="report-treasury">{if (number(@treasury) lt 0) then concat('−€', format-number(-number(@treasury), '#,##0')) else concat('€', format-number(number(@treasury), '#,##0'))}</dd></div>
+                    </dl>
+                </fx-group>
+                <h3 class="{if (exists(instance('history')/report)) then '' else 'is-hidden'}">Recent days</h3>
+                <fx-repeat id="history" class="history" ref="instance('history')/report[position() gt last() - 7]">
+                    <template>
+                        <p class="history-row">Day {@day}: balance {if (number(@balance) lt 0) then concat('−€', format-number(-number(@balance), '#,##0')) else concat('€', format-number(number(@balance), '#,##0'))}, {if (number(@migration) gt 0) then concat('+', @migration) else if (number(@migration) lt 0) then concat('−', -number(@migration)) else '0'} residents, {@population} inhabitants, treasury {if (number(@treasury) lt 0) then concat('−€', format-number(-number(@treasury), '#,##0')) else concat('€', format-number(number(@treasury), '#,##0'))}</p>
+                    </template>
+                </fx-repeat>
+                <figure class="chart {if (exists(instance('history')/report)) then '' else 'is-hidden'}">
+                    <figcaption>
+                        <h3>Last 30 days</h3>
+                        <p class="chart-summary">{let $r := instance('history')/report[last()] return if (exists($r)) then concat('After day ', $r/@day, ': ', $r/@population, ' residents, treasury ', if (number($r/@treasury) lt 0) then '−€' else '€', format-number(abs(number($r/@treasury)), '#,##0'), '.') else ''}</p>
+                    </figcaption>
+                    <p class="chart-title" aria-hidden="true">Residents (scale 0 to {instance('stats')/chart-population-max})</p>
+                    <div class="bars" aria-hidden="true">
+                        <div class="bar-shape bar-population" style="clip-path: polygon({instance('stats')/chart-population-shape})"></div>
+                    </div>
+                    <p class="chart-title" aria-hidden="true">Treasury (scale €{format-number(number(instance('stats')/chart-treasury-max), '#,##0')}; hatched is negative)</p>
+                    <div class="bars" aria-hidden="true">
+                        <div class="bar-shape bar-treasury" style="clip-path: polygon({instance('stats')/chart-treasury-shape})"></div>
+                        <div class="bar-shape bar-debt" style="clip-path: polygon({instance('stats')/chart-debt-shape})"></div>
+                    </div>
+                    <details class="chart-data">
+                        <summary>Show the numbers</summary>
+                        <ul>
+                            <fx-repeat id="chart-numbers" ref="instance('history')/report[position() gt last() - 30]">
+                                <template><li class="chart-row">Day {@day}: {@population} residents, treasury {if (number(@treasury) lt 0) then '−€' else '€'}{format-number(abs(number(@treasury)), '#,##0')}</li></template>
+                            </fx-repeat>
+                        </ul>
+                    </details>
+                </figure>
+            </section>
+        </div>
+        <div class="column column-side">
+            <section class="inspector" aria-labelledby="inspector-title">
+                <h2 id="inspector-title" tabindex="-1">Selected tile</h2>
+                <p class="inspector-empty {if (instance('ui')/x = '') then '' else 'is-hidden'}">Select a tile to inspect it.</p>
+                <fx-group ref="instance('city')/map/tile[@x = instance('ui')/x][@y = instance('ui')/y]">
+                    <div class="inspector-head">
+                        <svg class="tile-preview sprite" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="assets/tiles.svg#{let $t := ., $b := instance('catalog')/building[@type = $t/@type] return concat($b/@sprite, if ($b/@connects = 'true') then '-10' else '')}"></use></svg>
+                        <div>
+                            <p class="inspector-label">{let $t := . return instance('catalog')/building[@type = $t/@type]/@label}</p>
+                            <p class="inspector-where">Column {@x}, row {@y}</p>
+                        </div>
+                    </div>
+                    <p class="inspector-description">{let $t := . return instance('catalog')/building[@type = $t/@type]/@description}</p>
+                    <dl class="inspector-facts">
+                        <div><dt>Building cost</dt><dd class="fact-cost">€{let $t := . return instance('catalog')/building[@type = $t/@type]/@cost}</dd></div>
+                        <div><dt>Daily maintenance</dt><dd class="fact-maintenance">€{let $t := . return instance('catalog')/building[@type = $t/@type]/@maintenance}</dd></div>
+                        <div><dt>Housing</dt><dd class="fact-housing">{let $t := . return instance('catalog')/building[@type = $t/@type]/@housing}</dd></div>
+                        <div><dt>Jobs</dt><dd class="fact-jobs">{let $t := . return instance('catalog')/building[@type = $t/@type]/@jobs}</dd></div>
+                        <div><dt>Energy demand / supply</dt><dd>{let $t := . return instance('catalog')/building[@type = $t/@type]/@energy-demand} / {let $t := . return instance('catalog')/building[@type = $t/@type]/@energy-supply}</dd></div>
+                        <div><dt>Water demand / supply</dt><dd>{let $t := . return instance('catalog')/building[@type = $t/@type]/@water-demand} / {let $t := . return instance('catalog')/building[@type = $t/@type]/@water-supply}</dd></div>
+                        <div><dt>Needs road access</dt><dd>{let $t := . return if (instance('catalog')/building[@type = $t/@type]/@requires-road = 'true') then 'yes' else 'no'}</dd></div>
+                    </dl>
+                    <h3 class="inspector-subtitle">Local conditions</h3>
+                    <dl class="inspector-facts local-conditions">
+                        <div class="{let $t := . return if (instance('catalog')/building[@type = $t/@type]/@requires-road = 'true') then '' else 'is-hidden'}">
+                            <dt>Road access</dt>
+                            <dd class="local-road">{if (contains(instance('stats')/road-access, concat(' ', @x, ',', @y, ' ')))
+                                then 'connected' else 'none: not operating'}</dd>
+                        </div>
+                        <div>
+                            <dt>Parks nearby</dt>
+                            <dd class="local-parks">{let $t := ., $sum := 
+                                sum(for $b in instance('catalog')/building[@amenity castable as xs:integer][@amenity-radius castable as xs:integer],
+                                        $s in instance('city')/map/tile[@type = $b/@type][abs(@x - $t/@x) + abs(@y - $t/@y) le xs:integer($b/@amenity-radius)]
+                                    return xs:integer($b/@amenity))
+                                return if ($sum gt 0) then concat('+', $sum) else '0'}</dd>
+                        </div>
+                        <div>
+                            <dt>Pollution</dt>
+                            <dd class="local-pollution">{let $t := . return
+                                min((xs:integer((instance('catalog')/happiness/@pollution-max[. castable as xs:integer], 0)[1]),
+                                    sum(for $b in instance('catalog')/building[@pollution castable as xs:integer][@pollution-radius castable as xs:integer],
+                                            $s in instance('city')/map/tile[@type = $b/@type][abs(@x - $t/@x) + abs(@y - $t/@y) le xs:integer($b/@pollution-radius)]
+                                        return xs:integer($b/@pollution))))}</dd>
+                        </div>
+                        <div class="{let $t := . return if (number(instance('catalog')/building[@type = $t/@type]/@housing) gt 0) then '' else 'is-hidden'}">
+                            <dt>Amenity score</dt>
+                            <dd class="local-amenity">{let $t := ., $rules := instance('catalog')/happiness,
+                                $score := max((xs:integer(($rules/@amenity-min[. castable as xs:integer], 0)[1]),
+                                     min((xs:integer(($rules/@amenity-max[. castable as xs:integer], 0)[1]),
+                                          sum(for $b in instance('catalog')/building[@amenity castable as xs:integer][@amenity-radius castable as xs:integer],
+                                                  $s in instance('city')/map/tile[@type = $b/@type][abs(@x - $t/@x) + abs(@y - $t/@y) le xs:integer($b/@amenity-radius)]
+                                              return xs:integer($b/@amenity))
+                                        - sum(for $b in instance('catalog')/building[@pollution castable as xs:integer][@pollution-radius castable as xs:integer],
+                                                  $s in instance('city')/map/tile[@type = $b/@type][abs(@x - $t/@x) + abs(@y - $t/@y) le xs:integer($b/@pollution-radius)]
+                                              return xs:integer($b/@pollution))))))
+                                return if ($score = 0) then '0' else format-number($score, '+0;−0')}</dd>
+                        </div>
+                    </dl>
+                </fx-group>
+            </section>
+            <!-- derived statistics, all from instance('stats'); recalculated, never announced -->
+            <section class="statistics" aria-labelledby="statistics-title">
+                <h2 id="statistics-title">City statistics</h2>
+                <h3>Happiness</h3>
+                <dl class="stat-list">
+                    <div><dt>Happiness</dt><dd class="stat-happiness-detail">{instance('stats')/happiness} / 100</dd></div>
+                    <div><dt>Employment coverage</dt><dd class="stat-employment-coverage">{round(number(instance('stats')/employment-coverage) * 100)}%</dd></div>
+                    <div><dt>Amenity (mean per house)</dt><dd class="stat-city-amenity">{let $a := number(instance('stats')/city-amenity) return if ($a = 0) then '0' else format-number($a, '+0.#;−0.#')}</dd></div>
+                </dl>
+                <h3>Homes</h3>
+                <dl class="stat-list">
+                    <div><dt>Inhabitants</dt><dd class="stat-inhabitants">{instance('city')/population}</dd></div>
+                    <div><dt>Usable homes</dt><dd class="stat-effective-housing">{instance('stats')/effective-housing}</dd></div>
+                    <div><dt>With road access</dt><dd class="stat-road-housing">{instance('stats')/road-housing}</dd></div>
+                    <div><dt>Built</dt><dd class="stat-installed-housing">{instance('stats')/installed-housing}</dd></div>
+                </dl>
+                <h3>Jobs</h3>
+                <dl class="stat-list">
+                    <div><dt>Workforce</dt><dd class="stat-workforce">{instance('stats')/workforce}</dd></div>
+                    <div><dt>Employed</dt><dd class="stat-employment">{instance('stats')/employment}</dd></div>
+                    <div><dt>Usable jobs</dt><dd class="stat-effective-jobs">{instance('stats')/effective-jobs}</dd></div>
+                    <div><dt>With road access</dt><dd class="stat-road-jobs">{instance('stats')/road-jobs}</dd></div>
+                    <div><dt>Built</dt><dd class="stat-installed-jobs">{instance('stats')/installed-jobs}</dd></div>
+                </dl>
+                <h3>Utilities</h3>
+                <dl class="stat-list">
+                    <div><dt>Energy supply / demand</dt><dd class="stat-energy">{instance('stats')/energy-supply} / {instance('stats')/energy-demand}</dd></div>
+                    <div><dt>Energy coverage</dt><dd class="stat-energy-coverage">{round(number(instance('stats')/energy-coverage) * 100)}%</dd></div>
+                    <div><dt>Water supply / demand</dt><dd class="stat-water">{instance('stats')/water-supply} / {instance('stats')/water-demand}</dd></div>
+                    <div><dt>Water coverage</dt><dd class="stat-water-coverage">{round(number(instance('stats')/water-coverage) * 100)}%</dd></div>
+                </dl>
+                <h3>Projected next day</h3>
+                <dl class="stat-list">
+                    <div><dt>Income</dt><dd class="stat-income">€{format-number(number(instance('stats')/income), '#,##0')}</dd></div>
+                    <div><dt>Expenses (maintenance)</dt><dd class="stat-expenses">€{format-number(number(instance('stats')/expenses), '#,##0')}</dd></div>
+                    <div><dt>Target population</dt><dd class="stat-target-population">{instance('stats')/target-population}</dd></div>
+                    <div><dt>Expected migration</dt><dd class="stat-projected-migration">{let $m := number(instance('stats')/projected-migration) return if ($m gt 0) then concat('+', $m) else if ($m lt 0) then concat('−', -$m) else '0'}</dd></div>
+                    <div><dt>Balance</dt><dd class="stat-projected-balance">{if (number(instance('stats')/balance) lt 0) then '−' else ''}€{format-number(abs(number(instance('stats')/balance)), '#,##0')}</dd></div>
+                </dl>
+            </section>
+        </div>
     </main>
 
     <footer class="city-footer">
