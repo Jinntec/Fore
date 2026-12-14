@@ -1069,233 +1069,6 @@
         </ul>
     </details>
 
-    <details class="save-panel {if (instance('replay')/@active = 'true') then 'is-hidden' else ''}">
-        <summary>Save and load</summary>
-        <div class="save-grid">
-            <div class="save-group">
-                <h2 id="save-title">Save</h2>
-                <fx-trigger class="save-local">
-                    <button type="button" class="secondary">Save in this browser</button>
-                    <fx-action>
-                        <fx-call action="build-package"></fx-call>
-                        <fx-send submission="save-local"></fx-send>
-                    </fx-action>
-                </fx-trigger>
-                <fx-trigger class="export-file">
-                    <button type="button" class="secondary">Export as file</button>
-                    <fx-action>
-                        <fx-call action="build-package"></fx-call>
-                        <fx-send submission="export-file"></fx-send>
-                    </fx-action>
-                </fx-trigger>
-            </div>
-            <div class="save-group">
-                <h2 id="load-title">Load</h2>
-                <fx-trigger class="read-local">
-                    <button type="button" class="secondary">Read from this browser</button>
-                    <fx-action>
-                        <fx-call action="discard-import"></fx-call>
-                        <fx-send submission="read-local"></fx-send>
-                    </fx-action>
-                </fx-trigger>
-                <fx-upload class="import-file" ref="instance('import')/file" filename="../name" mimetype="../mimetype" accept=".xml,application/xml,text/xml" label="Choose a save file">
-                    <!-- a file that is not well-formed XML never reaches the staging area; say so -->
-                    <fx-setvalue event="error" ref="instance('ui')/feedback" value="'That file is not well-formed XML, so it is not a Tiny City save. Nothing was changed.'"></fx-setvalue>
-                </fx-upload>
-            </div>
-        </div>
-        <!-- what was read is shown before anything changes; only a valid save can be loaded -->
-        <div class="import-review {if (instance('import')/present = 1) then '' else 'is-hidden'}">
-            <p class="import-ok {if (instance('import')/valid = 1) then '' else 'is-hidden'}"><strong>Ready to load: </strong> {instance('import')/summary}. Loading replaces the current city.</p>
-            <p class="import-error {if (instance('import')/present = 1 and instance('import')/valid = 0) then '' else 'is-hidden'}" role="alert"><strong>This save cannot be loaded. </strong> {instance('import')/error} Your city has not been changed.</p>
-            <div class="dialog-actions">
-                <fx-trigger class="load-import {if (instance('import')/valid = 1) then '' else 'is-hidden'}">
-                    <button type="button" class="primary">Load this city</button>
-                    <fx-call action="load-import"></fx-call>
-                </fx-trigger>
-                <fx-trigger class="discard-import">
-                    <button type="button" class="secondary">Discard</button>
-                    <fx-call action="discard-import"></fx-call>
-                </fx-trigger>
-            </div>
-        </div>
-    </details>
-
-    <details class="sandbox-panel {if (instance('replay')/@active = 'true') then 'is-hidden' else ''}">
-        <summary>Creative mode: rules and scenarios</summary>
-        <p>Change the rules of the game, then build whatever you like. Money already spent and finished days are never recalculated. <strong>Reset city</strong> returns to the start of the scenario, or of the standard game.</p>
-        <div class="dialog-actions start">
-                <fx-trigger class="open-rules">
-                    <button type="button" class="secondary">Edit the rules</button>
-                    <fx-call action="open-rules"></fx-call>
-                </fx-trigger>
-                <fx-trigger class="export-scenario">
-                    <button type="button" class="secondary">Export as scenario</button>
-                    <fx-action>
-                        <fx-call action="build-scenario"></fx-call>
-                        <fx-send submission="export-file"></fx-send>
-                    </fx-action>
-                </fx-trigger>
-                <fx-trigger class="standard-game {if (instance('stats')/custom-rules = 1 or instance('scenario')/tiny-city-save) then '' else 'is-hidden'}">
-                    <button type="button" class="secondary">Back to the standard game</button>
-                    <fx-action>
-                        <fx-delete ref="instance('scenario')/*"></fx-delete>
-                        <fx-call action="restart"></fx-call>
-                        <fx-setvalue ref="instance('ui')/feedback" value="'A new standard game.'"></fx-setvalue>
-                    </fx-action>
-                </fx-trigger>
-        </div>
-        <p>A scenario file holds the present map, treasury and rules as a starting point. Load one under <em>Save and load</em>.</p>
-        <fx-group class="rule-editor" ref="instance('draft')/catalog">
-            <fieldset>
-                <legend>One building</legend>
-                <fx-control ref="instance('ui')/edit-type" update-event="change">
-                    <label>Building</label>
-                    <!-- the building types are fixed (a scenario cannot add or rename them) -->
-                    <select class="widget">
-                        <option value="house">House</option>
-                        <option value="shop">Shop</option>
-                        <option value="factory">Factory</option>
-                        <option value="road">Road</option>
-                        <option value="park">Park</option>
-                        <option value="solar">Solar farm</option>
-                        <option value="water">Water tower</option>
-                    </select>
-                </fx-control>
-                <div class="fields">
-                    <fx-control ref="instance('draft')/catalog/building[@type = instance('ui')/edit-type]/@cost">
-                        <label>Building cost (€)</label>
-                        <input type="number" class="widget" min="0" max="1000000" step="1">
-                    </fx-control>
-                    <fx-control ref="instance('draft')/catalog/building[@type = instance('ui')/edit-type]/@maintenance">
-                        <label>Daily maintenance (€)</label>
-                        <input type="number" class="widget" min="0" max="100000" step="1">
-                    </fx-control>
-                    <fx-control ref="instance('draft')/catalog/building[@type = instance('ui')/edit-type]/@housing">
-                        <label>Homes for residents</label>
-                        <input type="number" class="widget" min="0" max="1000" step="1">
-                    </fx-control>
-                    <fx-control ref="instance('draft')/catalog/building[@type = instance('ui')/edit-type]/@jobs">
-                        <label>Jobs</label>
-                        <input type="number" class="widget" min="0" max="1000" step="1">
-                    </fx-control>
-                    <fx-control ref="instance('draft')/catalog/building[@type = instance('ui')/edit-type]/@energy-demand">
-                        <label>Energy demand</label>
-                        <input type="number" class="widget" min="0" max="100000" step="1">
-                    </fx-control>
-                    <fx-control ref="instance('draft')/catalog/building[@type = instance('ui')/edit-type]/@water-demand">
-                        <label>Water demand</label>
-                        <input type="number" class="widget" min="0" max="100000" step="1">
-                    </fx-control>
-                    <fx-control ref="instance('draft')/catalog/building[@type = instance('ui')/edit-type]/@energy-supply">
-                        <label>Energy supply</label>
-                        <input type="number" class="widget" min="0" max="100000" step="1">
-                    </fx-control>
-                    <fx-control ref="instance('draft')/catalog/building[@type = instance('ui')/edit-type]/@water-supply">
-                        <label>Water supply</label>
-                        <input type="number" class="widget" min="0" max="100000" step="1">
-                    </fx-control>
-                    <fx-control ref="instance('draft')/catalog/building[@type = instance('ui')/edit-type]/@amenity">
-                        <label>Amenity for homes nearby</label>
-                        <input type="number" class="widget" min="0" max="100" step="1">
-                    </fx-control>
-                    <fx-control ref="instance('draft')/catalog/building[@type = instance('ui')/edit-type]/@amenity-radius">
-                        <label>Amenity radius (tiles)</label>
-                        <input type="number" class="widget" min="0" max="24" step="1">
-                    </fx-control>
-                    <fx-control ref="instance('draft')/catalog/building[@type = instance('ui')/edit-type]/@pollution">
-                        <label>Pollution</label>
-                        <input type="number" class="widget" min="0" max="100" step="1">
-                    </fx-control>
-                    <fx-control ref="instance('draft')/catalog/building[@type = instance('ui')/edit-type]/@pollution-radius">
-                        <label>Pollution radius (tiles)</label>
-                        <input type="number" class="widget" min="0" max="24" step="1">
-                    </fx-control>
-                </div>
-            </fieldset>
-            <fieldset>
-                <legend>The whole game</legend>
-                <div class="fields">
-                    <fx-control ref="instance('draft')/catalog/objective/@population">
-                        <label>Goal: residents</label>
-                        <input type="number" class="widget" min="1" max="100000" step="1">
-                    </fx-control>
-                    <fx-control ref="instance('draft')/catalog/objective/@happiness">
-                        <label>Goal: happiness</label>
-                        <input type="number" class="widget" min="0" max="100" step="1">
-                    </fx-control>
-                    <fx-control ref="instance('draft')/catalog/objective/@balance">
-                        <label>Goal: daily balance (€)</label>
-                        <input type="number" class="widget" min="-100000" max="100000" step="1">
-                    </fx-control>
-                    <fx-control ref="instance('draft')/catalog/objective/@days">
-                        <label>Goal: days in a row</label>
-                        <input type="number" class="widget" min="1" max="30" step="1">
-                    </fx-control>
-                    <fx-control ref="instance('draft')/catalog/economy/@workforce-share">
-                        <label>Share of residents who work (0 to 1)</label>
-                        <input type="number" class="widget" min="0" max="1" step="0.05">
-                    </fx-control>
-                    <fx-control ref="instance('draft')/catalog/economy/@income-per-resident">
-                        <label>Income per resident (€)</label>
-                        <input type="number" class="widget" min="0" max="1000" step="1">
-                    </fx-control>
-                    <fx-control ref="instance('draft')/catalog/economy/@income-per-employee">
-                        <label>Income per worker (€)</label>
-                        <input type="number" class="widget" min="0" max="1000" step="1">
-                    </fx-control>
-                    <fx-control ref="instance('draft')/catalog/simulation/@migration-limit">
-                        <label>Residents moving per day</label>
-                        <input type="number" class="widget" min="0" max="1000" step="1">
-                    </fx-control>
-                    <fx-control ref="instance('draft')/catalog/happiness/@base">
-                        <label>Happiness: base</label>
-                        <input type="number" class="widget" min="0" max="100" step="1">
-                    </fx-control>
-                    <fx-control ref="instance('draft')/catalog/happiness/@employment-weight">
-                        <label>Happiness: employment weight</label>
-                        <input type="number" class="widget" min="0" max="100" step="1">
-                    </fx-control>
-                    <fx-control ref="instance('draft')/catalog/happiness/@energy-weight">
-                        <label>Happiness: energy weight</label>
-                        <input type="number" class="widget" min="0" max="100" step="1">
-                    </fx-control>
-                    <fx-control ref="instance('draft')/catalog/happiness/@water-weight">
-                        <label>Happiness: water weight</label>
-                        <input type="number" class="widget" min="0" max="100" step="1">
-                    </fx-control>
-                    <fx-control ref="instance('draft')/catalog/happiness/@amenity-min">
-                        <label>Lowest neighbourhood score</label>
-                        <input type="number" class="widget" min="-100" max="0" step="1">
-                    </fx-control>
-                    <fx-control ref="instance('draft')/catalog/happiness/@amenity-max">
-                        <label>Highest neighbourhood score</label>
-                        <input type="number" class="widget" min="0" max="100" step="1">
-                    </fx-control>
-                    <fx-control ref="instance('draft')/catalog/happiness/@pollution-max">
-                        <label>Highest pollution value</label>
-                        <input type="number" class="widget" min="0" max="100" step="1">
-                    </fx-control>
-                    <fx-control ref="instance('draft')/catalog/guidance/@runway-days">
-                        <label>Danger when money lasts (days)</label>
-                        <input type="number" class="widget" min="0" max="365" step="1">
-                    </fx-control>
-                </div>
-            </fieldset>
-            <p class="rules-error {if (instance('draft')/rules-error = '') then 'is-hidden' else ''}" role="alert">{instance('draft')/rules-error}</p>
-            <div class="dialog-actions start">
-                <fx-trigger class="apply-rules {if (instance('draft')/valid = 1) then '' else 'is-hidden'}">
-                    <button type="button" class="primary">Apply the rules</button>
-                    <fx-call action="apply-rules"></fx-call>
-                </fx-trigger>
-                <fx-trigger class="close-rules">
-                    <button type="button" class="secondary">Discard the changes</button>
-                    <fx-call action="close-rules"></fx-call>
-                </fx-trigger>
-            </div>
-        </fx-group>
-    </details>
-
     <main class="layout">
         <div class="column column-tools">
             <section class="palette-panel {if (instance('replay')/@active = 'true') then 'is-hidden' else ''}" aria-labelledby="palette-title">
@@ -1590,6 +1363,233 @@
             </section>
         </div>
     </main>
+
+    <details class="save-panel {if (instance('replay')/@active = 'true') then 'is-hidden' else ''}">
+        <summary>Save and load</summary>
+        <div class="save-grid">
+            <div class="save-group">
+                <h2 id="save-title">Save</h2>
+                <fx-trigger class="save-local">
+                    <button type="button" class="secondary">Save in this browser</button>
+                    <fx-action>
+                        <fx-call action="build-package"></fx-call>
+                        <fx-send submission="save-local"></fx-send>
+                    </fx-action>
+                </fx-trigger>
+                <fx-trigger class="export-file">
+                    <button type="button" class="secondary">Export as file</button>
+                    <fx-action>
+                        <fx-call action="build-package"></fx-call>
+                        <fx-send submission="export-file"></fx-send>
+                    </fx-action>
+                </fx-trigger>
+            </div>
+            <div class="save-group">
+                <h2 id="load-title">Load</h2>
+                <fx-trigger class="read-local">
+                    <button type="button" class="secondary">Read from this browser</button>
+                    <fx-action>
+                        <fx-call action="discard-import"></fx-call>
+                        <fx-send submission="read-local"></fx-send>
+                    </fx-action>
+                </fx-trigger>
+                <fx-upload class="import-file" ref="instance('import')/file" filename="../name" mimetype="../mimetype" accept=".xml,application/xml,text/xml" label="Choose a save file">
+                    <!-- a file that is not well-formed XML never reaches the staging area; say so -->
+                    <fx-setvalue event="error" ref="instance('ui')/feedback" value="'That file is not well-formed XML, so it is not a Tiny City save. Nothing was changed.'"></fx-setvalue>
+                </fx-upload>
+            </div>
+        </div>
+        <!-- what was read is shown before anything changes; only a valid save can be loaded -->
+        <div class="import-review {if (instance('import')/present = 1) then '' else 'is-hidden'}">
+            <p class="import-ok {if (instance('import')/valid = 1) then '' else 'is-hidden'}"><strong>Ready to load: </strong> {instance('import')/summary}. Loading replaces the current city.</p>
+            <p class="import-error {if (instance('import')/present = 1 and instance('import')/valid = 0) then '' else 'is-hidden'}" role="alert"><strong>This save cannot be loaded. </strong> {instance('import')/error} Your city has not been changed.</p>
+            <div class="dialog-actions">
+                <fx-trigger class="load-import {if (instance('import')/valid = 1) then '' else 'is-hidden'}">
+                    <button type="button" class="primary">Load this city</button>
+                    <fx-call action="load-import"></fx-call>
+                </fx-trigger>
+                <fx-trigger class="discard-import">
+                    <button type="button" class="secondary">Discard</button>
+                    <fx-call action="discard-import"></fx-call>
+                </fx-trigger>
+            </div>
+        </div>
+    </details>
+
+    <details class="sandbox-panel {if (instance('replay')/@active = 'true') then 'is-hidden' else ''}">
+        <summary>Creative mode: rules and scenarios</summary>
+        <p>Change the rules of the game, then build whatever you like. Money already spent and finished days are never recalculated. <strong>Reset city</strong> returns to the start of the scenario, or of the standard game.</p>
+        <div class="dialog-actions start">
+                <fx-trigger class="open-rules">
+                    <button type="button" class="secondary">Edit the rules</button>
+                    <fx-call action="open-rules"></fx-call>
+                </fx-trigger>
+                <fx-trigger class="export-scenario">
+                    <button type="button" class="secondary">Export as scenario</button>
+                    <fx-action>
+                        <fx-call action="build-scenario"></fx-call>
+                        <fx-send submission="export-file"></fx-send>
+                    </fx-action>
+                </fx-trigger>
+                <fx-trigger class="standard-game {if (instance('stats')/custom-rules = 1 or instance('scenario')/tiny-city-save) then '' else 'is-hidden'}">
+                    <button type="button" class="secondary">Back to the standard game</button>
+                    <fx-action>
+                        <fx-delete ref="instance('scenario')/*"></fx-delete>
+                        <fx-call action="restart"></fx-call>
+                        <fx-setvalue ref="instance('ui')/feedback" value="'A new standard game.'"></fx-setvalue>
+                    </fx-action>
+                </fx-trigger>
+        </div>
+        <p>A scenario file holds the present map, treasury and rules as a starting point. Load one under <em>Save and load</em>.</p>
+        <fx-group class="rule-editor" ref="instance('draft')/catalog">
+            <fieldset>
+                <legend>One building</legend>
+                <fx-control ref="instance('ui')/edit-type" update-event="change">
+                    <label>Building</label>
+                    <!-- the building types are fixed (a scenario cannot add or rename them) -->
+                    <select class="widget">
+                        <option value="house">House</option>
+                        <option value="shop">Shop</option>
+                        <option value="factory">Factory</option>
+                        <option value="road">Road</option>
+                        <option value="park">Park</option>
+                        <option value="solar">Solar farm</option>
+                        <option value="water">Water tower</option>
+                    </select>
+                </fx-control>
+                <div class="fields">
+                    <fx-control ref="instance('draft')/catalog/building[@type = instance('ui')/edit-type]/@cost">
+                        <label>Building cost (€)</label>
+                        <input type="number" class="widget" min="0" max="1000000" step="1">
+                    </fx-control>
+                    <fx-control ref="instance('draft')/catalog/building[@type = instance('ui')/edit-type]/@maintenance">
+                        <label>Daily maintenance (€)</label>
+                        <input type="number" class="widget" min="0" max="100000" step="1">
+                    </fx-control>
+                    <fx-control ref="instance('draft')/catalog/building[@type = instance('ui')/edit-type]/@housing">
+                        <label>Homes for residents</label>
+                        <input type="number" class="widget" min="0" max="1000" step="1">
+                    </fx-control>
+                    <fx-control ref="instance('draft')/catalog/building[@type = instance('ui')/edit-type]/@jobs">
+                        <label>Jobs</label>
+                        <input type="number" class="widget" min="0" max="1000" step="1">
+                    </fx-control>
+                    <fx-control ref="instance('draft')/catalog/building[@type = instance('ui')/edit-type]/@energy-demand">
+                        <label>Energy demand</label>
+                        <input type="number" class="widget" min="0" max="100000" step="1">
+                    </fx-control>
+                    <fx-control ref="instance('draft')/catalog/building[@type = instance('ui')/edit-type]/@water-demand">
+                        <label>Water demand</label>
+                        <input type="number" class="widget" min="0" max="100000" step="1">
+                    </fx-control>
+                    <fx-control ref="instance('draft')/catalog/building[@type = instance('ui')/edit-type]/@energy-supply">
+                        <label>Energy supply</label>
+                        <input type="number" class="widget" min="0" max="100000" step="1">
+                    </fx-control>
+                    <fx-control ref="instance('draft')/catalog/building[@type = instance('ui')/edit-type]/@water-supply">
+                        <label>Water supply</label>
+                        <input type="number" class="widget" min="0" max="100000" step="1">
+                    </fx-control>
+                    <fx-control ref="instance('draft')/catalog/building[@type = instance('ui')/edit-type]/@amenity">
+                        <label>Amenity for homes nearby</label>
+                        <input type="number" class="widget" min="0" max="100" step="1">
+                    </fx-control>
+                    <fx-control ref="instance('draft')/catalog/building[@type = instance('ui')/edit-type]/@amenity-radius">
+                        <label>Amenity radius (tiles)</label>
+                        <input type="number" class="widget" min="0" max="24" step="1">
+                    </fx-control>
+                    <fx-control ref="instance('draft')/catalog/building[@type = instance('ui')/edit-type]/@pollution">
+                        <label>Pollution</label>
+                        <input type="number" class="widget" min="0" max="100" step="1">
+                    </fx-control>
+                    <fx-control ref="instance('draft')/catalog/building[@type = instance('ui')/edit-type]/@pollution-radius">
+                        <label>Pollution radius (tiles)</label>
+                        <input type="number" class="widget" min="0" max="24" step="1">
+                    </fx-control>
+                </div>
+            </fieldset>
+            <fieldset>
+                <legend>The whole game</legend>
+                <div class="fields">
+                    <fx-control ref="instance('draft')/catalog/objective/@population">
+                        <label>Goal: residents</label>
+                        <input type="number" class="widget" min="1" max="100000" step="1">
+                    </fx-control>
+                    <fx-control ref="instance('draft')/catalog/objective/@happiness">
+                        <label>Goal: happiness</label>
+                        <input type="number" class="widget" min="0" max="100" step="1">
+                    </fx-control>
+                    <fx-control ref="instance('draft')/catalog/objective/@balance">
+                        <label>Goal: daily balance (€)</label>
+                        <input type="number" class="widget" min="-100000" max="100000" step="1">
+                    </fx-control>
+                    <fx-control ref="instance('draft')/catalog/objective/@days">
+                        <label>Goal: days in a row</label>
+                        <input type="number" class="widget" min="1" max="30" step="1">
+                    </fx-control>
+                    <fx-control ref="instance('draft')/catalog/economy/@workforce-share">
+                        <label>Share of residents who work (0 to 1)</label>
+                        <input type="number" class="widget" min="0" max="1" step="0.05">
+                    </fx-control>
+                    <fx-control ref="instance('draft')/catalog/economy/@income-per-resident">
+                        <label>Income per resident (€)</label>
+                        <input type="number" class="widget" min="0" max="1000" step="1">
+                    </fx-control>
+                    <fx-control ref="instance('draft')/catalog/economy/@income-per-employee">
+                        <label>Income per worker (€)</label>
+                        <input type="number" class="widget" min="0" max="1000" step="1">
+                    </fx-control>
+                    <fx-control ref="instance('draft')/catalog/simulation/@migration-limit">
+                        <label>Residents moving per day</label>
+                        <input type="number" class="widget" min="0" max="1000" step="1">
+                    </fx-control>
+                    <fx-control ref="instance('draft')/catalog/happiness/@base">
+                        <label>Happiness: base</label>
+                        <input type="number" class="widget" min="0" max="100" step="1">
+                    </fx-control>
+                    <fx-control ref="instance('draft')/catalog/happiness/@employment-weight">
+                        <label>Happiness: employment weight</label>
+                        <input type="number" class="widget" min="0" max="100" step="1">
+                    </fx-control>
+                    <fx-control ref="instance('draft')/catalog/happiness/@energy-weight">
+                        <label>Happiness: energy weight</label>
+                        <input type="number" class="widget" min="0" max="100" step="1">
+                    </fx-control>
+                    <fx-control ref="instance('draft')/catalog/happiness/@water-weight">
+                        <label>Happiness: water weight</label>
+                        <input type="number" class="widget" min="0" max="100" step="1">
+                    </fx-control>
+                    <fx-control ref="instance('draft')/catalog/happiness/@amenity-min">
+                        <label>Lowest neighbourhood score</label>
+                        <input type="number" class="widget" min="-100" max="0" step="1">
+                    </fx-control>
+                    <fx-control ref="instance('draft')/catalog/happiness/@amenity-max">
+                        <label>Highest neighbourhood score</label>
+                        <input type="number" class="widget" min="0" max="100" step="1">
+                    </fx-control>
+                    <fx-control ref="instance('draft')/catalog/happiness/@pollution-max">
+                        <label>Highest pollution value</label>
+                        <input type="number" class="widget" min="0" max="100" step="1">
+                    </fx-control>
+                    <fx-control ref="instance('draft')/catalog/guidance/@runway-days">
+                        <label>Danger when money lasts (days)</label>
+                        <input type="number" class="widget" min="0" max="365" step="1">
+                    </fx-control>
+                </div>
+            </fieldset>
+            <p class="rules-error {if (instance('draft')/rules-error = '') then 'is-hidden' else ''}" role="alert">{instance('draft')/rules-error}</p>
+            <div class="dialog-actions start">
+                <fx-trigger class="apply-rules {if (instance('draft')/valid = 1) then '' else 'is-hidden'}">
+                    <button type="button" class="primary">Apply the rules</button>
+                    <fx-call action="apply-rules"></fx-call>
+                </fx-trigger>
+                <fx-trigger class="close-rules">
+                    <button type="button" class="secondary">Discard the changes</button>
+                    <fx-call action="close-rules"></fx-call>
+                </fx-trigger>
+            </div>
+        </fx-group>
+    </details>
 
     <footer class="city-footer">
         <p>Tiny City is a Fore demo written without application JavaScript: the rules are in <code>data/catalog.xml</code>, the page is plain markup. Artwork: original, CC0.</p>

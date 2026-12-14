@@ -253,6 +253,23 @@ body {
   border: 1px solid var(--tc-border);
   border-radius: 0.6rem;
 }
+/* four tints from the city's own colours, by position, so that both rows match */
+.tech-figures div:nth-child(4n + 1) {
+  background: #dcefd9;
+  border-color: #6fa368;
+}
+.tech-figures div:nth-child(4n + 2) {
+  background: #dbeaf6;
+  border-color: #6b98bf;
+}
+.tech-figures div:nth-child(4n + 3) {
+  background: #faecc2;
+  border-color: #c39a35;
+}
+.tech-figures div:nth-child(4n) {
+  background: #f8ded5;
+  border-color: #c4735c;
+}
 .tech-figures dt {
   color: var(--tc-muted);
   font-size: 0.85rem;
@@ -262,7 +279,7 @@ body {
   font-size: 1.5rem;
   font-weight: 700;
 }
-.tech-figures + p {
+.tiny-city .tech-dialog .tech-figures + p {
   margin-top: 0.75rem;
 }
 .help,
@@ -288,6 +305,11 @@ body {
 .help li {
   margin: 0.25rem 0;
   max-width: 60rem;
+}
+
+/* save and creative mode follow the game, at the bottom of the page */
+.layout + .save-panel {
+  margin-top: 1rem;
 }
 
 /* ---- layout: tools | map | inspector in three columns; one column on narrow screens ----------- */
