@@ -4,13 +4,17 @@
  * Off by default - a no-op until enabled (see the `undo` attribute on `<fx-model>` in
  * fx-model.js), so forms that don't use it pay no cloning cost on every mutation.
  *
+ * By default every instance of the model is covered. The `undo-instances` attribute limits
+ * undo to the listed instances: only these are cloned and restored, and a change which
+ * leaves all of them as they were is not an undo step.
+ *
  * One instance lives on each `fx-model` as `model.undoManager`. Snapshots are captured
  * around each outermost action chain (see `AbstractAction.execute()` / `_finalizePerform()`):
  * `beginCapture()` clones the current instance data before the chain runs, and either
  * `commit()` or `commitCoalesced()` pushes that clone onto the undo stack once the chain has
  * actually mutated something. Chains that end without a mutation are dropped via `discard()`.
  *
- * A snapshot holds one entry per snapshotable instance (`type` 'xml' or 'json'), keyed by
+ * A snapshot holds one entry per covered and snapshotable instance (`type` 'xml' or 'json'), keyed by
  * the `fx-instance` element itself. Keying by element (instead of id) also covers instances
  * without an explicit id, which are not addressable through `model.getInstance()`.
  *
@@ -33,6 +37,8 @@ export class UndoManager {
     /** master switch - set from the `undo` attribute on `<fx-model>`, off by default */
     this.enabled = false;
     this.maxDepth = 50;
+    /** @type {Set<string>|null} ids of the instances covered, `null` for all of them */
+    this.instanceIds = null;
     this.undoStack = [];
     this.redoStack = [];
     this.pendingSnapshot = null;
@@ -82,6 +88,10 @@ export class UndoManager {
     if (!this.pendingSnapshot) return;
 
     this._warnIfOutsideScope(touchedNode);
+    if (this._leftCoveredUnchanged()) {
+      this.pendingSnapshot = null;
+      return;
+    }
 
     // a discrete, action-driven commit finalizes any in-progress widget-edit session too
     // (belt-and-suspenders alongside fx-control's own blur handler)
@@ -119,6 +129,10 @@ export class UndoManager {
     if (!this.pendingSnapshot) return;
 
     this._warnIfOutsideScope(sessionKey);
+    if (this._leftCoveredUnchanged()) {
+      this.pendingSnapshot = null;
+      return;
+    }
 
     if (this.openSession && this.openSession.key === sessionKey) {
       // merging into the open session - its earlier snapshot already covers this edit
@@ -242,17 +256,45 @@ export class UndoManager {
    */
   _snapshot() {
     const entries = [];
-    this.model.instances.forEach(instance => {
-      const data = instance.instanceData;
-      if (!data) return;
-      if (instance.type === 'xml' || instance.type === 'html') {
-        entries.push({ instance, data: data.cloneNode(true) });
-      } else if (instance.type === 'json') {
-        entries.push({ instance, data: structuredClone(data) });
-      }
-      // other types ('text') are not snapshotable
-    });
+    this.model.instances
+      .filter(instance => this._covers(instance))
+      .forEach(instance => {
+        const data = instance.instanceData;
+        if (!data) return;
+        if (instance.type === 'xml' || instance.type === 'html') {
+          entries.push({ instance, data: data.cloneNode(true) });
+        } else if (instance.type === 'json') {
+          entries.push({ instance, data: structuredClone(data) });
+        }
+        // other types ('text') are not snapshotable
+      });
     return entries;
+  }
+
+  /**
+   * @param {import('./fx-instance.js').FxInstance} instance
+   * @returns {boolean} whether undo applies to this instance
+   */
+  _covers(instance) {
+    if (!this.instanceIds) return true;
+    // 'default' names the first instance, whatever its own id is
+    if (instance === this.model.instances[0] && this.instanceIds.has('default')) return true;
+    return this.instanceIds.has(instance.id);
+  }
+
+  /**
+   * With a limited set of instances a mutation may concern none of them. Recording it would
+   * give an undo step which does nothing, and would throw away the redo stack.
+   *
+   * @returns {boolean} true if the covered instances equal the pending snapshot
+   */
+  _leftCoveredUnchanged() {
+    if (!this.instanceIds) return false;
+    return this.pendingSnapshot.every(({ instance, data }) =>
+      instance.type === 'json'
+        ? JSON.stringify(data) === JSON.stringify(instance.instanceData)
+        : data.isEqualNode(instance.instanceData),
+    );
   }
 
   _restore(entries) {

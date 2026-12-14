@@ -11,12 +11,21 @@ import { AbstractAction } from './abstract-action.js';
  * Never creates an undo step of its own - it doesn't mutate data, only draws a boundary in
  * the history that's already there.
  *
+ * With the `clear` attribute it forgets the whole history instead, undo and redo. Use it where
+ * the data is exchanged for something undo must not lead back to. The action chain it is part
+ * of does not become an undo step either.
+ *
  * @customElement
  * @demo demo/undo-redo.html
  */
 export class FxCommitHistory extends AbstractAction {
   async perform() {
-    this.getModel()?.getEffectiveUndoManager()?.endCoalescingSession();
+    const undoManager = this.getModel()?.getEffectiveUndoManager();
+    if (this.hasAttribute('clear')) {
+      undoManager?.clear();
+    } else {
+      undoManager?.endCoalescingSession();
+    }
     this.needsUpdate = false;
   }
 }

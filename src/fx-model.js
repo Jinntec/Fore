@@ -358,6 +358,9 @@ export class FxModel extends withModelState(HTMLElement) {
       }
     }
 
+    const undoIds = (this.getAttribute('undo-instances') || '').split(/\s+/).filter(Boolean);
+    this.undoManager.instanceIds = undoIds.length ? new Set(undoIds) : null;
+
     // this.dispatchEvent(new CustomEvent('model-construct', { detail: this }));
     await Fore.dispatch(this, 'model-construct', { model: this });
 
@@ -372,6 +375,7 @@ export class FxModel extends withModelState(HTMLElement) {
       // Wait until all the instances are built
       await Promise.all(promises);
       this.instances = Array.from(instances);
+      this._checkUndoInstances();
       // Build in-memory variable bindings for instances (Variant A: no <fx-var> DOM nodes).
       // These bindings are merged into XPath variable resolution by xpath-evaluation.js.
       if (this.formElement) {
@@ -488,6 +492,14 @@ export class FxModel extends withModelState(HTMLElement) {
       return parentModel.getEffectiveUndoManager();
     }
     return this.undoManager;
+  }
+
+  /** reports ids in `undo-instances` which no instance of this model has */
+  _checkUndoInstances() {
+    this.undoManager.instanceIds?.forEach(id => {
+      if (id === 'default' || this.instances.some(instance => instance.id === id)) return;
+      console.warn(`undo-instances: there is no instance with id "${id}" in this model`);
+    });
   }
 
   /**

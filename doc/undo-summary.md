@@ -31,6 +31,21 @@ Opt-in and zero-cost when unused:
 
 - `undo` — master switch. Off by default; without it `UndoManager` never clones anything.
 - `undo-depth` — max stack size (default 50). Only takes effect combined with `undo`.
+- `undo-instances` — space-separated instance ids undo applies to (default: all instances).
+  Only takes effect combined with `undo`.
+
+```html
+<fx-model undo undo-instances="map treasury">
+```
+
+Only the listed instances are cloned and restored, which is what makes undo affordable in a
+form which also holds large lookup data or fast-changing UI state. `default` names the first
+instance. A change which leaves all listed instances as they were is no undo step and keeps
+the redo stack. List every instance an action changes together: what is not listed stays as
+it is on undo.
+
+`<fx-commit-history clear>` forgets the whole history, for where the data is exchanged for
+something undo must not lead back to.
 
 New action elements:
 
